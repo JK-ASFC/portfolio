@@ -15,6 +15,24 @@ tv.html           écran TV de la salle commune (carrousel d'infos) : js/tv.js, 
 supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 ```
 
+## Secret Santa
+
+L'onglet **Plus → Secret Santa** (et un bandeau sur l'accueil en novembre et décembre) fonctionne en 4 temps :
+1. Les résidents **s'inscrivent** avec leur prénom et, s'ils veulent, une idée de cadeau. Un **code secret** leur est donné pour retrouver leur résultat depuis un autre téléphone.
+2. L'organisateur lance le tirage dans **Organiser → Secret Santa**. Il faut au moins 3 participants.
+3. Le tirage forme **un seul grand cercle** au hasard : personne ne se tire soi-même.
+4. Chacun voit, sur la page Secret Santa, **la personne à qui il offre un cadeau**, avec son idée de cadeau et le **budget maximum de 15 €**. Le nom est caché derrière « Toucher pour découvrir ».
+
+**Ce que voit chacun :**
+- Personne, **même pas l'organisateur**, ne voit les autres paires. L'organisateur peut donc participer lui aussi.
+- L'organisateur ne voit que la liste des prénoms inscrits.
+
+**Actions possibles :**
+- Organisateur : annuler le tirage (les inscriptions rouvrent), retirer un inscrit avant le tirage, tout effacer pour une nouvelle édition.
+- Participants : se désinscrire avant le tirage, modifier leur idée de cadeau à tout moment.
+
+Les données sont effacées 60 jours après le tirage. Il faut relancer `supabase.sql` pour activer cette fonction.
+
 ## Thème de Noël
 
 Du **1er au 26 décembre inclus** (heure de Paris), le site et l'écran TV passent en thème de Noël :

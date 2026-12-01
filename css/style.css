@@ -937,3 +937,41 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .legal-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .88rem; }
 .legal-table th, .legal-table td { border: 1px solid var(--ink); padding: 8px; text-align: left; vertical-align: top; }
 .legal-table th { background: var(--cream-2); }
+
+/* ---------------- Secret Santa ---------------- */
+.santa-top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.santa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-weight: 700; font-size: .9rem; }
+.santa-chip-budget { background: var(--sun); }
+.santa-chip.is-open { background: #d8f5ea; }
+.santa-chip.is-drawn { background: #ffd9e6; }
+.santa-main { display: grid; gap: 16px; }
+.santa-result { text-align: center; background: radial-gradient(120% 90% at 50% 0%, #3a1f6e, var(--ink) 70%); color: var(--cream); }
+.santa-result .eyebrow { color: var(--sun); }
+.santa-result .card-meta { color: rgba(246, 238, 220, .75); }
+.santa-gift {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 8px; margin: 10px auto 14px;
+  padding: 22px 34px; border: 2px dashed var(--sun); border-radius: var(--radius); background: transparent; color: var(--cream);
+  font: 700 1rem var(--f-body); cursor: pointer;
+}
+.santa-gift-box { font-size: 4rem; line-height: 1; animation: santa-wiggle 2.4s ease-in-out infinite; }
+@keyframes santa-wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-12deg); } 90% { transform: rotate(10deg); } 95% { transform: rotate(-6deg); } }
+.santa-target.is-in { animation: santa-pop .6s var(--ease) both; }
+@keyframes santa-pop { from { transform: scale(.6); opacity: 0; } }
+.santa-target-name { font-family: var(--f-display); font-size: clamp(2.2rem, 9vw, 3.4rem); margin: 6px 0 10px; color: var(--sun); overflow-wrap: anywhere; }
+.santa-target-wish { font-size: 1.05rem; margin: 0 0 10px; overflow-wrap: anywhere; }
+.santa-budget-big { font-weight: 700; margin: 0 0 12px; }
+.santa-codebox { display: grid; gap: 4px; margin-top: 12px; padding: 12px 14px; border: 2px dashed var(--ink); border-radius: 12px; background: var(--cream-2); }
+.santa-codebox strong { font-family: var(--f-mono); font-size: 1.4rem; letter-spacing: .12em; }
+.santa-code label { font-weight: 700; display: block; margin-bottom: 6px; }
+.santa-code-row { display: flex; gap: 8px; }
+.santa-code-row input { flex: 1; min-width: 0; font-family: var(--f-mono); text-transform: uppercase; }
+.santa-banner {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 22px; padding: 14px 18px;
+  border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+  background: linear-gradient(90deg, #ffe0e6, #fff4cf); color: var(--ink); text-decoration: none;
+}
+.santa-banner-ico { font-size: 2rem; }
+.santa-banner strong { display: block; font-family: var(--f-display); }
+.santa-banner small { color: var(--muted); }
+.santa-banner > span:last-child { margin-left: auto; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .santa-gift-box, .santa-target.is-in { animation: none; } }

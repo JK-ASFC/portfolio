@@ -1011,6 +1011,200 @@ $$;
 insert into public.settings (key, data) values ('push', '{"vapidPublic": ""}'::jsonb) on conflict (key) do nothing;
 
 -- =============================================================
+-- SECRET SANTA
+-- Inscription libre (prénom + idée de cadeau), tirage lancé par un organisateur.
+-- Chaque participant ne voit QUE la personne à qui il offre (depuis son appareil,
+-- ou avec son code secret) ; les organisateurs ne voient jamais les paires.
+-- =============================================================
+create table if not exists public.santa_state (
+  id        boolean primary key default true check (id),
+  status    text not null default 'open' check (status in ('open', 'drawn')),
+  budget    int  not null default 15 check (budget between 1 and 500),
+  drawn_at  timestamptz
+);
+insert into public.santa_state (id) values (true) on conflict (id) do nothing;
+
+create table if not exists public.santa_participants (
+  id          uuid primary key default gen_random_uuid(),
+  name        text not null check (length(name) between 1 and 40),
+  name_key    text not null unique,
+  wish        text not null default '' check (length(wish) <= 200),
+  device_hash text not null unique,
+  code_hash   text not null unique,
+  target_id   uuid references public.santa_participants(id) on delete set null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+alter table public.santa_state enable row level security;
+alter table public.santa_participants enable row level security;
+-- aucune règle d'accès direct : tout passe par les fonctions ci-dessous (même pour les organisateurs)
+revoke all on public.santa_state from anon, authenticated;
+revoke all on public.santa_participants from anon, authenticated;
+
+-- vue d'un participant (lui-même + la personne à qui il offre, si le tirage a eu lieu)
+create or replace function public.leone_santa_view(p public.santa_participants)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'status', s.status, 'budget', s.budget, 'drawnAt', s.drawn_at,
+    'count', (select count(*) from santa_participants)::int,
+    'me', case when p.id is null then null else jsonb_build_object('name', p.name, 'wish', p.wish) end,
+    'target', case when s.status = 'drawn' and p.target_id is not null then
+      (select jsonb_build_object('name', t.name, 'wish', t.wish) from santa_participants t where t.id = p.target_id) end)
+  from santa_state s;
+$$;
+revoke all on function public.leone_santa_view(public.santa_participants) from public, anon, authenticated;
+
+create or replace function public.santa_public(p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p santa_participants;
+begin
+  if p_device ~ '^[0-9a-f]{32,128}$' then
+    select * into p from santa_participants where device_hash = public.leone_hash(p_device);
+  end if;
+  return public.leone_santa_view(p);
+end;
+$$;
+
+-- Erreurs : INVALID, SANTA_CLOSED, SANTA_JOINED, SANTA_NAME, RATE_LIMIT
+create or replace function public.santa_join(p_device text, p_name text, p_wish text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+        wi text := left(trim(coalesce(p_wish, '')), 200);
+        dev text; code text; iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(nm) not between 1 and 40
+     or public.leone_name_key(nm) = '' then raise exception 'INVALID'; end if;
+  if (select status from santa_state) <> 'open' then raise exception 'SANTA_CLOSED'; end if;
+  dev := public.leone_hash(p_device);
+  if exists (select 1 from santa_participants where device_hash = dev) then raise exception 'SANTA_JOINED'; end if;
+  if exists (select 1 from santa_participants where name_key = public.leone_name_key(nm)) then raise exception 'SANTA_NAME'; end if;
+  if iph is not null and (select count(*) from santa_participants where ip_hash = iph and created_at > now() - interval '1 hour') >= 15 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  insert into santa_participants (name, name_key, wish, device_hash, code_hash, ip_hash)
+  values (nm, public.leone_name_key(nm), wi, dev, public.leone_hash('santa:' || code), iph);
+  return jsonb_build_object('code', code);
+end;
+$$;
+
+-- se désinscrire (avant le tirage seulement)
+create or replace function public.santa_leave(p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  if (select status from santa_state) <> 'open' then raise exception 'SANTA_CLOSED'; end if;
+  delete from santa_participants where device_hash = public.leone_hash(p_device);
+  return found;
+end;
+$$;
+
+-- modifier son idée de cadeau (possible aussi après le tirage : ton Secret Santa la voit à jour)
+create or replace function public.santa_set_wish(p_device text, p_wish text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  update santa_participants set wish = left(trim(coalesce(p_wish, '')), 200)
+   where device_hash = public.leone_hash(p_device);
+  return found;
+end;
+$$;
+
+-- retrouver son inscription / son résultat depuis un autre appareil, avec le code secret
+create or replace function public.santa_lookup(p_code text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p santa_participants; c text := upper(regexp_replace(coalesce(p_code, ''), '[^0-9A-Fa-f]', '', 'g'));
+begin
+  if length(c) <> 10 then raise exception 'SANTA_CODE'; end if;
+  select * into p from santa_participants where code_hash = public.leone_hash('santa:' || c);
+  if p.id is null then raise exception 'SANTA_CODE'; end if;
+  return public.leone_santa_view(p);
+end;
+$$;
+
+-- ---------- Organisateurs ----------
+-- liste des inscrits (prénoms seulement : jamais les paires)
+create or replace function public.santa_admin_list()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return jsonb_build_object(
+    'status', (select status from santa_state), 'budget', (select budget from santa_state),
+    'drawnAt', (select drawn_at from santa_state),
+    'participants', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'createdAt', created_at) order by created_at)
+                              from santa_participants), '[]'::jsonb));
+end;
+$$;
+
+-- tirage : un seul grand cercle au hasard (personne ne se tire soi-même, pas de paires fermées)
+create or replace function public.santa_admin_draw()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare ids uuid[]; n int; i int;
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  perform 1 from santa_state for update;
+  if (select status from santa_state) <> 'open' then raise exception 'SANTA_CLOSED'; end if;
+  select array_agg(id order by gen_random_uuid()) into ids from santa_participants;
+  n := coalesce(array_length(ids, 1), 0);
+  if n < 3 then raise exception 'TOO_FEW'; end if;
+  for i in 1..n loop
+    update santa_participants set target_id = ids[(i % n) + 1] where id = ids[i];
+  end loop;
+  update santa_state set status = 'drawn', drawn_at = now();
+  return jsonb_build_object('count', n);
+end;
+$$;
+
+-- annuler le tirage (les inscriptions rouvrent, les résultats sont effacés)
+create or replace function public.santa_admin_reset()
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  update santa_participants set target_id = null where target_id is not null;
+  update santa_state set status = 'open', drawn_at = null;
+  return true;
+end;
+$$;
+
+-- retirer un inscrit (avant le tirage)
+create or replace function public.santa_admin_remove(p_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if (select status from santa_state) <> 'open' then raise exception 'SANTA_CLOSED'; end if;
+  delete from santa_participants where id = p_id;
+  return found;
+end;
+$$;
+
+-- tout effacer (nouvelle édition)
+create or replace function public.santa_admin_clear()
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  update santa_participants set target_id = null;
+  delete from santa_participants;
+  update santa_state set status = 'open', drawn_at = null;
+  return true;
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['santa_public(text)', 'santa_join(text, text, text)', 'santa_leave(text)',
+                           'santa_set_wish(text, text)', 'santa_lookup(text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+  foreach f in array array['santa_admin_list()', 'santa_admin_draw()', 'santa_admin_reset()',
+                           'santa_admin_remove(uuid)', 'santa_admin_clear()'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- =============================================================
 -- RGPD : effacement par le résident + durées de conservation
 -- =============================================================
 -- Le résident efface lui-même sa réponse, depuis l'appareil qui l'a envoyée.
@@ -1027,11 +1221,12 @@ $$;
 -- (lancé automatiquement, une fois par jour, quand un organisateur ouvre le tableau de bord) :
 --   réponses aux événements : 6 mois après l'événement ; idées : 12 mois ;
 --   votes de sondage : 12 mois après la fin du sondage ; annonces : 30 jours après expiration ;
---   signalements : formulaire supprimé (renvoi vers le support Colonies) → effacés.
+--   signalements : formulaire supprimé (renvoi vers le support Colonies) → effacés ;
+--   Secret Santa : inscriptions et résultats effacés 60 jours après le tirage.
 -- Renvoie aussi les photos à supprimer du stockage (le site les efface ensuite).
 create or replace function public.admin_purge()
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare n_resp int; n_prop int; n_votes int; n_ads int; n_rep int; p jsonb; paths jsonb := '[]'::jsonb;
+declare n_resp int; n_prop int; n_votes int; n_ads int; n_rep int; n_santa int := 0; p jsonb; paths jsonb := '[]'::jsonb;
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
   delete from responses r using events e
@@ -1049,7 +1244,13 @@ begin
   with d as (delete from reports returning photo_path)
   select count(*), coalesce(jsonb_agg(photo_path) filter (where photo_path is not null), '[]'::jsonb) into n_rep, p from d;
   paths := paths || p;
-  return jsonb_build_object('responses', n_resp, 'proposals', n_prop, 'pollVotes', n_votes, 'ads', n_ads, 'reports', n_rep, 'paths', paths);
+  if (select drawn_at from santa_state) < now() - interval '60 days' then
+    update santa_participants set target_id = null;
+    delete from santa_participants;
+    get diagnostics n_santa = row_count;
+    update santa_state set status = 'open', drawn_at = null;
+  end if;
+  return jsonb_build_object('responses', n_resp, 'proposals', n_prop, 'pollVotes', n_votes, 'ads', n_ads, 'reports', n_rep, 'santa', n_santa, 'paths', paths);
 end;
 $$;
 revoke all on function public.admin_purge() from public;
