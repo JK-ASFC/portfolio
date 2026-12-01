@@ -1,0 +1,68 @@
+/* LEONE — thème de Noël (activé par js/xmas.js : classe .xmas sur <html>) */
+
+/* ---------- Neige ---------- */
+.xmas-snow { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 45; }
+.tv .xmas-snow { position: absolute; width: 1920px; height: 1080px; z-index: 1; }
+
+/* ---------- Sapins de part et d'autre du soleil ---------- */
+.xmas-tree { position: absolute; bottom: 18%; height: auto; filter: drop-shadow(0 0 14px rgba(159, 245, 214, .35)); z-index: 1; }
+.hero .xmas-tree { width: clamp(64px, 8vw, 110px); bottom: 4%; }
+.hero .xmas-tree-l { left: max(12px, calc((100% - var(--maxw)) / 2 - 40px)); }
+.hero .xmas-tree-r { right: max(12px, calc((100% - var(--maxw)) / 2 - 130px)); transform: scale(.85); transform-origin: bottom center; }
+.tv .xmas-tree { width: 230px; bottom: 26%; }
+.tv .xmas-tree-l { left: 22%; }
+.tv .xmas-tree-r { right: 22%; transform: scale(.85); transform-origin: bottom center; }
+@media (max-width: 900px) {
+  /* téléphone : la carte « Prochain » couvre le sol ; un seul sapin, à côté du titre */
+  .hero .xmas-tree-l { display: none; }
+  .hero .xmas-tree-r { top: 104px; bottom: auto; right: 14px; width: 74px; transform: none; }
+}
+@media (max-width: 380px) { .hero .xmas-tree-r { width: 58px; top: 96px; right: 8px; } }
+
+.xmas-tree .xl { fill: #ffd23f; }
+.xmas-tree .xl-b { fill: #ff4f8b; }
+.xmas-tree .xl-c { fill: #49d3ff; }
+.xmas-tree .xl-d { fill: #fff6d8; }
+.xmas-tree .xl { animation: xmas-blink 1.6s ease-in-out infinite; }
+.xmas-tree .xl-b { animation-delay: .4s; }
+.xmas-tree .xl-c { animation-delay: .8s; }
+.xmas-tree .xl-d { animation-delay: 1.2s; }
+@keyframes xmas-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.xmas-star { fill: #ffd23f; stroke: #fff6d8; stroke-width: .8; transform-origin: 50px 14px; animation: xmas-star 2.4s ease-in-out infinite; filter: drop-shadow(0 0 4px #ffd23f); }
+@keyframes xmas-star { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+
+/* sol enneigé : la grille rétro devient glacée */
+.xmas .hero-grid {
+  background-image:
+    linear-gradient(rgba(190, 225, 255, .7) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(190, 225, 255, .7) 2px, transparent 2px);
+}
+.xmas .tv-grid { filter: hue-rotate(160deg) saturate(.7) brightness(1.25); }
+
+/* ---------- Guirlande ---------- */
+.xmas-garland {
+  position: absolute; left: 22px; right: 22px; bottom: -11px; height: 14px;
+  display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  background: radial-gradient(100% 12px at 50% -6px, transparent 9px, rgba(20, 18, 58, .55) 10px, transparent 11px) 0 0 / 40px 14px repeat-x;
+}
+.xmas-garland i {
+  width: 7px; height: 11px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: #ffd23f; box-shadow: 0 0 8px currentColor; color: #ffd23f;
+  animation: xmas-blink 1.4s ease-in-out infinite;
+}
+.xmas-garland .xb-1 { background: #ff4f8b; color: #ff4f8b; animation-delay: .35s; }
+.xmas-garland .xb-2 { background: #49d3ff; color: #49d3ff; animation-delay: .7s; }
+.xmas-garland .xb-3 { background: #2fbf8f; color: #2fbf8f; animation-delay: 1.05s; }
+.tv .xmas-garland { left: 0; right: 0; bottom: -26px; height: 26px; background-size: 80px 26px; }
+.tv .xmas-garland i { width: 14px; height: 22px; }
+
+/* ---------- Bonnet sur le logo ---------- */
+.logo, .tv-logo { position: relative; }
+.xmas-hat { position: absolute; left: -9px; top: -15px; width: 34px; transform: rotate(-18deg); pointer-events: none; z-index: 2; }
+.tv .xmas-hat { left: -20px; top: -34px; width: 74px; }
+
+/* ---------- « Réduire les animations » : tout reste immobile ---------- */
+.xmas-still .xmas-tree .xl, .xmas-still .xmas-star, .xmas-still .xmas-garland i { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-tree .xl, .xmas-star, .xmas-garland i { animation: none; }
+}

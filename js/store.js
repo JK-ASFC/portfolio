@@ -29,6 +29,7 @@
   const LS_INV_GROUPS = "leone.invGroups.v1";
   const LS_INV_ITEMS = "leone.invItems.v1";
   const LS_ANNOUNCE = "leone.announcements.v1";
+  const LS_SANTA = "leone.santa.v1";
   const DEFAULT_GROUPS = [
     { id: "frigo", name: "Frigo", name_en: "Fridge", emoji: "🧊", sort: 1 },
     { id: "tiroir", name: "Tiroir", name_en: "Drawer", emoji: "🗄️", sort: 2 },
@@ -38,6 +39,18 @@
   const SS_SESSION = "leone.session";
 
   const fail = (code) => Object.assign(new Error(code), { code });
+  // Secret Santa en mode démo
+  function santaLocal() {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(LS_SANTA) || "null"); } catch (e) { st = null; }
+    return st && Array.isArray(st.participants) ? st : { status: "open", budget: 15, drawnAt: null, participants: [] };
+  }
+  function santaLocalView(me) {
+    const st = santaLocal();
+    const target = st.status === "drawn" && me && me.targetId ? st.participants.find((p) => p.id === me.targetId) : null;
+    return { status: st.status, budget: st.budget, drawnAt: st.drawnAt, count: st.participants.length,
+      me: me ? { name: me.name, wish: me.wish } : null, target: target ? { name: target.name, wish: target.wish } : null };
+  }
   const uid = () =>
     crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
@@ -249,7 +262,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -841,6 +854,85 @@
       try { await fetch(`${BASE}/storage/v1/object/uploads/${path}`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}` } }); } catch (e) { /* ignore */ }
     },
 
+    /* ----- Loup Garou : parties « chacun son téléphone » (base partagée uniquement) ----- */
+    async wwCreate(mode, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_create", { p_device: device(), p_mode: mode, p_name: name || "" }); },
+    async wwJoin(code, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_join", { p_code: code, p_device: device(), p_name: name }); },
+    async wwState(code) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_state", { p_code: code, p_device: device() }); },
+    async wwDeal(code, roles) { return rpc("ww_deal", { p_code: code, p_device: device(), p_roles: roles }); },
+    async wwReset(code) { return rpc("ww_reset", { p_code: code, p_device: device() }); },
+    async wwLeave(code, playerId) { return rpc("ww_leave", { p_code: code, p_device: device(), p_player: playerId || null }); },
+
+    /* ----- Secret Santa ----- */
+    // Chaque participant ne voit que la personne à qui il offre ; l'organisateur ne voit jamais les paires.
+    async santaStatus() {
+      if (!REMOTE) return santaLocalView(santaLocal().participants.find((p) => p.device === device()));
+      return rpc("santa_public", { p_device: device() });
+    },
+    async santaJoin(name, wish) {
+      const nm = String(name || "").replace(/\s+/g, " ").trim(), wi = String(wish || "").trim().slice(0, 200);
+      if (!nm || nm.length > 40 || !nameKey(nm)) throw fail("INVALID");
+      if (!REMOTE) {
+        const st = santaLocal();
+        if (st.status !== "open") throw fail("SANTA_CLOSED");
+        if (st.participants.some((p) => p.device === device())) throw fail("SANTA_JOINED");
+        if (st.participants.some((p) => p.nameKey === nameKey(nm))) throw fail("SANTA_NAME");
+        const code = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+        st.participants.push({ id: uid(), name: nm, nameKey: nameKey(nm), wish: wi, device: device(), code, targetId: null, createdAt: new Date().toISOString() });
+        local.write(LS_SANTA, st);
+        return { code };
+      }
+      return rpc("santa_join", { p_device: device(), p_name: nm, p_wish: wi });
+    },
+    async santaLeave() {
+      if (!REMOTE) {
+        const st = santaLocal();
+        if (st.status !== "open") throw fail("SANTA_CLOSED");
+        st.participants = st.participants.filter((p) => p.device !== device());
+        local.write(LS_SANTA, st); return;
+      }
+      await rpc("santa_leave", { p_device: device() });
+    },
+    async santaSetWish(wish) {
+      const wi = String(wish || "").trim().slice(0, 200);
+      if (!REMOTE) { const st = santaLocal(); const me = st.participants.find((p) => p.device === device()); if (me) me.wish = wi; local.write(LS_SANTA, st); return; }
+      await rpc("santa_set_wish", { p_device: device(), p_wish: wi });
+    },
+    async santaLookup(code) {
+      const c = String(code || "").replace(/[^0-9a-f]/gi, "").toUpperCase();
+      if (c.length !== 10) throw fail("SANTA_CODE");
+      if (!REMOTE) { const p = santaLocal().participants.find((x) => x.code === c); if (!p) throw fail("SANTA_CODE"); return santaLocalView(p); }
+      return rpc("santa_lookup", { p_code: c });
+    },
+    async santaAdminList() {
+      if (!REMOTE) { const st = santaLocal(); return { status: st.status, budget: st.budget, drawnAt: st.drawnAt, participants: st.participants.map((p) => ({ id: p.id, name: p.name, createdAt: p.createdAt })) }; }
+      return rpc("santa_admin_list", {}, true);
+    },
+    async santaAdminDraw() {
+      if (!REMOTE) {
+        const st = santaLocal();
+        if (st.status !== "open") throw fail("SANTA_CLOSED");
+        const n = st.participants.length;
+        if (n < 3) throw fail("TOO_FEW");
+        const order = st.participants.map((p) => ({ p, r: crypto.getRandomValues(new Uint32Array(1))[0] })).sort((a, b) => a.r - b.r).map((x) => x.p);
+        order.forEach((p, i) => { p.targetId = order[(i + 1) % n].id; });
+        st.status = "drawn"; st.drawnAt = new Date().toISOString();
+        local.write(LS_SANTA, st); return { count: n };
+      }
+      return rpc("santa_admin_draw", {}, true);
+    },
+    async santaAdminReset() {
+      if (!REMOTE) { const st = santaLocal(); st.participants.forEach((p) => { p.targetId = null; }); st.status = "open"; st.drawnAt = null; local.write(LS_SANTA, st); return; }
+      await rpc("santa_admin_reset", {}, true);
+    },
+    async santaAdminRemove(id) {
+      if (!REMOTE) { const st = santaLocal(); if (st.status !== "open") throw fail("SANTA_CLOSED"); st.participants = st.participants.filter((p) => p.id !== id); local.write(LS_SANTA, st); return; }
+      await rpc("santa_admin_remove", { p_id: id }, true);
+    },
+    async santaAdminClear() {
+      if (!REMOTE) { local.write(LS_SANTA, { status: "open", budget: 15, drawnAt: null, participants: [] }); return; }
+      await rpc("santa_admin_clear", {}, true);
+    },
+
     /* ----- Galerie ----- */
     async listPhotos(eventId) {
       if (!REMOTE) return local.read(LS_PHOTOS, []).filter((p) => p.eventId === eventId && p.status === "approved");
@@ -1098,7 +1190,7 @@
       if (REMOTE) return;
       local.write(LS_EVENTS, seedEvents());
       local.write(LS_RESP, []);
-      [LS_PROPOSALS, LS_VOTES, LS_GUIDE, LS_PHOTOS, LS_ADS, LS_REPORTS, LS_POLLS, LS_POLL_VOTES, LS_POT, LS_POT_ENTRIES, LS_INV_GROUPS, LS_INV_ITEMS, LS_ANNOUNCE].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+      [LS_PROPOSALS, LS_VOTES, LS_GUIDE, LS_PHOTOS, LS_ADS, LS_REPORTS, LS_POLLS, LS_POLL_VOTES, LS_POT, LS_POT_ENTRIES, LS_INV_GROUPS, LS_INV_ITEMS, LS_ANNOUNCE, LS_SANTA].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
     },
 
     uid

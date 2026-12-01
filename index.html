@@ -17,6 +17,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffd23f'/><stop offset='1' stop-color='%23ff4f1f'/></linearGradient></defs><circle cx='32' cy='32' r='30' fill='url(%23g)'/><rect x='0' y='36' width='64' height='4' fill='%2314123a'/><rect x='0' y='46' width='64' height='5' fill='%2314123a'/></svg>">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/xmas.css">
 </head>
 <body>
   <a class="skip" href="#main" data-i18n="skip"></a>
@@ -36,9 +37,11 @@
         <button type="button" class="nav-more-btn" id="moreBtn" aria-expanded="false" aria-controls="moreMenu"><span class="nav-ico" aria-hidden="true">☰</span><span data-i18n="nav.more"></span><span class="caret" aria-hidden="true">▾</span></button>
         <div class="more-menu" id="moreMenu" hidden>
           <a href="#/report" data-nav="report"><span aria-hidden="true">🛠️</span><span data-i18n="nav.report"></span></a>
+          <a href="#/santa" data-nav="santa"><span aria-hidden="true">🎅</span><span data-i18n="nav.santa"></span></a>
           <a href="#/polls" data-nav="polls"><span aria-hidden="true">🗳️</span><span data-i18n="nav.polls"></span></a>
           <a href="#/inventory" data-nav="inventory"><span aria-hidden="true">📦</span><span data-i18n="nav.inventory"></span></a>
           <a href="#/guide" data-nav="guide"><span aria-hidden="true">📖</span><span data-i18n="nav.guide"></span></a>
+          <a href="#/loup-garou" data-nav="werewolf"><span aria-hidden="true">🃏</span><span data-i18n="nav.wwcards"></span></a>
           <a href="https://jk-asfc.github.io/loup-garou/" target="_blank" rel="noopener"><span aria-hidden="true">🐺</span><span data-i18n="nav.werewolf"></span> <span aria-hidden="true">↗</span></a>
           <a href="#/app" data-nav="app"><span aria-hidden="true">📲</span><span data-i18n="nav.app"></span></a>
           <a href="#/admin" data-nav="admin"><span aria-hidden="true">🔐</span><span data-i18n="nav.admin"></span></a>
@@ -79,6 +82,7 @@
 
       <section class="block">
         <div id="homeNotices"></div>
+        <div id="homeSanta"></div>
         <div id="homePolls"></div>
         <div class="list-head">
           <h2 data-i18n="home.title"></h2>
@@ -163,6 +167,18 @@
     </section>
 
     <!-- ============ SONDAGES ============ -->
+    <!-- ============ LOUP GAROU : CARTES & VOIX ============ -->
+    <section class="view" data-view="werewolf" hidden>
+      <div class="page-head"><h1>🐺 <span id="wwTitle"></span></h1><p class="lead" id="wwLead"></p></div>
+      <div class="block narrow" id="wwRoot"></div>
+    </section>
+
+    <!-- ============ SECRET SANTA ============ -->
+    <section class="view" data-view="santa" hidden>
+      <div class="page-head"><h1>🎅 <span data-i18n="nav.santa"></span></h1><p class="lead" data-i18n="santa.lead"></p></div>
+      <div class="block narrow" id="santaRoot"></div>
+    </section>
+
     <section class="view" data-view="polls" hidden>
       <div class="page-head"><h1 data-i18n="poll.title"></h1><p class="lead" data-i18n="poll.lead"></p></div>
       <div class="block" id="pollsRoot"></div>
@@ -204,6 +220,9 @@
   <script src="js/residence.js"></script>
   <script src="js/community.js"></script>
   <script src="js/legal.js"></script>
+  <script src="js/santa.js"></script>
+  <script src="js/werewolf.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/xmas.js"></script>
 </body>
 </html>

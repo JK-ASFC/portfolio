@@ -15,6 +15,56 @@ tv.html           écran TV de la salle commune (carrousel d'infos) : js/tv.js, 
 supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 ```
 
+## Loup Garou : cartes & voix
+
+Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa carte, puis la partie se joue sans rien toucher.
+
+**Distribution des cartes :**
+- **Chacun son téléphone** :
+  1. L'hôte crée une partie et obtient un code de 4 lettres.
+  2. Les joueurs entrent ce code sur leur téléphone.
+  3. L'hôte choisit les cartes (une composition est proposée selon le nombre de joueurs) et les distribue.
+  4. Chacun touche sa carte pour la voir, puis la cache.
+- **Un seul téléphone** : on saisit les prénoms et on se passe le téléphone. Ce mode marche aussi sans la base.
+
+**Qui mène la partie :**
+- **Sans narrateur** : la voix du téléphone, posé au centre, annonce la nuit (Cupidon, Voyante, Loups-garous, Sorcière), le lever du jour, le débat chronométré et le vote. Les actions se font autour de la table, d'un geste (épaule touchée, main levée).
+- **Avec narrateur** : l'hôte ne reçoit pas de carte. Il voit la carte de chacun et dispose de l'aide-mémoire, avec la même voix s'il le souhaite.
+
+Les rôles disponibles sont Loup-garou, Voyante, Sorcière, Chasseur, Cupidon, Petite fille et Villageois. Les textes et la voix sont en français, et en anglais pour les autres langues. Les parties sont effacées au bout de 2 jours. Il faut relancer `supabase.sql` pour le mode « chacun son téléphone ».
+
+## Secret Santa
+
+L'onglet **Plus → Secret Santa** (et un bandeau sur l'accueil en novembre et décembre) fonctionne en 4 temps :
+1. Les résidents **s'inscrivent** avec leur prénom et, s'ils veulent, une idée de cadeau. Un **code secret** leur est donné pour retrouver leur résultat depuis un autre téléphone.
+2. L'organisateur lance le tirage dans **Organiser → Secret Santa**. Il faut au moins 3 participants.
+3. Le tirage forme **un seul grand cercle** au hasard : personne ne se tire soi-même.
+4. Chacun voit, sur la page Secret Santa, **la personne à qui il offre un cadeau**, avec son idée de cadeau et le **budget maximum de 15 €**. Le nom est caché derrière « Toucher pour découvrir ».
+
+**Ce que voit chacun :**
+- Personne, **même pas l'organisateur**, ne voit les autres paires. L'organisateur peut donc participer lui aussi.
+- L'organisateur ne voit que la liste des prénoms inscrits.
+
+**Actions possibles :**
+- Organisateur : annuler le tirage (les inscriptions rouvrent), retirer un inscrit avant le tirage, tout effacer pour une nouvelle édition.
+- Participants : se désinscrire avant le tirage, modifier leur idée de cadeau à tout moment.
+
+Les données sont effacées 60 jours après le tirage. Il faut relancer `supabase.sql` pour activer cette fonction.
+
+## Thème de Noël
+
+Du **1er au 26 décembre inclus** (heure de Paris), le site et l'écran TV passent en thème de Noël :
+- neige animée en fond ;
+- sapins lumineux de part et d'autre du soleil (un seul sapin sur téléphone, à côté du titre) ;
+- guirlande clignotante sous la barre du haut ;
+- bonnet sur le logo et sol « glacé ».
+
+Le 27 décembre, tout disparaît tout seul, y compris sur la TV allumée en continu. La neige ne bloque aucun clic.
+
+- Avec le réglage « réduire les animations » du téléphone, tout reste immobile.
+- Dans `js/config.js`, `christmas` vaut `"auto"` (par défaut), `"on"` ou `"off"`.
+- Pour un aperçu à n'importe quelle date, ajouter `?noel=1` à l'adresse (`?noel=0` pour couper), par exemple `tv.html?noel=1`.
+
 ## Langues
 
 20 langues : français, anglais, espagnol, portugais, italien, allemand, polonais, russe, ukrainien,
