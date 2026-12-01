@@ -1,10 +1,10 @@
 /* LEONE — service worker : appli installable, hors connexion et notifications.
    Stratégie « réseau d'abord » : le site est toujours à jour, et la copie locale
    ne sert que si le réseau est indisponible. Les données (Supabase) ne sont jamais mises en cache. */
-const CACHE = "leone-v5";
+const CACHE = "leone-v6";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/fonts.css", "css/style.css", "css/xmas.css",
-  "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/app.js", "js/xmas.js",
+  "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
   "tv.html", "css/tv.css", "js/qr.js", "js/tv.js",
   "icons/icon-192.png", "icons/badge-96.png"
 ];

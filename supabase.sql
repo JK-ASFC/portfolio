@@ -1205,6 +1205,183 @@ begin
 end $$;
 
 -- =============================================================
+-- LOUP GAROU : tirage des cartes (chacun sur son téléphone)
+-- Une partie = un code de 4 lettres. L'hôte crée la partie, les joueurs la rejoignent,
+-- l'hôte distribue : chaque joueur ne voit QUE sa carte. En mode « avec narrateur »,
+-- l'hôte est le narrateur : il ne reçoit pas de carte et voit la carte de chacun.
+-- Les parties sont effacées au bout de 2 jours.
+-- =============================================================
+create table if not exists public.ww_games (
+  code        text primary key check (code ~ '^[A-Z]{4}$'),
+  host_hash   text not null,
+  mode        text not null check (mode in ('auto', 'narrator')),
+  status      text not null default 'lobby' check (status in ('lobby', 'dealt')),
+  roles       jsonb,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.ww_players (
+  id          uuid primary key default gen_random_uuid(),
+  game_code   text not null references public.ww_games(code) on delete cascade,
+  name        text not null check (length(name) between 1 and 30),
+  name_key    text not null,
+  device_hash text not null,
+  role        text,
+  joined_at   timestamptz not null default now(),
+  unique (game_code, device_hash),
+  unique (game_code, name_key)
+);
+alter table public.ww_games enable row level security;
+alter table public.ww_players enable row level security;
+revoke all on public.ww_games from anon, authenticated;
+revoke all on public.ww_players from anon, authenticated;
+
+create or replace function public.leone_ww_valid_roles(r jsonb) returns boolean
+language sql immutable as $$
+  select jsonb_typeof(r) = 'object'
+     and not exists (select 1 from jsonb_each(r) e
+                     where e.key not in ('loup', 'voyante', 'sorciere', 'chasseur', 'cupidon', 'petitefille', 'villageois')
+                        or jsonb_typeof(e.value) <> 'number' or (e.value)::int not between 0 and 30)
+     and coalesce((r->>'loup')::int, 0) >= 1;
+$$;
+
+-- Erreurs : INVALID, RATE_LIMIT
+create or replace function public.ww_create(p_device text, p_mode text, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare c text; alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ'; i int; dev text; iph text := public.leone_client_ip_hash();
+        nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_mode not in ('auto', 'narrator') then raise exception 'INVALID'; end if;
+  if p_mode = 'auto' and (length(nm) not between 1 and 30 or public.leone_name_key(nm) = '') then raise exception 'INVALID'; end if;
+  delete from ww_games where created_at < now() - interval '2 days';
+  if iph is not null and (select count(*) from ww_games where ip_hash = iph and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  dev := public.leone_hash(p_device);
+  loop
+    c := '';
+    for i in 1..4 loop c := c || substr(alpha, 1 + floor(random() * 23)::int, 1); end loop;
+    exit when not exists (select 1 from ww_games where code = c);
+  end loop;
+  insert into ww_games (code, host_hash, mode, ip_hash) values (c, dev, p_mode, iph);
+  if p_mode = 'auto' then
+    insert into ww_players (game_code, name, name_key, device_hash) values (c, nm, public.leone_name_key(nm), dev);
+  end if;
+  return jsonb_build_object('code', c);
+end;
+$$;
+
+-- Erreurs : INVALID, WW_NOT_FOUND, WW_STARTED, WW_FULL, WW_NAME
+create or replace function public.ww_join(p_code text, p_device text, p_name text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g ww_games; dev text; nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(nm) not between 1 and 30 or public.leone_name_key(nm) = '' then
+    raise exception 'INVALID';
+  end if;
+  select * into g from ww_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'WW_NOT_FOUND'; end if;
+  dev := public.leone_hash(p_device);
+  if g.host_hash = dev and g.mode = 'narrator' then raise exception 'INVALID'; end if;
+  if exists (select 1 from ww_players where game_code = g.code and device_hash = dev) then
+    update ww_players set name = nm, name_key = public.leone_name_key(nm)
+     where game_code = g.code and device_hash = dev and g.status = 'lobby'
+       and not exists (select 1 from ww_players o where o.game_code = g.code and o.name_key = public.leone_name_key(nm) and o.device_hash <> dev);
+    return true;
+  end if;
+  if g.status <> 'lobby' then raise exception 'WW_STARTED'; end if;
+  if (select count(*) from ww_players where game_code = g.code) >= 30 then raise exception 'WW_FULL'; end if;
+  if exists (select 1 from ww_players where game_code = g.code and name_key = public.leone_name_key(nm)) then raise exception 'WW_NAME'; end if;
+  insert into ww_players (game_code, name, name_key, device_hash) values (g.code, nm, public.leone_name_key(nm), dev);
+  return true;
+end;
+$$;
+
+-- état de la partie vu par ce téléphone (sa carte seulement ; toutes les cartes pour le narrateur)
+create or replace function public.ww_state(p_code text, p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare g ww_games; dev text; host boolean;
+begin
+  select * into g from ww_games where code = upper(trim(coalesce(p_code, '')));
+  if g.code is null then raise exception 'WW_NOT_FOUND'; end if;
+  dev := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) else '' end;
+  host := g.host_hash = dev;
+  return jsonb_build_object(
+    'code', g.code, 'mode', g.mode, 'status', g.status, 'host', host, 'roles', g.roles,
+    'players', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'me', p.device_hash = dev) order by p.joined_at)
+                         from ww_players p where p.game_code = g.code), '[]'::jsonb),
+    'me', (select jsonb_build_object('name', p.name, 'role', case when g.status = 'dealt' then p.role end)
+             from ww_players p where p.game_code = g.code and p.device_hash = dev),
+    'table', case when host and g.mode = 'narrator' and g.status = 'dealt' then
+               (select jsonb_agg(jsonb_build_object('name', p.name, 'role', p.role) order by p.joined_at) from ww_players p where p.game_code = g.code) end);
+end;
+$$;
+
+-- distribution des cartes (hôte) : le paquet doit contenir exactement une carte par joueur
+-- Erreurs : AUTH, WW_NOT_FOUND, WW_COUNT, INVALID
+create or replace function public.ww_deal(p_code text, p_device text, p_roles jsonb)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g ww_games; deck text[]; ids uuid[]; i int; n int;
+begin
+  select * into g from ww_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'WW_NOT_FOUND'; end if;
+  if p_device is null or g.host_hash <> public.leone_hash(p_device) then raise exception 'AUTH'; end if;
+  if not public.leone_ww_valid_roles(p_roles) then raise exception 'INVALID'; end if;
+  select array_agg(id order by gen_random_uuid()) into ids from ww_players where game_code = g.code;
+  n := coalesce(array_length(ids, 1), 0);
+  select array_agg(e.key) into deck from jsonb_each(p_roles) e, generate_series(1, (e.value)::int);
+  if n < 4 or coalesce(array_length(deck, 1), 0) <> n then raise exception 'WW_COUNT'; end if;
+  select array_agg(x order by gen_random_uuid()) into deck from unnest(deck) x;
+  for i in 1..n loop update ww_players set role = deck[i] where id = ids[i]; end loop;
+  update ww_games set status = 'dealt', roles = p_roles where code = g.code;
+  return true;
+end;
+$$;
+
+-- nouvelle manche avec les mêmes joueurs (hôte)
+create or replace function public.ww_reset(p_code text, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g ww_games;
+begin
+  select * into g from ww_games where code = upper(trim(coalesce(p_code, '')));
+  if g.code is null then raise exception 'WW_NOT_FOUND'; end if;
+  if p_device is null or g.host_hash <> public.leone_hash(p_device) then raise exception 'AUTH'; end if;
+  update ww_players set role = null where game_code = g.code;
+  update ww_games set status = 'lobby', roles = null where code = g.code;
+  return true;
+end;
+$$;
+
+-- quitter (joueur) ou retirer un joueur (hôte), avant la distribution
+create or replace function public.ww_leave(p_code text, p_device text, p_player uuid default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g ww_games; dev text;
+begin
+  select * into g from ww_games where code = upper(trim(coalesce(p_code, '')));
+  if g.code is null then raise exception 'WW_NOT_FOUND'; end if;
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if g.status <> 'lobby' then raise exception 'WW_STARTED'; end if;
+  if p_player is null then
+    delete from ww_players where game_code = g.code and device_hash = dev;
+  elsif g.host_hash = dev then
+    delete from ww_players where game_code = g.code and id = p_player;
+  else raise exception 'AUTH'; end if;
+  return found;
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['ww_create(text, text, text)', 'ww_join(text, text, text)', 'ww_state(text, text)',
+                           'ww_deal(text, text, jsonb)', 'ww_reset(text, text)', 'ww_leave(text, text, uuid)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- =============================================================
 -- RGPD : effacement par le résident + durées de conservation
 -- =============================================================
 -- Le résident efface lui-même sa réponse, depuis l'appareil qui l'a envoyée.
@@ -1244,6 +1421,7 @@ begin
   with d as (delete from reports returning photo_path)
   select count(*), coalesce(jsonb_agg(photo_path) filter (where photo_path is not null), '[]'::jsonb) into n_rep, p from d;
   paths := paths || p;
+  delete from ww_games where created_at < now() - interval '2 days';
   if (select drawn_at from santa_state) < now() - interval '60 days' then
     update santa_participants set target_id = null;
     delete from santa_participants;

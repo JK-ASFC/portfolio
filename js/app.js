@@ -1192,7 +1192,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["inventory", "guide", "admin", "report", "polls", "app", "santa"];
+  const MORE_VIEWS = ["inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1207,7 +1207,8 @@
     const [name = "", sub, id] = parts;
     if (name === "tv") { location.replace("tv.html"); return; } // écran TV de la salle commune
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa"].includes(name) ? name : "home";
+    if (name === "loup-garou") parts[0] = "werewolf";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf"].includes(parts[0]) ? parts[0] : "home";
     setMore(false);
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
@@ -1235,6 +1236,7 @@
       if (v === "app") await LEONE_COMM.renderApp(ctx);
       if (v === "legal") LEONE_LEGAL.render(ctx);
       if (v === "santa") await LEONE_SANTA.render(ctx);
+      if (v === "werewolf") await LEONE_WW.render(ctx, sub);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

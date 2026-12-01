@@ -262,7 +262,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -853,6 +853,14 @@
       if (!tk) return;
       try { await fetch(`${BASE}/storage/v1/object/uploads/${path}`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}` } }); } catch (e) { /* ignore */ }
     },
+
+    /* ----- Loup Garou : parties « chacun son téléphone » (base partagée uniquement) ----- */
+    async wwCreate(mode, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_create", { p_device: device(), p_mode: mode, p_name: name || "" }); },
+    async wwJoin(code, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_join", { p_code: code, p_device: device(), p_name: name }); },
+    async wwState(code) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_state", { p_code: code, p_device: device() }); },
+    async wwDeal(code, roles) { return rpc("ww_deal", { p_code: code, p_device: device(), p_roles: roles }); },
+    async wwReset(code) { return rpc("ww_reset", { p_code: code, p_device: device() }); },
+    async wwLeave(code, playerId) { return rpc("ww_leave", { p_code: code, p_device: device(), p_player: playerId || null }); },
 
     /* ----- Secret Santa ----- */
     // Chaque participant ne voit que la personne à qui il offre ; l'organisateur ne voit jamais les paires.

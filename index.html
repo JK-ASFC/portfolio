@@ -41,6 +41,7 @@
           <a href="#/polls" data-nav="polls"><span aria-hidden="true">🗳️</span><span data-i18n="nav.polls"></span></a>
           <a href="#/inventory" data-nav="inventory"><span aria-hidden="true">📦</span><span data-i18n="nav.inventory"></span></a>
           <a href="#/guide" data-nav="guide"><span aria-hidden="true">📖</span><span data-i18n="nav.guide"></span></a>
+          <a href="#/loup-garou" data-nav="werewolf"><span aria-hidden="true">🃏</span><span data-i18n="nav.wwcards"></span></a>
           <a href="https://jk-asfc.github.io/loup-garou/" target="_blank" rel="noopener"><span aria-hidden="true">🐺</span><span data-i18n="nav.werewolf"></span> <span aria-hidden="true">↗</span></a>
           <a href="#/app" data-nav="app"><span aria-hidden="true">📲</span><span data-i18n="nav.app"></span></a>
           <a href="#/admin" data-nav="admin"><span aria-hidden="true">🔐</span><span data-i18n="nav.admin"></span></a>
@@ -166,6 +167,12 @@
     </section>
 
     <!-- ============ SONDAGES ============ -->
+    <!-- ============ LOUP GAROU : CARTES & VOIX ============ -->
+    <section class="view" data-view="werewolf" hidden>
+      <div class="page-head"><h1>🐺 <span id="wwTitle"></span></h1><p class="lead" id="wwLead"></p></div>
+      <div class="block narrow" id="wwRoot"></div>
+    </section>
+
     <!-- ============ SECRET SANTA ============ -->
     <section class="view" data-view="santa" hidden>
       <div class="page-head"><h1>🎅 <span data-i18n="nav.santa"></span></h1><p class="lead" data-i18n="santa.lead"></p></div>
@@ -214,6 +221,7 @@
   <script src="js/community.js"></script>
   <script src="js/legal.js"></script>
   <script src="js/santa.js"></script>
+  <script src="js/werewolf.js"></script>
   <script src="js/app.js"></script>
   <script src="js/xmas.js"></script>
 </body>

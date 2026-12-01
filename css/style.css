@@ -975,3 +975,64 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .santa-banner small { color: var(--muted); }
 .santa-banner > span:last-child { margin-left: auto; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .santa-gift-box, .santa-target.is-in { animation: none; } }
+
+/* ---------------- Loup Garou : cartes & voix ---------------- */
+.ww-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.ww-set { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.ww-set legend { font-weight: 700; margin-bottom: 6px; }
+.ww-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; cursor: pointer; background: var(--paper); }
+.ww-opt.is-on { background: #e9e0ff; box-shadow: var(--shadow-sm); }
+.ww-opt input { margin-top: 4px; accent-color: var(--ink); }
+.ww-opt strong { display: block; }
+.ww-opt small { color: var(--muted); }
+.ww-code-in { font-family: var(--f-mono); font-size: 1.6rem; letter-spacing: .3em; text-transform: uppercase; text-align: center; }
+.ww-rules { margin-top: 16px; }
+.ww-rules summary { font-weight: 700; cursor: pointer; }
+.ww-roles { padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.ww-ico { display: inline-block; width: 1.6em; text-align: center; }
+.ww-room { display: grid; gap: 16px; }
+.ww-codecard { text-align: center; background: radial-gradient(120% 90% at 50% 0%, #3a1f6e, var(--ink) 70%); color: var(--cream); }
+.ww-codecard strong { display: block; font-family: var(--f-mono); font-size: clamp(2.6rem, 12vw, 4rem); letter-spacing: .3em; color: var(--sun); margin: 4px 0; }
+.ww-codecard small { opacity: .8; }
+.ww-players { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ww-players li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-weight: 700; }
+.ww-wait { font-weight: 700; animation: twinkle 1.6s ease-in-out infinite alternate; }
+.ww-comp { display: grid; gap: 6px; }
+.ww-comprow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.ww-step { display: inline-flex; align-items: center; gap: 8px; }
+.ww-step output { min-width: 2ch; text-align: center; font-weight: 700; font-size: 1.1rem; }
+.ww-ok { color: #0d7a52; font-weight: 700; }
+.ww-bad { color: #b3261e; font-weight: 700; }
+.ww-compsum { display: flex; flex-wrap: wrap; gap: 8px; }
+.ww-cardwrap { text-align: center; }
+.ww-card { position: relative; width: min(100%, 300px); aspect-ratio: 5 / 7; margin: 6px auto 0; padding: 0; border: 0; background: none; cursor: pointer; perspective: 900px; display: block; font: inherit; color: inherit; }
+.ww-back, .ww-front {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px;
+  border: 3px solid var(--ink); border-radius: 18px; box-shadow: var(--shadow-sm); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transition: transform .6s var(--ease);
+}
+.ww-back { background: repeating-linear-gradient(45deg, #2a1a55 0 12px, #1d1340 12px 24px); color: var(--cream); font-weight: 700; }
+.ww-moon { font-size: 4rem; }
+.ww-front { transform: rotateY(180deg); background: var(--paper); }
+.ww-card.is-up .ww-back { transform: rotateY(-180deg); }
+.ww-card.is-up .ww-front { transform: rotateY(0); }
+.ww-card.is-static { cursor: default; }
+.ww-team-wolf { background: linear-gradient(180deg, #ffe1e1, var(--paper)); }
+.ww-big { font-size: 4.5rem; line-height: 1; }
+.ww-front strong { font-family: var(--f-display); font-size: 1.6rem; }
+.ww-front small { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; }
+.ww-desc { font-size: .95rem; line-height: 1.45; }
+.ww-front em { margin-top: 6px; font-size: .8rem; color: var(--muted); font-style: normal; text-decoration: underline; }
+.ww-center { justify-content: center; }
+.ww-table { list-style: none; padding: 0; display: grid; gap: 6px; margin: 12px 0 0; }
+.ww-voicebar { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+.ww-voicebar label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.ww-sub { margin-top: 14px; min-height: 3.2em; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: var(--cream); font-size: 1.15rem; line-height: 1.45; }
+.ww-sub:empty { display: none; }
+.ww-pausebar { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--cream-2); overflow: hidden; }
+.ww-pausebar i { display: block; height: 100%; background: var(--orange); transform: scaleX(0); transform-origin: left; }
+.ww-pass { text-align: center; display: grid; gap: 10px; justify-items: center; }
+.ww-passname { font-family: var(--f-display); font-size: clamp(1.8rem, 8vw, 2.6rem); }
+.ww-seerlist { display: flex; flex-wrap: wrap; gap: 8px; }
+.ww-seerres { font-size: 1.3rem; font-weight: 700; min-height: 1.5em; }
+@media (prefers-reduced-motion: reduce) { .ww-back, .ww-front { transition: none; } .ww-wait { animation: none; } }
