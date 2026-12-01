@@ -15,6 +15,20 @@ tv.html           écran TV de la salle commune (carrousel d'infos) : js/tv.js, 
 supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 ```
 
+## Thème de Noël
+
+Du **1er au 26 décembre inclus** (heure de Paris), le site et l'écran TV passent en thème de Noël :
+- neige animée en fond ;
+- sapins lumineux de part et d'autre du soleil (un seul sapin sur téléphone, à côté du titre) ;
+- guirlande clignotante sous la barre du haut ;
+- bonnet sur le logo et sol « glacé ».
+
+Le 27 décembre, tout disparaît tout seul, y compris sur la TV allumée en continu. La neige ne bloque aucun clic.
+
+- Avec le réglage « réduire les animations » du téléphone, tout reste immobile.
+- Dans `js/config.js`, `christmas` vaut `"auto"` (par défaut), `"on"` ou `"off"`.
+- Pour un aperçu à n'importe quelle date, ajouter `?noel=1` à l'adresse (`?noel=0` pour couper), par exemple `tv.html?noel=1`.
+
 ## Langues
 
 20 langues : français, anglais, espagnol, portugais, italien, allemand, polonais, russe, ukrainien,
