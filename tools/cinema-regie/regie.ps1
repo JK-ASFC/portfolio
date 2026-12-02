@@ -13,8 +13,9 @@
     lancer-regie.bat -Test      → test complet : avant-séance de 90 s puis lancement du film de la prochaine séance
     lancer-regie.bat -Test -Session <id>   → test sur une séance précise
     lancer-regie.bat -Film      → lance tout de suite le film de la prochaine séance
+    lancer-regie.bat -Pair      → associe le PC au projecteur (« Débogage sans fil », Android 11+)
 #>
-param([switch]$Check, [switch]$Test, [switch]$Film, [string]$Session = "")
+param([switch]$Check, [switch]$Test, [switch]$Film, [switch]$Pair, [string]$Session = "")
 
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -89,21 +90,76 @@ function Adb([string[]]$a) {
   try { return ((& $AdbExe @a 2>&1) | Out-String).Trim() } finally { $ErrorActionPreference = $old }
 }
 $script:LastConnect = [DateTime]::MinValue
+# Débogage sans fil (Android 11+) : le port change à chaque redémarrage du projecteur.
+# On le retrouve tout seul grâce à la découverte réseau d'ADB (mDNS).
+function Find-WirelessPort {
+  $out = Adb @("mdns", "services")
+  foreach ($line in ($out -split "`n")) {
+    if ($line -match "_adb-tls-connect" -and $line -match ([regex]::Escape($ProjectorIp) + ":(\d+)")) { return [int]$Matches[1] }
+  }
+  return $null
+}
+function Save-Port([int]$port) {
+  try {
+    $j = Get-Content $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($j.PSObject.Properties.Name -contains "adbPort") { $j.adbPort = $port } else { $j | Add-Member -NotePropertyName adbPort -NotePropertyValue $port }
+    ($j | ConvertTo-Json -Depth 5) | Set-Content $ConfigPath -Encoding UTF8
+  } catch {}
+}
+function Try-Connect([string]$serial) {
+  $out = Adb @("connect", $serial)
+  if ($out -notmatch "connected") { return $out }
+  Start-Sleep -Milliseconds 800
+  $state = Adb @("-s", $serial, "get-state")
+  if ($state -match "^device") { return "OK" }
+  if ($state -match "unauthorized") { return "UNAUTHORIZED" }
+  return $state
+}
 function Ensure-Connected([switch]$Force) {
-  $state = Adb @("-s", $Serial, "get-state")
+  $state = Adb @("-s", $script:Serial, "get-state")
   if ($state -match "^device") { return $true }
   if (-not $Force -and ((Get-Date) - $script:LastConnect).TotalSeconds -lt 20) { return $false }
   $script:LastConnect = Get-Date
-  $out = Adb @("connect", $Serial)
-  if ($out -match "connected") {
-    Start-Sleep -Milliseconds 800
-    $state = Adb @("-s", $Serial, "get-state")
-    if ($state -match "^device") { Log "Projecteur connecté ($Serial)" "Green"; return $true }
-    if ($state -match "unauthorized") { Log "Le projecteur demande l'autorisation : accepte « Autoriser le débogage » sur l'écran (coche « Toujours autoriser »)." "Yellow" }
-  } else { Log "Connexion ADB impossible ($Serial) : $out" "Yellow" }
+  $r = Try-Connect $script:Serial
+  if ($r -ne "OK" -and $r -ne "UNAUTHORIZED") {
+    $port = Find-WirelessPort
+    if ($port -and "${ProjectorIp}:$port" -ne $script:Serial) {
+      Log "Débogage sans fil : nouveau port trouvé ($port)" "Cyan"
+      $script:Serial = "${ProjectorIp}:$port"
+      $r = Try-Connect $script:Serial
+      if ($r -eq "OK") { Save-Port $port }
+    }
+  }
+  if ($r -eq "OK") { Log "Projecteur connecté ($($script:Serial))" "Green"; return $true }
+  if ($r -eq "UNAUTHORIZED") { Log "Le projecteur demande l'autorisation : accepte « Autoriser le débogage » sur l'écran (coche « Toujours autoriser »)." "Yellow"; return $false }
+  Log "Connexion ADB impossible ($($script:Serial)) : $r" "Yellow"
+  Log "  → Si le projecteur est en « Débogage sans fil » et que c'est la première fois : choisis « Associer le projecteur » dans le menu." "Yellow"
   return $false
 }
-function Shell([string]$cmd) { return Adb @("-s", $Serial, "shell", $cmd) }
+function Pair-Projector {
+  Log "Sur le projecteur : Options pour les développeurs > Débogage sans fil > « Associer l'appareil avec un code d'association »." "Cyan"
+  Log "Une fenêtre affiche une adresse (ex. 192.168.1.52:41234) et un code à 6 chiffres. Laisse-la ouverte." "Cyan"
+  $addr = (Read-Host "Adresse et port affichés dans cette fenêtre").Trim()
+  if ($addr -match "^\d+$") { $addr = "${ProjectorIp}:$addr" }
+  $code = (Read-Host "Code à 6 chiffres").Trim()
+  $out = Adb @("pair", $addr, $code)
+  Log $out
+  if ($out -notmatch "Successfully paired") { Log "Association refusée : vérifie l'adresse, le port et le code (le code change à chaque fois)." "Red"; return }
+  Log "Association réussie ✓" "Green"
+  Start-Sleep -Seconds 2
+  $port = Find-WirelessPort
+  if (-not $port) {
+    $p = (Read-Host "Port de connexion affiché sur l'écran « Débogage sans fil » (sous « Adresse IP et port »)").Trim()
+    if ($p -match "(\d+)$") { $port = [int]$Matches[1] }
+  }
+  if ($port) {
+    $script:Serial = "${ProjectorIp}:$port"
+    $r = Try-Connect $script:Serial
+    if ($r -eq "OK") { Save-Port $port; Log "Projecteur connecté ($($script:Serial)) ✓ — c'est réglé." "Green" }
+    else { Log "Connexion : $r" "Yellow" }
+  }
+}
+function Shell([string]$cmd) { return Adb @("-s", $script:Serial, "shell", $cmd) }
 function Key([string]$code) { [void](Shell "input keyevent $code") }
 function Open-Url([string]$url, [string]$pkg) {
   if ($url -match "'") { throw "Adresse invalide (apostrophe) : $url" }
@@ -169,6 +225,8 @@ function Mark([string]$k) { $Done[$k] = (Get-Date).ToString("o"); ($Done | Conve
 # ---------------------------------------------------------------- Modes
 Log "LEONE · Régie du cinéma — projecteur $Serial — site $SiteUrl" "White"
 if (-not $Supabase -or -not $AnonKey) { Log "supabaseUrl / anonKey manquants dans regie.config.json." "Red"; exit 1 }
+
+if ($Pair) { Pair-Projector; exit 0 }
 
 if ($Check) {
   Log ("ADB : " + ((Adb @("version")) -split "`n")[0])
