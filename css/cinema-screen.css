@@ -1,0 +1,97 @@
+/* LEONE — écrans du cinéma (cinema.html) : scène 1920×1080 mise à l'échelle */
+@import url("cinema-poster.css");
+:root {
+  --gold: #ffc93c; --red: #c8102e; --cream: #f6eedc; --ink: #14123a;
+  --f-display: "Audiowide", "Trebuchet MS", sans-serif; --f-body: "Space Grotesk", system-ui, sans-serif; --f-mono: "Space Mono", monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+body.cs { font-family: var(--f-body); color: var(--cream); cursor: none; user-select: none; -webkit-font-smoothing: antialiased; }
+h1, h2, p { margin: 0; }
+.cs-stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 50% 50%; overflow: hidden; background: #000; }
+
+/* logo */
+.cs-logo { display: flex; align-items: center; gap: 18px; }
+.cs-logo-sun { width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(180deg, #ffd23f, #ff5a1f 70%); position: relative; overflow: hidden; box-shadow: 0 0 30px rgba(255, 120, 40, .5); }
+.cs-logo-sun::after { content: ""; position: absolute; left: 0; right: 0; top: 55%; height: 100%; background: repeating-linear-gradient(180deg, #000 0 5px, transparent 5px 10px); }
+.cs-logo-word { font-family: var(--f-display); font-size: 46px; letter-spacing: .14em; }
+.cs-logo.is-big .cs-logo-sun { width: 170px; height: 170px; }
+.cs-logo.is-big { flex-direction: column; gap: 22px; }
+.cs-logo.is-big .cs-logo-word { font-size: 110px; letter-spacing: .2em; background: linear-gradient(180deg, #ffd23f, #ff5a1f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- écran d'entrée ---------- */
+.cs-lobby { position: absolute; inset: 0; padding: 44px 80px 36px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 24px;
+  background: radial-gradient(1200px 700px at 30% 40%, rgba(200, 16, 46, .35), transparent 60%), radial-gradient(900px 600px at 90% 100%, rgba(255, 201, 60, .12), transparent 60%), linear-gradient(180deg, #120207, #000); }
+.cs-lights { position: absolute; left: 0; right: 0; top: 0; height: 14px; background: radial-gradient(circle, #ffd98a 0 4px, transparent 5px) 0 50% / 40px 14px repeat-x; opacity: .75; animation: cs-marquee 1.2s steps(2) infinite; }
+@keyframes cs-marquee { 50% { opacity: .35; } }
+.cs-top { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 1; }
+.cs-room { font-family: var(--f-mono); letter-spacing: .3em; color: var(--gold); font-size: 26px; }
+.cs-clock { font-family: var(--f-display); font-size: 64px; }
+.cs-feature { display: grid; grid-template-columns: 440px 1fr; gap: 70px; align-items: center; min-height: 0; }
+.cs-poster { width: 440px; font-size: 30px; border-radius: 18px; box-shadow: 0 30px 80px rgba(0, 0, 0, .8), 0 0 0 3px rgba(255, 201, 60, .35); }
+.cs-info { display: grid; gap: 26px; align-content: center; }
+.cs-kicker { font-family: var(--f-mono); letter-spacing: .3em; color: var(--gold); font-size: 30px; font-weight: 700; }
+.cs-title { font-family: var(--f-display); font-size: 120px; line-height: 1; text-shadow: 0 6px 40px rgba(200, 16, 46, .6); overflow-wrap: anywhere; }
+.cs-when { display: flex; align-items: baseline; gap: 26px; flex-wrap: wrap; }
+.cs-day { font-size: 52px; font-weight: 700; text-transform: capitalize; }
+.cs-time { font-family: var(--f-display); font-size: 110px; color: var(--gold); line-height: 1; }
+.cs-day-en { font-size: 32px; opacity: .6; text-transform: capitalize; }
+.cs-chips { display: flex; flex-wrap: wrap; gap: 14px; font-size: 30px; }
+.cs-chips > span { padding: 8px 20px; border: 2px solid rgba(246, 238, 220, .35); border-radius: 999px; }
+.cs-chips .cine-plat { font-size: 30px; padding: 8px 20px; border: 0; }
+.cs-syn { font-size: 32px; line-height: 1.4; opacity: .9; max-width: 1150px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-count { font-size: 40px; }
+.cs-count strong { font-family: var(--f-display); color: var(--gold); font-size: 56px; margin: 0 8px; }
+.cs-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; }
+.cs-later { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 34px; font-size: 30px; }
+.cs-later-t { font-family: var(--f-mono); letter-spacing: .25em; color: var(--gold); font-size: 24px; }
+.cs-later-i strong { color: var(--gold); }
+.cs-qr { display: grid; justify-items: center; gap: 12px; font-size: 26px; text-align: center; }
+.cs-qr svg { width: 260px; height: 260px; background: #fff; padding: 12px; border-radius: 16px; }
+.cs-qr.is-small svg { width: 140px; height: 140px; padding: 8px; }
+.cs-foot .cs-qr { font-size: 20px; gap: 6px; }
+.cs-empty { display: grid; place-content: center; justify-items: center; text-align: center; gap: 28px; }
+.cs-empty h1 { font-family: var(--f-display); font-size: 80px; }
+.cs-empty p { font-size: 38px; opacity: .7; }
+
+/* ---------- avant-séance ---------- */
+.cs-pre { position: absolute; inset: 0; animation: cs-in .8s ease both; }
+@keyframes cs-in { from { opacity: 0; } }
+.cs-intro, .cs-ad, .cs-phones { display: grid; place-content: center; justify-items: center; text-align: center; gap: 26px; padding: 80px;
+  background: radial-gradient(1100px 650px at 50% 45%, rgba(200, 16, 46, .4), transparent 65%), #050003; }
+.cs-intro h1 { font-family: var(--f-display); font-size: 120px; line-height: 1.05; }
+.cs-intro p { font-size: 44px; }
+.cs-intro strong { color: var(--gold); }
+.cs-big { font-size: 220px !important; color: var(--gold); }
+.cs-ad > .cs-logo { position: absolute; left: 70px; top: 50px; }
+.cs-ad-in { display: grid; justify-items: center; gap: 26px; max-width: 1500px; }
+.cs-ad-emoji { font-size: 180px; line-height: 1; animation: cs-pop 1s cubic-bezier(.2, .8, .2, 1.4) both; }
+@keyframes cs-pop { from { transform: scale(.3); opacity: 0; } }
+.cs-ad h1, .cs-phones h1 { font-family: var(--f-display); font-size: 90px; line-height: 1.1; }
+.cs-ad p, .cs-phones p { font-size: 44px; line-height: 1.35; }
+.cs-en { opacity: .6; font-style: italic; }
+.cs-corner { position: absolute; right: 50px; top: 40px; display: grid; justify-items: end; font-size: 24px; opacity: .65; z-index: 3; }
+.cs-corner strong { font-family: var(--f-display); font-size: 40px; color: var(--gold); }
+.cs-trailer { background: #000; }
+.cs-trailer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.cs-trailer-tag { position: absolute; left: 50px; bottom: 44px; z-index: 3; display: grid; gap: 6px; padding: 16px 24px; border-left: 6px solid var(--gold); background: rgba(0, 0, 0, .6); animation: cs-tag 9s ease both; }
+.cs-trailer-tag span { font-family: var(--f-mono); letter-spacing: .15em; color: var(--gold); font-size: 22px; }
+.cs-trailer-tag strong { font-family: var(--f-display); font-size: 44px; }
+@keyframes cs-tag { 0% { opacity: 0; transform: translateX(-30px); } 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.cs-phones .cs-ad-emoji { animation: cs-shake 1.4s ease-in-out infinite; }
+@keyframes cs-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+
+/* Bonne séance : rideaux qui s'ouvrent, logo, titre */
+.cs-bonne { background: radial-gradient(900px 600px at 50% 50%, rgba(255, 140, 40, .25), transparent 70%), #000; display: grid; place-content: center; }
+.cs-bonne-in { display: grid; justify-items: center; gap: 24px; text-align: center; animation: cs-bonne 2.6s ease .6s both; }
+@keyframes cs-bonne { from { opacity: 0; transform: scale(.85); } }
+.cs-bonne h1 { font-family: var(--f-display); font-size: 150px; color: var(--gold); text-shadow: 0 0 60px rgba(255, 201, 60, .6); margin-top: 20px; }
+.cs-bonne p { font-size: 46px; }
+.cs-bonne .cs-film { font-family: var(--f-display); font-size: 60px; opacity: .9; }
+.cs-curtain { position: absolute; top: 0; bottom: 0; width: 51%; z-index: 4;
+  background: repeating-linear-gradient(90deg, #7a0418 0 40px, #a00a22 40px 70px, #6a0314 70px 110px); box-shadow: inset 0 -80px 120px rgba(0, 0, 0, .6); animation-duration: 3.2s; animation-timing-function: cubic-bezier(.6, 0, .3, 1); animation-fill-mode: both; animation-delay: .4s; }
+.cs-curtain.l { left: 0; animation-name: cs-open-l; }
+.cs-curtain.r { right: 0; animation-name: cs-open-r; }
+@keyframes cs-open-l { to { transform: translateX(-96%); } }
+@keyframes cs-open-r { to { transform: translateX(96%); } }
+@media (prefers-reduced-motion: reduce) { .cs-lights, .cs-ad-emoji, .cs-phones .cs-ad-emoji { animation: none; } }

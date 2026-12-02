@@ -1382,6 +1382,125 @@ begin
 end $$;
 
 -- =============================================================
+-- CINÉMA : séances, avant-séance (bandes-annonces + pubs), régie du projecteur
+-- =============================================================
+create table if not exists public.cinema_sessions (
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null check (length(title) between 1 and 120),
+  year         int check (year is null or year between 1890 and 2100),
+  duration_min int not null default 120 check (duration_min between 1 and 400),
+  genre        text not null default '' check (length(genre) <= 60),
+  age          text not null default 'tp' check (age in ('tp', '10', '12', '16', '18')),
+  synopsis     text not null default '' check (length(synopsis) <= 1200),
+  synopsis_en  text not null default '' check (length(synopsis_en) <= 1200),
+  poster_url   text not null default '' check (poster_url = '' or (poster_url ~ '^https://[^\s"<>]+$' and length(poster_url) <= 500)),
+  trailer      text not null default '' check (trailer = '' or trailer ~ '^[A-Za-z0-9_-]{11}$'),
+  platform     text not null default 'disney' check (platform in ('disney', 'netflix', 'prime', 'youtube', 'other')),
+  watch_url    text not null default '' check (watch_url = '' or (watch_url ~ '^https://[^\s"<>]+$' and length(watch_url) <= 500)),
+  starts_at    timestamptz not null,
+  preshow_min  int not null default 15 check (preshow_min between 0 and 30),
+  status       text not null default 'scheduled' check (status in ('scheduled', 'cancelled')),
+  created_at   timestamptz not null default now()
+);
+create index if not exists cinema_sessions_start_idx on public.cinema_sessions(starts_at);
+alter table public.cinema_sessions enable row level security;
+drop policy if exists "cinema read" on public.cinema_sessions;
+drop policy if exists "cinema admin" on public.cinema_sessions;
+create policy "cinema read" on public.cinema_sessions for select using (status = 'scheduled');
+create policy "cinema admin" on public.cinema_sessions for all using (public.is_admin()) with check (public.is_admin());
+grant select on public.cinema_sessions to anon, authenticated;
+
+-- réglages publics de l'avant-séance (bandes-annonces, pubs) : settings.key = 'cinema'
+insert into public.settings (key, data) values ('cinema', '{"trailers": [], "ads": [], "trailerMax": 150}'::jsonb) on conflict (key) do nothing;
+
+-- Régie (programme sur un PC du réseau local qui pilote le projecteur par ADB)
+create table if not exists public.cinema_regie (
+  id         boolean primary key default true check (id),
+  key_hash   text,
+  last_seen  timestamptz,
+  status     text not null default '' check (length(status) <= 300)
+);
+insert into public.cinema_regie (id) values (true) on conflict (id) do nothing;
+create table if not exists public.cinema_commands (
+  id         bigint generated always as identity primary key,
+  cmd        text not null check (cmd in ('preshow', 'test', 'film', 'playpause', 'home', 'volup', 'voldown', 'mute', 'wake', 'sleep', 'lobby')),
+  arg        text not null default '' check (length(arg) <= 64),
+  created_at timestamptz not null default now(),
+  taken_at   timestamptz
+);
+alter table public.cinema_regie enable row level security;
+alter table public.cinema_commands enable row level security;
+revoke all on public.cinema_regie from anon, authenticated;
+revoke all on public.cinema_commands from anon, authenticated;
+
+-- organisateur : nouvelle clé de régie (affichée une seule fois, seule son empreinte est gardée)
+create or replace function public.cinema_regie_newkey()
+returns text language plpgsql security definer set search_path = public as $$
+declare k text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  update cinema_regie set key_hash = public.leone_hash('regie:' || k), last_seen = null, status = '';
+  return k;
+end;
+$$;
+-- organisateur : état de la régie
+create or replace function public.cinema_regie_status()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return (select jsonb_build_object('hasKey', key_hash is not null, 'lastSeen', last_seen, 'status', status, 'now', now(),
+    'pending', (select count(*) from cinema_commands where taken_at is null)) from cinema_regie);
+end;
+$$;
+-- organisateur : télécommande
+create or replace function public.cinema_command(p_cmd text, p_arg text default '')
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  delete from cinema_commands where created_at < now() - interval '1 day';
+  insert into cinema_commands (cmd, arg) values (p_cmd, left(coalesce(p_arg, ''), 64));
+  return true;
+end;
+$$;
+-- régie : signe de vie + récupération des commandes en attente (clé obligatoire)
+create or replace function public.cinema_regie_poll(p_key text, p_status text default '')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare cmds jsonb;
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 300);
+  with t as (
+    update cinema_commands set taken_at = now()
+     where taken_at is null and created_at > now() - interval '5 minutes'
+    returning id, cmd, arg)
+  select coalesce(jsonb_agg(jsonb_build_object('cmd', cmd, 'arg', arg) order by id), '[]'::jsonb) into cmds from t;
+  return jsonb_build_object('commands', cmds, 'now', now());
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['cinema_regie_newkey()', 'cinema_regie_status()', 'cinema_command(text, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+  execute 'revoke all on function public.cinema_regie_poll(text, text) from public';
+  execute 'grant execute on function public.cinema_regie_poll(text, text) to anon, authenticated';
+end $$;
+
+-- Séance de test : Cars sur Disney+ (créée une seule fois, modifiable dans Organiser → Cinéma)
+insert into public.cinema_sessions (id, title, year, duration_min, genre, age, synopsis, synopsis_en, trailer, platform, watch_url, starts_at, preshow_min)
+values ('c4a5e000-0000-4000-8000-00000000ca25', 'Cars', 2006, 117, 'Animation · Famille', 'tp',
+  'Flash McQueen, jeune voiture de course ambitieuse, se retrouve coincé à Radiator Springs, petite ville oubliée de la Route 66. Il y découvre que la vie ne se résume pas à gagner des trophées.',
+  'Lightning McQueen, a hot-shot race car, gets stranded in Radiator Springs, a forgotten town on Route 66, where he learns there is more to life than winning trophies.',
+  'SbXIj2T-_uk', 'disney', 'https://www.disneyplus.com/browse/entity-9c1b0ec2-2e4e-4717-89fb-bdf3a45523df',
+  date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris' + interval '1 day 20 hours 30 minutes', 15)
+on conflict (id) do nothing;
+
+-- =============================================================
 -- RGPD : effacement par le résident + durées de conservation
 -- =============================================================
 -- Le résident efface lui-même sa réponse, depuis l'appareil qui l'a envoyée.
@@ -1422,6 +1541,7 @@ begin
   select count(*), coalesce(jsonb_agg(photo_path) filter (where photo_path is not null), '[]'::jsonb) into n_rep, p from d;
   paths := paths || p;
   delete from ww_games where created_at < now() - interval '2 days';
+  delete from cinema_commands where created_at < now() - interval '1 day';
   if (select drawn_at from santa_state) < now() - interval '60 days' then
     update santa_participants set target_id = null;
     delete from santa_participants;

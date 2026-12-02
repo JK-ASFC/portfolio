@@ -1,0 +1,18 @@
+{
+  "projectorIp": "192.168.1.52",
+  "adbPort": 5555,
+  "siteUrl": "https://jk-asfc.github.io/portfolio/",
+  "supabaseUrl": "https://VOTRE-PROJET.supabase.co",
+  "anonKey": "clé anon (publique) du site",
+  "regieKey": "clé générée dans Organiser > Cinéma",
+  "browserPackage": "de.ozerov.fully",
+  "playKeyDelaySec": 12,
+  "pollSeconds": 10,
+  "packages": {
+    "disney": "com.disney.disneyplus",
+    "netflix": "com.netflix.ninja",
+    "prime": "com.amazon.amazonvideo.livingroom",
+    "youtube": "com.google.android.youtube.tv"
+  },
+  "pressPlay": { "disney": true, "prime": true, "netflix": false, "youtube": false }
+}
