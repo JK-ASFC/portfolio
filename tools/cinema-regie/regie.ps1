@@ -49,6 +49,8 @@ $Browser = Opt "browserPackage" "de.ozerov.fully"
 $PlayDelay = [int](Opt "playKeyDelaySec" 12)
 $PollSec = [int](Opt "pollSeconds" 2)
 $TestSec = 90
+$AutoSleep = [bool](Opt "autoSleep" $true)          # veille automatique après l'écran de fin
+$EndScreenMin = [int](Opt "endScreenMinutes" 3)     # durée de l'écran « Merci d'être venus »
 
 # applis des plateformes (Android TV / Google TV) — modifiables dans regie.config.json : "packages": { "disney": "..." }
 $Pkg = @{ disney = "com.disney.disneyplus"; netflix = "com.netflix.ninja"; prime = "com.amazon.amazonvideo.livingroom"; youtube = "com.google.android.youtube.tv"; other = "" }
@@ -232,13 +234,15 @@ function Start-Part($s, $part, [bool]$noMark = $false) {
     Key "KEYCODE_DPAD_CENTER"
     Log "  ↳ appui sur OK (lecture)"
   }
-  if (-not $noMark) { Mark "film:$($s.id):$($part.i)" }   # un test ne compte pas comme séance lancée
+  if (-not $noMark) { Mark "film:$($s.id):$($part.i)"; Start-Watch $s $part }   # un test ne compte pas comme séance lancée
   return $label
 }
 function Start-Film($s, [bool]$noMark = $false) { $plan = Get-Plan $s; return (Start-Part $s $plan[0] $noMark) }
-function Start-Intermission($s, [int]$nextIndex) {
+function Start-Intermission($s, [int]$nextIndex, $at = $null) {
   Log "☕ Entracte avant la partie $($nextIndex + 1)" "Cyan"
-  [void](Open-Url "${SiteUrl}cinema.html#intermission/$($s.id)/$nextIndex" $Browser)
+  $u = "${SiteUrl}cinema.html#intermission/$($s.id)/$nextIndex"
+  if ($at) { $u += "/at/" + [long](([DateTimeOffset]$at).ToUnixTimeMilliseconds()) }
+  [void](Open-Url $u $Browser)
 }
 # « Partie suivante » : lance tout de suite la prochaine partie pas encore lancée, et décale la suite
 function Start-NextPart($s) {
@@ -344,6 +348,8 @@ function Get-DeviceState {
   if ($f -match "\{[^ ]+ [^ ]+ ([a-zA-Z0-9_.]+)/") { $st.app = $Matches[1] }
   $v = Get-Volume
   if ($v) { $st.vol = $v.vol; $st.max = $v.max; $st.muted = [bool]$v.muted }
+  $pb = Get-Playback
+  if ($pb) { $st.play = $StateNames[[int]$pb.state]; if (-not $st.play) { $st.play = "état $($pb.state)" } }
   return $st
 }
 function Launch-App([string]$name) {
@@ -354,6 +360,120 @@ function Launch-App([string]$name) {
   if ($o -match "No activities found") { $o = Shell "monkey -p $pkg -c android.intent.category.LAUNCHER 1" }
   if ($o -match "No activities found|not found") { return "$name n'est pas installé ($pkg)" }
   return "$name ouvert"
+}
+
+# ---------------------------------------------------------------- Surveillance de la lecture
+# Android publie l'état de lecture de chaque appli (dumpsys media_session) : 3 = lecture, 2 = pause, 1 = arrêt…
+$StateNames = @{ 0 = "aucun"; 1 = "arrêt"; 2 = "pause"; 3 = "lecture"; 6 = "chargement"; 7 = "erreur"; 8 = "connexion" }
+$script:DetectOK = $false      # passe à vrai dès qu'on a vu l'appli du film en lecture : on enchaîne alors à la fin réelle
+$script:Live = $null           # partie en cours de surveillance
+$script:Alert = $null          # dernière alerte (affichée sur le site)
+$script:SleepAt = $null        # mise en veille programmée après l'écran de fin
+function Get-Playback {
+  $o = Shell "dumpsys media_session | grep -E 'package=|active=|state=PlaybackState'"
+  $best = $null; $cur = $null
+  foreach ($line in ($o -split "`n")) {
+    if ($line -match "^\s*package=([a-zA-Z0-9_.]+)") { $cur = @{ pkg = $Matches[1]; active = $false; state = -1; pos = 0 }; continue }
+    if (-not $cur) { continue }
+    if ($line -match "active=true") { $cur.active = $true }
+    if ($line -match "state=PlaybackState \{state=(\d+), position=(-?\d+)") {
+      $cur.state = [int]$Matches[1]; $cur.pos = [long]$Matches[2]
+      if (-not $best -or ($cur.state -eq 3 -and $best.state -ne 3) -or ($cur.active -and -not $best.active -and $best.state -ne 3)) { $best = $cur.Clone() }
+    }
+  }
+  return $best
+}
+function Raise-Alert([string]$msg) {
+  $script:Alert = @{ msg = $msg; at = (Get-Date).ToString("HH:mm") }
+  Log "🚨 ALERTE : $msg" "Red"
+}
+function Start-Watch($s, $part) {
+  $script:Live = @{ s = $s; part = $part; at = Get-Date; played = 0.0; last = Get-Date; seen = $false; idleSince = $null; retry = 0; alerted = $false; pkg = $Pkg[$s.platform] }
+  $script:SleepAt = $null
+}
+function Mark-At([string]$k, [DateTime]$t) { $Done[$k] = $t.ToString("o"); ($Done | ConvertTo-Json) | Set-Content $StatePath -Encoding UTF8 }
+function End-Show($s) {
+  Log "🎉 Fin de la séance « $($s.title) » : écran de fin" "Cyan"
+  [void](Open-Url "${SiteUrl}cinema.html#end/$($s.id)" $Browser)
+  Mark "end:$($s.id)"
+  if ($AutoSleep) { $script:SleepAt = (Get-Date).AddMinutes($EndScreenMin) }
+}
+function Part-Ended {
+  $L = $script:Live; $s = $L.s; $i = [int]$L.part.i; $n = [int]$L.part.n
+  $script:Live = $null
+  Log "🏁 Fin réelle de la partie $($i + 1)/$n « $($L.part.title) » ($([Math]::Round($L.played / 60)) min vues)" "Cyan"
+  if ($i -lt $n - 1) {
+    $brk = [int]$L.part.brk
+    if ($brk -gt 0) {
+      $at = (Get-Date).AddMinutes($brk)
+      Mark-At "ovr:$($s.id):$($i + 1)" $at          # la partie suivante démarrera après l'entracte
+      Start-Intermission $s ($i + 1) $at
+      Mark "inter:$($s.id):$($i + 1)"
+    } else {
+      Mark "ovr:$($s.id):$($i + 1)"
+      $plan = Get-Plan $s
+      [void](Start-Part $s $plan[$i + 1])
+    }
+  } else { End-Show $s }
+}
+function Watch-Tick([DateTime]$now) {
+  $L = $script:Live
+  if (-not $L) { return }
+  $pb = Get-Playback
+  $dt = ($now - $L.last).TotalSeconds; $L.last = $now
+  $playing = $pb -and $pb.state -eq 3 -and (-not $L.pkg -or $pb.pkg -eq $L.pkg)
+  if ($playing) {
+    $L.played += $dt; $L.idleSince = $null
+    if (-not $L.seen) { $L.seen = $true; $script:DetectOK = $true; if ($script:Alert) { $script:Alert = $null }; Log "▶ Lecture détectée" "Green" }
+  } elseif (-not $L.idleSince) { $L.idleSince = $now }
+  $since = ($now - $L.at).TotalSeconds
+  if (-not $L.seen) {
+    # le film ne démarre pas : on retente, puis on alerte
+    if ($since -gt 75 -and $L.retry -eq 0) { $L.retry = 1; Key "KEYCODE_DPAD_CENTER"; Log "↻ Lecture pas démarrée : appui sur OK" "Yellow" }
+    elseif ($since -gt 150 -and $L.retry -eq 1) { $L.retry = 2; Log "↻ Relance du film" "Yellow"; [void](Start-Part $L.s $L.part $true) }
+    elseif ($since -gt 240 -and -not $L.alerted) { $L.alerted = $true; Raise-Alert "« $($L.part.title) » ne démarre pas (écran « Qui regarde ? », appli bloquée…). Vérifie avec la capture d'écran." }
+    if ($since -gt 1800) { $script:Live = $null }
+    return
+  }
+  $dur = [int]$L.part.duration * 60
+  $idle = if ($L.idleSince) { ($now - $L.idleSince).TotalSeconds } else { 0 }
+  $gone = (-not $pb) -or ($L.pkg -and $pb.pkg -ne $L.pkg) -or (@(0, 1, 7) -contains $pb.state)
+  # la plateforme a enchaîné toute seule l'épisode suivant (lecture qui continue après la durée prévue)
+  if ($playing -and $L.played -ge $dur + 120 -and $L.part.i -lt $L.part.n - 1) {
+    $s = $L.s; $plan = Get-Plan $s; $nx = $plan[$L.part.i + 1]
+    Log "⏭ La plateforme enchaîne toute seule : partie $($nx.i + 1)/$($nx.n)" "Cyan"
+    Mark "ovr:$($s.id):$($nx.i)"; Mark "film:$($s.id):$($nx.i)"
+    $old = $L.played - $dur
+    Start-Watch $s $nx; $script:Live.seen = $true; $script:Live.played = $old
+    return
+  }
+  if ($L.played -ge $dur * 0.85 -and ($gone -or $idle -ge 90)) { Part-Ended }
+}
+
+# ---------------------------------------------------------------- Capture d'écran
+function Take-Screenshot {
+  $tmp = Join-Path $env:TEMP "leone-capture.png"
+  [void](Shell "screencap -p /sdcard/leone-capture.png")
+  [void](Adb @("-s", $script:Serial, "pull", "/sdcard/leone-capture.png", $tmp))
+  [void](Shell "rm /sdcard/leone-capture.png")
+  if (-not (Test-Path $tmp)) { throw "capture impossible" }
+  Add-Type -AssemblyName System.Drawing
+  $img = [System.Drawing.Image]::FromFile($tmp)
+  try {
+    $w = 768; $h = [int]($img.Height * $w / [Math]::Max(1, $img.Width))
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $g.DrawImage($img, 0, 0, $w, $h); $g.Dispose()
+    $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }
+    $ep = New-Object System.Drawing.Imaging.EncoderParameters 1
+    $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]70)
+    $ms = New-Object System.IO.MemoryStream
+    $bmp.Save($ms, $codec, $ep); $bmp.Dispose()
+    $b64 = [Convert]::ToBase64String($ms.ToArray()); $ms.Dispose()
+  } finally { $img.Dispose(); Remove-Item $tmp -ErrorAction SilentlyContinue }
+  [void](Api-Rpc "cinema_regie_shot" @{ p_key = $RegieKey; p_img = "data:image/jpeg;base64,$b64" })
+  return "capture envoyée ($([Math]::Round($b64.Length / 1024)) Ko)"
 }
 
 # ---------------------------------------------------------------- Allumage à distance
@@ -467,7 +587,13 @@ $Keys = @{ playpause = "KEYCODE_MEDIA_PLAY_PAUSE"; stop = "KEYCODE_MEDIA_STOP"; 
            back = "KEYCODE_BACK"; home = "KEYCODE_HOME"; menu = "KEYCODE_MENU"; wake = "KEYCODE_WAKEUP"; sleep = "KEYCODE_SLEEP" }
 $Labels = @{ playpause = "lecture/pause"; stop = "stop"; rewind = "retour rapide"; forward = "avance rapide"; up = "haut"; down = "bas"; left = "gauche"; right = "droite";
              ok = "OK"; back = "retour"; home = "accueil"; menu = "menu"; wake = "allumé"; sleep = "veille" }
-$lastSched = [DateTime]::MinValue; $lastInfo = [DateTime]::MinValue
+$lastSched = [DateTime]::MinValue; $lastInfo = [DateTime]::MinValue; $lastRemind = [DateTime]::MinValue; $remindOff = $false
+# rappel « ta séance commence dans 1 h » aux résidents qui ont réservé (fonction « notify » du site)
+function Send-Reminders {
+  $bytes = [Text.Encoding]::UTF8.GetBytes((@{ mode = "cinema"; key = $RegieKey } | ConvertTo-Json -Compress))
+  $r = Invoke-RestMethod -Uri "$Supabase/functions/v1/notify" -Headers $H -Method Post -ContentType "application/json; charset=utf-8" -Body $bytes -TimeoutSec 30
+  if ($r.sessions -gt 0) { Log "🔔 Rappel 1 h avant envoyé à $($r.sent) téléphone(s)" "Cyan" }
+}
 $sessions = @(); $next = $null; $dev = @{ adb = $false }; $doneList = @()
 while ($true) {
   try {
@@ -485,14 +611,32 @@ while ($true) {
         $plan = Get-Plan $s
         foreach ($p in $plan) {
           $isDone = $Done["film:$($s.id):$($p.i)"] -or ($p.i -eq 0 -and $Done["film:$($s.id)"])
-          if ($ok -and -not $isDone -and $now -ge $p.start -and $now -lt $p.start.AddMinutes(10)) { [void](Start-Part $s $p) }
-          # entracte : à la fin d'une partie, s'il en reste une autre
-          if ($p.i -lt $p.n - 1 -and $p.brk -gt 0) {
+          # quand la lecture est détectée, les parties suivantes partent à la fin RÉELLE de la précédente (heure « ovr »)
+          $dyn = $script:DetectOK -and $p.i -gt 0 -and -not $Done["ovr:$($s.id):$($p.i)"]
+          if ($ok -and -not $isDone -and -not $dyn -and $now -ge $p.start -and $now -lt $p.start.AddMinutes(10)) { [void](Start-Part $s $p) }
+          # entracte prévu à l'heure (seulement si la lecture n'est pas détectée)
+          if (-not $script:DetectOK -and $p.i -lt $p.n - 1 -and $p.brk -gt 0) {
             $nxt = $plan[$p.i + 1]
             if ($ok -and $now -ge $p.end -and $now -lt $nxt.start.AddSeconds(-30) -and -not $Done["inter:$($s.id):$($p.i + 1)"]) { Start-Intermission $s ($p.i + 1); Mark "inter:$($s.id):$($p.i + 1)" }
           }
         }
       }
+    }
+    # rappels 1 h avant (chaque minute) ; si la fonction n'est pas installée, on arrête d'essayer
+    if (-not $remindOff -and (($now - $lastRemind).TotalSeconds -ge 60)) {
+      $lastRemind = $now
+      try { Send-Reminders } catch {
+        $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch { }
+        if ($code -eq 404 -or $code -eq 500) { $remindOff = $true; Log "Rappels 1 h avant désactivés : la fonction « notify » n'est pas déployée ou les clés de notification manquent." "DarkGray" }
+      }
+    }
+    # surveillance de la lecture (toutes les 4 s)
+    if ($ok -and $script:Live -and (($now - $script:Live.last).TotalSeconds -ge 4)) { Watch-Tick $now }
+    # veille automatique après l'écran de fin (sauf si une autre séance commence bientôt)
+    if ($script:SleepAt -and $now -ge $script:SleepAt) {
+      $script:SleepAt = $null
+      $soon = $sessions | Where-Object { $st = Start-Of $_; $st -gt $now -and $st.AddMinutes(-[int]$_.preshow_min - 30) -lt $now }
+      if ($ok -and -not $soon) { Key "KEYCODE_SLEEP"; Log "🌙 Veille automatique après la séance" "Cyan" }
     }
     # film programmé par un test rapide
     if ($script:PendingFilm -and $now -ge $script:PendingFilm.at) { $f = $script:PendingFilm.s; $script:PendingFilm = $null; if ($ok) { [void](Start-Film $f $true) } }
@@ -503,13 +647,16 @@ while ($true) {
       if ($ok -and -not (Get-ProjectorMac)) { Learn-Mac }
     }
     $info = @{ v = 2; adb = [bool]$ok; port = ($script:Serial -split ":")[-1] }
-    foreach ($k in @("screen", "app", "vol", "max", "muted")) { if ($dev.ContainsKey($k)) { $info[$k] = $dev[$k] } }
+    foreach ($k in @("screen", "app", "vol", "max", "muted", "play")) { if ($dev.ContainsKey($k)) { $info[$k] = $dev[$k] } }
     if ($next) {
       $info.next = ("{0} {1:dd/MM HH:mm}" -f $next.title, (Start-Of $next))
       $np = Get-Plan $next
       if ($np.Count -gt 1) { $cp = $np | Where-Object { $now -ge $_.start -and $now -lt $_.end } | Select-Object -First 1; if ($cp) { $info.part = "$($cp.i + 1)/$($cp.n) $($cp.title)" } }
     }
     if ($script:PendingFilm) { $info.test = $script:PendingFilm.at.ToString("HH:mm:ss") }
+    if ($script:Live) { $info.live = ("{0}/{1} {2} · {3} min vues" -f ($script:Live.part.i + 1), $script:Live.part.n, $script:Live.part.title, [Math]::Floor($script:Live.played / 60)) }
+    if ($script:Alert) { $info.alert = $script:Alert.msg; $info.alertAt = $script:Alert.at }
+    if ($script:SleepAt) { $info.sleepAt = $script:SleepAt.ToString("HH:mm") }
     $r = Api-Rpc "cinema_regie_poll" @{ p_key = $RegieKey; p_status = ($info | ConvertTo-Json -Compress); p_done = @($doneList) }
     $doneList = @()
     foreach ($c in @($r.commands)) {
@@ -536,6 +683,8 @@ while ($true) {
           "voldown" { $msg = Step-Volume -1 }
           "volset" { $msg = Set-Volume ([int]$c.arg) }
           "wake" { $msg = Wake-Projector }
+          "screenshot" { $msg = Take-Screenshot }
+          "endscreen" { $es = if ($c.arg) { Get-SessionById $c.arg } else { $next }; if (-not $es) { throw "aucune séance" }; $script:Live = $null; End-Show $es; $msg = "écran de fin" + $(if ($AutoSleep) { ", veille dans $EndScreenMin min" } else { "" }) }
           "sleep" { $msg = Sleep-Projector }
           "mute" { $msg = Do-Mute }
           "unmute" { $msg = Do-Unmute }

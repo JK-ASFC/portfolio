@@ -106,3 +106,78 @@ h1, h2, p { margin: 0; }
 .cs-parts li.is-now { border-left-color: #ff3b5c; background: rgba(255, 59, 92, .15); }
 .cs-parts li.is-done { opacity: .4; }
 .cs-part { font-size: 48px !important; color: var(--gold); font-weight: 700; }
+
+/* fin de séance */
+.cs-end { display: grid; grid-template-rows: 1fr auto; padding: 70px 90px 60px; background: radial-gradient(1000px 600px at 50% 35%, rgba(255, 140, 40, .22), transparent 70%), #000; }
+.cs-end-in { display: grid; justify-items: center; align-content: center; gap: 22px; text-align: center; animation: cs-bonne 2s ease both; }
+.cs-end h1 { font-family: var(--f-display); font-size: 120px; color: var(--gold); }
+.cs-end p { font-size: 40px; }
+.cs-end .cs-film { font-family: var(--f-display); font-size: 56px; opacity: .85; }
+.cs-end-next { display: flex; align-items: center; gap: 34px; padding: 22px 30px; border: 2px solid rgba(255, 201, 60, .4); border-radius: 22px; background: rgba(255, 255, 255, .04); }
+.cs-end-poster { width: 130px; font-size: 10px; }
+.cs-end-next > div:nth-child(2) { display: grid; gap: 6px; flex: 1; font-size: 36px; }
+.cs-end-next strong { font-family: var(--f-display); font-size: 52px; }
+.cs-end-next .cs-kicker { font-size: 24px; }
+
+/* ---------- entrée animée : bande-annonce muette, message, « Je viens » ---------- */
+.cs-bgtrailer { position: absolute; inset: 0; overflow: hidden; opacity: .22; pointer-events: none; }
+.cs-bgtrailer iframe { position: absolute; left: 50%; top: 50%; width: 177.78vh; min-width: 100%; height: 56.25vw; min-height: 100%; transform: translate(-50%, -50%); border: 0; }
+.cs-feature, .cs-foot { position: relative; z-index: 1; }
+.cs-lobby .cs-feature { animation: cs-in .9s ease both; }
+.cs-msg { font-size: 38px; font-weight: 700; color: #ff8fb7; margin: 6px 0 0; }
+.cs-come span { display: grid; gap: 2px; font-size: 22px; }
+.cs-come strong { font-size: 28px; color: var(--gold); }
+.cs-come em { font-style: normal; font-family: var(--f-mono); font-size: 20px; opacity: .85; }
+
+/* ---------- jingle LEONE ---------- */
+.cs-jingle { display: grid; place-items: center; background: radial-gradient(circle at 50% 55%, #3a0a12, #000 70%); overflow: hidden; }
+.cs-jingle-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(from 0deg, rgba(255, 201, 60, .14) 0 6deg, transparent 6deg 18deg); animation: cs-rays 6.5s linear both; }
+@keyframes cs-rays { from { transform: rotate(-20deg) scale(.6); opacity: 0; } 30% { opacity: 1; } to { transform: rotate(25deg) scale(1.15); opacity: .8; } }
+.cs-jingle-in { position: relative; display: grid; justify-items: center; gap: 24px; animation: cs-jzoom 6.5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes cs-jzoom { 0% { transform: scale(.4); opacity: 0; filter: blur(12px); } 25% { opacity: 1; filter: blur(0); } 55% { transform: scale(1.05); } 100% { transform: scale(1.12); } }
+.cs-jingle-sub { font-family: var(--f-mono); letter-spacing: .5em; font-size: 30px; color: var(--gold); animation: cs-in 1s 3s ease both; }
+
+/* ---------- message spécial ---------- */
+.cs-special { display: grid; place-items: center; text-align: center; padding: 80px; background: radial-gradient(circle at 50% 40%, #4a1030, #000 75%); overflow: hidden; }
+.cs-special h1 { font-family: var(--f-display); font-size: 110px; line-height: 1.1; background: linear-gradient(180deg, #ffd23f, #ff5a8a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cs-confetti i { position: absolute; top: -40px; width: 16px; height: 28px; border-radius: 4px; animation: cs-fall 5s linear infinite; }
+.cs-confetti i:nth-child(4n) { background: #ffc93c; } .cs-confetti i:nth-child(4n+1) { background: #ff4f8b; }
+.cs-confetti i:nth-child(4n+2) { background: #19b5a5; } .cs-confetti i:nth-child(4n+3) { background: #7b5cff; }
+.cs-confetti i:nth-child(6n) { animation-duration: 6.5s; } .cs-confetti i:nth-child(5n) { animation-duration: 4.2s; }
+.cs-confetti i:nth-child(3n) { animation-delay: -2s; } .cs-confetti i:nth-child(7n) { animation-delay: -3.5s; }
+.cs-confetti i:nth-child(1) { left: 0.0%; }
+.cs-confetti i:nth-child(2) { left: 5.2%; }
+.cs-confetti i:nth-child(3) { left: 10.3%; }
+.cs-confetti i:nth-child(4) { left: 15.5%; }
+.cs-confetti i:nth-child(5) { left: 20.7%; }
+.cs-confetti i:nth-child(6) { left: 25.9%; }
+.cs-confetti i:nth-child(7) { left: 31.0%; }
+.cs-confetti i:nth-child(8) { left: 36.2%; }
+.cs-confetti i:nth-child(9) { left: 41.4%; }
+.cs-confetti i:nth-child(10) { left: 37.5%; }
+.cs-confetti i:nth-child(11) { left: 42.7%; }
+.cs-confetti i:nth-child(12) { left: 47.9%; }
+.cs-confetti i:nth-child(13) { left: 53.0%; }
+.cs-confetti i:nth-child(14) { left: 58.2%; }
+.cs-confetti i:nth-child(15) { left: 63.4%; }
+.cs-confetti i:nth-child(16) { left: 68.5%; }
+.cs-confetti i:nth-child(17) { left: 73.7%; }
+.cs-confetti i:nth-child(18) { left: 78.9%; }
+.cs-confetti i:nth-child(19) { left: 75.1%; }
+.cs-confetti i:nth-child(20) { left: 80.2%; }
+.cs-confetti i:nth-child(21) { left: 85.4%; }
+.cs-confetti i:nth-child(22) { left: 90.6%; }
+.cs-confetti i:nth-child(23) { left: 95.7%; }
+.cs-confetti i:nth-child(24) { left: 0.9%; }
+@keyframes cs-fall { to { transform: translateY(1160px) rotate(540deg); } }
+.cs-version { font-size: 34px !important; color: var(--gold); font-family: var(--f-mono); }
+
+/* ---------- pubs image / vidéo ---------- */
+.cs-mediaad { background: #000; }
+.cs-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+img.cs-media { animation: cs-kb 12s ease-out both; }
+@keyframes cs-kb { from { transform: scale(1.04); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cs-jingle-rays, .cs-jingle-in, .cs-confetti i, img.cs-media { animation: none; } }
+.cs-qr.cs-come { grid-template-columns: auto auto; align-items: center; justify-items: start; text-align: left; gap: 18px; }
+.cs-come span { min-width: 200px; }
+.cs-special .cs-en { font-size: 40px; opacity: .8; }

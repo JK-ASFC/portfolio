@@ -1,5 +1,7 @@
 // Fonction Supabase « notify » : envoie une notification aux résidents abonnés (appli installée).
 // Appelée depuis Organiser → Tableau de bord. Réservée aux organisateurs (vérifié avec is_admin()).
+// Mode « cinema » : appelée chaque minute par la régie (avec sa clé) pour le rappel 1 h avant une séance,
+// envoyé seulement aux appareils qui ont réservé une place.
 //
 // Secrets à définir dans Supabase (Edge Functions → Secrets) :
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  (générées dans Organiser → Tableau de bord → Notifications)
@@ -29,37 +31,57 @@ Deno.serve(async (req) => {
   const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:leone@example.org";
   if (!pub || !priv) return json(500, { error: "VAPID_MISSING" });
 
+  let input: Record<string, unknown>;
+  try { input = await req.json(); } catch { return json(400, { error: "INVALID" }); }
+  webpush.setVapidDetails(subject, pub, priv);
+  const admin = createClient(url, service);
+
+  const sendTo = async (subs: { endpoint: string; p256dh: string; auth: string; lang: string }[], make: (fr: boolean) => string) => {
+    let sent = 0, removed = 0, failed = 0;
+    await Promise.all(subs.map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, make(String(s.lang).startsWith("fr")), { TTL: input.mode === "cinema" ? 3600 : 86400 });
+        sent++;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) { await admin.from("push_subscriptions").delete().eq("endpoint", s.endpoint); removed++; }
+        else failed++;
+      }
+    }));
+    return { sent, removed, failed };
+  };
+
+  // Rappel cinéma (régie) : la clé de la régie est vérifiée par la base
+  if (input.mode === "cinema") {
+    const { data: due, error: dueErr } = await admin.rpc("cinema_reminders_due", { p_key: clip(input.key, 200) });
+    if (dueErr) return json(403, { error: "AUTH" });
+    let total = { sent: 0, removed: 0, failed: 0 };
+    for (const d of (due ?? []) as { title: string; starts_at: string; devices: string[] }[]) {
+      if (!d.devices.length) continue;
+      const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang").in("device_hash", d.devices);
+      const t = new Date(d.starts_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+      const r = await sendTo(subs ?? [], (fr) => JSON.stringify(fr
+        ? { title: `🎬 ${clip(d.title, 60)} à ${t}`, body: "Ta séance commence dans 1 h, salle LEONE. Bon film !", url: "#/cinema" }
+        : { title: `🎬 ${clip(d.title, 60)} at ${t}`, body: "Your screening starts in 1 hour in the LEONE room. Enjoy!", url: "#/cinema" }));
+      total = { sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
+    }
+    return json(200, { sessions: (due ?? []).length, ...total });
+  }
+
   // 1. l'appelant doit être organisateur
   const userClient = createClient(url, anon, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
   const { data: isAdmin, error: adminErr } = await userClient.rpc("is_admin");
   if (adminErr || isAdmin !== true) return json(403, { error: "AUTH" });
 
   // 2. contenu (FR + EN facultatif), lien interne au site uniquement
-  let input: Record<string, unknown>;
-  try { input = await req.json(); } catch { return json(400, { error: "INVALID" }); }
   const title = clip(input.title, 80), body = clip(input.body, 240);
   const titleEn = clip(input.title_en, 80) || title, bodyEn = clip(input.body_en, 240) || body;
   const link = /^#\/[A-Za-z0-9/_-]{0,80}$/.test(String(input.url ?? "")) ? String(input.url) : "#/";
   if (!title) return json(400, { error: "INVALID" });
 
   // 3. envoi à tous les abonnés ; les abonnements expirés sont supprimés
-  webpush.setVapidDetails(subject, pub, priv);
-  const admin = createClient(url, service);
   const { data: subs, error } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang");
   if (error) return json(500, { error: "DB" });
-
-  let sent = 0, removed = 0, failed = 0;
-  await Promise.all((subs ?? []).map(async (s) => {
-    const fr = String(s.lang).startsWith("fr");
-    const payload = JSON.stringify({ title: fr ? title : titleEn, body: fr ? body : bodyEn, url: link });
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
-      sent++;
-    } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) { await admin.from("push_subscriptions").delete().eq("endpoint", s.endpoint); removed++; }
-      else failed++;
-    }
-  }));
-  return json(200, { sent, removed, failed, total: subs?.length ?? 0 });
+  const r = await sendTo(subs ?? [], (fr) => JSON.stringify({ title: fr ? title : titleEn, body: fr ? body : bodyEn, url: link }));
+  return json(200, { ...r, total: subs?.length ?? 0 });
 });

@@ -32,7 +32,7 @@
         <span class="cine-poster-gen-top">LEONE · CINÉMA</span>
         <span class="cine-poster-gen-title">${esc(s.title)}</span>
         <span class="cine-poster-gen-year">${s.year ? esc(s.year) : ""}</span>
-        <span class="cine-poster-gen-plat">${esc(p.name)}</span></div>`;
+        ${s.platform === "none" ? "" : `<span class="cine-poster-gen-plat">${esc(p.name)}</span>`}</div>`;
     if (s.posterUrl) return `<div class="cine-poster ${cls}"><img src="${esc(s.posterUrl)}" alt="${esc(s.title)}" loading="lazy" referrerpolicy="no-referrer">${gen}</div>`;
     if (s.trailer) return `<div class="cine-poster ${cls}"><img class="cine-poster-yt" src="${esc(ytThumb(s.trailer))}" alt="" loading="lazy" referrerpolicy="no-referrer">${gen}</div>`;
     return `<div class="cine-poster ${cls}">${gen}</div>`;

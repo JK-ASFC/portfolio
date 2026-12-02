@@ -52,6 +52,9 @@
         <tr><td>Photos d'événements</td><td>Photo, légende</td><td>Galerie des événements, après validation. Les métadonnées (dont la position GPS) sont supprimées avant l'envoi.</td><td>Consentement (6.1.a)</td><td>Jusqu'au retrait par un organisateur ou sur simple demande.</td></tr>
         <tr><td>Secret Santa</td><td>Prénom, idée de cadeau facultative, code secret (conservé sous forme d'empreinte)</td><td>Tirage au sort des cadeaux. Seule la personne qui t'offre un cadeau voit ton prénom et ton idée ; les organisateurs voient la liste des prénoms inscrits, jamais qui offre à qui.</td><td>Consentement (6.1.a) — tu peux te désinscrire avant le tirage.</td><td>Effacé 60 jours après le tirage.</td></tr>
         <tr><td>Loup Garou (cartes)</td><td>Prénom, carte reçue</td><td>Distribuer les cartes d'une partie. Les joueurs de la partie voient les prénoms ; chacun ne voit que sa carte (le narrateur les voit toutes).</td><td>Consentement (6.1.a)</td><td>Effacé 2 jours après la création de la partie.</td></tr>
+        <tr><td>Cinéma : réservation de place</td><td>Prénom, nombre de places, ce que tu apportes à la buvette</td><td>Connaître le nombre de spectateurs. Seuls les organisateurs voient les prénoms ; le public voit le nombre de places prises et la liste de la buvette, sans nom.</td><td>Consentement (6.1.a) — tu peux annuler ta réservation.</td><td>Effacée 30 jours après la séance.</td></tr>
+        <tr><td>Cinéma : films proposés</td><td>Film choisi (fiche TMDB), date souhaitée, petit mot, prénom facultatif</td><td>Programmer les films demandés. Le film et le mot sont publics ; le prénom n'est vu que par les organisateurs.</td><td>Consentement (6.1.a)</td><td>12 mois.</td></tr>
+        <tr><td>Cinéma : réservation de la salle</td><td>Créneau, prénom, nombre de personnes, motif</td><td>Valider les séances privées. Le public voit seulement que le créneau est pris (« Séance privée »).</td><td>Consentement (6.1.a)</td><td>Effacée 60 jours après le créneau.</td></tr>
         <tr><td>Notifications</td><td>Adresse technique d'abonnement fournie par ton navigateur, langue</td><td>T'envoyer les annonces d'événements que tu as demandées.</td><td>Consentement (6.1.a)</td><td>Jusqu'à ta désinscription.</td></tr>
         <tr><td>Sécurité, anti-abus</td><td>Empreinte (hachage SHA-256) d'un identifiant aléatoire stocké sur ton appareil et de ton adresse IP — jamais l'adresse IP en clair</td><td>Éviter les doublons, les envois massifs et les abus.</td><td>Intérêt légitime (6.1.f) : sécurité du service.</td><td>Même durée que le contenu concerné.</td></tr>
         <tr><td>Comptes organisateurs</td><td>E-mail, mot de passe (stocké sous forme hachée)</td><td>Accès à l'espace Organiser.</td><td>Intérêt légitime (6.1.f)</td><td>Tant que la personne est organisatrice.</td></tr>
@@ -92,6 +95,7 @@
     <p>Les contenus contraires à ces règles ou manifestement illicites sont retirés dès qu'ils sont signalés (article 6 de la LCEN). Pour signaler un contenu ou demander le retrait d'une photo : ${contactHTML(c, "fr")}.</p>
 
     <h2>4. Propriété intellectuelle</h2>
+    <p>Les fiches de films et de séries (affiches, résumés, durées) proviennent de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. Ce site utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
     <p>Les photos restent la propriété de leurs auteurs, qui en autorisent l'affichage sur le site et peuvent en demander le retrait à tout moment. Les polices Audiowide, Space Grotesk et Space Mono sont utilisées sous licence SIL Open Font License 1.1.</p>`;
 
   const EN = (c) => `
@@ -124,6 +128,9 @@
         <tr><td>Event photos</td><td>Photo, caption</td><td>Event gallery, after approval. Metadata (including GPS location) is removed before upload.</td><td>Consent (6.1.a)</td><td>Until removed by an organiser or on request.</td></tr>
         <tr><td>Secret Santa</td><td>First name, optional gift idea, secret code (stored as a hash)</td><td>Gift draw. Only the person giving you a gift sees your first name and idea; organisers see the list of first names, never who gives to whom.</td><td>Consent (6.1.a) — you can withdraw before the draw.</td><td>Erased 60 days after the draw.</td></tr>
         <tr><td>Werewolf (cards)</td><td>First name, card received</td><td>Dealing the cards of a game. Players in the game see the names; each sees only their own card (the narrator sees them all).</td><td>Consent (6.1.a)</td><td>Erased 2 days after the game is created.</td></tr>
+        <tr><td>Cinema: seat booking</td><td>First name, number of seats, what you bring to the snack bar</td><td>Knowing how many people are coming. Only organisers see first names; the public sees the number of seats taken and the snack list, without names.</td><td>Consent (6.1.a) — you can cancel your booking.</td><td>Deleted 30 days after the screening.</td></tr>
+        <tr><td>Cinema: suggested films</td><td>Chosen film (TMDB details), preferred date, short note, optional first name</td><td>Scheduling requested films. The film and note are public; the first name is only seen by organisers.</td><td>Consent (6.1.a)</td><td>12 months.</td></tr>
+        <tr><td>Cinema: room booking</td><td>Time slot, first name, number of people, reason</td><td>Approving private screenings. The public only sees that the slot is taken (“Private screening”).</td><td>Consent (6.1.a)</td><td>Deleted 60 days after the slot.</td></tr>
         <tr><td>Notifications</td><td>Technical subscription address provided by your browser, language</td><td>Sending the event updates you asked for.</td><td>Consent (6.1.a)</td><td>Until you unsubscribe.</td></tr>
         <tr><td>Security, anti-abuse</td><td>Hash (SHA-256) of a random identifier stored on your device and of your IP address — never the IP address in clear</td><td>Preventing duplicates, mass posting and abuse.</td><td>Legitimate interest (6.1.f): service security.</td><td>Same as the related content.</td></tr>
         <tr><td>Organiser accounts</td><td>Email, password (stored hashed)</td><td>Access to the Organiser area.</td><td>Legitimate interest (6.1.f)</td><td>While the person is an organiser.</td></tr>
@@ -164,6 +171,7 @@
     <p>Content breaking these rules or clearly unlawful is removed as soon as it is reported. To report content or ask for a photo to be removed: ${contactHTML(c, "en")}.</p>
 
     <h2>4. Intellectual property</h2>
+    <p>Film and series information (posters, synopses, lengths) comes from <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     <p>Photos remain the property of their authors, who allow them to be displayed on the site and may ask for their removal at any time. The Audiowide, Space Grotesk and Space Mono fonts are used under the SIL Open Font License 1.1.</p>`;
 
   function render(c) {

@@ -112,3 +112,22 @@ La régie lit le volume du projecteur de trois façons différentes, selon ce qu
 - **Sur le même réseau que le projecteur** : mets **`allumer-projecteur.bat`** dans le dossier de la régie, avec `regie.ps1` et `regie.config.json`. Ensuite, clic droit → Envoyer vers → Bureau (créer un raccourci). Un double-clic allume le projecteur.
 - Dans le menu de `lancer-regie.bat` : **6 = allumer**, **7 = mettre en veille**.
 
+## 9. Régie intelligente
+
+- **Elle voit la lecture** : toutes les 4 secondes, elle lit l'état de lecture d'Android (lecture, pause ou arrêt). Le site l'affiche dans Organiser → Régie.
+- **Enchaînement à la fin réelle** : dans un marathon ou une série, la partie suivante (ou l'entracte) démarre quand la précédente est **vraiment terminée**. Une pause décale donc tout automatiquement. Si l'appli enchaîne elle-même l'épisode suivant, la régie le comprend.
+- **Écran de fin** « Merci d'être venus », avec la prochaine séance, puis **veille automatique** au bout de 3 minutes. La veille est annulée si une autre séance commence bientôt. Réglages dans `regie.config.json` : `"autoSleep": false` pour la désactiver, `"endScreenMinutes": 3` pour la durée de l'écran.
+- **Relances automatiques** si le film ne démarre pas :
+  1. après 75 s, appui sur OK ;
+  2. après 2 min 30, nouveau lancement ;
+  3. après 4 min, **alerte** affichée en rouge dans la régie.
+- **Capture d'écran** : bouton « 📸 Prendre une capture » dans la régie. Netflix, Disney+ et Prime bloquent la capture pendant un film : l'image est alors noire, mais ce n'est pas une panne.
+
+
+## 10. Rappel 1 h avant la séance
+
+Chaque minute, la régie demande au site d'envoyer le rappel « Ta séance commence dans 1 h » aux résidents qui ont cliqué sur « Je viens » et activé les notifications (Appli & notifications). Chaque séance n'est rappelée qu'une seule fois.
+
+Pour que ça marche, il faut **redéployer la fonction `notify`** une fois, avec la nouvelle version du fichier `supabase/functions/notify/index.ts`. Les clés de notification (VAPID) sont les mêmes que pour les annonces. Si la fonction n'est pas déployée, la régie l'indique une fois dans son journal, puis continue sans rappels.
+
+Elle termine aussi les **votes de film** arrivés à échéance : le film gagnant devient une séance, même si personne n'ouvre le site.

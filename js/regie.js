@@ -17,7 +17,7 @@
       offHelp: "Les boutons ne fonctionnent que lorsque la régie tourne. Sur le PC : double-clique sur lancer-regie.bat et tape 3 (Démarrer la régie automatique). Laisse la fenêtre ouverte.",
       oldHelp: "Ta régie est une ancienne version : retélécharge regie.ps1 (Installation, en bas) pour avoir l'état en direct, le volume et le journal.",
       proj: "Projecteur", projOn: "allumé", projOff: "en veille", projNo: "éteint ? → 💡 Allumer", muted: "muet", app: "À l'écran", vol: "Volume", next: "Prochaine séance", testAt: "film du test à {x}",
-      show: "Séance", preshow: "🎞️ Avant-séance", test: "⚡ Test 90 s", film: "🎬 Lancer le film", nextPart: "⏭ Partie / épisode suivant", partNow: "Partie en cours", lobby: "🖥️ Écran « Prochaine séance »", none: "Aucune séance à venir.",
+      show: "Séance", preshow: "🎞️ Avant-séance", test: "⚡ Test 90 s", film: "🎬 Lancer le film", nextPart: "⏭ Partie / épisode suivant", partNow: "Partie en cours", playing: "Lecture", sleepAt: "Veille automatique à {x}", endBtn: "🎉 Écran de fin + veille", shotT: "Ce qu'affiche le projecteur", shotBtn: "📸 Prendre une capture", shotWait: "Capture en cours…", shotNone: "Pas encore de capture.", shotDrm: "Netflix, Disney+ et Prime bloquent les captures pendant la lecture d'un film : l'image peut être noire.", shotOld: "Pas de réponse : la régie est-elle à jour et en marche ?", lobby: "🖥️ Écran « Prochaine séance »", none: "Aucune séance à venir.",
       remote: "Télécommande", back: "Retour", home: "Accueil", menu: "Menu", kb: "⌨️ Piloter avec le clavier de l'ordinateur (flèches, Entrée, Échap, Espace, +, −)",
       sound: "Son", mute: "🔇 Couper le son", unmute: "🔊 Remettre le son", volSet: "Régler", apps: "Applications", browser: "Écran LEONE",
       power: "Projecteur", wake: "💡 Allumer", sleep: "🌙 Mettre en veille",
@@ -27,14 +27,14 @@
       keyT: "Clé créée ! Télécharge le fichier et range-le dans le dossier de la régie (avec regie.ps1 et lancer-regie.bat).", keyOnce: "Ce bouton disparaît si tu quittes la page.",
       steps: ["Crée un dossier « Regie LEONE » sur le PC branché au même réseau que le projecteur.", "Télécharge dedans regie.ps1 et lancer-regie.bat (boutons ci-dessous).", "Génère une clé, puis télécharge regie.config.json dans le même dossier.", "Double-clique sur lancer-regie.bat : 5 = associer le projecteur (1re fois), 1 = vérifier, 2 = tester, 3 = démarrer, 4 = démarrage automatique avec Windows, 6 = allumer, 7 = veille.", "Pour allumer d'un double-clic depuis ton PC portable (sur le même réseau), mets allumer-projecteur.bat dans le même dossier et crée un raccourci sur le Bureau. De n'importe où, utilise 💡 Allumer ci-dessus (la régie doit tourner à la résidence)."],
       guide: "📖 Mode d'emploi complet", demo: "La régie demande la base partagée du site.",
-      labels: { next: "Partie suivante", preshow: "Avant-séance", test: "Test 90 s", film: "Film", lobby: "Écran prochaine séance", playpause: "Lecture / pause", stop: "Stop", rewind: "Retour rapide", forward: "Avance rapide", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Retour", home: "Accueil", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Muet", unmute: "Son", wake: "Allumer", sleep: "Veille", app: "Appli", openurl: "Ouvrir" }
+      labels: { screenshot: "Capture", endscreen: "Écran de fin", next: "Partie suivante", preshow: "Avant-séance", test: "Test 90 s", film: "Film", lobby: "Écran prochaine séance", playpause: "Lecture / pause", stop: "Stop", rewind: "Retour rapide", forward: "Avance rapide", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Retour", home: "Accueil", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Muet", unmute: "Son", wake: "Allumer", sleep: "Veille", app: "Appli", openurl: "Ouvrir" }
     },
     en: {
       title: "Cinema control room", on: "Controller connected", off: "Controller stopped", never: "never connected", ago: "{x} ago",
       offHelp: "The buttons only work while the controller is running. On the PC: double-click lancer-regie.bat and type 3 (start the automatic controller). Keep the window open.",
       oldHelp: "Your controller is an old version: download regie.ps1 again (Set-up, below) to get live status, volume and the log.",
       proj: "Projector", projOn: "on", projOff: "asleep", projNo: "off? → 💡 Wake", muted: "muted", app: "On screen", vol: "Volume", next: "Next screening", testAt: "test film at {x}",
-      show: "Screening", preshow: "🎞️ Pre-show", test: "⚡ 90 s test", film: "🎬 Start the film", nextPart: "⏭ Next part / episode", partNow: "Now playing", lobby: "🖥️ “Next screening” screen", none: "No upcoming screening.",
+      show: "Screening", preshow: "🎞️ Pre-show", test: "⚡ 90 s test", film: "🎬 Start the film", nextPart: "⏭ Next part / episode", partNow: "Now playing", playing: "Playback", sleepAt: "Auto sleep at {x}", endBtn: "🎉 End screen + sleep", shotT: "What the projector shows", shotBtn: "📸 Take a screenshot", shotWait: "Taking screenshot…", shotNone: "No screenshot yet.", shotDrm: "Netflix, Disney+ and Prime block screenshots during playback: the image may be black.", shotOld: "No answer: is the controller up to date and running?", lobby: "🖥️ “Next screening” screen", none: "No upcoming screening.",
       remote: "Remote", back: "Back", home: "Home", menu: "Menu", kb: "⌨️ Control with the computer keyboard (arrows, Enter, Esc, Space, +, −)",
       sound: "Sound", mute: "🔇 Mute", unmute: "🔊 Unmute", volSet: "Set", apps: "Apps", browser: "LEONE screen",
       power: "Projector", wake: "💡 Wake", sleep: "🌙 Sleep",
@@ -44,7 +44,7 @@
       keyT: "Key created! Download the file and put it in the controller folder (with regie.ps1 and lancer-regie.bat).", keyOnce: "This button disappears if you leave the page.",
       steps: ["Create a “Regie LEONE” folder on a PC on the same network as the projector.", "Download regie.ps1 and lancer-regie.bat into it (buttons below).", "Generate a key, then download regie.config.json into the same folder.", "Double-click lancer-regie.bat: 5 = pair the projector (first time), 1 = check, 2 = test, 3 = start, 4 = start with Windows, 6 = wake, 7 = sleep.", "To wake it with a double-click from your laptop (same network), put allumer-projecteur.bat in the same folder and make a desktop shortcut. From anywhere, use 💡 Wake above (the controller must be running at the residence)."],
       guide: "📖 Full guide", demo: "The controller needs the site's shared database.",
-      labels: { next: "Next part", preshow: "Pre-show", test: "90 s test", film: "Film", lobby: "Next screening screen", playpause: "Play / pause", stop: "Stop", rewind: "Rewind", forward: "Fast forward", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Back", home: "Home", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Mute", unmute: "Unmute", wake: "Wake", sleep: "Sleep", app: "App", openurl: "Open" }
+      labels: { screenshot: "Screenshot", endscreen: "End screen", next: "Next part", preshow: "Pre-show", test: "90 s test", film: "Film", lobby: "Next screening screen", playpause: "Play / pause", stop: "Stop", rewind: "Rewind", forward: "Fast forward", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Back", home: "Home", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Mute", unmute: "Unmute", wake: "Wake", sleep: "Sleep", app: "App", openurl: "Open" }
     }
   };
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
@@ -78,8 +78,11 @@
         ${pill("", "📺", L.app, online ? app : "—")}
         ${pill(st.muted || st.vol === 0 ? "is-bad" : "", st.muted || st.vol === 0 ? "🔇" : "🔊", L.vol, online ? vol : "—")}
         ${pill("", "🎬", L.next, st.next || "—")}
-        ${st.part ? pill("is-ok", "🍿", L.partNow, st.part) : ""}
+        ${online && st.play ? pill(st.play === "lecture" ? "is-ok" : "", st.play === "lecture" ? "▶️" : st.play === "pause" ? "⏸️" : "⏹️", L.playing, st.play) : ""}
+        ${st.live || st.part ? pill("is-ok", "🍿", L.partNow, st.live || st.part) : ""}
       </div>
+      ${online && st.alert ? `<p class="notice rg-alert">🚨 <strong>${c.esc(st.alertAt || "")}</strong> ${c.esc(st.alert)}</p>` : ""}
+      ${online && st.sleepAt ? `<p class="card-meta">🌙 ${c.esc(fill(L.sleepAt, { x: st.sleepAt }))}</p>` : ""}
       ${!online ? `<p class="notice rg-warn">⚠️ ${c.esc(L.offHelp)}</p>` : st.legacy ? `<p class="notice rg-warn">ℹ️ ${c.esc(L.oldHelp)}</p>` : ""}
       ${st.test ? `<p class="card-meta">⚡ ${c.esc(fill(L.testAt, { x: st.test }))}</p>` : ""}`;
   }
@@ -130,7 +133,7 @@
             <h3>🎬 ${c.esc(L.show)}</h3>
             ${upcoming.length ? `<select id="rgWhich" class="rg-select">${upcoming.map((s) => `<option value="${c.esc(s.id)}">${c.esc(s.title)} · ${c.esc(new Date(s.startsAt).toLocaleString(c.locale(), { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</option>`).join("")}</select>
             <div class="rg-row">${key("preshow", L.preshow)}${key("test", L.test)}${key("film", L.film, "btn-primary")}${key("next", L.nextPart)}</div>` : `<p class="card-meta">${c.esc(L.none)}</p>`}
-            <div class="rg-row">${key("lobby", L.lobby)}</div>
+            <div class="rg-row">${key("lobby", L.lobby)}${key("endscreen", L.endBtn)}</div>
           </section>
 
           <section class="panel">
@@ -169,6 +172,13 @@
           </section>
 
           <section class="panel">
+            <h3>🖼️ ${c.esc(L.shotT)}</h3>
+            <div class="rg-shot" id="rgShot"><p class="card-meta">${c.esc(L.shotNone)}</p></div>
+            <div class="rg-row"><button type="button" class="btn" id="rgShotBtn">${c.esc(L.shotBtn)}</button></div>
+            <small class="card-meta">${c.esc(L.shotDrm)}</small>
+          </section>
+
+          <section class="panel">
             <h3>📜 ${c.esc(L.log)}</h3>
             <div id="rgLog">${logHTML(c, L, reg)}</div>
           </section>
@@ -194,7 +204,7 @@
       if (!b) return;
       const cmd = b.dataset.rg;
       let arg = b.dataset.arg || "";
-      if (["preshow", "test", "film", "next"].includes(cmd)) { const w = document.getElementById("rgWhich"); arg = w ? w.value : ""; }
+      if (["preshow", "test", "film", "next", "endscreen"].includes(cmd)) { const w = document.getElementById("rgWhich"); arg = w ? w.value : ""; }
       b.classList.add("is-sent"); setTimeout(() => b.classList.remove("is-sent"), 400);
       send(c, cmd, arg);
     };
@@ -208,6 +218,22 @@
       send(c, "openurl", u); c.$("#rgUrl").value = "";
     };
     c.$("#rgKb").onchange = (e) => { kbOn = e.target.checked; };
+    const showShot = (r) => {
+      const box = c.$("#rgShot"); if (!box) return;
+      if (r && r.img) box.innerHTML = `<img src="${c.esc(r.img)}" alt="${c.esc(L.shotT)}"><small class="card-meta">${c.esc(new Date(r.at).toLocaleTimeString(c.locale()))}</small>`;
+    };
+    Store.regieShot().then(showShot).catch(() => {});
+    c.$("#rgShotBtn").onclick = async () => {
+      const box = c.$("#rgShot"), before = Date.now();
+      box.innerHTML = `<p class="card-meta">⏳ ${c.esc(L.shotWait)}</p>`;
+      try { await Store.cinemaCommand("screenshot", ""); } catch (err) { c.toast(c.errMsg(err)); return; }
+      for (let i = 0; i < 15; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        const r = await Store.regieShot().catch(() => null);
+        if (r && r.at && new Date(r.at).getTime() > before - 5000) { showShot(r); return; }
+      }
+      box.innerHTML = `<p class="card-meta">${c.esc(L.shotOld)}</p>`;
+    };
     c.$("#rgKey").onclick = async () => { if (!confirm(L.newKeyConfirm)) return; try { newKey = await Store.regieNewKey(); renderAdmin(c, tabs); } catch (err) { c.toast(c.errMsg(err)); } };
     const cfg = c.$("#rgCfg");
     if (cfg) cfg.onclick = () => {

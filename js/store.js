@@ -52,7 +52,8 @@
     synopsis: r.synopsis || "", synopsis_en: r.synopsis_en || "", posterUrl: r.poster_url || "", trailer: r.trailer || "",
     platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
-    kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15
+    kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
+    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || ""
   });
   const cinemaToRow = (s) => {
     const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
@@ -69,7 +70,9 @@
       platform: ["disney", "netflix", "prime", "youtube", "other"].includes(s.platform) ? s.platform : "other",
       watch_url: parts.length ? (parts[0].url || "") : /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
       preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
-      kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin
+      kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
+      capacity: Math.max(0, Math.min(200, Number(s.capacity) >= 0 ? Math.round(Number(s.capacity)) : 12)), audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
+      edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140)
     };
   };
   function cinemaLocal() {
@@ -306,7 +309,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -932,6 +935,41 @@
       if (!REMOTE) { local.write(LS_CINEMA, cinemaLocal().filter((s) => s.id !== id)); return; }
       await sb(`cinema_sessions?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
     },
+    /* ----- Cinéma : places, propositions, votes, salle (base partagée uniquement) ----- */
+    async cinemaBookings() { if (!REMOTE) return {}; return (await rpc("cinema_public_bookings", { p_device: device() })) || {}; },
+    async cinemaBook(sid, name, seats, snack) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_book", { p_session: sid, p_device: device(), p_name: name, p_seats: Number(seats) || 1, p_snack: snack || "" }); },
+    async cinemaUnbook(sid) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_unbook", { p_session: sid, p_device: device() }); },
+    async cinemaAdminBookings() { if (!REMOTE) return []; return sb("cinema_bookings?select=session_id,name,seats,snack,created_at&order=created_at", {}, true); },
+    async cinemaSuggestions() { if (!REMOTE) return []; return (await rpc("cinema_suggestions_public", { p_device: device() })) || []; },
+    async cinemaSuggest(d) {
+      if (!REMOTE) throw fail("ONLINE");
+      return rpc("cinema_suggest", { p_device: device(), p_media: d.media, p_tmdb: Number(d.tmdb), p_title: d.title, p_year: d.year || null, p_poster: d.poster || "",
+        p_overview: (d.overview || "").slice(0, 600), p_runtime: d.runtime || null, p_date: d.date || null, p_note: d.note || "", p_name: d.name || "" });
+    },
+    async cinemaSuggestVote(id) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_suggest_vote", { p_id: id, p_device: device() }); },
+    async cinemaAdminSuggestions() { if (!REMOTE) return []; return (await rpc("cinema_suggestions_admin", {}, true)) || []; },
+    async cinemaSetSuggestion(id, status) { await sb(`cinema_suggestions?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }, true); },
+    async cinemaPolls() { if (!REMOTE) return []; return (await rpc("cinema_polls_public", { p_device: device() })) || []; },
+    async cinemaPollVote(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_poll_vote", { p_poll: id, p_device: device(), p_choice: choice }); },
+    async cinemaCreatePoll(p) { if (!REMOTE) throw fail("ONLINE"); return sb("cinema_polls", { method: "POST", body: JSON.stringify({ title: p.title, slot: p.slot, closes_at: p.closesAt, candidates: p.candidates }) }, true); },
+    async cinemaClosePoll(id) { await sb(`cinema_polls?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ closes_at: new Date(Date.now() - 1000).toISOString() }) }, true); await rpc("cinema_polls_close", {}); },
+    async cinemaDeletePoll(id) { await sb(`cinema_polls?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async cinemaRoom() { if (!REMOTE) return { busy: [], mine: [] }; return (await rpc("cinema_room_public", { p_device: device() })) || { busy: [], mine: [] }; },
+    async cinemaRoomRequest(r) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_room_request", { p_device: device(), p_start: r.start, p_end: r.end, p_name: r.name, p_reason: r.reason || "", p_people: Number(r.people) || 2 }); },
+    async cinemaAdminRoom() { if (!REMOTE) return []; return sb("cinema_room_requests?select=id,starts_at,ends_at,name,reason,people,status,admin_note,created_at&order=starts_at&ends_at=gte." + encodeURIComponent(new Date(Date.now() - 864e5).toISOString()), {}, true); },
+    async cinemaSetRoom(id, status, note) { await sb(`cinema_room_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status, admin_note: String(note || "").slice(0, 200) }) }, true); },
+    async tmdbKey() {
+      let k = "";
+      if (!REMOTE) k = (local.read("leone.tmdb.v1", {}) || {}).key || "";
+      else { const r = await sb("settings?select=data&key=eq.tmdb").catch(() => []); k = (r[0] && r[0].data && r[0].data.key) || ""; }
+      return k || cfg.tmdbKey || "";
+    },
+    async saveTmdbKey(k) {
+      k = String(k || "").trim();
+      if (k && !/^[A-Za-z0-9._-]{20,400}$/.test(k)) throw fail("INVALID");
+      if (!REMOTE) { local.write("leone.tmdb.v1", { key: k }); return; }
+      await sb("settings?key=eq.tmdb", { method: "PATCH", body: JSON.stringify({ data: { key: k }, updated_at: new Date().toISOString() }) }, true);
+    },
     async cinemaSettings() {
       const def = { trailers: [], ads: [], trailerMax: 150 };
       if (!REMOTE) return { ...def, ...(local.read(LS_CINEMA_SET, {}) || {}) };
@@ -942,14 +980,47 @@
       const clean = {
         trailers: (d.trailers || []).filter((t) => /^[A-Za-z0-9_-]{11}$/.test(t.yt)).slice(0, 30).map((t) => ({ yt: t.yt, title: String(t.title || "").slice(0, 80) })),
         ads: (d.ads || []).slice(0, 30).map((a) => ({ emoji: String(a.emoji || "").slice(0, 8), title: String(a.title || "").slice(0, 80), text: String(a.text || "").slice(0, 240) })).filter((a) => a.title || a.text),
-        trailerMax: Math.max(20, Math.min(600, Number(d.trailerMax) || 150))
+        trailerMax: Math.max(20, Math.min(600, Number(d.trailerMax) || 150)),
+        // pubs en image / vidéo (envoyées depuis le téléphone) : adresses du stockage « cinema » (ou image démo)
+        media: (d.media || []).filter((m) => m && (/^https:\/\/[^\s"<>]+$/.test(m.url) || /^data:image\/jpeg;base64,/.test(m.url)) && String(m.url).length < 2e6)
+          .slice(0, 20).map((m) => ({ url: m.url, type: m.type === "video" ? "video" : "image", title: String(m.title || "").slice(0, 80), sec: Math.max(3, Math.min(120, Number(m.sec) || 8)) })),
+        jingle: d.jingle !== false,
+        order: ["mix", "ads", "trailers"].includes(d.order) ? d.order : "mix"
       };
       if (!REMOTE) { local.write(LS_CINEMA_SET, clean); return clean; }
       await sb("settings?key=eq.cinema", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
     },
+    /** Pub de l'avant-séance : photo (compressée) ou vidéo MP4 (50 Mo max) → adresse publique. */
+    async cinemaUploadMedia(file) {
+      const isVideo = /^video\/mp4$/.test(file.type) || /\.mp4$/i.test(file.name || "");
+      if (!REMOTE) {
+        if (isVideo) throw fail("ONLINE");
+        const blob = await this.compressImage(file, 1280, 0.75);
+        return { url: await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(fail("IMAGE")); r.readAsDataURL(blob); }), type: "image" };
+      }
+      const blob = isVideo ? file : await this.compressImage(file, 1920, 0.85);
+      if (blob.size > 50 * 1024 * 1024) throw fail("IMAGE");
+      const path = `${new Date().getFullYear()}/${crypto.randomUUID ? crypto.randomUUID() : uid()}.${isVideo ? "mp4" : "jpg"}`;
+      const tk = await token();
+      if (!tk) throw fail("AUTH");
+      let res;
+      try {
+        res = await fetch(`${BASE}/storage/v1/object/cinema/${path}`, { method: "POST",
+          headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}`, "Content-Type": isVideo ? "video/mp4" : "image/jpeg", "x-upsert": "false" }, body: blob });
+      } catch (e) { throw fail("NETWORK"); }
+      if (!res.ok) throw fail(res.status === 401 || res.status === 403 ? "AUTH" : "UPLOAD");
+      return { url: `${BASE}/storage/v1/object/public/cinema/${path}`, type: isVideo ? "video" : "image" };
+    },
+    async cinemaRemoveMedia(url) {
+      const m = REMOTE && String(url).match(/\/storage\/v1\/object\/public\/cinema\/([0-9]{4}\/[0-9a-f-]{36}\.(?:jpg|mp4))$/);
+      if (!m) return;
+      const tk = await token(); if (!tk) return;
+      try { await fetch(`${BASE}/storage/v1/object/cinema/${m[1]}`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}` } }); } catch (e) { /* ignore */ }
+    },
     async regieStatus() { if (!REMOTE) return null; return rpc("cinema_regie_status", {}, true); },
     async regieNewKey() { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_regie_newkey", {}, true); },
+    async regieShot() { if (!REMOTE) return null; return rpc("cinema_regie_getshot", {}, true); },
     async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },
     supabaseInfo() { return REMOTE ? { url: BASE, anonKey: cfg.supabaseAnonKey } : null; },
 

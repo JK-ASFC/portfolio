@@ -42,11 +42,21 @@
   let lobbyList = [], lobbyTick = 0;
   async function lobby() {
     keepAwake();
-    const load = async () => { try { lobbyList = await Store.cinemaList({ sinceHours: 8 }); } catch (e) { /* garde l'ancienne liste */ } draw(); };
+    let rot = 0, shown = null, books = {};
+    const load = async () => {
+      try { lobbyList = await Store.cinemaList({ sinceHours: 8 }); } catch (e) { /* garde l'ancienne liste */ }
+      try { books = (await Store.cinemaBookings()) || {}; } catch (e) { /* pas de réservations */ }
+      draw();
+    };
+    setInterval(() => { rot++; const n = lobbyList.filter((s) => C.endOf(s).getTime() > Date.now()).length; if (n > 1) draw(); }, 20e3);
     function draw() {
       const now = Date.now();
       const list = lobbyList.filter((s) => C.endOf(s).getTime() > now);
-      const cur = list[0];
+      // rotation : quand rien n'est en cours, on fait défiler les 3 prochaines séances
+      const first = list[0], firstLive = first && new Date(first.startsAt).getTime() <= now;
+      const pool = firstLive ? [first] : list.slice(0, 3);
+      const cur = pool.length ? pool[rot % pool.length] : null;
+      shown = cur;
       if (!cur) {
         stage.innerHTML = `<div class="cs-lobby cs-empty">${logo(true)}<h1>Prochaines séances bientôt</h1><p>Upcoming screenings soon</p>
           <div class="cs-qr">${qr(SITE + "#/cinema")}<span>Le programme sur le site · Programme on the website</span></div></div>`;
@@ -57,9 +67,14 @@
       const curPart = plan.find((p) => p.start.getTime() <= now && p.end.getTime() > now);
       const kindTag = cur.kind !== "film" ? `${C.KINDS[cur.kind].emoji} ${C.KINDS[cur.kind].fr.toUpperCase()} · ` : "";
       const [dF, dE] = dayFr(cur.startsAt);
-      const later = list.slice(1, 4);
+      const later = list.filter((x) => x !== cur).slice(0, 3);
+      const bk = books[cur.id] || {}, taken = bk.taken || 0;
+      const seats = cur.capacity ? `${taken} / ${cur.capacity} places` : taken ? `${taken} inscrit${taken > 1 ? "s" : ""}` : "";
+      const info = [cur.audio === "vostfr" ? "VOSTFR" : cur.audio === "vo" ? "VO" : "VF", cur.edition].filter(Boolean);
+      const keep = stage.querySelector(".cs-bgtrailer");
       stage.innerHTML = `
         <div class="cs-lobby">
+          ${cur.trailer && !live ? `<div class="cs-bgtrailer" aria-hidden="true" data-yt="${esc(cur.trailer)}"><iframe src="${esc(C.ytEmbed(cur.trailer, { autoplay: true, mute: true }))}&loop=1&playlist=${encodeURIComponent(cur.trailer)}" title="" tabindex="-1" allow="autoplay; encrypted-media"></iframe></div>` : ""}
           <div class="cs-lights" aria-hidden="true"></div>
           <header class="cs-top">${logo(false)}<span class="cs-room">SALLE LEONE · 4K</span><strong class="cs-clock" id="csClock">${hhmm(now)}</strong></header>
           <main class="cs-feature">
@@ -71,7 +86,9 @@
               <div class="cs-chips">
                 <span>⏱ ${esc(C.fmtDuration(cur.durationMin))}</span>${cur.genre ? `<span>${esc(cur.genre)}</span>` : ""}
                 <span>${esc(C.AGES[cur.age].fr)}</span>${cur.year ? `<span>${esc(cur.year)}</span>` : ""}${C.platformBadge(cur.platform)}
+                ${info.map((x) => `<span>🔊 ${esc(x)}</span>`).join("")}
               </div>
+              ${cur.message ? `<p class="cs-msg">✨ ${esc(cur.message)}</p>` : ""}
               ${multi ? `<ol class="cs-parts">${plan.map((p) => `<li class="${curPart && curPart.i === p.i ? "is-now" : p.end.getTime() <= now ? "is-done" : ""}"><strong>${esc(hhmm(p.start))}</strong><span>${esc(p.title)}</span><em>${esc(C.fmtDuration(p.duration))}</em></li>`).join("")}</ol>`
                 : cur.synopsis ? `<p class="cs-syn">${esc(cur.synopsis)}</p>` : ""}
               <div class="cs-count" id="csCount">${live ? `Fin vers ${esc(hhmm(C.endOf(cur)))} · Ends around ${esc(hhmm(C.endOf(cur)))}` : `Début dans <strong>${esc(countdown(new Date(cur.startsAt) - now))}</strong> · Starts in`}</div>
@@ -79,9 +96,11 @@
           </main>
           <footer class="cs-foot">
             ${later.length ? `<div class="cs-later"><span class="cs-later-t">ENSUITE · LATER</span>${later.map((s) => `<span class="cs-later-i"><strong>${esc(hhmm(s.startsAt))}</strong> ${esc(dayFr(s.startsAt)[0])} · ${esc(s.title)}</span>`).join("")}</div>` : "<div></div>"}
-            <div class="cs-qr is-small">${qr(SITE + "#/cinema")}<span>Programme</span></div>
+            <div class="cs-qr is-small cs-come">${qr(SITE + "#/cinema")}<span><strong>🙋 Je viens !</strong>Réserve ta place${seats ? `<em>${esc(seats)}</em>` : ""}</span></div>
           </footer>
         </div>`;
+      const fresh = stage.querySelector(".cs-bgtrailer");
+      if (keep && fresh && keep.dataset.yt === fresh.dataset.yt) fresh.replaceWith(keep); // la bande-annonce continue
       C.bindPosters(stage);
     }
     await load();
@@ -89,7 +108,7 @@
     clearInterval(lobbyTick);
     lobbyTick = setInterval(() => {
       const el = document.getElementById("csClock"); if (el) el.textContent = hhmm(Date.now());
-      const cur = lobbyList.find((s) => C.endOf(s).getTime() > Date.now());
+      const cur = shown;
       const cd = document.getElementById("csCount");
       if (cur && cd) {
         const ms = new Date(cur.startsAt) - Date.now();
@@ -115,7 +134,31 @@
     } catch (e) { /* pas de son */ }
   }
 
-  async function preshow(id, test, partIndex) {
+  /** Jingle LEONE (composition originale) : nappe qui s'ouvre, arpège montant et accord final. */
+  function jingle() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = audio.currentTime + 0.05, out = audio.createGain();
+      out.gain.value = 0.8; out.connect(audio.destination);
+      const lp = audio.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(300, t0); lp.frequency.exponentialRampToValueAtTime(6000, t0 + 3.2); lp.connect(out);
+      [130.81, 196, 261.63, 329.63].forEach((f) => { // nappe (do majeur) qui s'ouvre
+        const o = audio.createOscillator(), g = audio.createGain(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = (Math.random() - 0.5) * 14;
+        g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 1.2); g.gain.setValueAtTime(0.05, t0 + 3.6); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.6);
+        o.connect(g).connect(lp); o.start(t0); o.stop(t0 + 5.8);
+      });
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => { // arpège « L-E-O-N-E »
+        const o = audio.createOscillator(), g = audio.createGain(), at = t0 + 1.4 + i * 0.32; o.type = "triangle"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.12, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 1.1);
+        o.connect(g).connect(out); o.start(at); o.stop(at + 1.2);
+      });
+      const b = audio.createOscillator(), bg = audio.createGain(), bt = t0 + 3.1; // coup de basse final
+      b.type = "sine"; b.frequency.setValueAtTime(110, bt); b.frequency.exponentialRampToValueAtTime(55, bt + 1.5);
+      bg.gain.setValueAtTime(0.0001, bt); bg.gain.exponentialRampToValueAtTime(0.35, bt + 0.03); bg.gain.exponentialRampToValueAtTime(0.0001, bt + 2.4);
+      b.connect(bg).connect(out); b.start(bt); b.stop(bt + 2.5);
+    } catch (e) { /* pas de son */ }
+  }
+
+  async function preshow(id, test, partIndex, atMs) {
     keepAwake();
     let s;
     try { s = await Store.cinemaGet(id); } catch (e) { s = null; }
@@ -127,7 +170,7 @@
     ]);
     const plan = C.planOf(s), inter = partIndex != null && partIndex > 0 && plan[partIndex];
     const part = inter ? plan[partIndex] : plan[0], multi = plan.length > 1 && s.kind !== "film";
-    const start = test ? Date.now() + 90e3 : part.start.getTime();
+    const start = test ? Date.now() + 90e3 : atMs && atMs > Date.now() ? atMs : part.start.getTime();
     const partLabel = multi ? `Partie ${part.i + 1}/${plan.length} : ${part.title}` : "";
     const trailerMax = (test ? 25 : Number(set.trailerMax) || 150) * 1000;
     const others = all.filter((x) => x.id !== s.id && new Date(x.startsAt).getTime() > start);
@@ -141,13 +184,30 @@
       ...(nextEvent ? [{ emoji: nextEvent.emoji || "🎉", title: `À ne pas manquer : ${nextEvent.title}`, text: `${new Date(nextEvent.start).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${hhmm(nextEvent.start)} — réponds sur le site LEONE`, en: "Don't miss our next residence event!", qr: SITE + "#/event/" + encodeURIComponent(nextEvent.id) }] : []),
       ...(others.length ? [{ emoji: "🎬", title: "Prochaines séances", text: others.slice(0, 3).map((x) => `${dayFr(x.startsAt)[0]} ${hhmm(x.startsAt)} · ${x.title}`).join("\n"), en: "Upcoming screenings", qr: SITE + "#/cinema" }] : []),
       ...(set.ads || []).map((a) => ({ emoji: a.emoji || "📣", title: a.title, text: a.text })),
+      ...(set.media || []).map((m) => ({ media: m })),
       { emoji: "♻️", title: "Une salle propre, c'est mieux !", text: "Merci de remporter vos déchets et de remettre la salle en ordre après la séance.", en: "Please take your rubbish with you after the film." }
     ];
 
-    const PHONES = 25e3, BONNE = 12e3;
+    const PHONES = 25e3, BONNE = 12e3, order = set.order || "mix";
+    const extras = [];
+    if (!inter && set.jingle !== false) extras.push("jingle");
+    if (s.message) extras.push("message");
     let ai = 0, ti = 0, lastKind = "", timer = 0;
+    const versionTxt = [s.audio === "vostfr" ? "VOSTFR · version originale sous-titrée" : s.audio === "vo" ? "VO · version originale" : "VF · version française", s.edition].filter(Boolean).join(" · ");
     const corner = () => `<div class="cs-corner"><span>${esc(multi ? part.title : s.title)}</span><strong id="csLeft">${countdown(start - Date.now())}</strong></div>`;
     function show(html, ms) { stage.innerHTML = html; clearTimeout(timer); timer = setTimeout(next, Math.max(500, ms)); }
+    function mediaSlide(m, avail) {
+      if (m.type === "video") {
+        stage.innerHTML = `<div class="cs-pre cs-mediaad"><video class="cs-media" src="${esc(m.url)}" autoplay playsinline></video>${m.title ? `<div class="cs-trailer-tag"><strong>${esc(m.title)}</strong></div>` : ""}${corner()}</div>`;
+        const v = stage.querySelector("video");
+        clearTimeout(timer); timer = setTimeout(next, Math.min(avail, 120e3));
+        v.onended = () => { clearTimeout(timer); next(); };
+        v.onerror = () => { clearTimeout(timer); next(); };
+        const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); }); // son bloqué : on passe en muet
+        return;
+      }
+      return show(`<div class="cs-pre cs-mediaad"><img class="cs-media" src="${esc(m.url)}" alt="">${m.title ? `<div class="cs-trailer-tag"><strong>${esc(m.title)}</strong></div>` : ""}${corner()}</div>`, Math.min((m.sec || 8) * 1000, avail));
+    }
     function adSlide(a) {
       return `<div class="cs-pre cs-ad">${logo(false)}${corner()}
         <div class="cs-ad-in"><span class="cs-ad-emoji">${esc(a.emoji)}</span><h1>${esc(a.title)}</h1>${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}${a.en ? `<p class="cs-en">${esc(a.en)}</p>` : ""}
@@ -165,8 +225,22 @@
         return show(`<div class="cs-pre cs-phones">${corner()}<div class="cs-ad-in"><span class="cs-ad-emoji">📵</span><h1>Merci d'éteindre vos téléphones</h1><p class="cs-en">Please switch off your phones</p><p>Le film commence dans un instant.</p></div></div>`, left - BONNE);
       }
       const avail = left - PHONES;
-      if (!lastKind) { lastKind = "intro"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">${inter ? "☕ ENTRACTE · INTERMISSION" : "AVANT-SÉANCE · PRE-SHOW"}</p><h1>${esc(s.title)}</h1>${partLabel ? `<p class="cs-part">${esc(partLabel)}</p>` : ""}<p>Début ${multi ? "de la partie" : "du film"} à <strong>${esc(hhmm(start))}</strong> · Starts at ${esc(hhmm(start))}</p></div>`, Math.min(8e3, avail)); }
-      const wantTrailer = lastKind !== "trailer" && trailers.length && avail >= 20e3;
+      if (extras[0] === "jingle" && !lastKind) {
+        extras.shift(); lastKind = "jingle"; jingle();
+        return show(`<div class="cs-pre cs-jingle"><div class="cs-jingle-rays" aria-hidden="true"></div><div class="cs-jingle-in">${logo(true)}<p class="cs-jingle-sub">CINÉMA · SALLE LEONE</p></div></div>`, Math.min(6500, avail));
+      }
+      if (!lastKind || lastKind === "jingle") { lastKind = "intro"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">${inter ? "☕ ENTRACTE · INTERMISSION" : "AVANT-SÉANCE · PRE-SHOW"}</p><h1>${esc(s.title)}</h1>${partLabel ? `<p class="cs-part">${esc(partLabel)}</p>` : ""}<p>Début ${multi ? "de la partie" : "du film"} à <strong>${esc(hhmm(start))}</strong> · Starts at ${esc(hhmm(start))}</p>${inter ? "" : `<p class="cs-version">🔊 ${esc(versionTxt)}</p>`}</div>`, Math.min(8e3, avail)); }
+      if (extras[0] === "message" && avail >= 7e3) {
+        extras.shift(); lastKind = "message";
+        return show(`<div class="cs-pre cs-special"><div class="cs-confetti" aria-hidden="true">${"<i></i>".repeat(24)}</div><div class="cs-ad-in"><span class="cs-ad-emoji">✨</span><h1>${esc(s.message)}</h1><p class="cs-en">${esc(s.title)}</p></div></div>`, Math.min(10e3, avail));
+      }
+      const adsLeft = ai < ads.length, trLeft = ti < trailers.length;
+      const canTrailer = trailers.length && avail >= 20e3;
+      // ordre : « pubs d'abord » / « bandes-annonces d'abord », puis on alterne ; « mix » alterne dès le début
+      const mix = lastKind !== "trailer" && canTrailer;
+      const wantTrailer = order === "ads" ? (adsLeft ? false : trLeft && canTrailer ? true : mix)
+        : order === "trailers" ? (trLeft && canTrailer ? true : adsLeft ? false : mix)
+        : mix;
       if (wantTrailer) {
         const t = trailers[ti++ % trailers.length]; lastKind = "trailer";
         const dur = Math.min(trailerMax, avail);
@@ -175,18 +249,36 @@
       }
       if (avail < 7e3) { lastKind = "wait"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">LE FILM COMMENCE DANS · STARTS IN</p><h1 class="cs-big" id="csLeft">${countdown(left)}</h1></div>`, avail); }
       const a = ads[ai++ % ads.length]; lastKind = "ad";
+      if (a.media) return mediaSlide(a.media, avail);
       return show(adSlide(a), Math.min(10e3, avail));
     }
     setInterval(() => { const el = document.getElementById("csLeft"); if (el) el.textContent = countdown(start - Date.now()); }, 1000);
     next();
   }
 
+  /* ================= Fin de séance ================= */
+  async function endScreen(id) {
+    let s = null, list = [];
+    try { [s, list] = await Promise.all([Store.cinemaGet(id), Store.cinemaList()]); } catch (e) { /* ignore */ }
+    const nxt = list.filter((x) => x.id !== id && new Date(x.startsAt).getTime() > Date.now())[0];
+    stage.innerHTML = `<div class="cs-pre cs-end">
+        <div class="cs-end-in">${logo(true)}
+          <h1>Merci d'être venus !</h1><p class="cs-en">Thanks for coming!</p>
+          ${s ? `<p class="cs-film">${esc(s.title)}</p>` : ""}
+          <p>♻️ Merci de laisser la salle propre · Please leave the room tidy</p>
+        </div>
+        ${nxt ? `<div class="cs-end-next">${C.posterHTML(nxt, "cs-end-poster")}<div><span class="cs-kicker">PROCHAINE SÉANCE · NEXT</span><strong>${esc(nxt.title)}</strong><span>${esc(dayFr(nxt.startsAt)[0])} · ${esc(hhmm(nxt.startsAt))}</span></div><div class="cs-qr is-small">${qr(SITE + "#/cinema")}</div></div>` : ""}
+      </div>`;
+    C.bindPosters(stage);
+  }
+
   /* ================= Aiguillage ================= */
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/");
-    document.body.dataset.mode = parts[0] === "preshow" || parts[0] === "intermission" ? "preshow" : "lobby";
+    document.body.dataset.mode = ["preshow", "intermission", "end"].includes(parts[0]) ? "preshow" : "lobby";
     if (parts[0] === "preshow" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[2] === "test");
-    else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1);
+    else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1, parts[3] === "at" ? Number(parts[4]) : null);
+    else if (parts[0] === "end" && parts[1]) endScreen(decodeURIComponent(parts[1]));
     else lobby();
   }
   window.addEventListener("hashchange", () => location.reload());

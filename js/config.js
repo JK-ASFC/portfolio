@@ -40,6 +40,10 @@ window.LEONE_CONFIG = {
   // Thème de Noël : "auto" = du 1er au 26 décembre ; "on" = toujours ; "off" = jamais
   christmas: "auto",
 
+  // Clé TMDB (themoviedb.org, gratuite, lecture seule) : fiches de films / séries automatiques.
+  // Peut être remplacée dans Organiser → Cinéma → « Clé TMDB ».
+  tmdbKey: "49aec74617d2396707d98322312764d6",
+
   // Créateur du site, affiché en bas de page (pseudo Instagram, sans @)
   creatorInstagram: "kev_kev_jk_"
 };
