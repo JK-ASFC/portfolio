@@ -1405,6 +1405,30 @@ create table if not exists public.cinema_sessions (
   created_at   timestamptz not null default now()
 );
 create index if not exists cinema_sessions_start_idx on public.cinema_sessions(starts_at);
+-- v3 : séries et marathons (plusieurs parties enchaînées, entracte entre deux parties)
+create or replace function public.leone_valid_parts(p jsonb) returns boolean
+language sql immutable as $$
+  select jsonb_typeof(p) = 'array' and jsonb_array_length(p) <= 12
+     and not exists (select 1 from jsonb_array_elements(p) e
+                     where jsonb_typeof(e) <> 'object'
+                        or length(coalesce(e->>'title', '')) not between 1 and 120
+                        or (coalesce(e->>'url', '') <> '' and ((e->>'url') !~ '^https://[^\s"<>'']+$' or length(e->>'url') > 500))
+                        or jsonb_typeof(e->'duration') <> 'number' or (e->>'duration')::numeric not between 1 and 400);
+$$;
+alter table public.cinema_sessions add column if not exists kind text not null default 'film';
+alter table public.cinema_sessions add column if not exists episode text not null default '';
+alter table public.cinema_sessions add column if not exists parts jsonb not null default '[]'::jsonb;
+alter table public.cinema_sessions add column if not exists break_min int not null default 15;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_kind_check;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_episode_check;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_parts_check;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_break_min_check;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_duration_min_check;
+alter table public.cinema_sessions add constraint cinema_sessions_kind_check check (kind in ('film', 'serie', 'marathon'));
+alter table public.cinema_sessions add constraint cinema_sessions_episode_check check (length(episode) <= 80);
+alter table public.cinema_sessions add constraint cinema_sessions_parts_check check (public.leone_valid_parts(parts));
+alter table public.cinema_sessions add constraint cinema_sessions_break_min_check check (break_min between 0 and 60);
+alter table public.cinema_sessions add constraint cinema_sessions_duration_min_check check (duration_min between 1 and 1440);
 alter table public.cinema_sessions enable row level security;
 drop policy if exists "cinema read" on public.cinema_sessions;
 drop policy if exists "cinema admin" on public.cinema_sessions;
@@ -1440,7 +1464,7 @@ alter table public.cinema_commands drop constraint if exists cinema_commands_res
 alter table public.cinema_commands add constraint cinema_commands_cmd_check check (cmd in (
   'preshow', 'test', 'film', 'lobby',
   'playpause', 'stop', 'rewind', 'forward', 'up', 'down', 'left', 'right', 'ok', 'back', 'home', 'menu',
-  'volup', 'voldown', 'volset', 'mute', 'unmute', 'wake', 'sleep', 'app', 'openurl'));
+  'volup', 'voldown', 'volset', 'mute', 'unmute', 'wake', 'sleep', 'app', 'openurl', 'next'));
 alter table public.cinema_commands add constraint cinema_commands_arg_check check (length(arg) <= 500);
 alter table public.cinema_commands add constraint cinema_commands_result_check check (length(result) <= 200);
 alter table public.cinema_regie drop constraint if exists cinema_regie_status_check;

@@ -42,22 +42,36 @@
 
   const fail = (code) => Object.assign(new Error(code), { code });
   // Cinéma
+  const cleanParts = (parts) => (Array.isArray(parts) ? parts : []).slice(0, 12).map((p) => ({
+    title: String((p && p.title) || "").trim().slice(0, 120),
+    url: /^https:\/\/[^\s"'<>]+$/.test((p && p.url) || "") ? String(p.url).slice(0, 500) : "",
+    duration: Math.max(1, Math.min(400, Math.round(Number(p && p.duration) || 0)))
+  })).filter((p) => p.title && p.duration);
   const cinemaFromRow = (r) => ({
     id: r.id, title: r.title, year: r.year || null, durationMin: r.duration_min, genre: r.genre || "", age: r.age || "tp",
     synopsis: r.synopsis || "", synopsis_en: r.synopsis_en || "", posterUrl: r.poster_url || "", trailer: r.trailer || "",
     platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
-    preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled"
+    preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
+    kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15
   });
-  const cinemaToRow = (s) => ({
-    title: String(s.title || "").trim().slice(0, 120), year: s.year ? Number(s.year) : null,
-    duration_min: Math.max(1, Math.min(400, Number(s.durationMin) || 120)), genre: String(s.genre || "").slice(0, 60),
-    age: ["tp", "10", "12", "16", "18"].includes(s.age) ? s.age : "tp",
-    synopsis: String(s.synopsis || "").slice(0, 1200), synopsis_en: String(s.synopsis_en || "").slice(0, 1200),
-    poster_url: /^https:\/\/[^\s"<>]+$/.test(s.posterUrl || "") ? s.posterUrl : "", trailer: /^[A-Za-z0-9_-]{11}$/.test(s.trailer || "") ? s.trailer : "",
-    platform: ["disney", "netflix", "prime", "youtube", "other"].includes(s.platform) ? s.platform : "other",
-    watch_url: /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
-    preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled"
-  });
+  const cinemaToRow = (s) => {
+    const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
+    const parts = kind === "film" ? [] : cleanParts(s.parts);
+    const breakMin = Math.max(0, Math.min(60, Number(s.breakMin) >= 0 ? Math.round(Number(s.breakMin)) : 15));
+    // durée totale : somme des parties + entractes
+    const total = parts.length ? parts.reduce((n, p) => n + p.duration, 0) + breakMin * (parts.length - 1) : Number(s.durationMin) || 120;
+    return {
+      title: String(s.title || "").trim().slice(0, 120), year: s.year ? Number(s.year) : null,
+      duration_min: Math.max(1, Math.min(1440, Math.round(total))), genre: String(s.genre || "").slice(0, 60),
+      age: ["tp", "10", "12", "16", "18"].includes(s.age) ? s.age : "tp",
+      synopsis: String(s.synopsis || "").slice(0, 1200), synopsis_en: String(s.synopsis_en || "").slice(0, 1200),
+      poster_url: /^https:\/\/[^\s"<>]+$/.test(s.posterUrl || "") ? s.posterUrl : "", trailer: /^[A-Za-z0-9_-]{11}$/.test(s.trailer || "") ? s.trailer : "",
+      platform: ["disney", "netflix", "prime", "youtube", "other"].includes(s.platform) ? s.platform : "other",
+      watch_url: parts.length ? (parts[0].url || "") : /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
+      preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
+      kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin
+    };
+  };
   function cinemaLocal() {
     let v = null;
     try { v = JSON.parse(localStorage.getItem(LS_CINEMA) || "null"); } catch (e) { v = null; }

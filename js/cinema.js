@@ -55,7 +55,7 @@
             ${C().posterHTML(s, "cine-card-poster")}
             <div class="cine-card-body">
               <div class="cine-card-head">
-                <h3>${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}</h3>
+                <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji} ${c.esc(c.t(s.kind === "serie" ? "cine.serie" : "cine.marathon"))}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
                 <span class="cine-time">${live ? `<span class="cine-live">● ${c.esc(c.t("cine.now"))}</span>` : ""}${c.esc(hhmm(c, d))}</span>
               </div>
               <div class="cine-chips">
@@ -65,6 +65,7 @@
                 ${C().platformBadge(s.platform)}
               </div>
               ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
+              ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p, i, a) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)} <span class="card-meta">· ${c.esc(C().fmtDuration(p.duration))}</span></li>${i < a.length - 1 && s.breakMin ? `<li class="cine-break">☕ ${c.esc(c.t("cine.break", { n: s.breakMin }))}</li>` : ""}`).join("")}</ol>` : ""}
               <p class="card-meta">🎬 ${c.esc(c.t("cine.room"))} · ${c.esc(c.t("cine.ends", { x: hhmm(c, C().endOf(s)) }))}</p>
               ${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}
             </div>
@@ -95,6 +96,14 @@
   /* ---------------- Organiser → Cinéma ---------------- */
   const A = {
     fr: {
+      kind: "Type de séance", kinds: { film: ["Film", "Un film"], serie: ["Série", "Un ou plusieurs épisodes à la suite"], marathon: ["Marathon", "Plusieurs films enchaînés, avec entracte"] },
+      episode: "Saison / épisodes", episodePh: "ex. Saison 1 · épisodes 1 à 3", breakMin: "Entracte entre deux parties (minutes)",
+      partsSerie: "Épisodes, dans l'ordre", partsMarathon: "Films du marathon, dans l'ordre",
+      partsSerieHelp: "Un lien par épisode : la régie lance chacun à son heure. (Avec un seul lien, la plateforme enchaîne elle-même les épisodes.)",
+      partsMarathonHelp: "Un lien par film : la régie lance chaque film à son heure, avec un entracte (pubs + bandes-annonces + « Bonne séance ») entre deux.",
+      epTitlePh: "Titre de l'épisode (ex. S1E1 · Le début)", partTitlePh: "Titre du film", partTitle: "Titre", addEp: "Ajouter un épisode", addPart: "Ajouter un film",
+      lotr: "Modèle : Le Seigneur des anneaux", lotrDone: "Modèle rempli : colle le lien de chaque film (durées = versions cinéma, à ajuster pour les versions longues).",
+      total: "{n} partie(s) · durée totale {d} · fin vers {e}", needParts: "Indique au moins un titre et une durée pour chaque partie.",
       sessions: "Séances", add: "＋ Nouvelle séance", edit: "Modifier", del: "Supprimer", delConfirm: "Supprimer la séance « {x} » ?", cancelled: "annulée", past: "passée",
       formNew: "Nouvelle séance", formEdit: "Modifier la séance", title: "Titre du film *", year: "Année", start: "Date et heure de la séance *", duration: "Durée (minutes)",
       genre: "Genre", age: "Âge conseillé", platform: "Plateforme", watch: "Lien du film sur la plateforme",
@@ -113,6 +122,14 @@
       screens: "Écrans", lobby: "Ouvrir l'écran « Prochaine séance »", preview: "Voir l'avant-séance ici (test 90 s)", demo: "La régie et la télécommande demandent la base partagée du site."
     },
     en: {
+      kind: "Screening type", kinds: { film: ["Film", "One film"], serie: ["Series", "One or more episodes in a row"], marathon: ["Marathon", "Several films back to back, with an intermission"] },
+      episode: "Season / episodes", episodePh: "e.g. Season 1 · episodes 1 to 3", breakMin: "Intermission between parts (minutes)",
+      partsSerie: "Episodes, in order", partsMarathon: "Marathon films, in order",
+      partsSerieHelp: "One link per episode: the controller starts each one on time. (With a single link, the platform plays the next episodes itself.)",
+      partsMarathonHelp: "One link per film: the controller starts each film on time, with an intermission (ads + trailers + “Enjoy the film”) in between.",
+      epTitlePh: "Episode title (e.g. S1E1 · Pilot)", partTitlePh: "Film title", partTitle: "Title", addEp: "Add an episode", addPart: "Add a film",
+      lotr: "Template: The Lord of the Rings", lotrDone: "Template filled: paste each film's link (theatrical lengths, adjust for extended editions).",
+      total: "{n} part(s) · total {d} · ends around {e}", needParts: "Enter at least a title and a length for each part.",
       sessions: "Screenings", add: "＋ New screening", edit: "Edit", del: "Delete", delConfirm: "Delete the screening “{x}”?", cancelled: "cancelled", past: "past",
       formNew: "New screening", formEdit: "Edit screening", title: "Film title *", year: "Year", start: "Screening date and time *", duration: "Length (minutes)",
       genre: "Genre", age: "Age rating", platform: "Platform", watch: "Film link on the platform",
@@ -158,7 +175,7 @@
           <div class="admin-list">${list.length ? list.map((s) => {
             const d = new Date(s.startsAt), past = C().endOf(s).getTime() < now;
             return `<div class="admin-row ${past || s.status === "cancelled" ? "is-dim" : ""}">${C().posterHTML(s, "cine-mini")}
-              <div><h3>${c.esc(s.title)} ${C().platformBadge(s.platform)}</h3>
+              <div><h3>${s.kind !== "film" ? C().KINDS[s.kind].emoji + " " : ""}${c.esc(s.title)}${s.parts && s.parts.length > 1 ? ` <small>(${s.parts.length})</small>` : ""} ${C().platformBadge(s.platform)}</h3>
                 <div class="meta">${c.esc(d.toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${c.esc(C().fmtDuration(s.durationMin))}${s.status === "cancelled" ? ` · ${c.esc(T.cancelled)}` : past ? ` · ${c.esc(T.past)}` : ""}</div></div>
               <div class="admin-actions"><button class="btn btn-sm" data-cnedit="${c.esc(s.id)}">${c.esc(T.edit)}</button><button class="btn btn-sm btn-danger" data-cndel="${c.esc(s.id)}" data-title="${c.esc(s.title)}">${c.esc(T.del)}</button></div></div>`;
           }).join("") : `<div class="empty">${c.esc(c.t("cine.none"))}</div>`}</div>
@@ -192,16 +209,30 @@
     const opt = (v, l, cur) => `<option value="${c.esc(v)}" ${v === cur ? "selected" : ""}>${c.esc(l)}</option>`;
     return `<form class="form panel cine-form" id="cnForm" novalidate autocomplete="off">
       <h3>${c.esc(s.id ? T.formEdit : T.formNew)}</h3>
+      <div class="cf-kinds" role="radiogroup" aria-label="${c.esc(T.kind)}">${["film", "serie", "marathon"].map((k) => `<label class="ww-opt ${(s.kind || "film") === k ? "is-on" : ""}"><input type="radio" name="cf_kind" value="${k}" ${(s.kind || "film") === k ? "checked" : ""}><span><strong>${C().KINDS[k].emoji} ${c.esc(T.kinds[k][0])}</strong><small>${c.esc(T.kinds[k][1])}</small></span></label>`).join("")}</div>
       <div class="row"><div class="field"><label for="cf_title">${c.esc(T.title)}</label><input id="cf_title" maxlength="120" value="${c.esc(s.title || "")}"></div>
         <div class="field"><label for="cf_start">${c.esc(T.start)}</label><input type="datetime-local" id="cf_start" value="${s.startsAt ? toLocalInput(s.startsAt) : ""}"></div></div>
-      <div class="row-3"><div class="field"><label for="cf_dur">${c.esc(T.duration)}</label><input type="number" id="cf_dur" min="1" max="400" value="${s.durationMin || 120}"></div>
+      ${(s.kind || "film") === "serie" ? `<div class="field"><label for="cf_ep">${c.esc(T.episode)}</label><input id="cf_ep" maxlength="80" value="${c.esc(s.episode || "")}" placeholder="${c.esc(T.episodePh)}"></div>` : ""}
+      <div class="row-3">${(s.kind || "film") === "film" ? `<div class="field"><label for="cf_dur">${c.esc(T.duration)}</label><input type="number" id="cf_dur" min="1" max="400" value="${s.durationMin || 120}"></div>` : `<div class="field"><label for="cf_break">${c.esc(T.breakMin)}</label><input type="number" id="cf_break" min="0" max="60" value="${s.breakMin != null ? s.breakMin : (s.kind === "serie" ? 0 : 15)}"></div>`}
         <div class="field"><label for="cf_year">${c.esc(T.year)}</label><input type="number" id="cf_year" min="1890" max="2100" value="${s.year || ""}"></div>
         <div class="field"><label for="cf_age">${c.esc(T.age)}</label><select id="cf_age">${Object.keys(C().AGES).map((k) => opt(k, C().AGES[k][fr(c) ? "fr" : "en"], s.age || "tp")).join("")}</select></div></div>
       <div class="row"><div class="field"><label for="cf_genre">${c.esc(T.genre)}</label><input id="cf_genre" maxlength="60" value="${c.esc(s.genre || "")}"></div>
         <div class="field"><label for="cf_pre">${c.esc(T.preshow)}</label><input type="number" id="cf_pre" min="0" max="30" value="${s.preshowMin != null ? s.preshowMin : 15}"></div></div>
       <div class="row"><div class="field"><label for="cf_plat">${c.esc(T.platform)}</label><select id="cf_plat">${Object.keys(C().PLATFORMS).map((k) => opt(k, C().PLATFORMS[k].name, s.platform || "disney")).join("")}</select></div>
         <div class="field"><label for="cf_status">${c.esc(T.status)}</label><select id="cf_status">${opt("scheduled", T.scheduled, s.status || "scheduled")}${opt("cancelled", T.cancelledOpt, s.status)}</select></div></div>
-      <div class="field"><label for="cf_watch">${c.esc(T.watch)}</label><input id="cf_watch" type="url" maxlength="500" value="${c.esc(s.watchUrl || "")}" placeholder="https://"><small id="cf_watchHelp">${c.esc(T.watchHelp[s.platform || "disney"])}</small></div>
+      ${(s.kind || "film") === "film" ? `<div class="field"><label for="cf_watch">${c.esc(T.watch)}</label><input id="cf_watch" type="url" maxlength="500" value="${c.esc(s.watchUrl || "")}" placeholder="https://"><small id="cf_watchHelp">${c.esc(T.watchHelp[s.platform || "disney"])}</small></div>` : `
+      <fieldset class="cf-parts"><legend>${c.esc(s.kind === "serie" ? T.partsSerie : T.partsMarathon)}</legend>
+        <p class="card-meta">${c.esc(s.kind === "serie" ? T.partsSerieHelp : T.partsMarathonHelp)} <span id="cf_watchHelp">${c.esc(T.watchHelp[s.platform || "disney"])}</span></p>
+        ${(s.parts && s.parts.length ? s.parts : [{ title: "", url: "", duration: s.kind === "serie" ? 45 : 120 }]).map((p, i) => `
+          <div class="cf-part"><span class="cf-part-n">${i + 1}</span>
+            <input class="cfp-title" maxlength="120" placeholder="${c.esc(s.kind === "serie" ? T.epTitlePh : T.partTitlePh)}" value="${c.esc(p.title || "")}" aria-label="${c.esc(T.partTitle)}">
+            <input class="cfp-url" type="url" maxlength="500" placeholder="https://… (${c.esc(T.watch)})" value="${c.esc(p.url || "")}" aria-label="${c.esc(T.watch)}">
+            <input class="cfp-dur" type="number" min="1" max="400" value="${p.duration || 120}" aria-label="${c.esc(T.duration)}"><span class="card-meta">min</span>
+            <button type="button" class="btn btn-sm btn-danger" data-cfdel="${i}" aria-label="${c.esc(T.del)}">✕</button></div>`).join("")}
+        <div class="btn-row"><button type="button" class="btn btn-sm" id="cfAddPart">＋ ${c.esc(s.kind === "serie" ? T.addEp : T.addPart)}</button>
+          ${s.kind === "marathon" ? `<button type="button" class="btn btn-sm" id="cfLotr">💍 ${c.esc(T.lotr)}</button>` : ""}</div>
+        <p class="card-meta" id="cf_total"></p>
+      </fieldset>`}
       <div class="field"><label for="cf_trailer">${c.esc(T.trailer)}</label><input id="cf_trailer" maxlength="200" value="${s.trailer ? `https://www.youtube.com/watch?v=${c.esc(s.trailer)}` : ""}" placeholder="https://www.youtube.com/watch?v=…"></div>
       <div class="field"><label for="cf_poster">${c.esc(T.poster)}</label><input id="cf_poster" type="url" maxlength="500" value="${c.esc(s.posterUrl || "")}" placeholder="https://"><small>${c.esc(T.posterHelp)}</small></div>
       <div class="field"><label for="cf_syn">${c.esc(T.syn)}</label><textarea id="cf_syn" maxlength="1200" rows="3">${c.esc(s.synopsis || "")}</textarea></div>
@@ -223,19 +254,54 @@
       } catch (err) { c.toast(c.errMsg(err)); }
     };
     const form = c.$("#cnForm");
+    const readParts = () => [...document.querySelectorAll(".cf-part")].map((r) => ({ title: r.querySelector(".cfp-title").value.trim(), url: r.querySelector(".cfp-url").value.trim(), duration: Number(r.querySelector(".cfp-dur").value) || 0 }));
+    const val = (id) => { const el = c.$("#" + id); return el ? el.value : undefined; };
+    const readForm = () => {
+      const k = (form.querySelector("input[name=cf_kind]:checked") || {}).value || "film";
+      const start = val("cf_start");
+      const o = { id: editing.id, kind: k, title: val("cf_title").trim(), startsAt: start ? new Date(start).toISOString() : editing.startsAt, year: val("cf_year") || null,
+        age: val("cf_age"), genre: val("cf_genre").trim(), preshowMin: val("cf_pre"), platform: val("cf_plat"), status: val("cf_status"),
+        trailer: C().ytId(val("cf_trailer")), posterUrl: val("cf_poster").trim(), synopsis: val("cf_syn").trim(), synopsis_en: val("cf_synen").trim() };
+      if (val("cf_dur") !== undefined) o.durationMin = val("cf_dur");
+      if (val("cf_watch") !== undefined) o.watchUrl = val("cf_watch").trim();
+      if (val("cf_break") !== undefined) o.breakMin = val("cf_break");
+      if (val("cf_ep") !== undefined) o.episode = val("cf_ep").trim();
+      if (document.querySelector(".cf-part")) o.parts = readParts();
+      return { ...editing, ...o };
+    };
+    const showTotal = () => {
+      const t = c.$("#cf_total"); if (!t) return;
+      const ps = readParts().filter((p) => p.duration > 0), br = Number(val("cf_break")) || 0;
+      const total = ps.reduce((n, p) => n + p.duration, 0) + br * Math.max(0, ps.length - 1);
+      const st = val("cf_start") ? new Date(val("cf_start")) : null;
+      t.textContent = fill(T.total, { n: ps.length, d: C().fmtDuration(total), e: st ? new Date(st.getTime() + total * 60e3).toLocaleTimeString(c.locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "—" });
+    };
     if (form) {
-      c.$("#cf_plat").onchange = (e) => { c.$("#cf_watchHelp").textContent = T.watchHelp[e.target.value] || ""; };
+      form.querySelectorAll("input[name=cf_kind]").forEach((r) => { r.onchange = () => { editing = readForm(); if (editing.kind !== "film" && (!editing.parts || !editing.parts.length)) editing.parts = [{ title: editing.title || "", url: editing.watchUrl || "", duration: Number(editing.durationMin) || (editing.kind === "serie" ? 45 : 120) }]; if (editing.kind === "serie" && editing.breakMin == null) editing.breakMin = 0; again(); }; });
+      form.addEventListener("input", showTotal); showTotal();
+      const addP = c.$("#cfAddPart");
+      if (addP) addP.onclick = () => { editing = readForm(); const last = editing.parts[editing.parts.length - 1] || {}; editing.parts.push({ title: "", url: "", duration: last.duration || 120 }); again(); };
+      form.querySelectorAll("[data-cfdel]").forEach((b) => { b.onclick = () => { editing = readForm(); editing.parts.splice(Number(b.dataset.cfdel), 1); if (!editing.parts.length) editing.parts.push({ title: "", url: "", duration: 120 }); again(); }; });
+      const lotr = c.$("#cfLotr");
+      if (lotr) lotr.onclick = () => {
+        editing = readForm();
+        editing.title = editing.title || (fr(c) ? "Marathon Le Seigneur des anneaux" : "The Lord of the Rings marathon");
+        editing.genre = editing.genre || "Fantasy · Aventure"; editing.age = editing.age === "tp" ? "12" : editing.age; editing.breakMin = 15;
+        editing.parts = fr(c)
+          ? [{ title: "La Communauté de l'anneau", url: "", duration: 178 }, { title: "Les Deux Tours", url: "", duration: 179 }, { title: "Le Retour du roi", url: "", duration: 201 }]
+          : [{ title: "The Fellowship of the Ring", url: "", duration: 178 }, { title: "The Two Towers", url: "", duration: 179 }, { title: "The Return of the King", url: "", duration: 201 }];
+        again(); c.toast(T.lotrDone);
+      };
+      c.$("#cf_plat").onchange = (e) => { const h = c.$("#cf_watchHelp"); if (h) h.textContent = T.watchHelp[e.target.value] || ""; };
       c.$("#cfCancel").onclick = () => { editing = null; again(); };
       form.onsubmit = async (ev) => {
         ev.preventDefault();
-        const title = c.$("#cf_title").value.trim(), start = c.$("#cf_start").value;
-        if (!title || !start) { c.toast(T.need); return; }
-        const s = {
-          id: editing.id, title, startsAt: new Date(start).toISOString(), durationMin: c.$("#cf_dur").value, year: c.$("#cf_year").value || null,
-          age: c.$("#cf_age").value, genre: c.$("#cf_genre").value.trim(), preshowMin: c.$("#cf_pre").value, platform: c.$("#cf_plat").value,
-          status: c.$("#cf_status").value, watchUrl: c.$("#cf_watch").value.trim(), trailer: C().ytId(c.$("#cf_trailer").value),
-          posterUrl: c.$("#cf_poster").value.trim(), synopsis: c.$("#cf_syn").value.trim(), synopsis_en: c.$("#cf_synen").value.trim()
-        };
+        const s = readForm();
+        if (!s.title || !val("cf_start")) { c.toast(T.need); return; }
+        if (s.kind !== "film") {
+          s.parts = (s.parts || []).filter((p) => p.title || p.url);
+          if (!s.parts.length || s.parts.some((p) => !p.title || !(p.duration > 0))) { c.toast(T.needParts); return; }
+        }
         try { await Store.cinemaSave(s); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
       };
     }

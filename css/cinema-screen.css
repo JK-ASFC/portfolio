@@ -95,3 +95,14 @@ h1, h2, p { margin: 0; }
 @keyframes cs-open-l { to { transform: translateX(-96%); } }
 @keyframes cs-open-r { to { transform: translateX(96%); } }
 @media (prefers-reduced-motion: reduce) { .cs-lights, .cs-ad-emoji, .cs-phones .cs-ad-emoji { animation: none; } }
+
+/* séries & marathons */
+.cs-title.is-multi { font-size: 92px; }
+.cs-title small { display: block; font-family: var(--f-body); font-size: 40px; color: var(--gold); margin-top: 10px; }
+.cs-parts { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 32px; }
+.cs-parts li { display: grid; grid-template-columns: 120px 1fr auto; gap: 20px; align-items: baseline; padding: 10px 18px; border-left: 6px solid rgba(255, 201, 60, .35); background: rgba(255, 255, 255, .04); }
+.cs-parts li strong { font-family: var(--f-display); color: var(--gold); }
+.cs-parts li em { font-style: normal; opacity: .6; font-size: 26px; }
+.cs-parts li.is-now { border-left-color: #ff3b5c; background: rgba(255, 59, 92, .15); }
+.cs-parts li.is-done { opacity: .4; }
+.cs-part { font-size: 48px !important; color: var(--gold); font-weight: 700; }
