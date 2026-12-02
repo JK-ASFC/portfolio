@@ -15,7 +15,7 @@
     lancer-regie.bat -Film      → lance tout de suite le film de la prochaine séance
     lancer-regie.bat -Pair      → associe le PC au projecteur (« Débogage sans fil », Android 11+)
 #>
-param([switch]$Check, [switch]$Test, [switch]$Film, [switch]$Pair, [string]$Session = "")
+param([switch]$Check, [switch]$Test, [switch]$Film, [switch]$Pair, [switch]$Wake, [switch]$Sleep, [string]$Session = "")
 
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -263,32 +263,79 @@ function Run-Test($s) {
 # ---------------------------------------------------------------- Son et état du projecteur
 $script:SavedVol = 8
 function Get-Volume {
-  # volume du son « média » (flux 3) : « volume is 7 in range [0..15] »
+  # 3 façons de lire le volume « média », selon le système du projecteur
   foreach ($c in @("cmd media_session volume --stream 3 --get", "media volume --stream 3 --get")) {
     $o = Shell $c
-    if ($o -match "volume is (\d+) in range \[(\d+)\.\.(\d+)\]") { return @{ vol = [int]$Matches[1]; max = [int]$Matches[3] } }
+    if ($o -match "volume is (\d+) in range \[(\d+)\.\.(\d+)\]") {
+      $r = @{ vol = [int]$Matches[1]; max = [int]$Matches[3]; muted = $false; src = ($c -split " ")[0] }
+      $m = Shell "dumpsys audio | grep -A 6 -m 1 'STREAM_MUSIC:' | grep -m 1 Muted"
+      if ($m -match "Muted: true") { $r.muted = $true }
+      return $r
+    }
+  }
+  # dumpsys audio : bloc « - STREAM_MUSIC: » → Muted, Max, Current (par sortie : haut-parleur, HDMI…)
+  $o = Shell "dumpsys audio | grep -A 12 -m 1 'STREAM_MUSIC:'"
+  if ($o -match "Max: (\d+)") {
+    $max = [int]$Matches[1]
+    $muted = $o -match "Muted: true"
+    $dev = if ($o -match "Devices: ([^\s,]+)") { $Matches[1] } else { "" }
+    $vol = $null
+    foreach ($mm in [regex]::Matches($o, "\d+ \(([^)]+)\): (\d+)")) {
+      if ($null -eq $vol) { $vol = [int]$mm.Groups[2].Value }
+      if ($dev -and $mm.Groups[1].Value -like "*$dev*") { $vol = [int]$mm.Groups[2].Value }
+    }
+    if ($null -ne $vol) { return @{ vol = $vol; max = $max; muted = [bool]$muted; src = "dumpsys" } }
   }
   return $null
 }
+function Press-Many([string]$code, [int]$n) {
+  if ($n -le 0) { return }
+  # une seule commande pour plusieurs appuis (rapide) ; sinon un par un
+  $o = Shell ("input keyevent " + ((1..$n | ForEach-Object { $code }) -join " "))
+  if ($o -match "Error|Exception|usage") { for ($i = 0; $i -lt $n; $i++) { Key $code } }
+}
 function Set-Volume([int]$v) {
   $cur = Get-Volume
-  if ($cur) {
-    $v = [Math]::Max(0, [Math]::Min($cur.max, $v))
-    $o = Shell "cmd media_session volume --stream 3 --set $v --show"
-    if ($o -match "Unknown|Error|not found") { [void](Shell "media volume --stream 3 --set $v") }
-    return "volume $($cur.vol) → $v / $($cur.max)"
+  if (-not $cur) {
+    # volume illisible : on descend tout en bas puis on remonte de v crans
+    Press-Many "KEYCODE_VOLUME_DOWN" 30
+    Press-Many "KEYCODE_VOLUME_UP" ([Math]::Max(0, $v))
+    return "volume réglé à l'aveugle sur $v (lecture du volume impossible)"
   }
-  # dernier recours : touches de volume
-  if ($v -le 0) { Key "KEYCODE_VOLUME_MUTE"; return "muet (touche)" }
-  return "volume : réglage direct indisponible"
+  $v = [Math]::Max(0, [Math]::Min($cur.max, $v))
+  if ($cur.muted -and $v -gt 0) { Key "KEYCODE_VOLUME_MUTE" }
+  [void](Shell "cmd media_session volume --stream 3 --set $v --show")
+  $now = Get-Volume
+  if (-not $now -or $now.vol -ne $v) {
+    # le réglage direct n'a pas pris : on fait l'écart avec les touches volume
+    $base = if ($now) { $now.vol } else { $cur.vol }
+    if ($v -gt $base) { Press-Many "KEYCODE_VOLUME_UP" ($v - $base) } else { Press-Many "KEYCODE_VOLUME_DOWN" ($base - $v) }
+    $now = Get-Volume
+  }
+  $got = if ($now) { $now.vol } else { "?" }
+  return "volume $($cur.vol) → $got / $($cur.max)"
+}
+function Step-Volume([int]$delta) {
+  Press-Many $(if ($delta -gt 0) { "KEYCODE_VOLUME_UP" } else { "KEYCODE_VOLUME_DOWN" }) ([Math]::Abs($delta))
+  $v = Get-Volume
+  if ($v) { return "volume $($v.vol) / $($v.max)" } return "volume $(if ($delta -gt 0) { '+' } else { '−' })"
 }
 function Do-Mute {
   $cur = Get-Volume
   if ($cur -and $cur.vol -gt 0) { $script:SavedVol = $cur.vol }
-  $r = Set-Volume 0
-  return "muet ($r)"
+  if ($cur -and $cur.muted) { return "déjà muet" }
+  Key "KEYCODE_VOLUME_MUTE"
+  Start-Sleep -Milliseconds 300
+  $now = Get-Volume
+  if ($now -and ($now.muted -or $now.vol -eq 0)) { return "muet ✓" }
+  return "muet (" + (Set-Volume 0) + ")"
 }
-function Do-Unmute { return "son rétabli (" + (Set-Volume $script:SavedVol) + ")" }
+function Do-Unmute {
+  $cur = Get-Volume
+  if ($cur -and $cur.muted) { Key "KEYCODE_VOLUME_MUTE"; Start-Sleep -Milliseconds 300; $cur = Get-Volume }
+  if (-not $cur -or $cur.vol -eq 0) { return "son rétabli (" + (Set-Volume $script:SavedVol) + ")" }
+  return "son rétabli (volume $($cur.vol) / $($cur.max))"
+}
 function Get-DeviceState {
   $st = @{ adb = $true }
   $w = Shell "dumpsys power | grep -m1 mWakefulness="
@@ -296,7 +343,7 @@ function Get-DeviceState {
   $f = Shell "dumpsys window | grep -m1 mCurrentFocus"
   if ($f -match "\{[^ ]+ [^ ]+ ([a-zA-Z0-9_.]+)/") { $st.app = $Matches[1] }
   $v = Get-Volume
-  if ($v) { $st.vol = $v.vol; $st.max = $v.max }
+  if ($v) { $st.vol = $v.vol; $st.max = $v.max; $st.muted = [bool]$v.muted }
   return $st
 }
 function Launch-App([string]$name) {
@@ -309,6 +356,65 @@ function Launch-App([string]$name) {
   return "$name ouvert"
 }
 
+# ---------------------------------------------------------------- Allumage à distance
+# Veille légère : ADB répond, KEYCODE_WAKEUP suffit.
+# Veille profonde : ADB ne répond plus → paquet Wake-on-LAN vers l'adresse matérielle (MAC) du projecteur.
+function Get-ProjectorMac {
+  $m = Opt "projectorMac" ""
+  if ($m -match "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$") { return $m }
+  return $null
+}
+function Learn-Mac {
+  if (Get-ProjectorMac) { return }
+  $mac = $null
+  try { $n = Get-NetNeighbor -IPAddress $ProjectorIp -ErrorAction Stop | Select-Object -First 1; if ($n.LinkLayerAddress -match "^([0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}$" -and $n.LinkLayerAddress -ne "00-00-00-00-00-00") { $mac = $n.LinkLayerAddress } } catch {}
+  if (-not $mac) { $a = (arp -a $ProjectorIp) -join " "; if ($a -match "(([0-9a-f]{2}-){5}[0-9a-f]{2})") { $mac = $Matches[1] } }
+  if (-not $mac) { $o = Shell "cat /sys/class/net/wlan0/address /sys/class/net/eth0/address 2>/dev/null"; if ($o -match "(([0-9a-f]{2}:){5}[0-9a-f]{2})" -and $Matches[1] -ne "02:00:00:00:00:00") { $mac = $Matches[1] } }
+  if ($mac) {
+    $mac = $mac.ToUpper().Replace("-", ":")
+    try {
+      $j = Get-Content $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+      if ($j.PSObject.Properties.Name -contains "projectorMac") { $j.projectorMac = $mac } else { $j | Add-Member -NotePropertyName projectorMac -NotePropertyValue $mac }
+      ($j | ConvertTo-Json -Depth 5) | Set-Content $ConfigPath -Encoding UTF8
+      $script:cfg = $j
+      Log "Adresse matérielle du projecteur mémorisée : $mac (pour l'allumer à distance)" "Green"
+    } catch {}
+  }
+}
+function Send-WakeOnLan([string]$mac) {
+  $bytes = $mac -split "[:-]" | ForEach-Object { [Convert]::ToByte($_, 16) }
+  [byte[]]$packet = @((,0xFF * 6) + ($bytes * 16))
+  $udp = New-Object System.Net.Sockets.UdpClient
+  $udp.EnableBroadcast = $true
+  $targets = @("255.255.255.255", (($ProjectorIp -split "\.")[0..2] -join ".") + ".255", $ProjectorIp)
+  foreach ($t in $targets) { foreach ($port in @(9, 7)) { try { [void]$udp.Send($packet, $packet.Length, $t, $port) } catch {} } }
+  $udp.Close()
+}
+function Wake-Projector {
+  if (Ensure-Connected -Force) {
+    Key "KEYCODE_WAKEUP"
+    Start-Sleep -Milliseconds 800
+    $w = Shell "dumpsys power | grep -m1 mWakefulness="
+    if ($w -match "Awake") { return "allumé ✓" }
+    Key "KEYCODE_POWER"; Start-Sleep -Seconds 1
+    return "allumé (touche marche)"
+  }
+  $mac = Get-ProjectorMac
+  if (-not $mac) { throw "projecteur injoignable et adresse matérielle inconnue : allume-le une fois à la main, la régie la mémorisera" }
+  Log "💡 Réveil par le réseau (Wake-on-LAN → $mac)…" "Cyan"
+  for ($i = 0; $i -lt 8; $i++) {
+    Send-WakeOnLan $mac
+    Start-Sleep -Seconds 5
+    if (Ensure-Connected -Force) { Key "KEYCODE_WAKEUP"; return "allumé par le réseau ✓" }
+  }
+  throw "pas de réponse après le réveil réseau : active « Wake on LAN / veille réseau » dans les réglages du projecteur, ou rallume-le à la main"
+}
+function Sleep-Projector {
+  if (-not (Ensure-Connected -Force)) { throw "projecteur injoignable" }
+  Key "KEYCODE_SLEEP"
+  return "en veille"
+}
+
 # ---------------------------------------------------------------- Mémoire (ne rien lancer deux fois)
 $Done = @{}
 if (Test-Path $StatePath) { try { (Get-Content $StatePath -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $Done[$_.Name] = $_.Value } } catch {} }
@@ -319,6 +425,8 @@ Log "LEONE · Régie du cinéma — projecteur $Serial — site $SiteUrl" "White
 if (-not $Supabase -or -not $AnonKey) { Log "supabaseUrl / anonKey manquants dans regie.config.json." "Red"; exit 1 }
 
 if ($Pair) { Pair-Projector; exit 0 }
+if ($Wake) { try { Log ("💡 " + (Wake-Projector)) "Green" } catch { Log $_.Exception.Message "Red" }; exit 0 }
+if ($Sleep) { try { Log ("🌙 " + (Sleep-Projector)) "Green" } catch { Log $_.Exception.Message "Red" }; exit 0 }
 
 if ($Check) {
   Log ("ADB : " + ((Adb @("version")) -split "`n")[0])
@@ -333,6 +441,11 @@ if ($Check) {
         Log "  ✗ $k : $want absent$(if ($guess) { ' — trouvé : ' + ($guess -join ', ') + ' (à mettre dans packages)' })" "Yellow"
       }
     }
+    $v = Get-Volume
+    if ($v) { Log ("  ✓ son : volume {0} / {1}{2} (lu par {3})" -f $v.vol, $v.max, $(if ($v.muted) { ', muet' } else { '' }), $v.src) "Green" }
+    else { Log "  ✗ son : volume illisible — la régie utilisera les touches volume de la télécommande" "Yellow" }
+    Learn-Mac
+    if (Get-ProjectorMac) { Log "  ✓ allumage à distance : adresse matérielle $(Get-ProjectorMac)" "Green" } else { Log "  ✗ allumage à distance : adresse matérielle inconnue" "Yellow" }
     if ($pk -contains $Browser) { Log "  ✓ navigateur de l'avant-séance : $Browser" "Green" }
     else { Log "  ✗ navigateur $Browser absent — navigateurs trouvés : $((($pk | Where-Object { $_ -match 'browser|chrome|fully|tvbro|webview|firefox|opera' }) -join ', '))" "Yellow" }
   }
@@ -387,9 +500,10 @@ while ($true) {
     if (($now - $lastInfo).TotalSeconds -ge 10) {
       $lastInfo = $now
       $dev = if ($ok) { Get-DeviceState } else { @{ adb = $false } }
+      if ($ok -and -not (Get-ProjectorMac)) { Learn-Mac }
     }
     $info = @{ v = 2; adb = [bool]$ok; port = ($script:Serial -split ":")[-1] }
-    foreach ($k in @("screen", "app", "vol", "max")) { if ($dev.ContainsKey($k)) { $info[$k] = $dev[$k] } }
+    foreach ($k in @("screen", "app", "vol", "max", "muted")) { if ($dev.ContainsKey($k)) { $info[$k] = $dev[$k] } }
     if ($next) {
       $info.next = ("{0} {1:dd/MM HH:mm}" -f $next.title, (Start-Of $next))
       $np = Get-Plan $next
@@ -402,8 +516,10 @@ while ($true) {
       if (-not $c.cmd) { continue }
       $msg = ""; $good = $true
       try {
-        if (-not $ok) { $ok = Ensure-Connected -Force }
-        if (-not $ok) { throw "projecteur injoignable (ADB)" }
+        if ($c.cmd -ne "wake") {
+          if (-not $ok) { $ok = Ensure-Connected -Force }
+          if (-not $ok) { throw "projecteur injoignable (ADB) — éteint ? essaie 💡 Allumer" }
+        }
         $sess = $null
         if (@("preshow", "test", "film", "next") -contains $c.cmd) {
           if ($c.arg) { $sess = Get-SessionById $c.arg }
@@ -416,9 +532,11 @@ while ($true) {
           "film" { $msg = "lancé : " + (Start-Film $sess) }
           "next" { $msg = "lancé : " + (Start-NextPart $sess) }
           "lobby" { Show-Lobby; $msg = "écran « Prochaine séance »" }
-          "volup" { $v = Get-Volume; if ($v) { $msg = Set-Volume ($v.vol + 1) } else { Key "KEYCODE_VOLUME_UP"; $msg = "volume +" } }
-          "voldown" { $v = Get-Volume; if ($v) { $msg = Set-Volume ($v.vol - 1) } else { Key "KEYCODE_VOLUME_DOWN"; $msg = "volume -" } }
+          "volup" { $msg = Step-Volume 1 }
+          "voldown" { $msg = Step-Volume -1 }
           "volset" { $msg = Set-Volume ([int]$c.arg) }
+          "wake" { $msg = Wake-Projector }
+          "sleep" { $msg = Sleep-Projector }
           "mute" { $msg = Do-Mute }
           "unmute" { $msg = Do-Unmute }
           "app" { $msg = Launch-App $c.arg }

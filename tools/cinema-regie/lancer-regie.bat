@@ -20,10 +20,14 @@ echo     2.  Tester    (avant-seance 90 s puis le film)
 echo     3.  Demarrer la regie automatique
 echo     4.  Lancer la regie au demarrage de Windows
 echo     5.  Associer le projecteur (debogage sans fil, 1re fois)
-echo     6.  Quitter
+echo     6.  Allumer le projecteur
+echo     7.  Mettre le projecteur en veille
+echo     8.  Quitter
 echo.
-choice /c 123456 /n /m "   Tape le numero de ton choix : "
-if errorlevel 6 goto :eof
+choice /c 12345678 /n /m "   Tape le numero de ton choix : "
+if errorlevel 8 goto :eof
+if errorlevel 7 goto sleep
+if errorlevel 6 goto wake
 if errorlevel 5 goto pair
 if errorlevel 4 goto startup
 if errorlevel 3 goto auto
@@ -42,6 +46,16 @@ goto menu
 
 :auto
 %PS%
+pause
+goto menu
+
+:wake
+%PS% -Wake
+pause
+goto menu
+
+:sleep
+%PS% -Sleep
 pause
 goto menu
 
