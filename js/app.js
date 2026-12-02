@@ -467,6 +467,7 @@
     if (sub === "polls") return LEONE_COMM.renderAdminPolls(ctx, await adminTabs("polls"));
     if (sub === "santa") return LEONE_SANTA.renderAdmin(ctx, await adminTabs("santa"));
     if (sub === "cinema") return LEONE_CINEMA.renderAdmin(ctx, await adminTabs("cinema"));
+    if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
     const [events, stats] = await Promise.all([Store.listEvents(), Store.stats()]);
@@ -1012,6 +1013,7 @@
       ${tab("polls", "#/admin/polls", t("adm.tabPolls"))}
       ${tab("santa", "#/admin/santa", "🎅 Secret Santa")}
       ${tab("cinema", "#/admin/cinema", "🎬 " + t("nav.cinema"))}
+      ${tab("regie", "#/admin/regie", lang === "fr" || String(lang).startsWith("gcf") ? "🛰️ Régie" : "🛰️ Control room")}
       ${tab("ads", "#/admin/ads", t("adm.tabAds"))}
       ${tab("pot", "#/admin/pot", t("adm.tabPot"))}
       ${tab("infos", "#/admin/infos", t("adm.tabInfos"))}

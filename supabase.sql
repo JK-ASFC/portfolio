@@ -1425,11 +1425,26 @@ create table if not exists public.cinema_regie (
 insert into public.cinema_regie (id) values (true) on conflict (id) do nothing;
 create table if not exists public.cinema_commands (
   id         bigint generated always as identity primary key,
-  cmd        text not null check (cmd in ('preshow', 'test', 'film', 'playpause', 'home', 'volup', 'voldown', 'mute', 'wake', 'sleep', 'lobby')),
-  arg        text not null default '' check (length(arg) <= 64),
+  cmd        text not null,
+  arg        text not null default '',
   created_at timestamptz not null default now(),
   taken_at   timestamptz
 );
+-- v2 : plus de commandes (télécommande complète), compte rendu d'exécution
+alter table public.cinema_commands add column if not exists done_at timestamptz;
+alter table public.cinema_commands add column if not exists ok boolean;
+alter table public.cinema_commands add column if not exists result text not null default '';
+alter table public.cinema_commands drop constraint if exists cinema_commands_cmd_check;
+alter table public.cinema_commands drop constraint if exists cinema_commands_arg_check;
+alter table public.cinema_commands drop constraint if exists cinema_commands_result_check;
+alter table public.cinema_commands add constraint cinema_commands_cmd_check check (cmd in (
+  'preshow', 'test', 'film', 'lobby',
+  'playpause', 'stop', 'rewind', 'forward', 'up', 'down', 'left', 'right', 'ok', 'back', 'home', 'menu',
+  'volup', 'voldown', 'volset', 'mute', 'unmute', 'wake', 'sleep', 'app', 'openurl'));
+alter table public.cinema_commands add constraint cinema_commands_arg_check check (length(arg) <= 500);
+alter table public.cinema_commands add constraint cinema_commands_result_check check (length(result) <= 200);
+alter table public.cinema_regie drop constraint if exists cinema_regie_status_check;
+alter table public.cinema_regie add constraint cinema_regie_status_check check (length(status) <= 600);
 alter table public.cinema_regie enable row level security;
 alter table public.cinema_commands enable row level security;
 revoke all on public.cinema_regie from anon, authenticated;
@@ -1445,39 +1460,53 @@ begin
   return k;
 end;
 $$;
--- organisateur : état de la régie
+-- organisateur : état de la régie + journal des dernières commandes
 create or replace function public.cinema_regie_status()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
   return (select jsonb_build_object('hasKey', key_hash is not null, 'lastSeen', last_seen, 'status', status, 'now', now(),
-    'pending', (select count(*) from cinema_commands where taken_at is null)) from cinema_regie);
+    'pending', (select count(*) from cinema_commands where taken_at is null and created_at > now() - interval '5 minutes'),
+    'log', coalesce((select jsonb_agg(l order by l.id desc) from (
+       select id, cmd, arg, created_at, taken_at, done_at, ok, result from cinema_commands order by id desc limit 12) l), '[]'::jsonb))
+    from cinema_regie);
 end;
 $$;
 -- organisateur : télécommande
+drop function if exists public.cinema_command(text, text);
 create or replace function public.cinema_command(p_cmd text, p_arg text default '')
-returns boolean language plpgsql security definer set search_path = public as $$
+returns bigint language plpgsql security definer set search_path = public as $$
+declare a text := coalesce(p_arg, ''); rid bigint;
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
+  if p_cmd = 'openurl' and a !~ '^https://[^\s"''<>]+$' then raise exception 'INVALID'; end if;
+  if p_cmd = 'volset' and a !~ '^[0-9]{1,3}$' then raise exception 'INVALID'; end if;
+  if p_cmd = 'app' and a not in ('disney', 'netflix', 'prime', 'youtube', 'browser') then raise exception 'INVALID'; end if;
   delete from cinema_commands where created_at < now() - interval '1 day';
-  insert into cinema_commands (cmd, arg) values (p_cmd, left(coalesce(p_arg, ''), 64));
-  return true;
+  insert into cinema_commands (cmd, arg) values (p_cmd, left(a, 500)) returning id into rid;
+  return rid;
 end;
 $$;
--- régie : signe de vie + récupération des commandes en attente (clé obligatoire)
-create or replace function public.cinema_regie_poll(p_key text, p_status text default '')
+-- régie : signe de vie (+ état détaillé), compte rendu des commandes faites, nouvelles commandes à faire
+drop function if exists public.cinema_regie_poll(text, text);
+create or replace function public.cinema_regie_poll(p_key text, p_status text default '', p_done jsonb default '[]'::jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare cmds jsonb;
 begin
   if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
     raise exception 'AUTH';
   end if;
-  update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 300) where id;
+  update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 600) where id;
+  if jsonb_typeof(p_done) = 'array' then
+    update cinema_commands c set done_at = now(), ok = coalesce((d->>'ok')::boolean, true), result = left(coalesce(d->>'msg', ''), 200)
+      from jsonb_array_elements(p_done) d
+     where d ? 'id' and c.id = (d->>'id')::bigint and c.done_at is null;
+  end if;
   with t as (
     update cinema_commands set taken_at = now()
-     where taken_at is null and created_at > now() - interval '5 minutes'
+     where taken_at is null and created_at > now() - interval '2 minutes'
     returning id, cmd, arg)
-  select coalesce(jsonb_agg(jsonb_build_object('cmd', cmd, 'arg', arg) order by id), '[]'::jsonb) into cmds from t;
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'cmd', cmd, 'arg', arg) order by id), '[]'::jsonb) into cmds from t;
   return jsonb_build_object('commands', cmds, 'now', now());
 end;
 $$;
@@ -1489,8 +1518,8 @@ begin
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
-  execute 'revoke all on function public.cinema_regie_poll(text, text) from public';
-  execute 'grant execute on function public.cinema_regie_poll(text, text) to anon, authenticated';
+  execute 'revoke all on function public.cinema_regie_poll(text, text, jsonb) from public';
+  execute 'grant execute on function public.cinema_regie_poll(text, text, jsonb) to anon, authenticated';
 end $$;
 
 -- Séance de test : Cars sur Disney+ (créée une seule fois, modifiable dans Organiser → Cinéma)

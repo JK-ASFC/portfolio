@@ -47,7 +47,7 @@ $AnonKey = Opt "anonKey" ""
 $RegieKey = Opt "regieKey" ""
 $Browser = Opt "browserPackage" "de.ozerov.fully"
 $PlayDelay = [int](Opt "playKeyDelaySec" 12)
-$PollSec = [int](Opt "pollSeconds" 10)
+$PollSec = [int](Opt "pollSeconds" 2)
 $TestSec = 90
 
 # applis des plateformes (Android TV / Google TV) — modifiables dans regie.config.json : "packages": { "disney": "..." }
@@ -179,7 +179,7 @@ function Open-Url([string]$url, [string]$pkg) {
 $H = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
 function Api-Get([string]$path) { return Invoke-RestMethod -Uri "$Supabase/rest/v1/$path" -Headers $H -Method Get -TimeoutSec 20 }
 function Api-Rpc([string]$fn, $body) {
-  $bytes = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress))
+  $bytes = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json -Compress -Depth 6))
   return Invoke-RestMethod -Uri "$Supabase/rest/v1/rpc/$fn" -Headers $H -Method Post -ContentType "application/json; charset=utf-8" -Body $bytes -TimeoutSec 20
 }
 function Get-Sessions {
@@ -215,11 +215,61 @@ function Start-Film($s) {
   }
 }
 function Show-Lobby { [void](Open-Url "${SiteUrl}cinema.html" $Browser); Log "🖥️  Écran « Prochaine séance »" "Cyan" }
+$script:PendingFilm = $null
 function Run-Test($s) {
   if (-not $s) { Log "Aucune séance à venir pour le test. Ajoute-en une dans Organiser > Cinéma." "Yellow"; return }
   Start-Preshow $s $true
   for ($i = $TestSec; $i -gt 0; $i -= 10) { Log "   … film dans $i s"; Start-Sleep -Seconds ([Math]::Min(10, $i)) }
   Start-Film $s
+}
+
+# ---------------------------------------------------------------- Son et état du projecteur
+$script:SavedVol = 8
+function Get-Volume {
+  # volume du son « média » (flux 3) : « volume is 7 in range [0..15] »
+  foreach ($c in @("cmd media_session volume --stream 3 --get", "media volume --stream 3 --get")) {
+    $o = Shell $c
+    if ($o -match "volume is (\d+) in range \[(\d+)\.\.(\d+)\]") { return @{ vol = [int]$Matches[1]; max = [int]$Matches[3] } }
+  }
+  return $null
+}
+function Set-Volume([int]$v) {
+  $cur = Get-Volume
+  if ($cur) {
+    $v = [Math]::Max(0, [Math]::Min($cur.max, $v))
+    $o = Shell "cmd media_session volume --stream 3 --set $v --show"
+    if ($o -match "Unknown|Error|not found") { [void](Shell "media volume --stream 3 --set $v") }
+    return "volume $($cur.vol) → $v / $($cur.max)"
+  }
+  # dernier recours : touches de volume
+  if ($v -le 0) { Key "KEYCODE_VOLUME_MUTE"; return "muet (touche)" }
+  return "volume : réglage direct indisponible"
+}
+function Do-Mute {
+  $cur = Get-Volume
+  if ($cur -and $cur.vol -gt 0) { $script:SavedVol = $cur.vol }
+  $r = Set-Volume 0
+  return "muet ($r)"
+}
+function Do-Unmute { return "son rétabli (" + (Set-Volume $script:SavedVol) + ")" }
+function Get-DeviceState {
+  $st = @{ adb = $true }
+  $w = Shell "dumpsys power | grep -m1 mWakefulness="
+  if ($w -match "mWakefulness=(\w+)") { $st.screen = $Matches[1] }
+  $f = Shell "dumpsys window | grep -m1 mCurrentFocus"
+  if ($f -match "\{[^ ]+ [^ ]+ ([a-zA-Z0-9_.]+)/") { $st.app = $Matches[1] }
+  $v = Get-Volume
+  if ($v) { $st.vol = $v.vol; $st.max = $v.max }
+  return $st
+}
+function Launch-App([string]$name) {
+  if ($name -eq "browser") { Show-Lobby; return "écran LEONE ouvert" }
+  $pkg = $Pkg[$name]
+  if (-not $pkg) { return "appli inconnue" }
+  $o = Shell "monkey -p $pkg -c android.intent.category.LEANBACK_LAUNCHER 1"
+  if ($o -match "No activities found") { $o = Shell "monkey -p $pkg -c android.intent.category.LAUNCHER 1" }
+  if ($o -match "No activities found|not found") { return "$name n'est pas installé ($pkg)" }
+  return "$name ouvert"
 }
 
 # ---------------------------------------------------------------- Mémoire (ne rien lancer deux fois)
@@ -261,42 +311,77 @@ if ($Test -or $Film) {
 }
 
 Log "Régie en marche. Laisse cette fenêtre ouverte (Ctrl+C pour arrêter)." "Green"
+Log "La télécommande du site (Organiser > Régie) répond en 2 à 3 secondes." "Green"
+$Keys = @{ playpause = "KEYCODE_MEDIA_PLAY_PAUSE"; stop = "KEYCODE_MEDIA_STOP"; rewind = "KEYCODE_MEDIA_REWIND"; forward = "KEYCODE_MEDIA_FAST_FORWARD";
+           up = "KEYCODE_DPAD_UP"; down = "KEYCODE_DPAD_DOWN"; left = "KEYCODE_DPAD_LEFT"; right = "KEYCODE_DPAD_RIGHT"; ok = "KEYCODE_DPAD_CENTER";
+           back = "KEYCODE_BACK"; home = "KEYCODE_HOME"; menu = "KEYCODE_MENU"; wake = "KEYCODE_WAKEUP"; sleep = "KEYCODE_SLEEP" }
+$Labels = @{ playpause = "lecture/pause"; stop = "stop"; rewind = "retour rapide"; forward = "avance rapide"; up = "haut"; down = "bas"; left = "gauche"; right = "droite";
+             ok = "OK"; back = "retour"; home = "accueil"; menu = "menu"; wake = "allumé"; sleep = "veille" }
+$lastSched = [DateTime]::MinValue; $lastInfo = [DateTime]::MinValue
+$sessions = @(); $next = $null; $dev = @{ adb = $false }; $doneList = @()
 while ($true) {
-  $status = "adb: hors ligne"
   try {
-    $ok = Ensure-Connected
-    if ($ok) { $status = "adb: OK" }
     $now = Get-Date
-    $sessions = Get-Sessions
-    $next = $sessions | Where-Object { (Start-Of $_).AddMinutes($_.duration_min) -gt $now } | Select-Object -First 1
-    if ($next) { $status += (" | prochaine: {0} {1:dd/MM HH:mm}" -f $next.title, (Start-Of $next)) }
-    foreach ($s in $sessions) {
-      $start = Start-Of $s
-      $pre = $start.AddMinutes(-[int]$s.preshow_min)
-      if ($ok -and [int]$s.preshow_min -gt 0 -and $now -ge $pre -and $now -lt $start.AddSeconds(-30) -and -not $Done["pre:$($s.id)"]) { Start-Preshow $s $false; Mark "pre:$($s.id)" }
-      if ($ok -and $now -ge $start -and $now -lt $start.AddMinutes(10) -and -not $Done["film:$($s.id)"]) { Start-Film $s; Mark "film:$($s.id)" }
+    $ok = Ensure-Connected
+    # séances : toutes les 15 s
+    if (($now - $lastSched).TotalSeconds -ge 15) {
+      $lastSched = $now
+      $sessions = @(Get-Sessions)
+      $next = $sessions | Where-Object { (Start-Of $_).AddMinutes($_.duration_min) -gt $now } | Select-Object -First 1
+      foreach ($s in $sessions) {
+        $start = Start-Of $s
+        $pre = $start.AddMinutes(-[int]$s.preshow_min)
+        if ($ok -and [int]$s.preshow_min -gt 0 -and $now -ge $pre -and $now -lt $start.AddSeconds(-30) -and -not $Done["pre:$($s.id)"]) { Start-Preshow $s $false; Mark "pre:$($s.id)" }
+        if ($ok -and $now -ge $start -and $now -lt $start.AddMinutes(10) -and -not $Done["film:$($s.id)"]) { Start-Film $s; Mark "film:$($s.id)" }
+      }
     }
-    $r = Api-Rpc "cinema_regie_poll" @{ p_key = $RegieKey; p_status = $status }
+    # film programmé par un test rapide
+    if ($script:PendingFilm -and $now -ge $script:PendingFilm.at) { $f = $script:PendingFilm.s; $script:PendingFilm = $null; if ($ok) { Start-Film $f } }
+    # état du projecteur : toutes les 10 s
+    if (($now - $lastInfo).TotalSeconds -ge 10) {
+      $lastInfo = $now
+      $dev = if ($ok) { Get-DeviceState } else { @{ adb = $false } }
+    }
+    $info = @{ v = 2; adb = [bool]$ok; port = ($script:Serial -split ":")[-1] }
+    foreach ($k in @("screen", "app", "vol", "max")) { if ($dev.ContainsKey($k)) { $info[$k] = $dev[$k] } }
+    if ($next) { $info.next = ("{0} {1:dd/MM HH:mm}" -f $next.title, (Start-Of $next)) }
+    if ($script:PendingFilm) { $info.test = $script:PendingFilm.at.ToString("HH:mm:ss") }
+    $r = Api-Rpc "cinema_regie_poll" @{ p_key = $RegieKey; p_status = ($info | ConvertTo-Json -Compress); p_done = @($doneList) }
+    $doneList = @()
     foreach ($c in @($r.commands)) {
       if (-not $c.cmd) { continue }
-      Log "📡 Télécommande : $($c.cmd)" "Magenta"
-      if (-not $ok -and -not (Ensure-Connected -Force)) { Log "  ↳ projecteur injoignable" "Yellow"; continue }
-      $sess = $null
-      if ($c.arg) { $sess = Get-SessionById $c.arg }
-      if (-not $sess -and @("preshow", "test", "film") -contains $c.cmd) { $sess = $next }
-      switch ($c.cmd) {
-        "preshow" { if ($sess) { Start-Preshow $sess $false } }
-        "test" { Run-Test $sess }
-        "film" { if ($sess) { Start-Film $sess } }
-        "playpause" { Key "KEYCODE_MEDIA_PLAY_PAUSE" }
-        "home" { Key "KEYCODE_HOME" }
-        "volup" { Key "KEYCODE_VOLUME_UP"; Key "KEYCODE_VOLUME_UP" }
-        "voldown" { Key "KEYCODE_VOLUME_DOWN"; Key "KEYCODE_VOLUME_DOWN" }
-        "mute" { Key "KEYCODE_VOLUME_MUTE" }
-        "wake" { Key "KEYCODE_WAKEUP" }
-        "sleep" { Key "KEYCODE_SLEEP" }
-        "lobby" { Show-Lobby }
-      }
+      $msg = ""; $good = $true
+      try {
+        if (-not $ok) { $ok = Ensure-Connected -Force }
+        if (-not $ok) { throw "projecteur injoignable (ADB)" }
+        $sess = $null
+        if (@("preshow", "test", "film") -contains $c.cmd) {
+          if ($c.arg) { $sess = Get-SessionById $c.arg }
+          if (-not $sess) { $sess = $next }
+          if (-not $sess) { throw "aucune séance à venir" }
+        }
+        switch ($c.cmd) {
+          "preshow" { Start-Preshow $sess $false; $msg = "avant-séance : $($sess.title)" }
+          "test" { Start-Preshow $sess $true; $script:PendingFilm = @{ at = (Get-Date).AddSeconds($TestSec); s = $sess }; $msg = "test : film dans $TestSec s" }
+          "film" { Start-Film $sess; $msg = "film lancé : $($sess.title)" }
+          "lobby" { Show-Lobby; $msg = "écran « Prochaine séance »" }
+          "volup" { $v = Get-Volume; if ($v) { $msg = Set-Volume ($v.vol + 1) } else { Key "KEYCODE_VOLUME_UP"; $msg = "volume +" } }
+          "voldown" { $v = Get-Volume; if ($v) { $msg = Set-Volume ($v.vol - 1) } else { Key "KEYCODE_VOLUME_DOWN"; $msg = "volume -" } }
+          "volset" { $msg = Set-Volume ([int]$c.arg) }
+          "mute" { $msg = Do-Mute }
+          "unmute" { $msg = Do-Unmute }
+          "app" { $msg = Launch-App $c.arg }
+          "openurl" {
+            $u = [string]$c.arg
+            if ($u -match "youtube\.com|youtu\.be") { [void](Open-Url $u $Pkg["youtube"]); $msg = "vidéo YouTube ouverte" }
+            else { [void](Open-Url $u $Browser); $msg = "page ouverte" }
+          }
+          default { if ($Keys.ContainsKey($c.cmd)) { Key $Keys[$c.cmd]; $msg = $Labels[$c.cmd] } else { throw "commande inconnue" } }
+        }
+        $lastInfo = [DateTime]::MinValue   # état rafraîchi juste après
+      } catch { $good = $false; $msg = "$($_.Exception.Message)" }
+      Log ("📡 {0} {1} → {2}" -f $c.cmd, $c.arg, $msg) $(if ($good) { "Magenta" } else { "Yellow" })
+      $doneList += ,@{ id = $c.id; ok = $good; msg = $msg }
     }
   } catch {
     Log "Erreur : $($_.Exception.Message)" "Red"

@@ -178,22 +178,7 @@
         <section class="panel">
           <h2>🛰️ ${c.esc(T.regieT)}</h2>
           ${remote ? `<p class="cine-regie ${online ? "is-on" : "is-off"}">${online ? "🟢 " + c.esc(T.regieOn) : "🔴 " + c.esc(T.regieOff)}${lastMs != null ? ` · ${c.esc(fill(T.lastSeen, { x: ago(lastMs) }))}` : ` · ${c.esc(T.regieNever)}`}${reg && reg.status ? `<small>${c.esc(reg.status)}</small>` : ""}</p>` : `<p class="notice">${c.esc(T.demo)}</p>`}
-          <p class="card-meta">${c.esc(T.regieHelp)}</p>
-          <div class="btn-row">
-            <a class="btn btn-sm" href="tools/cinema-regie/regie.ps1" download>⬇️ regie.ps1</a>
-            <a class="btn btn-sm" href="tools/cinema-regie/lancer-regie.bat" download>⬇️ lancer-regie.bat</a>
-            <a class="btn btn-sm" href="tools/cinema-regie/LISEZMOI.md" target="_blank" rel="noopener">📖 ${c.esc(T.download)}</a>
-            ${remote ? `<button class="btn btn-sm" id="cnKey">🔑 ${c.esc(T.newKey)}</button>` : ""}
-          </div>
-          ${cfgJson ? `<div class="cine-key"><strong>${c.esc(T.keyT)}</strong>
-            <div class="btn-row"><button class="btn btn-primary btn-sm" id="cnCfg">⬇️ regie.config.json</button></div>
-            <small>⚠️ ${c.esc(T.keyOnce)}</small></div>` : ""}
-          ${remote ? `<h3>${c.esc(T.remoteT)}</h3>
-          <div class="field"><label for="cn_which">${c.esc(T.which)}</label><select id="cn_which">${upcoming.map((s) => `<option value="${c.esc(s.id)}">${c.esc(s.title)} · ${c.esc(new Date(s.startsAt).toLocaleString(c.locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</option>`).join("")}</select></div>
-          <div class="cine-remote">
-            ${[["preshow", T.rPreshow, true], ["test", T.rTest, true], ["film", T.rFilm, true], ["playpause", T.rPlay], ["home", T.rHome], ["volup", T.rVolUp], ["voldown", T.rVolDown], ["mute", T.rMute], ["wake", T.rWake], ["sleep", T.rSleep], ["lobby", T.rLobby]]
-              .map(([k, l, needS]) => `<button class="btn btn-sm" data-cncmd="${k}" ${needS ? "data-needs" : ""} ${needS && !upcoming.length ? "disabled" : ""}>${c.esc(l)}</button>`).join("")}
-          </div>` : ""}
+          <div class="btn-row"><a class="btn btn-primary" href="#/admin/regie">🛰️ ${c.esc(fr(c) ? "Ouvrir la régie (télécommande, son, applis, installation)" : "Open the control room (remote, sound, apps, set-up)")}</a></div>
           <h3>${c.esc(T.screens)}</h3>
           <div class="btn-row"><a class="btn btn-sm" href="cinema.html" target="_blank" rel="noopener">🖥️ ${c.esc(T.lobby)}</a>
             ${next ? `<a class="btn btn-sm" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener">🎞️ ${c.esc(T.preview)}</a>` : ""}</div>

@@ -7,7 +7,7 @@
   "regieKey": "clé générée dans Organiser > Cinéma",
   "browserPackage": "de.ozerov.fully",
   "playKeyDelaySec": 12,
-  "pollSeconds": 10,
+  "pollSeconds": 2,
   "packages": {
     "disney": "com.disney.disneyplus",
     "netflix": "com.netflix.ninja",
