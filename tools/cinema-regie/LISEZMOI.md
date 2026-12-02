@@ -21,38 +21,41 @@ La régie est un petit programme Windows qui pilote le projecteur **JMGO N1S Ult
    Un autre navigateur marche aussi : il suffit d'indiquer son package dans `browserPackage`.
 4. Vérifie que **Disney+, Netflix, Prime Video et YouTube** sont installés et connectés à tes comptes.
 
-## 2. Le PC
+## 2. Le PC (5 minutes)
 
-1. Télécharge **SDK Platform-Tools for Windows** (site officiel Android Developers) et dézippe le dossier `platform-tools` **dans ce dossier**, à côté de `regie.ps1`.
-2. Sur le site : **Organiser → Cinéma → « Générer une clé de régie »**. Copie le bloc affiché dans un fichier **`regie.config.json`** placé dans ce dossier. Le fichier `regie.config.example.json` montre tous les réglages possibles.
-3. Double-clic sur **`lancer-regie.bat`** avec l'option `-Check`, ou dans un terminal : `lancer-regie.bat -Check`.
-   - La première fois, **accepte « Autoriser le débogage »** sur l'écran du projecteur et coche « Toujours autoriser ».
-   - Si une appli est signalée absente, la vérification affiche le nom exact trouvé sur le projecteur. Mets-le dans `packages`.
+1. Crée un dossier, par exemple **`Regie LEONE`** sur le Bureau.
+2. Sur le site, ouvre **Organiser → Cinéma**, partie « Régie du projecteur » :
+   - télécharge **`regie.ps1`** et **`lancer-regie.bat`** dans ce dossier ;
+   - clique **« Générer une clé de régie »**, puis **« ⬇️ regie.config.json »**, et range ce fichier dans le même dossier.
 
-> **Android 11 et plus, avec « Débogage sans fil » :** le projecteur affiche une adresse et un code d'association. Fais une fois `platform-tools\adb pair 192.168.1.52:PORT`, saisis le code, puis mets le port de connexion affiché dans `adbPort`.
-
-## 3. Tester avec Cars sur Disney+
+   Tu dois avoir 3 fichiers dans le dossier.
+3. Double-clique sur **`lancer-regie.bat`**. Un menu s'ouvre :
 
 ```
-lancer-regie.bat -Test
+  1.  Verifier  (projecteur, applis, site)
+  2.  Tester    (avant-seance 90 s puis le film)
+  3.  Demarrer la regie automatique
+  4.  Lancer la regie au demarrage de Windows
+  5.  Quitter
 ```
 
-Ce que tu dois voir :
-1. Le projecteur s'allume sur l'avant-séance raccourcie à 90 secondes.
-2. La fin de l'avant-séance : « Merci d'éteindre vos téléphones », puis « Bonne séance » et les rideaux.
-3. La fiche Cars s'ouvre dans Disney+ et la lecture démarre : la régie appuie sur OK 12 s après l'ouverture.
+- Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires**, puis **Exécuter quand même**.
+- Au premier lancement, la régie télécharge toute seule l'outil Android (adb) chez Google.
 
-Si Disney+ met plus ou moins de temps à s'ouvrir, règle `playKeyDelaySec`.
+> **Android 11 et plus, avec « Débogage sans fil » :** le projecteur affiche une adresse et un code d'association. Ouvre un terminal dans le dossier et fais une fois `platform-tools\adb pair 192.168.1.52:PORT`, saisis le code, puis mets le port de connexion affiché dans `adbPort` du fichier `regie.config.json`.
 
-D'autres commandes utiles :
-- `lancer-regie.bat -Film` lance tout de suite le film de la prochaine séance.
-- La télécommande du site (Organiser → Cinéma) propose aussi « ⚡ Test rapide ».
+## 3. Vérifier puis tester avec Cars
+
+1. **Menu 1 (Vérifier).** La première fois, le projecteur affiche **« Autoriser le débogage ? »** : coche **« Toujours autoriser »** et valide avec la télécommande. Relance ensuite le menu 1 : tout doit être en vert.
+2. **Menu 2 (Tester).** Ce que tu dois voir :
+   1. le projecteur ouvre l'avant-séance pendant 90 secondes ;
+   2. « Merci d'éteindre vos téléphones », puis « Bonne séance » ;
+   3. Cars s'ouvre dans Disney+ et démarre : la régie appuie sur OK 12 s après l'ouverture. Si c'est trop tôt ou trop tard, change `playKeyDelaySec` dans `regie.config.json`.
 
 ## 4. Fonctionnement automatique
 
-Lance **`lancer-regie.bat`** sans option et laisse la fenêtre ouverte. Pour qu'elle démarre avec Windows :
-1. Fais `Win + R`, tape `shell:startup`, puis Entrée.
-2. Dans le dossier qui s'ouvre, colle un raccourci vers `lancer-regie.bat`.
+- **Menu 3** : la régie tourne. Laisse la fenêtre ouverte.
+- **Menu 4** : la régie démarrera toute seule à chaque allumage du PC.
 
 Dans Organiser → Cinéma, le site affiche **« Régie connectée »** tant que la régie tourne.
 

@@ -1,5 +1,52 @@
 @echo off
-rem LEONE - Regie du cinema : double-clic pour lancer (ou : lancer-regie.bat -Check / -Test / -Film)
+rem ======================================================
+rem  LEONE - Regie du cinema : double-clic pour ouvrir le menu
+rem ======================================================
+chcp 65001 >nul
 cd /d "%~dp0"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0regie.ps1" %*
-if errorlevel 1 pause
+set PS=powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0regie.ps1"
+if /i "%~1"=="auto" ( %PS% & goto :eof )
+if not "%~1"=="" ( %PS% %* & pause & goto :eof )
+
+:menu
+cls
+echo.
+echo   ==============================================
+echo      LEONE  -  Regie du cinema
+echo   ==============================================
+echo.
+echo     1.  Verifier  (projecteur, applis, site)
+echo     2.  Tester    (avant-seance 90 s puis le film)
+echo     3.  Demarrer la regie automatique
+echo     4.  Lancer la regie au demarrage de Windows
+echo     5.  Quitter
+echo.
+choice /c 12345 /n /m "   Tape le numero de ton choix : "
+if errorlevel 5 goto :eof
+if errorlevel 4 goto startup
+if errorlevel 3 goto auto
+if errorlevel 2 goto test
+if errorlevel 1 goto check
+
+:check
+%PS% -Check
+pause
+goto menu
+
+:test
+%PS% -Test
+pause
+goto menu
+
+:auto
+%PS%
+pause
+goto menu
+
+:startup
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup')+'\Regie LEONE.lnk'); $s.TargetPath='%~f0'; $s.Arguments='auto'; $s.WorkingDirectory='%~dp0'; $s.WindowStyle=7; $s.Save()"
+echo.
+echo   C'est fait : la regie demarrera toute seule a chaque allumage du PC.
+echo   (Pour annuler : Win + R, tape shell:startup, supprime "Regie LEONE".)
+pause
+goto menu

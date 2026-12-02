@@ -106,8 +106,8 @@
       trailers: "Bandes-annonces en plus (un lien YouTube par ligne, « | titre » facultatif)", ads: "Pubs maison (une par ligne : emoji | titre | texte)", adsPh: "🍿 | Pop-corn | Pensez à ramener vos déchets après la séance\n🎂 | Anniversaire ? | Réservez la salle ciné sur le groupe WhatsApp",
       trailerMax: "Durée max d'une bande-annonce (secondes)", saveShow: "Enregistrer l'avant-séance", savedShow: "Avant-séance enregistrée ✓",
       regieT: "Régie du projecteur & télécommande", regieOn: "Régie connectée", regieOff: "Régie non connectée", regieNever: "La régie ne s'est jamais connectée.", lastSeen: "dernier signal il y a {x}",
-      regieHelp: "La régie est un petit programme qui tourne sur un PC (ou un mini-PC) branché au même réseau que le projecteur. Aux bonnes heures, il ouvre l'avant-séance sur le projecteur puis lance le film sur la plateforme. Il exécute aussi les boutons ci-dessous.",
-      newKey: "Générer une clé de régie", newKeyConfirm: "Générer une nouvelle clé ? L'ancienne régie devra être reconfigurée.", keyT: "Configuration de la régie (à copier dans regie.config.json)", keyOnce: "Cette clé ne sera plus affichée : copie-la maintenant.",
+      regieHelp: "Installation en 4 étapes : ① crée un dossier « Regie LEONE » sur ton PC ; ② télécharge dedans les 2 fichiers ci-dessous ; ③ clique « Générer une clé de régie » et télécharge aussi regie.config.json dans ce dossier ; ④ double-clique sur lancer-regie.bat et choisis dans le menu. La régie est un petit programme qui tourne sur un PC (ou un mini-PC) branché au même réseau que le projecteur. Aux bonnes heures, il ouvre l'avant-séance sur le projecteur puis lance le film sur la plateforme. Il exécute aussi les boutons ci-dessous.",
+      newKey: "Générer une clé de régie", newKeyConfirm: "Générer une nouvelle clé ? L'ancienne régie devra être reconfigurée.", keyT: "Clé créée ! Télécharge le fichier de configuration et range-le dans le dossier de la régie, avec les 2 autres fichiers.", keyOnce: "Ce bouton disparaît si tu quittes la page : télécharge le fichier maintenant.",
       download: "Mode d'emploi de la régie", remoteT: "Télécommande", rPreshow: "🎞️ Lancer l'avant-séance", rTest: "⚡ Test rapide (90 s) puis film", rFilm: "🎬 Lancer le film", rPlay: "⏯ Lecture / pause", rHome: "⏹ Accueil",
       rVolUp: "🔊 Volume +", rVolDown: "🔉 Volume −", rMute: "🔇 Muet", rWake: "💡 Allumer", rSleep: "🌙 Veille", rLobby: "🖥️ Écran « Prochaine séance »", sent: "Commande envoyée à la régie ✓", which: "Séance :",
       screens: "Écrans", lobby: "Ouvrir l'écran « Prochaine séance »", preview: "Voir l'avant-séance ici (test 90 s)", demo: "La régie et la télécommande demandent la base partagée du site."
@@ -124,8 +124,8 @@
       trailers: "Extra trailers (one YouTube link per line, optional “| title”)", ads: "House ads (one per line: emoji | title | text)", adsPh: "🍿 | Popcorn | Please take your rubbish with you\n🎂 | Birthday? | Book the cinema room on the WhatsApp group",
       trailerMax: "Max length of a trailer (seconds)", saveShow: "Save the pre-show", savedShow: "Pre-show saved ✓",
       regieT: "Projector control & remote", regieOn: "Controller connected", regieOff: "Controller not connected", regieNever: "The controller has never connected.", lastSeen: "last signal {x} ago",
-      regieHelp: "The controller is a small program running on a PC (or mini-PC) on the same network as the projector. At the right times it opens the pre-show on the projector, then starts the film on the platform. It also runs the buttons below.",
-      newKey: "Generate a controller key", newKeyConfirm: "Generate a new key? The current controller will need to be reconfigured.", keyT: "Controller set-up (copy into regie.config.json)", keyOnce: "This key won't be shown again: copy it now.",
+      regieHelp: "Set-up in 4 steps: ① create a “LEONE controller” folder on your PC; ② download the 2 files below into it; ③ click “Generate a controller key” and download regie.config.json into the same folder; ④ double-click lancer-regie.bat and pick from the menu. The controller is a small program running on a PC (or mini-PC) on the same network as the projector. At the right times it opens the pre-show on the projector, then starts the film on the platform. It also runs the buttons below.",
+      newKey: "Generate a controller key", newKeyConfirm: "Generate a new key? The current controller will need to be reconfigured.", keyT: "Key created! Download the configuration file and put it in the controller folder, with the 2 other files.", keyOnce: "This button disappears if you leave the page: download the file now.",
       download: "Controller set-up guide", remoteT: "Remote control", rPreshow: "🎞️ Start the pre-show", rTest: "⚡ Quick test (90 s) then film", rFilm: "🎬 Start the film", rPlay: "⏯ Play / pause", rHome: "⏹ Home",
       rVolUp: "🔊 Volume +", rVolDown: "🔉 Volume −", rMute: "🔇 Mute", rWake: "💡 Wake", rSleep: "🌙 Sleep", rLobby: "🖥️ “Next screening” screen", sent: "Command sent to the controller ✓", which: "Screening:",
       screens: "Screens", lobby: "Open the “Next screening” screen", preview: "Preview the pre-show here (90 s test)", demo: "The controller and remote need the site's shared database."
@@ -185,7 +185,9 @@
             <a class="btn btn-sm" href="tools/cinema-regie/LISEZMOI.md" target="_blank" rel="noopener">📖 ${c.esc(T.download)}</a>
             ${remote ? `<button class="btn btn-sm" id="cnKey">🔑 ${c.esc(T.newKey)}</button>` : ""}
           </div>
-          ${cfgJson ? `<div class="cine-key"><strong>${c.esc(T.keyT)}</strong><pre>${c.esc(cfgJson)}</pre><small>⚠️ ${c.esc(T.keyOnce)}</small></div>` : ""}
+          ${cfgJson ? `<div class="cine-key"><strong>${c.esc(T.keyT)}</strong>
+            <div class="btn-row"><button class="btn btn-primary btn-sm" id="cnCfg">⬇️ regie.config.json</button></div>
+            <small>⚠️ ${c.esc(T.keyOnce)}</small></div>` : ""}
           ${remote ? `<h3>${c.esc(T.remoteT)}</h3>
           <div class="field"><label for="cn_which">${c.esc(T.which)}</label><select id="cn_which">${upcoming.map((s) => `<option value="${c.esc(s.id)}">${c.esc(s.title)} · ${c.esc(new Date(s.startsAt).toLocaleString(c.locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }))}</option>`).join("")}</select></div>
           <div class="cine-remote">
@@ -257,6 +259,15 @@
       const trailers = c.$("#cn_tr").value.split("\n").map((l) => { const [u, ...t] = l.split("|"); return { yt: C().ytId(u), title: t.join("|").trim() }; }).filter((t) => t.yt);
       const ads = c.$("#cn_ads").value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const p = l.split("|").map((x) => x.trim()); return p.length >= 3 ? { emoji: p[0], title: p[1], text: p.slice(2).join(" | ") } : p.length === 2 ? { emoji: "", title: p[0], text: p[1] } : { emoji: "", title: p[0], text: "" }; });
       try { await Store.cinemaSaveSettings({ trailers, ads, trailerMax: c.$("#cn_max").value }); c.toast(T.savedShow); } catch (err) { c.toast(c.errMsg(err)); }
+    };
+    const cfgBtn = c.$("#cnCfg");
+    if (cfgBtn) cfgBtn.onclick = () => {
+      const info = Store.supabaseInfo();
+      const json = JSON.stringify({ projectorIp: "192.168.1.52", siteUrl: siteBase(), supabaseUrl: info.url, anonKey: info.anonKey, regieKey: newKey }, null, 2);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      a.download = "regie.config.json"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
     const key = c.$("#cnKey");
     if (key) key.onclick = async () => { if (!confirm(T.newKeyConfirm)) return; try { newKey = await Store.regieNewKey(); again(); } catch (err) { c.toast(c.errMsg(err)); } };
