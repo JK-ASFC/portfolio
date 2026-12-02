@@ -1071,3 +1071,42 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .cine-key pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; margin: 8px 0; }
 .cine-remote { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 10px 0 16px; }
 @media (max-width: 560px) { .cine-card { grid-template-columns: 96px 1fr; gap: 12px; } .cine-card-poster { width: 96px; font-size: 10px; } .cine-time { font-size: 1.2rem; } .cine-card-head { flex-direction: column-reverse; } }
+
+/* ---------------- Régie (Organiser → Régie) ---------------- */
+.rg { display: grid; gap: 16px; }
+.rg-head h2 { margin-top: 0; }
+.rg-pills { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.rg-pill { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); }
+.rg-pill.is-ok { background: #e3f7ec; } .rg-pill.is-bad { background: #ffe3e3; }
+.rg-pill-ico { font-size: 1.5rem; }
+.rg-pill small { display: block; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+.rg-pill strong { display: block; overflow-wrap: anywhere; }
+.rg-warn { margin: 12px 0 0; }
+.rg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.rg-grid h3 { margin: 0 0 12px; }
+.rg-grid h3 + * { margin-top: 0; }
+.rg-select { width: 100%; margin-bottom: 10px; }
+.rg-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.rg-center { justify-content: center; }
+.rg-key { min-height: 48px; }
+.rg-key.is-sent, .rg-app.is-sent { transform: scale(.94); }
+.rg-pad { display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 64px); gap: 8px; justify-content: center; margin: 4px 0 10px; }
+.rg-pad .rg-key { width: 100%; height: 100%; padding: 0; justify-content: center; font-size: 1.4rem; }
+.rg-pad .rg-ok { border-radius: 50%; font-size: 1.1rem; }
+.rg-media .rg-key { font-size: 1.4rem; min-width: 64px; justify-content: center; }
+.rg-kb { margin-top: 10px; font-size: .85rem; }
+.rg-vol { display: grid; gap: 8px; justify-items: center; }
+.rg-vol output { font-family: var(--f-display); font-size: 2.2rem; }
+.rg-vol input[type=range] { width: 100%; accent-color: var(--orange); height: 32px; }
+.rg-apps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+.rg-app { min-height: 64px; border: 2px solid var(--ink); border-radius: 14px; font: 700 1.05rem var(--f-body); cursor: pointer; box-shadow: var(--shadow-sm); transition: transform .1s; }
+.rg-app-leone { grid-column: 1 / -1; background: linear-gradient(90deg, #ffd23f, #ff5a1f); color: var(--ink); }
+.rg-open { display: flex; gap: 8px; }
+.rg-open input { flex: 1; min-width: 0; }
+.rg-log { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: .9rem; }
+.rg-log li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 6px 10px; border-radius: 10px; background: var(--cream-2); }
+.rg-log li.is-ok { background: #e3f7ec; } .rg-log li.is-bad { background: #ffe3e3; }
+.rg-t { color: var(--muted); font-family: var(--f-mono); font-size: .8rem; }
+.rg-s { grid-column: 2; color: var(--muted); overflow-wrap: anywhere; }
+.rg-install summary { font-weight: 700; cursor: pointer; }
+.rg-install ol { padding-left: 20px; line-height: 1.6; }

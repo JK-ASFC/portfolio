@@ -61,7 +61,18 @@ La régie est un petit programme Windows qui pilote le projecteur **JMGO N1S Ult
 - **Menu 3** : la régie tourne. Laisse la fenêtre ouverte.
 - **Menu 4** : la régie démarrera toute seule à chaque allumage du PC.
 
-Dans Organiser → Cinéma, le site affiche **« Régie connectée »** tant que la régie tourne.
+## 5. La télécommande du site (Organiser → Régie)
+
+⚠️ **Les boutons du site ne marchent que quand la régie tourne en mode automatique (menu 3).** Les menus 1 et 2 ne lisent pas la télécommande.
+
+Dans Organiser → Régie, tu trouves :
+- **l'état en direct** : régie connectée, projecteur allumé ou en veille, appli à l'écran, volume, prochaine séance ;
+- **la télécommande** : flèches, OK, retour, accueil, menu, lecture/pause, avance, retour rapide, stop. On peut aussi piloter avec le clavier de l'ordinateur ;
+- **le son** : curseur de volume, + et −, **couper le son** et le remettre (réglage direct du volume) ;
+- **les applis** : Disney+, Netflix, Prime Video, YouTube, écran LEONE ;
+- **la séance** : avant-séance, test 90 s, lancer le film, écran « Prochaine séance » ;
+- **ouvrir un lien YouTube ou une page** sur le projecteur ;
+- **le journal** : chaque commande passe par « envoyée », puis « reçue », puis ✓ avec le résultat. La réponse arrive en 2 à 3 secondes.
 
 ## Limites à connaître
 

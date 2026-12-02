@@ -1,0 +1,236 @@
+/* LEONE — Organiser → Régie : le poste de commande du projecteur.
+   État en direct (régie, projecteur, appli à l'écran, volume, prochaine séance), télécommande complète,
+   son, applis, séances, ouverture d'une vidéo, journal des commandes, installation de la régie. */
+(function () {
+  "use strict";
+  const C = () => window.LEONE_CINE;
+  const fr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
+  const siteBase = () => location.origin + location.pathname.replace(/[^/]*$/, "");
+  const APPS = {
+    "com.disney.disneyplus": "Disney+", "com.netflix.ninja": "Netflix", "com.netflix.mediaclient": "Netflix",
+    "com.amazon.amazonvideo.livingroom": "Prime Video", "com.google.android.youtube.tv": "YouTube", "com.google.android.youtube": "YouTube",
+    "de.ozerov.fully": "Écran LEONE (Fully)", "com.google.android.apps.tv.launcherx": "Accueil", "com.google.android.tvlauncher": "Accueil"
+  };
+  const T = {
+    fr: {
+      title: "Régie du cinéma", on: "Régie connectée", off: "Régie arrêtée", never: "jamais connectée", ago: "il y a {x}",
+      offHelp: "Les boutons ne fonctionnent que lorsque la régie tourne. Sur le PC : double-clique sur lancer-regie.bat et tape 3 (Démarrer la régie automatique). Laisse la fenêtre ouverte.",
+      oldHelp: "Ta régie est une ancienne version : retélécharge regie.ps1 (Installation, en bas) pour avoir l'état en direct, le volume et le journal.",
+      proj: "Projecteur", projOn: "allumé", projOff: "en veille", projNo: "injoignable", app: "À l'écran", vol: "Volume", next: "Prochaine séance", testAt: "film du test à {x}",
+      show: "Séance", preshow: "🎞️ Avant-séance", test: "⚡ Test 90 s", film: "🎬 Lancer le film", lobby: "🖥️ Écran « Prochaine séance »", none: "Aucune séance à venir.",
+      remote: "Télécommande", back: "Retour", home: "Accueil", menu: "Menu", kb: "⌨️ Piloter avec le clavier de l'ordinateur (flèches, Entrée, Échap, Espace, +, −)",
+      sound: "Son", mute: "🔇 Couper le son", unmute: "🔊 Remettre le son", volSet: "Régler", apps: "Applications", browser: "Écran LEONE",
+      power: "Projecteur", wake: "💡 Allumer", sleep: "🌙 Mettre en veille",
+      open: "Ouvrir sur le projecteur", openPh: "Lien YouTube ou page https://…", openBtn: "▶ Ouvrir", bad: "Lien https uniquement.",
+      log: "Journal", logEmpty: "Aucune commande pour l'instant.", sent: "envoyée…", taken: "reçue…", lost: "non reçue (régie arrêtée ?)",
+      install: "Installation de la régie", newKey: "🔑 Générer une clé de régie", newKeyConfirm: "Générer une nouvelle clé ? La régie actuelle devra recevoir le nouveau fichier regie.config.json.",
+      keyT: "Clé créée ! Télécharge le fichier et range-le dans le dossier de la régie (avec regie.ps1 et lancer-regie.bat).", keyOnce: "Ce bouton disparaît si tu quittes la page.",
+      steps: ["Crée un dossier « Regie LEONE » sur le PC branché au même réseau que le projecteur.", "Télécharge dedans regie.ps1 et lancer-regie.bat (boutons ci-dessous).", "Génère une clé, puis télécharge regie.config.json dans le même dossier.", "Double-clique sur lancer-regie.bat : 5 = associer le projecteur (1re fois), 1 = vérifier, 2 = tester, 3 = démarrer, 4 = démarrage automatique avec Windows."],
+      guide: "📖 Mode d'emploi complet", demo: "La régie demande la base partagée du site.",
+      labels: { preshow: "Avant-séance", test: "Test 90 s", film: "Film", lobby: "Écran prochaine séance", playpause: "Lecture / pause", stop: "Stop", rewind: "Retour rapide", forward: "Avance rapide", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Retour", home: "Accueil", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Muet", unmute: "Son", wake: "Allumer", sleep: "Veille", app: "Appli", openurl: "Ouvrir" }
+    },
+    en: {
+      title: "Cinema control room", on: "Controller connected", off: "Controller stopped", never: "never connected", ago: "{x} ago",
+      offHelp: "The buttons only work while the controller is running. On the PC: double-click lancer-regie.bat and type 3 (start the automatic controller). Keep the window open.",
+      oldHelp: "Your controller is an old version: download regie.ps1 again (Set-up, below) to get live status, volume and the log.",
+      proj: "Projector", projOn: "on", projOff: "asleep", projNo: "unreachable", app: "On screen", vol: "Volume", next: "Next screening", testAt: "test film at {x}",
+      show: "Screening", preshow: "🎞️ Pre-show", test: "⚡ 90 s test", film: "🎬 Start the film", lobby: "🖥️ “Next screening” screen", none: "No upcoming screening.",
+      remote: "Remote", back: "Back", home: "Home", menu: "Menu", kb: "⌨️ Control with the computer keyboard (arrows, Enter, Esc, Space, +, −)",
+      sound: "Sound", mute: "🔇 Mute", unmute: "🔊 Unmute", volSet: "Set", apps: "Apps", browser: "LEONE screen",
+      power: "Projector", wake: "💡 Wake", sleep: "🌙 Sleep",
+      open: "Open on the projector", openPh: "YouTube link or https://… page", openBtn: "▶ Open", bad: "https links only.",
+      log: "Log", logEmpty: "No commands yet.", sent: "sent…", taken: "received…", lost: "not received (controller stopped?)",
+      install: "Controller set-up", newKey: "🔑 Generate a controller key", newKeyConfirm: "Generate a new key? The current controller will need the new regie.config.json file.",
+      keyT: "Key created! Download the file and put it in the controller folder (with regie.ps1 and lancer-regie.bat).", keyOnce: "This button disappears if you leave the page.",
+      steps: ["Create a “Regie LEONE” folder on a PC on the same network as the projector.", "Download regie.ps1 and lancer-regie.bat into it (buttons below).", "Generate a key, then download regie.config.json into the same folder.", "Double-click lancer-regie.bat: 5 = pair the projector (first time), 1 = check, 2 = test, 3 = start, 4 = start with Windows."],
+      guide: "📖 Full guide", demo: "The controller needs the site's shared database.",
+      labels: { preshow: "Pre-show", test: "90 s test", film: "Film", lobby: "Next screening screen", playpause: "Play / pause", stop: "Stop", rewind: "Rewind", forward: "Fast forward", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Back", home: "Home", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Mute", unmute: "Unmute", wake: "Wake", sleep: "Sleep", app: "App", openurl: "Open" }
+    }
+  };
+  const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+  const ago = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`; };
+  let timer = 0, newKey = "", kbOn = false, kbBound = false, ctxRef = null, lastVol = null;
+
+  function parseStatus(reg) {
+    if (!reg || !reg.status) return null;
+    try { const j = JSON.parse(reg.status); return j && typeof j === "object" ? j : null; } catch (e) { return { legacy: reg.status }; }
+  }
+
+  async function send(c, cmd, arg) {
+    try { await Store.cinemaCommand(cmd, arg || ""); refresh(c); }
+    catch (err) { c.toast(c.errMsg(err)); }
+  }
+
+  /* ---------- parties qui se rafraîchissent toutes les 2 secondes ---------- */
+  function statusHTML(c, L, reg) {
+    const lastMs = reg && reg.lastSeen ? new Date(reg.now) - new Date(reg.lastSeen) : null;
+    const online = lastMs != null && lastMs < 20e3;
+    const st = parseStatus(reg) || {};
+    const pill = (cls, ico, label, value) => `<div class="rg-pill ${cls}"><span class="rg-pill-ico">${ico}</span><span><small>${c.esc(label)}</small><strong>${c.esc(value)}</strong></span></div>`;
+    const projVal = !online ? "—" : st.adb === false ? L.projNo : st.screen ? (/awake/i.test(st.screen) ? L.projOn : L.projOff) : st.legacy ? "?" : L.projOn;
+    const app = st.app ? (APPS[st.app] || st.app) : "—";
+    const vol = st.vol != null ? `${st.vol} / ${st.max || "?"}` : "—";
+    lastVol = st.vol != null ? { vol: st.vol, max: st.max || 15 } : null;
+    return `
+      <div class="rg-pills">
+        ${pill(online ? "is-ok" : "is-bad", online ? "🟢" : "🔴", online ? L.on : L.off, lastMs != null ? fill(L.ago, { x: ago(lastMs) }) : L.never)}
+        ${pill(online && st.adb !== false ? "is-ok" : "is-bad", "📽️", L.proj, projVal)}
+        ${pill("", "📺", L.app, online ? app : "—")}
+        ${pill("", st.vol === 0 ? "🔇" : "🔊", L.vol, online ? vol : "—")}
+        ${pill("", "🎬", L.next, st.next || "—")}
+      </div>
+      ${!online ? `<p class="notice rg-warn">⚠️ ${c.esc(L.offHelp)}</p>` : st.legacy ? `<p class="notice rg-warn">ℹ️ ${c.esc(L.oldHelp)}</p>` : ""}
+      ${st.test ? `<p class="card-meta">⚡ ${c.esc(fill(L.testAt, { x: st.test }))}</p>` : ""}`;
+  }
+  function logHTML(c, L, reg) {
+    const log = (reg && reg.log) || [];
+    if (!log.length) return `<p class="card-meta">${c.esc(L.logEmpty)}</p>`;
+    const now = reg ? new Date(reg.now).getTime() : Date.now();
+    return `<ul class="rg-log">${log.map((l) => {
+      const t = new Date(l.created_at).toLocaleTimeString(c.locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      let state, cls;
+      if (l.done_at) { state = `${l.ok === false ? "✗" : "✓"} ${l.result || ""}`; cls = l.ok === false ? "is-bad" : "is-ok"; }
+      else if (l.taken_at) { state = "📡 " + L.taken; cls = ""; }
+      else if (now - new Date(l.created_at).getTime() > 120e3) { state = "✗ " + L.lost; cls = "is-bad"; }
+      else { state = "⏳ " + L.sent; cls = ""; }
+      const arg = l.cmd === "app" ? l.arg : l.cmd === "volset" ? l.arg : l.cmd === "openurl" ? l.arg.replace(/^https:\/\//, "").slice(0, 40) : "";
+      return `<li class="${cls}"><span class="rg-t">${c.esc(t)}</span><strong>${c.esc(L.labels[l.cmd] || l.cmd)}${arg ? ` · ${c.esc(arg)}` : ""}</strong><span class="rg-s">${c.esc(state)}</span></li>`;
+    }).join("")}</ul>`;
+  }
+
+  async function refresh(c) {
+    const L = T[fr(c) ? "fr" : "en"];
+    let reg = null;
+    try { reg = await Store.regieStatus(); } catch (e) { return; }
+    const a = document.getElementById("rgStatus"), b = document.getElementById("rgLog");
+    if (a) a.innerHTML = statusHTML(c, L, reg);
+    if (b) b.innerHTML = logHTML(c, L, reg);
+    const v = document.getElementById("rgVol"), out = document.getElementById("rgVolOut");
+    if (v && lastVol && document.activeElement !== v) { v.max = lastVol.max; v.value = lastVol.vol; if (out) out.textContent = `${lastVol.vol} / ${lastVol.max}`; }
+  }
+
+  /* ---------- page ---------- */
+  async function renderAdmin(c, tabs) {
+    ctxRef = c;
+    const L = T[fr(c) ? "fr" : "en"];
+    const root = c.$("#adminRoot");
+    if (!Store.remote) { root.innerHTML = `${tabs}<p class="notice">${c.esc(L.demo)}</p>`; return; }
+    const [reg, list] = await Promise.all([Store.regieStatus().catch(() => null), Store.cinemaList().catch(() => [])]);
+    const now = Date.now();
+    const upcoming = list.filter((s) => C().endOf(s).getTime() > now);
+    const key = (cmd, label, cls = "", arg = "") => `<button type="button" class="btn rg-key ${cls}" data-rg="${cmd}" ${arg ? `data-arg="${c.esc(arg)}"` : ""} aria-label="${c.esc(L.labels[cmd] || label)}">${c.esc(label)}</button>`;
+    const P = C().PLATFORMS;
+    root.innerHTML = `${tabs}
+      <div class="rg">
+        <section class="panel rg-head"><h2>🛰️ ${c.esc(L.title)}</h2><div id="rgStatus">${statusHTML(c, L, reg)}</div></section>
+
+        <div class="rg-grid">
+          <section class="panel">
+            <h3>🎬 ${c.esc(L.show)}</h3>
+            ${upcoming.length ? `<select id="rgWhich" class="rg-select">${upcoming.map((s) => `<option value="${c.esc(s.id)}">${c.esc(s.title)} · ${c.esc(new Date(s.startsAt).toLocaleString(c.locale(), { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</option>`).join("")}</select>
+            <div class="rg-row">${key("preshow", L.preshow)}${key("test", L.test)}${key("film", L.film, "btn-primary")}</div>` : `<p class="card-meta">${c.esc(L.none)}</p>`}
+            <div class="rg-row">${key("lobby", L.lobby)}</div>
+          </section>
+
+          <section class="panel">
+            <h3>🎮 ${c.esc(L.remote)}</h3>
+            <div class="rg-pad">
+              <span></span>${key("up", "▲", "rg-arrow")}<span></span>
+              ${key("left", "◀", "rg-arrow")}${key("ok", "OK", "rg-ok btn-primary")}${key("right", "▶", "rg-arrow")}
+              <span></span>${key("down", "▼", "rg-arrow")}<span></span>
+            </div>
+            <div class="rg-row rg-center">${key("back", "↩ " + L.back)}${key("home", "⌂ " + L.home)}${key("menu", "☰ " + L.menu)}</div>
+            <div class="rg-row rg-center rg-media">${key("rewind", "⏪")}${key("playpause", "⏯", "btn-primary")}${key("forward", "⏩")}${key("stop", "⏹")}</div>
+            <label class="check rg-kb"><input type="checkbox" id="rgKb" ${kbOn ? "checked" : ""}><span>${c.esc(L.kb)}</span></label>
+          </section>
+
+          <section class="panel">
+            <h3>🔊 ${c.esc(L.sound)}</h3>
+            <div class="rg-vol"><output id="rgVolOut">${lastVol ? `${lastVol.vol} / ${lastVol.max}` : "—"}</output>
+              <input type="range" id="rgVol" min="0" max="${lastVol ? lastVol.max : 15}" value="${lastVol ? lastVol.vol : 7}" aria-label="${c.esc(L.vol)}"></div>
+            <div class="rg-row rg-center">${key("voldown", "🔉 −")}${key("volup", "🔊 +")}</div>
+            <div class="rg-row rg-center">${key("mute", L.mute, "btn-danger")}${key("unmute", L.unmute)}</div>
+          </section>
+
+          <section class="panel">
+            <h3>📺 ${c.esc(L.apps)}</h3>
+            <div class="rg-apps">
+              ${["disney", "netflix", "prime", "youtube"].map((k) => `<button type="button" class="rg-app" data-rg="app" data-arg="${k}" style="background:${P[k].color};color:${P[k].ink}">${c.esc(P[k].name)}</button>`).join("")}
+              <button type="button" class="rg-app rg-app-leone" data-rg="app" data-arg="browser">🌅 ${c.esc(L.browser)}</button>
+            </div>
+            <h3>⚡ ${c.esc(L.power)}</h3>
+            <div class="rg-row">${key("wake", L.wake)}${key("sleep", L.sleep)}</div>
+          </section>
+
+          <section class="panel">
+            <h3>🔗 ${c.esc(L.open)}</h3>
+            <form id="rgOpen" class="rg-open" novalidate><input type="url" id="rgUrl" placeholder="${c.esc(L.openPh)}" maxlength="500"><button class="btn" type="submit">${c.esc(L.openBtn)}</button></form>
+          </section>
+
+          <section class="panel">
+            <h3>📜 ${c.esc(L.log)}</h3>
+            <div id="rgLog">${logHTML(c, L, reg)}</div>
+          </section>
+        </div>
+
+        <details class="panel rg-install" ${reg && reg.hasKey ? "" : "open"}>
+          <summary>🧰 ${c.esc(L.install)}</summary>
+          <ol>${L.steps.map((x) => `<li>${c.esc(x)}</li>`).join("")}</ol>
+          <div class="btn-row">
+            <a class="btn btn-sm" href="tools/cinema-regie/regie.ps1" download>⬇️ regie.ps1</a>
+            <a class="btn btn-sm" href="tools/cinema-regie/lancer-regie.bat" download>⬇️ lancer-regie.bat</a>
+            <button class="btn btn-sm" id="rgKey" type="button">${c.esc(L.newKey)}</button>
+            <a class="btn btn-sm" href="tools/cinema-regie/LISEZMOI.md" target="_blank" rel="noopener">${c.esc(L.guide)}</a>
+          </div>
+          ${newKey ? `<div class="cine-key"><strong>${c.esc(L.keyT)}</strong><div class="btn-row"><button class="btn btn-primary btn-sm" id="rgCfg" type="button">⬇️ regie.config.json</button></div><small>⚠️ ${c.esc(L.keyOnce)}</small></div>` : ""}
+        </details>
+      </div>`;
+
+    // boutons (délégation)
+    root.onclick = (e) => {
+      const b = e.target.closest("[data-rg]");
+      if (!b) return;
+      const cmd = b.dataset.rg;
+      let arg = b.dataset.arg || "";
+      if (["preshow", "test", "film"].includes(cmd)) { const w = document.getElementById("rgWhich"); arg = w ? w.value : ""; }
+      b.classList.add("is-sent"); setTimeout(() => b.classList.remove("is-sent"), 400);
+      send(c, cmd, arg);
+    };
+    const vol = c.$("#rgVol");
+    vol.oninput = () => { c.$("#rgVolOut").textContent = `${vol.value} / ${vol.max}`; };
+    vol.onchange = () => send(c, "volset", String(vol.value));
+    c.$("#rgOpen").onsubmit = (e) => {
+      e.preventDefault();
+      const u = c.$("#rgUrl").value.trim();
+      if (!/^https:\/\/[^\s"'<>]+$/.test(u)) { c.toast(L.bad); return; }
+      send(c, "openurl", u); c.$("#rgUrl").value = "";
+    };
+    c.$("#rgKb").onchange = (e) => { kbOn = e.target.checked; };
+    c.$("#rgKey").onclick = async () => { if (!confirm(L.newKeyConfirm)) return; try { newKey = await Store.regieNewKey(); renderAdmin(c, tabs); } catch (err) { c.toast(c.errMsg(err)); } };
+    const cfg = c.$("#rgCfg");
+    if (cfg) cfg.onclick = () => {
+      const info = Store.supabaseInfo();
+      const json = JSON.stringify({ projectorIp: "192.168.1.52", siteUrl: siteBase(), supabaseUrl: info.url, anonKey: info.anonKey, regieKey: newKey }, null, 2);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      a.download = "regie.config.json"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+    if (!kbBound) {
+      kbBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (!kbOn || !/^#\/admin\/regie/.test(location.hash) || e.target.closest("textarea, select, input:not([type=checkbox])")) return;
+        const map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "ok", Escape: "back", Backspace: "back", " ": "playpause", "+": "volup", "-": "voldown", h: "home", m: "mute" };
+        const cmd = map[e.key];
+        if (cmd) { e.preventDefault(); send(ctxRef, cmd, ""); }
+      });
+    }
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!/^#\/admin\/regie/.test(location.hash)) { clearInterval(timer); return; }
+      if (!document.hidden) refresh(c);
+    }, 2000);
+  }
+
+  window.LEONE_REGIE = { renderAdmin };
+})();
