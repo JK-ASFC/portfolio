@@ -932,6 +932,18 @@
       if (!REMOTE) { local.write(LS_CINEMA, cinemaLocal().filter((s) => s.id !== id)); return; }
       await sb(`cinema_sessions?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
     },
+    async tmdbKey() {
+      let k = "";
+      if (!REMOTE) k = (local.read("leone.tmdb.v1", {}) || {}).key || "";
+      else { const r = await sb("settings?select=data&key=eq.tmdb").catch(() => []); k = (r[0] && r[0].data && r[0].data.key) || ""; }
+      return k || cfg.tmdbKey || "";
+    },
+    async saveTmdbKey(k) {
+      k = String(k || "").trim();
+      if (k && !/^[A-Za-z0-9._-]{20,400}$/.test(k)) throw fail("INVALID");
+      if (!REMOTE) { local.write("leone.tmdb.v1", { key: k }); return; }
+      await sb("settings?key=eq.tmdb", { method: "PATCH", body: JSON.stringify({ data: { key: k }, updated_at: new Date().toISOString() }) }, true);
+    },
     async cinemaSettings() {
       const def = { trailers: [], ads: [], trailerMax: 150 };
       if (!REMOTE) return { ...def, ...(local.read(LS_CINEMA_SET, {}) || {}) };

@@ -1438,6 +1438,8 @@ grant select on public.cinema_sessions to anon, authenticated;
 
 -- réglages publics de l'avant-séance (bandes-annonces, pubs) : settings.key = 'cinema'
 insert into public.settings (key, data) values ('cinema', '{"trailers": [], "ads": [], "trailerMax": 150}'::jsonb) on conflict (key) do nothing;
+-- clé TMDB (lecture seule, publique) ; vide = celle de js/config.js
+insert into public.settings (key, data) values ('tmdb', '{"key": ""}'::jsonb) on conflict (key) do nothing;
 
 -- Régie (programme sur un PC du réseau local qui pilote le projecteur par ADB)
 create table if not exists public.cinema_regie (

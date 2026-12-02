@@ -96,6 +96,12 @@
   /* ---------------- Organiser → Cinéma ---------------- */
   const A = {
     fr: {
+      tmdbFind: "Remplir automatiquement depuis TMDB (titre du film ou de la série)", tmdbAdd: "Ajouter un film au marathon depuis TMDB", tmdbPh: "ex. Le Seigneur des anneaux", tmdbGo: "Chercher",
+      tmdbCredit: "Fiches : TMDB (affiche, résumé, durée, âge, genres, bande-annonce, plateforme en France). Le lien vers le film reste à coller.",
+      tmdbNone: "Aucun résultat.", tmdbErr: "TMDB ne répond pas. Réessaie.", tmdbKeyErr: "Clé TMDB absente ou refusée : vérifie-la plus bas (🔑 Clé TMDB).",
+      tmdbFilled: "Fiche remplie ✓ Colle le lien du film puis enregistre.", tmdbFilledOn: "Fiche remplie ✓ Disponible sur {x} : colle le lien du film puis enregistre.", tmdbFilledProv: "Fiche remplie ✓ (disponible sur {x})",
+      tmdbAdded: "« {x} » ajouté au marathon ✓", season: "Saison", epFrom: "de l'épisode", epTo: "à l'épisode", epAdd: "Ajouter ces épisodes", epAdded: "{n} épisode(s) ajouté(s) ✓ Colle les liens si tu les as.",
+      tmdbKeyT: "Clé TMDB", tmdbKeyHelp: "Clé gratuite de themoviedb.org (compte → Paramètres → API). Elle sert à remplir les fiches automatiquement et permet aux résidents de proposer des films. Laisse vide pour garder la clé actuelle.", tmdbKeyPh: "Clé API ou jeton de lecture",
       kind: "Type de séance", kinds: { film: ["Film", "Un film"], serie: ["Série", "Un ou plusieurs épisodes à la suite"], marathon: ["Marathon", "Plusieurs films enchaînés, avec entracte"] },
       episode: "Saison / épisodes", episodePh: "ex. Saison 1 · épisodes 1 à 3", breakMin: "Entracte entre deux parties (minutes)",
       partsSerie: "Épisodes, dans l'ordre", partsMarathon: "Films du marathon, dans l'ordre",
@@ -122,6 +128,12 @@
       screens: "Écrans", lobby: "Ouvrir l'écran « Prochaine séance »", preview: "Voir l'avant-séance ici (test 90 s)", demo: "La régie et la télécommande demandent la base partagée du site."
     },
     en: {
+      tmdbFind: "Auto-fill from TMDB (film or series title)", tmdbAdd: "Add a film to the marathon from TMDB", tmdbPh: "e.g. The Lord of the Rings", tmdbGo: "Search",
+      tmdbCredit: "Data: TMDB (poster, synopsis, length, rating, genres, trailer, platform in France). Paste the film link yourself.",
+      tmdbNone: "No results.", tmdbErr: "TMDB isn't responding. Try again.", tmdbKeyErr: "TMDB key missing or refused: check it below (🔑 TMDB key).",
+      tmdbFilled: "Filled in ✓ Paste the film link and save.", tmdbFilledOn: "Filled in ✓ Available on {x}: paste the film link and save.", tmdbFilledProv: "Filled in ✓ (available on {x})",
+      tmdbAdded: "“{x}” added to the marathon ✓", season: "Season", epFrom: "from episode", epTo: "to episode", epAdd: "Add these episodes", epAdded: "{n} episode(s) added ✓ Paste the links if you have them.",
+      tmdbKeyT: "TMDB key", tmdbKeyHelp: "Free key from themoviedb.org (account → Settings → API). Used to fill in films automatically and lets residents suggest films. Leave empty to keep the current key.", tmdbKeyPh: "API key or read access token",
       kind: "Screening type", kinds: { film: ["Film", "One film"], serie: ["Series", "One or more episodes in a row"], marathon: ["Marathon", "Several films back to back, with an intermission"] },
       episode: "Season / episodes", episodePh: "e.g. Season 1 · episodes 1 to 3", breakMin: "Intermission between parts (minutes)",
       partsSerie: "Episodes, in order", partsMarathon: "Marathon films, in order",
@@ -157,7 +169,7 @@
   async function renderAdmin(c, tabs) {
     const T = A[fr(c) ? "fr" : "en"];
     const root = c.$("#adminRoot");
-    const [list, set, reg] = await Promise.all([Store.cinemaList({ all: true }), Store.cinemaSettings(), Store.regieStatus().catch(() => null)]);
+    const [list, set, reg, tmdbKey] = await Promise.all([Store.cinemaList({ all: true }), Store.cinemaSettings(), Store.regieStatus().catch(() => null), Store.tmdbKey().catch(() => "")]);
     const now = Date.now();
     const upcoming = list.filter((s) => s.status === "scheduled" && C().endOf(s).getTime() > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const next = upcoming[0];
@@ -179,6 +191,12 @@
                 <div class="meta">${c.esc(d.toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${c.esc(C().fmtDuration(s.durationMin))}${s.status === "cancelled" ? ` · ${c.esc(T.cancelled)}` : past ? ` · ${c.esc(T.past)}` : ""}</div></div>
               <div class="admin-actions"><button class="btn btn-sm" data-cnedit="${c.esc(s.id)}">${c.esc(T.edit)}</button><button class="btn btn-sm btn-danger" data-cndel="${c.esc(s.id)}" data-title="${c.esc(s.title)}">${c.esc(T.del)}</button></div></div>`;
           }).join("") : `<div class="empty">${c.esc(c.t("cine.none"))}</div>`}</div>
+        </section>
+
+        <section class="panel">
+          <h2>🔑 ${c.esc(T.tmdbKeyT)}</h2>
+          <p class="card-meta">${c.esc(T.tmdbKeyHelp)}</p>
+          <form class="rg-open" id="cnTmdb" novalidate><input id="cn_tmdb" type="text" spellcheck="false" autocomplete="off" placeholder="${c.esc(tmdbKey ? "••••" + tmdbKey.slice(-4) : T.tmdbKeyPh)}"><button class="btn" type="submit">${c.esc(T.save)}</button></form>
         </section>
 
         <section class="panel">
@@ -209,6 +227,13 @@
     const opt = (v, l, cur) => `<option value="${c.esc(v)}" ${v === cur ? "selected" : ""}>${c.esc(l)}</option>`;
     return `<form class="form panel cine-form" id="cnForm" novalidate autocomplete="off">
       <h3>${c.esc(s.id ? T.formEdit : T.formNew)}</h3>
+      <div class="cf-tmdb">
+        <label for="cf_q">🔎 ${c.esc(s.kind === "marathon" ? T.tmdbAdd : T.tmdbFind)}</label>
+        <div class="rg-open"><input id="cf_q" type="search" placeholder="${c.esc(T.tmdbPh)}" autocomplete="off"><button type="button" class="btn" id="cfQ">${c.esc(T.tmdbGo)}</button></div>
+        <div id="cf_results" class="cf-results"></div>
+        <div id="cf_season"></div>
+        <small class="card-meta">${c.esc(T.tmdbCredit)}</small>
+      </div>
       <div class="cf-kinds" role="radiogroup" aria-label="${c.esc(T.kind)}">${["film", "serie", "marathon"].map((k) => `<label class="ww-opt ${(s.kind || "film") === k ? "is-on" : ""}"><input type="radio" name="cf_kind" value="${k}" ${(s.kind || "film") === k ? "checked" : ""}><span><strong>${C().KINDS[k].emoji} ${c.esc(T.kinds[k][0])}</strong><small>${c.esc(T.kinds[k][1])}</small></span></label>`).join("")}</div>
       <div class="row"><div class="field"><label for="cf_title">${c.esc(T.title)}</label><input id="cf_title" maxlength="120" value="${c.esc(s.title || "")}"></div>
         <div class="field"><label for="cf_start">${c.esc(T.start)}</label><input type="datetime-local" id="cf_start" value="${s.startsAt ? toLocalInput(s.startsAt) : ""}"></div></div>
@@ -282,6 +307,64 @@
       const addP = c.$("#cfAddPart");
       if (addP) addP.onclick = () => { editing = readForm(); const last = editing.parts[editing.parts.length - 1] || {}; editing.parts.push({ title: "", url: "", duration: last.duration || 120 }); again(); };
       form.querySelectorAll("[data-cfdel]").forEach((b) => { b.onclick = () => { editing = readForm(); editing.parts.splice(Number(b.dataset.cfdel), 1); if (!editing.parts.length) editing.parts.push({ title: "", url: "", duration: 120 }); again(); }; });
+      // ---- recherche TMDB
+      const results = c.$("#cf_results"), seasonBox = c.$("#cf_season");
+      const doSearch = async () => {
+        const q = c.$("#cf_q").value.trim(); if (q.length < 2) return;
+        results.innerHTML = `<p class="card-meta">⏳</p>`;
+        try {
+          const list = await LEONE_TMDB.search(q, fr(c) ? "fr-FR" : "en-US");
+          results.innerHTML = list.length ? list.map((r) => `<button type="button" class="cf-res" data-tm="${r.type}:${r.id}">
+              ${r.poster ? `<img src="${c.esc(r.poster)}" alt="" loading="lazy">` : `<span class="cf-res-noimg">🎬</span>`}
+              <span><strong>${c.esc(r.title)}</strong> ${r.year ? `<small>(${r.year})</small>` : ""}<small>${r.type === "tv" ? "📺 " + c.esc(T.kinds.serie[0]) : "🎬 " + c.esc(T.kinds.film[0])}</small></span></button>`).join("")
+            : `<p class="card-meta">${c.esc(T.tmdbNone)}</p>`;
+        } catch (err) { results.innerHTML = `<p class="notice">${c.esc(err.code === "TMDB_KEY" ? T.tmdbKeyErr : T.tmdbErr)}</p>`; }
+      };
+      c.$("#cfQ").onclick = doSearch;
+      c.$("#cf_q").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } };
+      results.onclick = async (e) => {
+        const b = e.target.closest("[data-tm]"); if (!b) return;
+        const [type, id] = b.dataset.tm.split(":");
+        results.innerHTML = `<p class="card-meta">⏳</p>`;
+        try {
+          const d = await LEONE_TMDB.details(type, id);
+          const cur = readForm();
+          if (cur.kind === "marathon") {
+            // marathon : le film choisi s'ajoute comme partie suivante
+            cur.parts = (cur.parts || []).filter((p) => p.title || p.url);
+            cur.parts.push({ title: d.title, url: "", duration: d.durationMin });
+            if (!cur.posterUrl) cur.posterUrl = d.posterUrl;
+            if (!cur.genre) cur.genre = d.genre;
+            if (d.platform && !cur.parts.some((p) => p.url)) cur.platform = d.platform;
+            editing = cur; again(); c.toast(fill(T.tmdbAdded, { x: d.title }));
+            return;
+          }
+          editing = { ...cur, title: d.title, year: d.year, genre: d.genre, age: d.age, synopsis: d.synopsis, synopsis_en: d.synopsis_en,
+            posterUrl: d.posterUrl || cur.posterUrl, trailer: d.trailer || cur.trailer, platform: d.platform || cur.platform, tmdb: d };
+          if (d.kind === "serie") { editing.kind = "serie"; if (!editing.parts || !editing.parts.length || !editing.parts[0].title) editing.parts = [{ title: "", url: "", duration: d.durationMin }]; if (editing.breakMin == null) editing.breakMin = 0; }
+          else { editing.kind = "film"; editing.durationMin = d.durationMin; }
+          again();
+          c.toast(d.platform ? fill(T.tmdbFilledOn, { x: C().PLATFORMS[d.platform].name }) : d.providers.length ? fill(T.tmdbFilledProv, { x: d.providers.slice(0, 3).join(", ") }) : T.tmdbFilled);
+        } catch (err) { results.innerHTML = `<p class="notice">${c.esc(err.code === "TMDB_KEY" ? T.tmdbKeyErr : T.tmdbErr)}</p>`; }
+      };
+      // série : choisir la saison et les épisodes
+      if (editing.tmdb && editing.tmdb.kind === "serie" && editing.tmdb.seasons.length) {
+        const d = editing.tmdb;
+        seasonBox.innerHTML = `<div class="cf-season"><label>${c.esc(T.season)} <select id="cf_sn">${d.seasons.map((x) => `<option value="${x.n}">${c.esc(x.name)} (${x.count})</option>`).join("")}</select></label>
+          <label>${c.esc(T.epFrom)} <input type="number" id="cf_e1" min="1" value="1"></label><label>${c.esc(T.epTo)} <input type="number" id="cf_e2" min="1" value="3"></label>
+          <button type="button" class="btn btn-sm btn-primary" id="cfEps">${c.esc(T.epAdd)}</button></div>`;
+        c.$("#cfEps").onclick = async () => {
+          const n = Number(c.$("#cf_sn").value), a = Number(c.$("#cf_e1").value) || 1, z = Math.max(a, Number(c.$("#cf_e2").value) || a);
+          try {
+            const eps = (await LEONE_TMDB.season(d.tmdbId, n)).filter((e) => e.n >= a && e.n <= z);
+            if (!eps.length) { c.toast(T.tmdbNone); return; }
+            const cur = readForm();
+            cur.parts = eps.map((e) => ({ title: `S${n}E${e.n} · ${e.title}`.slice(0, 120), url: "", duration: e.duration || d.durationMin || 45 }));
+            cur.episode = fr(c) ? `Saison ${n} · épisode${eps.length > 1 ? "s" : ""} ${a}${eps.length > 1 ? " à " + z : ""}` : `Season ${n} · episode${eps.length > 1 ? "s" : ""} ${a}${eps.length > 1 ? "–" + z : ""}`;
+            editing = cur; again(); c.toast(fill(T.epAdded, { n: eps.length }));
+          } catch (err) { c.toast(err.code === "TMDB_KEY" ? T.tmdbKeyErr : T.tmdbErr); }
+        };
+      }
       const lotr = c.$("#cfLotr");
       if (lotr) lotr.onclick = () => {
         editing = readForm();
@@ -305,6 +388,11 @@
         try { await Store.cinemaSave(s); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
       };
     }
+    c.$("#cnTmdb").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const k = c.$("#cn_tmdb").value.trim(); if (!k) return;
+      try { await Store.saveTmdbKey(k); LEONE_TMDB.setKey(k); c.toast(T.saved); c.$("#cn_tmdb").value = ""; } catch (err) { c.toast(c.errMsg(err)); }
+    };
     c.$("#cnShow").onsubmit = async (ev) => {
       ev.preventDefault();
       const trailers = c.$("#cn_tr").value.split("\n").map((l) => { const [u, ...t] = l.split("|"); return { yt: C().ytId(u), title: t.join("|").trim() }; }).filter((t) => t.yt);

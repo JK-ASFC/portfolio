@@ -92,6 +92,7 @@
     <p>Les contenus contraires à ces règles ou manifestement illicites sont retirés dès qu'ils sont signalés (article 6 de la LCEN). Pour signaler un contenu ou demander le retrait d'une photo : ${contactHTML(c, "fr")}.</p>
 
     <h2>4. Propriété intellectuelle</h2>
+    <p>Les fiches de films et de séries (affiches, résumés, durées) proviennent de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. Ce site utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
     <p>Les photos restent la propriété de leurs auteurs, qui en autorisent l'affichage sur le site et peuvent en demander le retrait à tout moment. Les polices Audiowide, Space Grotesk et Space Mono sont utilisées sous licence SIL Open Font License 1.1.</p>`;
 
   const EN = (c) => `
@@ -164,6 +165,7 @@
     <p>Content breaking these rules or clearly unlawful is removed as soon as it is reported. To report content or ask for a photo to be removed: ${contactHTML(c, "en")}.</p>
 
     <h2>4. Intellectual property</h2>
+    <p>Film and series information (posters, synopses, lengths) comes from <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     <p>Photos remain the property of their authors, who allow them to be displayed on the site and may ask for their removal at any time. The Audiowide, Space Grotesk and Space Mono fonts are used under the SIL Open Font License 1.1.</p>`;
 
   function render(c) {
