@@ -1123,3 +1123,6 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .cf-part { display: grid; grid-template-columns: auto 1.2fr 1.6fr 76px auto auto; gap: 6px; align-items: center; }
 .cf-part-n { font-family: var(--f-display); width: 1.6em; text-align: center; }
 @media (max-width: 640px) { .cf-part { grid-template-columns: auto 1fr 70px auto auto; } .cf-part .cfp-url { grid-column: 2 / -1; grid-row: 2; } }
+.rg-alert { background: #ffd6d6; border-color: #b3261e; margin: 12px 0 0; }
+.rg-shot img { width: 100%; border-radius: 10px; border: 2px solid var(--ink); display: block; background: #000; }
+.rg-shot { min-height: 60px; }

@@ -106,3 +106,15 @@ h1, h2, p { margin: 0; }
 .cs-parts li.is-now { border-left-color: #ff3b5c; background: rgba(255, 59, 92, .15); }
 .cs-parts li.is-done { opacity: .4; }
 .cs-part { font-size: 48px !important; color: var(--gold); font-weight: 700; }
+
+/* fin de séance */
+.cs-end { display: grid; grid-template-rows: 1fr auto; padding: 70px 90px 60px; background: radial-gradient(1000px 600px at 50% 35%, rgba(255, 140, 40, .22), transparent 70%), #000; }
+.cs-end-in { display: grid; justify-items: center; align-content: center; gap: 22px; text-align: center; animation: cs-bonne 2s ease both; }
+.cs-end h1 { font-family: var(--f-display); font-size: 120px; color: var(--gold); }
+.cs-end p { font-size: 40px; }
+.cs-end .cs-film { font-family: var(--f-display); font-size: 56px; opacity: .85; }
+.cs-end-next { display: flex; align-items: center; gap: 34px; padding: 22px 30px; border: 2px solid rgba(255, 201, 60, .4); border-radius: 22px; background: rgba(255, 255, 255, .04); }
+.cs-end-poster { width: 130px; font-size: 10px; }
+.cs-end-next > div:nth-child(2) { display: grid; gap: 6px; flex: 1; font-size: 36px; }
+.cs-end-next strong { font-family: var(--f-display); font-size: 52px; }
+.cs-end-next .cs-kicker { font-size: 24px; }

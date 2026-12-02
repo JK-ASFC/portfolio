@@ -115,7 +115,7 @@
     } catch (e) { /* pas de son */ }
   }
 
-  async function preshow(id, test, partIndex) {
+  async function preshow(id, test, partIndex, atMs) {
     keepAwake();
     let s;
     try { s = await Store.cinemaGet(id); } catch (e) { s = null; }
@@ -127,7 +127,7 @@
     ]);
     const plan = C.planOf(s), inter = partIndex != null && partIndex > 0 && plan[partIndex];
     const part = inter ? plan[partIndex] : plan[0], multi = plan.length > 1 && s.kind !== "film";
-    const start = test ? Date.now() + 90e3 : part.start.getTime();
+    const start = test ? Date.now() + 90e3 : atMs && atMs > Date.now() ? atMs : part.start.getTime();
     const partLabel = multi ? `Partie ${part.i + 1}/${plan.length} : ${part.title}` : "";
     const trailerMax = (test ? 25 : Number(set.trailerMax) || 150) * 1000;
     const others = all.filter((x) => x.id !== s.id && new Date(x.startsAt).getTime() > start);
@@ -181,12 +181,29 @@
     next();
   }
 
+  /* ================= Fin de séance ================= */
+  async function endScreen(id) {
+    let s = null, list = [];
+    try { [s, list] = await Promise.all([Store.cinemaGet(id), Store.cinemaList()]); } catch (e) { /* ignore */ }
+    const nxt = list.filter((x) => x.id !== id && new Date(x.startsAt).getTime() > Date.now())[0];
+    stage.innerHTML = `<div class="cs-pre cs-end">
+        <div class="cs-end-in">${logo(true)}
+          <h1>Merci d'être venus !</h1><p class="cs-en">Thanks for coming!</p>
+          ${s ? `<p class="cs-film">${esc(s.title)}</p>` : ""}
+          <p>♻️ Merci de laisser la salle propre · Please leave the room tidy</p>
+        </div>
+        ${nxt ? `<div class="cs-end-next">${C.posterHTML(nxt, "cs-end-poster")}<div><span class="cs-kicker">PROCHAINE SÉANCE · NEXT</span><strong>${esc(nxt.title)}</strong><span>${esc(dayFr(nxt.startsAt)[0])} · ${esc(hhmm(nxt.startsAt))}</span></div><div class="cs-qr is-small">${qr(SITE + "#/cinema")}</div></div>` : ""}
+      </div>`;
+    C.bindPosters(stage);
+  }
+
   /* ================= Aiguillage ================= */
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/");
-    document.body.dataset.mode = parts[0] === "preshow" || parts[0] === "intermission" ? "preshow" : "lobby";
+    document.body.dataset.mode = ["preshow", "intermission", "end"].includes(parts[0]) ? "preshow" : "lobby";
     if (parts[0] === "preshow" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[2] === "test");
-    else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1);
+    else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1, parts[3] === "at" ? Number(parts[4]) : null);
+    else if (parts[0] === "end" && parts[1]) endScreen(decodeURIComponent(parts[1]));
     else lobby();
   }
   window.addEventListener("hashchange", () => location.reload());

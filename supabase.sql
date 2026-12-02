@@ -1464,7 +1464,7 @@ alter table public.cinema_commands drop constraint if exists cinema_commands_res
 alter table public.cinema_commands add constraint cinema_commands_cmd_check check (cmd in (
   'preshow', 'test', 'film', 'lobby',
   'playpause', 'stop', 'rewind', 'forward', 'up', 'down', 'left', 'right', 'ok', 'back', 'home', 'menu',
-  'volup', 'voldown', 'volset', 'mute', 'unmute', 'wake', 'sleep', 'app', 'openurl', 'next'));
+  'volup', 'voldown', 'volset', 'mute', 'unmute', 'wake', 'sleep', 'app', 'openurl', 'next', 'screenshot', 'endscreen'));
 alter table public.cinema_commands add constraint cinema_commands_arg_check check (length(arg) <= 500);
 alter table public.cinema_commands add constraint cinema_commands_result_check check (length(result) <= 200);
 alter table public.cinema_regie drop constraint if exists cinema_regie_status_check;
@@ -1473,6 +1473,34 @@ alter table public.cinema_regie enable row level security;
 alter table public.cinema_commands enable row level security;
 revoke all on public.cinema_regie from anon, authenticated;
 revoke all on public.cinema_commands from anon, authenticated;
+
+-- capture d'écran du projecteur (JPEG réduit, envoyé par la régie)
+alter table public.cinema_regie add column if not exists shot text;
+alter table public.cinema_regie add column if not exists shot_at timestamptz;
+alter table public.cinema_regie drop constraint if exists cinema_regie_shot_check;
+alter table public.cinema_regie add constraint cinema_regie_shot_check check (shot is null or (shot like 'data:image/jpeg;base64,%' and length(shot) <= 600000));
+create or replace function public.cinema_regie_shot(p_key text, p_img text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  if p_img is null or p_img not like 'data:image/jpeg;base64,%' or length(p_img) > 600000 then raise exception 'INVALID'; end if;
+  update cinema_regie set shot = p_img, shot_at = now() where id;
+  return true;
+end;
+$$;
+create or replace function public.cinema_regie_getshot()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return (select jsonb_build_object('img', shot, 'at', shot_at) from cinema_regie);
+end;
+$$;
+revoke all on function public.cinema_regie_shot(text, text) from public;
+grant execute on function public.cinema_regie_shot(text, text) to anon, authenticated;
+revoke all on function public.cinema_regie_getshot() from public;
+grant execute on function public.cinema_regie_getshot() to authenticated;
 
 -- organisateur : nouvelle clé de régie (affichée une seule fois, seule son empreinte est gardée)
 create or replace function public.cinema_regie_newkey()

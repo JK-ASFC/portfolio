@@ -950,6 +950,7 @@
     },
     async regieStatus() { if (!REMOTE) return null; return rpc("cinema_regie_status", {}, true); },
     async regieNewKey() { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_regie_newkey", {}, true); },
+    async regieShot() { if (!REMOTE) return null; return rpc("cinema_regie_getshot", {}, true); },
     async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },
     supabaseInfo() { return REMOTE ? { url: BASE, anonKey: cfg.supabaseAnonKey } : null; },
 
