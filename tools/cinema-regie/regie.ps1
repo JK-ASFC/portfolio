@@ -27,6 +27,10 @@ $StatePath = Join-Path $Here "regie.state.json"
 function Log([string]$m, [string]$color = "Gray") { Write-Host ("[{0}] {1}" -f (Get-Date -Format "dd/MM HH:mm:ss"), $m) -ForegroundColor $color }
 
 if (-not (Test-Path $ConfigPath)) {
+  $dl = Get-ChildItem -Path $Here -Filter "regie.config*.json" | Where-Object { $_.Name -ne "regie.config.example.json" } | Select-Object -First 1
+  if ($dl) { Rename-Item $dl.FullName "regie.config.json"; Log "Fichier de configuration trouvé : $($dl.Name) → regie.config.json" "Green" }
+}
+if (-not (Test-Path $ConfigPath)) {
   Log "Fichier regie.config.json introuvable." "Red"
   Log "Sur le site : Organiser > Cinéma > « Générer une clé de régie », copie le bloc affiché dans un fichier regie.config.json à côté de ce script." "Yellow"
   exit 1
@@ -62,6 +66,18 @@ function Find-Adb {
   return $null
 }
 $AdbExe = Find-Adb
+if (-not $AdbExe) {
+  # première utilisation : on télécharge l'outil officiel Android (adb) dans ce dossier
+  Log "Première utilisation : téléchargement de l'outil Android (adb) chez Google…" "Yellow"
+  try {
+    $zip = Join-Path $Here "platform-tools.zip"
+    Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $zip -UseBasicParsing
+    Expand-Archive -Path $zip -DestinationPath $Here -Force
+    Remove-Item $zip -Force
+    $AdbExe = Find-Adb
+    Log "Outil Android installé ✓" "Green"
+  } catch { Log "Téléchargement impossible : $($_.Exception.Message)" "Red" }
+}
 if (-not $AdbExe) {
   Log "adb.exe introuvable. Télécharge « SDK Platform-Tools for Windows » (developer.android.com/tools/releases/platform-tools) et dézippe le dossier platform-tools à côté de ce script." "Red"
   exit 1
