@@ -292,7 +292,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -300,6 +300,7 @@
         throw fail("DB_OUTDATED");
       }
       if (res.status === 401 || res.status === 403) throw fail("AUTH");
+      console.warn("LEONE : refus de la base —", res.status, code, msg);
       throw fail("INVALID");
     }
     return txt ? JSON.parse(txt) : null;
