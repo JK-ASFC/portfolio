@@ -141,6 +141,8 @@
       need: "Indique au moins le titre et la date.",
       showT: "Avant-séance : bandes-annonces et pubs", showHelp: "Pendant l'avant-séance passent : les bandes-annonces des prochaines séances, puis celles-ci, et vos pubs entre deux. Pour terminer : « Merci d'éteindre vos téléphones », puis « Bonne séance » avec le logo LEONE.",
       trailers: "Bandes-annonces en plus (un lien YouTube par ligne, « | titre » facultatif)", ads: "Pubs maison (une par ligne : emoji | titre | texte)", adsPh: "🍿 | Pop-corn | Pensez à ramener vos déchets après la séance\n🎂 | Anniversaire ? | Réservez la salle ciné sur le groupe WhatsApp",
+      media: "Pubs en image ou vidéo (depuis ton téléphone)", mediaHelp: "Photo (JPEG/PNG) ou vidéo MP4 de 50 Mo max. Elles passent en plein écran pendant l'avant-séance.", mediaAdd: "＋ Ajouter une photo ou une vidéo", mediaTitle: "Titre (facultatif)", mediaSec: "s", mediaUp: "Envoi en cours…", mediaDel: "Retirer",
+      jingle: "Jingle LEONE au début (logo animé + son)", order: "Ordre du programme", orderMix: "Alterné : bandes-annonces et pubs", orderAds: "Pubs d'abord, puis bandes-annonces", orderTr: "Bandes-annonces d'abord, puis pubs",
       trailerMax: "Durée max d'une bande-annonce (secondes)", saveShow: "Enregistrer l'avant-séance", savedShow: "Avant-séance enregistrée ✓",
       regieT: "Régie du projecteur & télécommande", regieOn: "Régie connectée", regieOff: "Régie non connectée", regieNever: "La régie ne s'est jamais connectée.", lastSeen: "dernier signal il y a {x}",
       regieHelp: "Installation en 4 étapes : ① crée un dossier « Regie LEONE » sur ton PC ; ② télécharge dedans les 2 fichiers ci-dessous ; ③ clique « Générer une clé de régie » et télécharge aussi regie.config.json dans ce dossier ; ④ double-clique sur lancer-regie.bat et choisis dans le menu. La régie est un petit programme qui tourne sur un PC (ou un mini-PC) branché au même réseau que le projecteur. Aux bonnes heures, il ouvre l'avant-séance sur le projecteur puis lance le film sur la plateforme. Il exécute aussi les boutons ci-dessous.",
@@ -174,6 +176,8 @@
       need: "Enter at least the title and the date.",
       showT: "Pre-show: trailers and ads", showHelp: "During the pre-show: trailers of upcoming screenings, then these ones, with your ads in between. To finish: “Please switch off your phones”, then “Enjoy the film” with the LEONE logo.",
       trailers: "Extra trailers (one YouTube link per line, optional “| title”)", ads: "House ads (one per line: emoji | title | text)", adsPh: "🍿 | Popcorn | Please take your rubbish with you\n🎂 | Birthday? | Book the cinema room on the WhatsApp group",
+      media: "Image or video ads (from your phone)", mediaHelp: "Photo (JPEG/PNG) or MP4 video up to 50 MB. They play full screen during the pre-show.", mediaAdd: "＋ Add a photo or video", mediaTitle: "Title (optional)", mediaSec: "s", mediaUp: "Uploading…", mediaDel: "Remove",
+      jingle: "LEONE jingle at the start (animated logo + sound)", order: "Programme order", orderMix: "Mixed: trailers and ads", orderAds: "Ads first, then trailers", orderTr: "Trailers first, then ads",
       trailerMax: "Max length of a trailer (seconds)", saveShow: "Save the pre-show", savedShow: "Pre-show saved ✓",
       regieT: "Projector control & remote", regieOn: "Controller connected", regieOff: "Controller not connected", regieNever: "The controller has never connected.", lastSeen: "last signal {x} ago",
       regieHelp: "Set-up in 4 steps: ① create a “LEONE controller” folder on your PC; ② download the 2 files below into it; ③ click “Generate a controller key” and download regie.config.json into the same folder; ④ double-click lancer-regie.bat and pick from the menu. The controller is a small program running on a PC (or mini-PC) on the same network as the projector. At the right times it opens the pre-show on the projector, then starts the film on the platform. It also runs the buttons below.",
@@ -234,6 +238,11 @@
           <form class="form" id="cnShow" novalidate>
             <div class="field"><label for="cn_tr">${c.esc(T.trailers)}</label><textarea id="cn_tr" rows="4" placeholder="https://www.youtube.com/watch?v=… | Titre">${c.esc((set.trailers || []).map((t) => `https://www.youtube.com/watch?v=${t.yt}${t.title ? " | " + t.title : ""}`).join("\n"))}</textarea></div>
             <div class="field"><label for="cn_ads">${c.esc(T.ads)}</label><textarea id="cn_ads" rows="4" placeholder="${c.esc(T.adsPh)}">${c.esc((set.ads || []).map((a) => [a.emoji, a.title, a.text].join(" | ")).join("\n"))}</textarea></div>
+            <div class="field"><label>${c.esc(T.media)}</label><small>${c.esc(T.mediaHelp)}</small>
+              <div class="cn-media" id="cnMedia">${mediaRows(c, T, set.media || [])}</div>
+              <label class="btn btn-sm cn-upload"><input type="file" id="cn_file" accept="image/jpeg,image/png,video/mp4" hidden>${c.esc(T.mediaAdd)}</label></div>
+            <div class="row"><div class="field"><label for="cn_order">${c.esc(T.order)}</label><select id="cn_order">${[["mix", T.orderMix], ["ads", T.orderAds], ["trailers", T.orderTr]].map(([v, l]) => `<option value="${v}" ${(set.order || "mix") === v ? "selected" : ""}>${c.esc(l)}</option>`).join("")}</select></div>
+              <label class="check"><input type="checkbox" id="cn_jingle" ${set.jingle !== false ? "checked" : ""}><span>${c.esc(T.jingle)}</span></label></div>
             <div class="field"><label for="cn_max">${c.esc(T.trailerMax)}</label><input type="number" id="cn_max" min="20" max="600" value="${Number(set.trailerMax) || 150}"></div>
             <div class="btn-row"><button class="btn" type="submit">${c.esc(T.saveShow)}</button></div>
           </form>
@@ -252,6 +261,13 @@
     bindAdmin(c, T, tabs, upcoming);
   }
 
+  function mediaRows(c, T, list) {
+    return list.map((m, i) => `<div class="cn-media-row" data-murl="${c.esc(m.url)}" data-mtype="${c.esc(m.type)}">
+      ${m.type === "video" ? `<span class="cn-media-thumb">🎞️</span>` : `<img class="cn-media-thumb" src="${c.esc(m.url)}" alt="">`}
+      <input class="cn-mtitle" maxlength="80" value="${c.esc(m.title || "")}" placeholder="${c.esc(T.mediaTitle)}">
+      ${m.type === "video" ? "" : `<input class="cn-msec" type="number" min="3" max="120" value="${m.sec || 8}" aria-label="secondes"><span>${c.esc(T.mediaSec)}</span>`}
+      <button type="button" class="btn btn-sm btn-danger" data-mdel="${i}">${c.esc(T.mediaDel)}</button></div>`).join("");
+  }
   function bookList(c, s, bs) {
     const L = window.LEONE_CINECOM.T(c);
     const n = bs.reduce((a, b) => a + (b.seats || 1), 0);
@@ -438,7 +454,27 @@
       ev.preventDefault();
       const trailers = c.$("#cn_tr").value.split("\n").map((l) => { const [u, ...t] = l.split("|"); return { yt: C().ytId(u), title: t.join("|").trim() }; }).filter((t) => t.yt);
       const ads = c.$("#cn_ads").value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const p = l.split("|").map((x) => x.trim()); return p.length >= 3 ? { emoji: p[0], title: p[1], text: p.slice(2).join(" | ") } : p.length === 2 ? { emoji: "", title: p[0], text: p[1] } : { emoji: "", title: p[0], text: "" }; });
-      try { await Store.cinemaSaveSettings({ trailers, ads, trailerMax: c.$("#cn_max").value }); c.toast(T.savedShow); } catch (err) { c.toast(c.errMsg(err)); }
+      try { await Store.cinemaSaveSettings({ trailers, ads, trailerMax: c.$("#cn_max").value, media: readMedia(), jingle: c.$("#cn_jingle").checked, order: c.$("#cn_order").value }); c.toast(T.savedShow); } catch (err) { c.toast(c.errMsg(err)); }
+    };
+    const readMedia = () => [...document.querySelectorAll(".cn-media-row")].map((r) => ({ url: r.dataset.murl, type: r.dataset.mtype, title: r.querySelector(".cn-mtitle").value.trim(), sec: (r.querySelector(".cn-msec") || {}).value }));
+    const mediaBox = c.$("#cnMedia");
+    mediaBox.onclick = async (ev) => {
+      const d = ev.target.closest("[data-mdel]"); if (!d) return;
+      const row = d.closest(".cn-media-row"), url = row.dataset.murl;
+      const list = readMedia().filter((m) => m.url !== url);
+      mediaBox.innerHTML = mediaRows(c, T, list);
+      // enregistré tout de suite, puis le fichier est supprimé du stockage
+      try { const cur = await Store.cinemaSettings(); await Store.cinemaSaveSettings({ ...cur, media: list }); Store.cinemaRemoveMedia(url); } catch (err) { c.toast(c.errMsg(err)); }
+    };
+    c.$("#cn_file").onchange = async (ev) => {
+      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+      c.toast(T.mediaUp);
+      try {
+        const m = await Store.cinemaUploadMedia(f);
+        const list = [...readMedia(), { ...m, title: "", sec: 8 }];
+        mediaBox.innerHTML = mediaRows(c, T, list);
+        const cur = await Store.cinemaSettings(); await Store.cinemaSaveSettings({ ...cur, media: list }); c.toast(T.savedShow);
+      } catch (err) { c.toast(c.errMsg(err)); }
     };
     const cfgBtn = c.$("#cnCfg");
     if (cfgBtn) cfgBtn.onclick = () => {

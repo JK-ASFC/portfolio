@@ -29,6 +29,9 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - **🗳️ Votes** : l'organisateur met 2 à 4 films en compétition ; à la fin du vote, le gagnant est programmé automatiquement au créneau prévu ;
   - **🔑 Réserver la salle** : demande de séance privée, validée ou refusée par l'organisateur. Le public voit seulement « Séance privée ».
   - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
+  - **🔔 Rappel 1 h avant** pour ceux qui ont réservé et activé les notifications (envoyé par la régie via la fonction `notify`).
+- **Avant-séance personnalisée** (Organiser → Cinéma → Avant-séance) : pubs en **photo ou vidéo MP4** envoyées depuis le téléphone (stockage `cinema`, 50 Mo max), **jingle LEONE** (logo animé et son, composition originale), diapositive du **message spécial** avec confettis, et ordre du programme (alterné, pubs d'abord ou bandes-annonces d'abord).
+- **Écran d'entrée animé** : les 3 prochaines séances défilent toutes les 20 s, la bande-annonce passe en fond (sans le son), et le QR code « 🙋 Je viens » affiche les places prises.
 - **`cinema.html`** : l'écran d'entrée « Prochaine séance », façon CGR ou Mégarama. Il affiche l'affiche, l'horaire, le compte à rebours, les infos du film, les séances suivantes et un QR code vers le programme.
 - **`cinema.html#preshow/<id>`** : l'avant-séance sur le projecteur, qui se cale sur l'heure du film :
   1. une introduction ;

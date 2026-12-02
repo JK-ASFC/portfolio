@@ -123,3 +123,11 @@ La régie lit le volume du projecteur de trois façons différentes, selon ce qu
   3. après 4 min, **alerte** affichée en rouge dans la régie.
 - **Capture d'écran** : bouton « 📸 Prendre une capture » dans la régie. Netflix, Disney+ et Prime bloquent la capture pendant un film : l'image est alors noire, mais ce n'est pas une panne.
 
+
+## 10. Rappel 1 h avant la séance
+
+Chaque minute, la régie demande au site d'envoyer le rappel « Ta séance commence dans 1 h » aux résidents qui ont cliqué sur « Je viens » et activé les notifications (Appli & notifications). Chaque séance n'est rappelée qu'une seule fois.
+
+Pour que ça marche, il faut **redéployer la fonction `notify`** une fois, avec la nouvelle version du fichier `supabase/functions/notify/index.ts`. Les clés de notification (VAPID) sont les mêmes que pour les annonces. Si la fonction n'est pas déployée, la régie l'indique une fois dans son journal, puis continue sans rappels.
+
+Elle termine aussi les **votes de film** arrivés à échéance : le film gagnant devient une séance, même si personne n'ouvre le site.

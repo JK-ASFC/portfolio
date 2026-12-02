@@ -1913,6 +1913,44 @@ begin
 end $$;
 
 -- =============================================================
+-- =====================================================================
+-- Cinéma (4) : pubs en image/vidéo pour l'avant-séance, rappel 1 h avant la séance
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('cinema', 'cinema', true, 52428800, array['image/jpeg', 'image/png', 'video/mp4'])
+on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['image/jpeg', 'image/png', 'video/mp4'];
+drop policy if exists "cinema media admin insert" on storage.objects;
+drop policy if exists "cinema media admin delete" on storage.objects;
+create policy "cinema media admin insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'cinema' and public.is_admin());
+create policy "cinema media admin delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'cinema' and public.is_admin());
+
+alter table public.cinema_sessions add column if not exists reminded_at timestamptz;
+
+-- Appelée par la fonction « notify » avec la clé de la régie : séances qui commencent dans ~1 h,
+-- et les appareils (empreintes) qui ont réservé. Chaque séance n'est rappelée qu'une fois.
+create or replace function public.cinema_reminders_due(p_key text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare out jsonb;
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  with due as (
+    update cinema_sessions set reminded_at = now()
+     where status = 'scheduled' and reminded_at is null
+       and starts_at between now() + interval '40 minutes' and now() + interval '65 minutes'
+    returning id, title, starts_at)
+  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'title', d.title, 'starts_at', d.starts_at,
+           'devices', (select coalesce(jsonb_agg(b.device_hash), '[]'::jsonb) from cinema_bookings b where b.session_id = d.id))), '[]'::jsonb)
+    into out from due d;
+  return out;
+end;
+$$;
+revoke all on function public.cinema_reminders_due(text) from public;
+grant execute on function public.cinema_reminders_due(text) to service_role;
+
 -- RGPD : effacement par le résident + durées de conservation
 -- =============================================================
 -- Le résident efface lui-même sa réponse, depuis l'appareil qui l'a envoyée.

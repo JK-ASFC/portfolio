@@ -587,7 +587,13 @@ $Keys = @{ playpause = "KEYCODE_MEDIA_PLAY_PAUSE"; stop = "KEYCODE_MEDIA_STOP"; 
            back = "KEYCODE_BACK"; home = "KEYCODE_HOME"; menu = "KEYCODE_MENU"; wake = "KEYCODE_WAKEUP"; sleep = "KEYCODE_SLEEP" }
 $Labels = @{ playpause = "lecture/pause"; stop = "stop"; rewind = "retour rapide"; forward = "avance rapide"; up = "haut"; down = "bas"; left = "gauche"; right = "droite";
              ok = "OK"; back = "retour"; home = "accueil"; menu = "menu"; wake = "allumé"; sleep = "veille" }
-$lastSched = [DateTime]::MinValue; $lastInfo = [DateTime]::MinValue
+$lastSched = [DateTime]::MinValue; $lastInfo = [DateTime]::MinValue; $lastRemind = [DateTime]::MinValue; $remindOff = $false
+# rappel « ta séance commence dans 1 h » aux résidents qui ont réservé (fonction « notify » du site)
+function Send-Reminders {
+  $bytes = [Text.Encoding]::UTF8.GetBytes((@{ mode = "cinema"; key = $RegieKey } | ConvertTo-Json -Compress))
+  $r = Invoke-RestMethod -Uri "$Supabase/functions/v1/notify" -Headers $H -Method Post -ContentType "application/json; charset=utf-8" -Body $bytes -TimeoutSec 30
+  if ($r.sessions -gt 0) { Log "🔔 Rappel 1 h avant envoyé à $($r.sent) téléphone(s)" "Cyan" }
+}
 $sessions = @(); $next = $null; $dev = @{ adb = $false }; $doneList = @()
 while ($true) {
   try {
@@ -614,6 +620,14 @@ while ($true) {
             if ($ok -and $now -ge $p.end -and $now -lt $nxt.start.AddSeconds(-30) -and -not $Done["inter:$($s.id):$($p.i + 1)"]) { Start-Intermission $s ($p.i + 1); Mark "inter:$($s.id):$($p.i + 1)" }
           }
         }
+      }
+    }
+    # rappels 1 h avant (chaque minute) ; si la fonction n'est pas installée, on arrête d'essayer
+    if (-not $remindOff -and (($now - $lastRemind).TotalSeconds -ge 60)) {
+      $lastRemind = $now
+      try { Send-Reminders } catch {
+        $code = 0; try { $code = [int]$_.Exception.Response.StatusCode } catch { }
+        if ($code -eq 404 -or $code -eq 500) { $remindOff = $true; Log "Rappels 1 h avant désactivés : la fonction « notify » n'est pas déployée ou les clés de notification manquent." "DarkGray" }
       }
     }
     # surveillance de la lecture (toutes les 4 s)

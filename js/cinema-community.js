@@ -11,7 +11,7 @@
       online: "Disponible quand le site est relié à sa base partagée.",
       seats: "{a} / {b} places", seatsFree: "{a} inscrits", full: "Complet", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} place(s)", edit: "Modifier", cancel: "Annuler", cancelConfirm: "Annuler ta réservation ?",
       name: "Prénom", howMany: "Places", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "Place réservée ✓", unbooked: "Réservation annulée",
-      buvette: "🍿 Buvette : {x}", vf: "VF", vostfr: "VOSTFR", vo: "VO",
+      buvette: "🍿 Buvette : {x}", remind: "🔔 Rappel 1 h avant si les notifications sont activées", vf: "VF", vostfr: "VOSTFR", vo: "VO",
       propLead: "Propose un film ou une série : la fiche se remplit toute seule. Les autres résidents peuvent mettre un 👍, et l'organisateur programme les plus demandés.",
       search: "Titre du film ou de la série", searchPh: "ex. Le Roi lion", go: "Chercher", none: "Aucun résultat.", tmdbErr: "La recherche de films ne répond pas pour l'instant.",
       wish: "Date souhaitée (facultatif)", note: "Un mot (facultatif)", notePh: "ex. en VF, version longue…", yourName: "Ton prénom (facultatif, vu seulement par l'organisateur)", send: "Proposer ce film",
@@ -36,7 +36,7 @@
       online: "Available when the site is connected to its shared database.",
       seats: "{a} / {b} seats", seatsFree: "{a} coming", full: "Full", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} seat(s)", edit: "Edit", cancel: "Cancel", cancelConfirm: "Cancel your booking?",
       name: "First name", howMany: "Seats", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Seat booked ✓", unbooked: "Booking cancelled",
-      buvette: "🍿 Snack bar: {x}", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
+      buvette: "🍿 Snack bar: {x}", remind: "🔔 Reminder 1 hour before if notifications are on", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
       propLead: "Suggest a film or series: its details fill in by themselves. Others can 👍 it, and the organizer schedules the most wanted.",
       search: "Film or series title", searchPh: "e.g. The Lion King", go: "Search", none: "No results.", tmdbErr: "Film search isn't responding right now.",
       wish: "Preferred date (optional)", note: "A note (optional)", notePh: "e.g. French dub, extended edition…", yourName: "Your first name (optional, only the organizer sees it)", send: "Suggest this film",
@@ -83,7 +83,8 @@
       inner = isFull ? `<span class="cine-full">${c.esc(L.full)}</span>` : `<button class="btn btn-sm btn-primary" type="button" data-bookopen="${c.esc(s.id)}">${c.esc(L.come)}</button>`;
     }
     return `<div class="cine-book"><div class="cine-book-row"><span class="cine-seats ${isFull ? "is-full" : ""}">👥 ${c.esc(seats)}</span>${inner}</div>
-      ${snacks.length ? `<p class="card-meta">${c.esc(fill(L.buvette, { x: snacks.join(", ") }))}</p>` : ""}</div>`;
+      ${snacks.length ? `<p class="card-meta">${c.esc(fill(L.buvette, { x: snacks.join(", ") }))}</p>` : ""}
+      ${mine && openBook !== s.id ? `<p class="card-meta"><a href="#/app">${c.esc(L.remind)}</a></p>` : ""}</div>`;
   }
   function bindBooking(c, root, rerender) {
     const L = T(c);

@@ -980,11 +980,43 @@
       const clean = {
         trailers: (d.trailers || []).filter((t) => /^[A-Za-z0-9_-]{11}$/.test(t.yt)).slice(0, 30).map((t) => ({ yt: t.yt, title: String(t.title || "").slice(0, 80) })),
         ads: (d.ads || []).slice(0, 30).map((a) => ({ emoji: String(a.emoji || "").slice(0, 8), title: String(a.title || "").slice(0, 80), text: String(a.text || "").slice(0, 240) })).filter((a) => a.title || a.text),
-        trailerMax: Math.max(20, Math.min(600, Number(d.trailerMax) || 150))
+        trailerMax: Math.max(20, Math.min(600, Number(d.trailerMax) || 150)),
+        // pubs en image / vidéo (envoyées depuis le téléphone) : adresses du stockage « cinema » (ou image démo)
+        media: (d.media || []).filter((m) => m && (/^https:\/\/[^\s"<>]+$/.test(m.url) || /^data:image\/jpeg;base64,/.test(m.url)) && String(m.url).length < 2e6)
+          .slice(0, 20).map((m) => ({ url: m.url, type: m.type === "video" ? "video" : "image", title: String(m.title || "").slice(0, 80), sec: Math.max(3, Math.min(120, Number(m.sec) || 8)) })),
+        jingle: d.jingle !== false,
+        order: ["mix", "ads", "trailers"].includes(d.order) ? d.order : "mix"
       };
       if (!REMOTE) { local.write(LS_CINEMA_SET, clean); return clean; }
       await sb("settings?key=eq.cinema", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
+    },
+    /** Pub de l'avant-séance : photo (compressée) ou vidéo MP4 (50 Mo max) → adresse publique. */
+    async cinemaUploadMedia(file) {
+      const isVideo = /^video\/mp4$/.test(file.type) || /\.mp4$/i.test(file.name || "");
+      if (!REMOTE) {
+        if (isVideo) throw fail("ONLINE");
+        const blob = await this.compressImage(file, 1280, 0.75);
+        return { url: await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(fail("IMAGE")); r.readAsDataURL(blob); }), type: "image" };
+      }
+      const blob = isVideo ? file : await this.compressImage(file, 1920, 0.85);
+      if (blob.size > 50 * 1024 * 1024) throw fail("IMAGE");
+      const path = `${new Date().getFullYear()}/${crypto.randomUUID ? crypto.randomUUID() : uid()}.${isVideo ? "mp4" : "jpg"}`;
+      const tk = await token();
+      if (!tk) throw fail("AUTH");
+      let res;
+      try {
+        res = await fetch(`${BASE}/storage/v1/object/cinema/${path}`, { method: "POST",
+          headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}`, "Content-Type": isVideo ? "video/mp4" : "image/jpeg", "x-upsert": "false" }, body: blob });
+      } catch (e) { throw fail("NETWORK"); }
+      if (!res.ok) throw fail(res.status === 401 || res.status === 403 ? "AUTH" : "UPLOAD");
+      return { url: `${BASE}/storage/v1/object/public/cinema/${path}`, type: isVideo ? "video" : "image" };
+    },
+    async cinemaRemoveMedia(url) {
+      const m = REMOTE && String(url).match(/\/storage\/v1\/object\/public\/cinema\/([0-9]{4}\/[0-9a-f-]{36}\.(?:jpg|mp4))$/);
+      if (!m) return;
+      const tk = await token(); if (!tk) return;
+      try { await fetch(`${BASE}/storage/v1/object/cinema/${m[1]}`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}` } }); } catch (e) { /* ignore */ }
     },
     async regieStatus() { if (!REMOTE) return null; return rpc("cinema_regie_status", {}, true); },
     async regieNewKey() { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_regie_newkey", {}, true); },
