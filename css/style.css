@@ -1205,3 +1205,4 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .cn-media-row .cn-msec { width: 64px; }
 .cn-media-row input { padding: 6px 8px; border: 2px solid var(--line); border-radius: 8px; font: inherit; background: var(--paper); color: var(--ink); }
 .cn-upload { cursor: pointer; align-self: start; }
+.cine-guide { margin: -8px 0 18px; font-weight: 600; }

@@ -2108,6 +2108,76 @@ values ('3c7d2b9e-41a8-4f0e-8b6a-7a2e5d1c9b02', '🧺', 'Laverie : utiliser WASH
   '[]'::jsonb, 2)
  on conflict (id) do nothing;
 
+-- Troisième article : le projecteur de la salle ciné avec l'appli JMGO (créé une seule fois, modifiable ensuite dans Organiser)
+insert into public.guide_articles (id, emoji, title, title_en, body, body_en, photos, sort)
+values ('5b8e1f3a-7c2d-4e9b-a1f6-2d4c8e0b7a03', '📽️', 'Salle ciné : le projecteur avec ton téléphone', 'Cinema room: the projector with your phone',
+  $p$Le projecteur de la salle ciné n'a **pas de télécommande** : on le pilote avec **son téléphone**, grâce à l'application **JMGO**.
+
+## 1. Faire descendre la toile
+Appuie sur le bouton **Descendre** pour faire descendre la toile de projection. Attends qu'elle soit complètement déroulée avant de lancer le film.
+
+## 2. Installer l'application (une seule fois)
+1. Télécharge l'application **JMGO** sur le Play Store (Android) ou l'App Store (iPhone).
+2. Ouvre-la et accepte les autorisations demandées : **Bluetooth**, **appareils à proximité** et **position** (Android les demande pour trouver le projecteur).
+3. Active le **Bluetooth** et le **Wi-Fi** de ton téléphone.
+
+## 3. Connecter ton téléphone au projecteur
+1. Dans l'application, choisis **ajouter un appareil** et sélectionne le projecteur JMGO de la salle quand il apparaît.
+2. Si le projecteur est en veille, l'application peut **l'allumer** par Bluetooth.
+3. Pour la télécommande complète (flèches, OK, volume), ton téléphone doit être sur le **même réseau Wi-Fi** que le projecteur.
+
+## 4. Utiliser ton téléphone comme télécommande
+- **Flèches** et **OK** : se déplacer dans les menus et valider.
+- **Retour** et **Accueil** : revenir en arrière ou à l'écran principal.
+- **Volume +/-** : régler le son.
+- **Clavier** : taper un titre ou un mot de passe plus vite qu'avec les flèches.
+- **Marche/arrêt** : allumer ou mettre en veille.
+
+> Les noms des menus peuvent changer un peu selon la version de l'application.
+
+## 5. À la fin de la séance
+1. Mets le projecteur **en veille** depuis l'application.
+2. Remonte la toile.
+3. Remets la salle en ordre et remporte tes déchets. Merci !
+
+## Bon à savoir
+- Pour les séances du programme, la **régie** du site allume le projecteur et lance l'avant-séance et le film toute seule : tu n'as en général rien à toucher.
+- Tu veux la salle pour une séance privée ? Fais une demande dans **Cinéma → Réserver la salle**.$p$,
+  $p$The cinema room projector has **no remote control**: you control it with **your phone**, using the **JMGO** app.
+
+## 1. Lower the screen
+Press the **Down** button to lower the projection screen. Wait until it is fully unrolled before starting the film.
+
+## 2. Install the app (once)
+1. Download the **JMGO** app from the Play Store (Android) or the App Store (iPhone).
+2. Open it and accept the permissions it asks for: **Bluetooth**, **nearby devices** and **location** (Android needs them to find the projector).
+3. Turn on your phone's **Bluetooth** and **Wi-Fi**.
+
+## 3. Connect your phone to the projector
+1. In the app, choose **add a device** and select the room's JMGO projector when it appears.
+2. If the projector is on standby, the app can **turn it on** over Bluetooth.
+3. For the full remote (arrows, OK, volume), your phone must be on the **same Wi-Fi network** as the projector.
+
+## 4. Use your phone as a remote
+- **Arrows** and **OK**: move through menus and confirm.
+- **Back** and **Home**: go back or return to the main screen.
+- **Volume +/-**: adjust the sound.
+- **Keyboard**: type a title or a password faster than with the arrows.
+- **Power**: turn on or put on standby.
+
+> Menu names may differ slightly depending on the app version.
+
+## 5. At the end of the screening
+1. Put the projector **on standby** from the app.
+2. Raise the screen.
+3. Tidy the room and take your rubbish with you. Thank you!
+
+## Good to know
+- For screenings on the programme, the site's **control room** turns the projector on and starts the pre-show and the film by itself: usually you don't need to touch anything.
+- Want the room for a private screening? Send a request in **Cinema → Book the room**.$p$,
+  '[]'::jsonb, 3)
+ on conflict (id) do nothing;
+
 -- -------------------------------------------------------------
 -- Donner les droits organisateur (à faire une fois par organisateur)
 -- 1. Authentication > Users > Add user (email + mot de passe)
