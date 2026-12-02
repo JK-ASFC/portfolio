@@ -98,3 +98,17 @@ Entre deux films, la régie ouvre **l'entracte** sur le projecteur :
 
 Si vous avez fait une pause ou si un film finit plus tôt que prévu, utilise **« ⏭ Partie suivante »** dans Organiser → Régie. La partie suivante démarre tout de suite, et toutes les suivantes se décalent d'autant.
 
+## 7. Le son
+
+La régie lit le volume du projecteur de trois façons différentes, selon ce que le système accepte. Après chaque réglage, elle **vérifie** le résultat ; si le réglage direct n'a pas pris, elle corrige avec les touches volume de la télécommande. **Menu 1 (Vérifier)** affiche la méthode qui fonctionne sur ton projecteur. Si la ligne « son » est jaune, envoie-la au développeur du site.
+
+## 8. Allumer le projecteur à distance
+
+- **Veille légère** (le projecteur reste connecté au Wi-Fi) : 💡 Allumer le réveille tout de suite.
+- **Veille profonde** : la régie envoie un **réveil réseau (Wake-on-LAN)**. Il lui faut l'adresse matérielle du projecteur : elle l'apprend toute seule la première fois que le projecteur est allumé (menu 1). Sur le projecteur, active si possible « Wake on LAN », « Allumer via le réseau » ou « Veille réseau », dans Paramètres → Système / Alimentation.
+
+**Depuis ton PC portable :**
+- **Depuis n'importe où** : site → Organiser → Régie → **💡 Allumer**. La régie doit tourner sur un PC de la résidence.
+- **Sur le même réseau que le projecteur** : mets **`allumer-projecteur.bat`** dans le dossier de la régie, avec `regie.ps1` et `regie.config.json`. Ensuite, clic droit → Envoyer vers → Bureau (créer un raccourci). Un double-clic allume le projecteur.
+- Dans le menu de `lancer-regie.bat` : **6 = allumer**, **7 = mettre en veille**.
+

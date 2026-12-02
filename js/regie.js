@@ -16,7 +16,7 @@
       title: "Régie du cinéma", on: "Régie connectée", off: "Régie arrêtée", never: "jamais connectée", ago: "il y a {x}",
       offHelp: "Les boutons ne fonctionnent que lorsque la régie tourne. Sur le PC : double-clique sur lancer-regie.bat et tape 3 (Démarrer la régie automatique). Laisse la fenêtre ouverte.",
       oldHelp: "Ta régie est une ancienne version : retélécharge regie.ps1 (Installation, en bas) pour avoir l'état en direct, le volume et le journal.",
-      proj: "Projecteur", projOn: "allumé", projOff: "en veille", projNo: "injoignable", app: "À l'écran", vol: "Volume", next: "Prochaine séance", testAt: "film du test à {x}",
+      proj: "Projecteur", projOn: "allumé", projOff: "en veille", projNo: "éteint ? → 💡 Allumer", muted: "muet", app: "À l'écran", vol: "Volume", next: "Prochaine séance", testAt: "film du test à {x}",
       show: "Séance", preshow: "🎞️ Avant-séance", test: "⚡ Test 90 s", film: "🎬 Lancer le film", nextPart: "⏭ Partie / épisode suivant", partNow: "Partie en cours", lobby: "🖥️ Écran « Prochaine séance »", none: "Aucune séance à venir.",
       remote: "Télécommande", back: "Retour", home: "Accueil", menu: "Menu", kb: "⌨️ Piloter avec le clavier de l'ordinateur (flèches, Entrée, Échap, Espace, +, −)",
       sound: "Son", mute: "🔇 Couper le son", unmute: "🔊 Remettre le son", volSet: "Régler", apps: "Applications", browser: "Écran LEONE",
@@ -25,7 +25,7 @@
       log: "Journal", logEmpty: "Aucune commande pour l'instant.", sent: "envoyée…", taken: "reçue…", lost: "non reçue (régie arrêtée ?)",
       install: "Installation de la régie", newKey: "🔑 Générer une clé de régie", newKeyConfirm: "Générer une nouvelle clé ? La régie actuelle devra recevoir le nouveau fichier regie.config.json.",
       keyT: "Clé créée ! Télécharge le fichier et range-le dans le dossier de la régie (avec regie.ps1 et lancer-regie.bat).", keyOnce: "Ce bouton disparaît si tu quittes la page.",
-      steps: ["Crée un dossier « Regie LEONE » sur le PC branché au même réseau que le projecteur.", "Télécharge dedans regie.ps1 et lancer-regie.bat (boutons ci-dessous).", "Génère une clé, puis télécharge regie.config.json dans le même dossier.", "Double-clique sur lancer-regie.bat : 5 = associer le projecteur (1re fois), 1 = vérifier, 2 = tester, 3 = démarrer, 4 = démarrage automatique avec Windows."],
+      steps: ["Crée un dossier « Regie LEONE » sur le PC branché au même réseau que le projecteur.", "Télécharge dedans regie.ps1 et lancer-regie.bat (boutons ci-dessous).", "Génère une clé, puis télécharge regie.config.json dans le même dossier.", "Double-clique sur lancer-regie.bat : 5 = associer le projecteur (1re fois), 1 = vérifier, 2 = tester, 3 = démarrer, 4 = démarrage automatique avec Windows, 6 = allumer, 7 = veille.", "Pour allumer d'un double-clic depuis ton PC portable (sur le même réseau), mets allumer-projecteur.bat dans le même dossier et crée un raccourci sur le Bureau. De n'importe où, utilise 💡 Allumer ci-dessus (la régie doit tourner à la résidence)."],
       guide: "📖 Mode d'emploi complet", demo: "La régie demande la base partagée du site.",
       labels: { next: "Partie suivante", preshow: "Avant-séance", test: "Test 90 s", film: "Film", lobby: "Écran prochaine séance", playpause: "Lecture / pause", stop: "Stop", rewind: "Retour rapide", forward: "Avance rapide", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Retour", home: "Accueil", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Muet", unmute: "Son", wake: "Allumer", sleep: "Veille", app: "Appli", openurl: "Ouvrir" }
     },
@@ -33,7 +33,7 @@
       title: "Cinema control room", on: "Controller connected", off: "Controller stopped", never: "never connected", ago: "{x} ago",
       offHelp: "The buttons only work while the controller is running. On the PC: double-click lancer-regie.bat and type 3 (start the automatic controller). Keep the window open.",
       oldHelp: "Your controller is an old version: download regie.ps1 again (Set-up, below) to get live status, volume and the log.",
-      proj: "Projector", projOn: "on", projOff: "asleep", projNo: "unreachable", app: "On screen", vol: "Volume", next: "Next screening", testAt: "test film at {x}",
+      proj: "Projector", projOn: "on", projOff: "asleep", projNo: "off? → 💡 Wake", muted: "muted", app: "On screen", vol: "Volume", next: "Next screening", testAt: "test film at {x}",
       show: "Screening", preshow: "🎞️ Pre-show", test: "⚡ 90 s test", film: "🎬 Start the film", nextPart: "⏭ Next part / episode", partNow: "Now playing", lobby: "🖥️ “Next screening” screen", none: "No upcoming screening.",
       remote: "Remote", back: "Back", home: "Home", menu: "Menu", kb: "⌨️ Control with the computer keyboard (arrows, Enter, Esc, Space, +, −)",
       sound: "Sound", mute: "🔇 Mute", unmute: "🔊 Unmute", volSet: "Set", apps: "Apps", browser: "LEONE screen",
@@ -42,7 +42,7 @@
       log: "Log", logEmpty: "No commands yet.", sent: "sent…", taken: "received…", lost: "not received (controller stopped?)",
       install: "Controller set-up", newKey: "🔑 Generate a controller key", newKeyConfirm: "Generate a new key? The current controller will need the new regie.config.json file.",
       keyT: "Key created! Download the file and put it in the controller folder (with regie.ps1 and lancer-regie.bat).", keyOnce: "This button disappears if you leave the page.",
-      steps: ["Create a “Regie LEONE” folder on a PC on the same network as the projector.", "Download regie.ps1 and lancer-regie.bat into it (buttons below).", "Generate a key, then download regie.config.json into the same folder.", "Double-click lancer-regie.bat: 5 = pair the projector (first time), 1 = check, 2 = test, 3 = start, 4 = start with Windows."],
+      steps: ["Create a “Regie LEONE” folder on a PC on the same network as the projector.", "Download regie.ps1 and lancer-regie.bat into it (buttons below).", "Generate a key, then download regie.config.json into the same folder.", "Double-click lancer-regie.bat: 5 = pair the projector (first time), 1 = check, 2 = test, 3 = start, 4 = start with Windows, 6 = wake, 7 = sleep.", "To wake it with a double-click from your laptop (same network), put allumer-projecteur.bat in the same folder and make a desktop shortcut. From anywhere, use 💡 Wake above (the controller must be running at the residence)."],
       guide: "📖 Full guide", demo: "The controller needs the site's shared database.",
       labels: { next: "Next part", preshow: "Pre-show", test: "90 s test", film: "Film", lobby: "Next screening screen", playpause: "Play / pause", stop: "Stop", rewind: "Rewind", forward: "Fast forward", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Back", home: "Home", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Mute", unmute: "Unmute", wake: "Wake", sleep: "Sleep", app: "App", openurl: "Open" }
     }
@@ -69,14 +69,14 @@
     const pill = (cls, ico, label, value) => `<div class="rg-pill ${cls}"><span class="rg-pill-ico">${ico}</span><span><small>${c.esc(label)}</small><strong>${c.esc(value)}</strong></span></div>`;
     const projVal = !online ? "—" : st.adb === false ? L.projNo : st.screen ? (/awake/i.test(st.screen) ? L.projOn : L.projOff) : st.legacy ? "?" : L.projOn;
     const app = st.app ? (APPS[st.app] || st.app) : "—";
-    const vol = st.vol != null ? `${st.vol} / ${st.max || "?"}` : "—";
+    const vol = st.vol != null ? `${st.muted ? L.muted + " · " : ""}${st.vol} / ${st.max || "?"}` : "—";
     lastVol = st.vol != null ? { vol: st.vol, max: st.max || 15 } : null;
     return `
       <div class="rg-pills">
         ${pill(online ? "is-ok" : "is-bad", online ? "🟢" : "🔴", online ? L.on : L.off, lastMs != null ? fill(L.ago, { x: ago(lastMs) }) : L.never)}
         ${pill(online && st.adb !== false ? "is-ok" : "is-bad", "📽️", L.proj, projVal)}
         ${pill("", "📺", L.app, online ? app : "—")}
-        ${pill("", st.vol === 0 ? "🔇" : "🔊", L.vol, online ? vol : "—")}
+        ${pill(st.muted || st.vol === 0 ? "is-bad" : "", st.muted || st.vol === 0 ? "🔇" : "🔊", L.vol, online ? vol : "—")}
         ${pill("", "🎬", L.next, st.next || "—")}
         ${st.part ? pill("is-ok", "🍿", L.partNow, st.part) : ""}
       </div>
@@ -180,6 +180,7 @@
           <div class="btn-row">
             <a class="btn btn-sm" href="tools/cinema-regie/regie.ps1" download>⬇️ regie.ps1</a>
             <a class="btn btn-sm" href="tools/cinema-regie/lancer-regie.bat" download>⬇️ lancer-regie.bat</a>
+            <a class="btn btn-sm" href="tools/cinema-regie/allumer-projecteur.bat" download>⬇️ allumer-projecteur.bat</a>
             <button class="btn btn-sm" id="rgKey" type="button">${c.esc(L.newKey)}</button>
             <a class="btn btn-sm" href="tools/cinema-regie/LISEZMOI.md" target="_blank" rel="noopener">${c.esc(L.guide)}</a>
           </div>
