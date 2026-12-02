@@ -1010,6 +1010,8 @@ $$;
 -- clé publique des notifications (générée dans Organiser → Tableau de bord)
 insert into public.settings (key, data) values ('push', '{"vapidPublic": ""}'::jsonb) on conflict (key) do nothing;
 
+-- NB : Supabase interdit les UPDATE / DELETE sans clause WHERE (extension « safeupdate »),
+-- même dans les fonctions : chaque mise à jour ci-dessous a donc toujours un WHERE.
 -- =============================================================
 -- SECRET SANTA
 -- Inscription libre (prénom + idée de cadeau), tirage lancé par un organisateur.
@@ -1150,7 +1152,7 @@ begin
   for i in 1..n loop
     update santa_participants set target_id = ids[(i % n) + 1] where id = ids[i];
   end loop;
-  update santa_state set status = 'drawn', drawn_at = now();
+  update santa_state set status = 'drawn', drawn_at = now() where id;
   return jsonb_build_object('count', n);
 end;
 $$;
@@ -1161,7 +1163,7 @@ returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
   update santa_participants set target_id = null where target_id is not null;
-  update santa_state set status = 'open', drawn_at = null;
+  update santa_state set status = 'open', drawn_at = null where id;
   return true;
 end;
 $$;
@@ -1182,9 +1184,9 @@ create or replace function public.santa_admin_clear()
 returns boolean language plpgsql security definer set search_path = public as $$
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
-  update santa_participants set target_id = null;
-  delete from santa_participants;
-  update santa_state set status = 'open', drawn_at = null;
+  update santa_participants set target_id = null where target_id is not null;
+  delete from santa_participants where true;
+  update santa_state set status = 'open', drawn_at = null where id;
   return true;
 end;
 $$;
@@ -1439,7 +1441,7 @@ returns text language plpgsql security definer set search_path = public as $$
 declare k text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
-  update cinema_regie set key_hash = public.leone_hash('regie:' || k), last_seen = null, status = '';
+  update cinema_regie set key_hash = public.leone_hash('regie:' || k), last_seen = null, status = '' where id;
   return k;
 end;
 $$;
@@ -1470,7 +1472,7 @@ begin
   if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
     raise exception 'AUTH';
   end if;
-  update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 300);
+  update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 300) where id;
   with t as (
     update cinema_commands set taken_at = now()
      where taken_at is null and created_at > now() - interval '5 minutes'
@@ -1543,10 +1545,10 @@ begin
   delete from ww_games where created_at < now() - interval '2 days';
   delete from cinema_commands where created_at < now() - interval '1 day';
   if (select drawn_at from santa_state) < now() - interval '60 days' then
-    update santa_participants set target_id = null;
-    delete from santa_participants;
+    update santa_participants set target_id = null where target_id is not null;
+    delete from santa_participants where true;
     get diagnostics n_santa = row_count;
-    update santa_state set status = 'open', drawn_at = null;
+    update santa_state set status = 'open', drawn_at = null where id;
   end if;
   return jsonb_build_object('responses', n_resp, 'proposals', n_prop, 'pollVotes', n_votes, 'ads', n_ads, 'reports', n_rep, 'santa', n_santa, 'paths', paths);
 end;
