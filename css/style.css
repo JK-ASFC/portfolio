@@ -1110,3 +1110,16 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .rg-s { grid-column: 2; color: var(--muted); overflow-wrap: anywhere; }
 .rg-install summary { font-weight: 700; cursor: pointer; }
 .rg-install ol { padding-left: 20px; line-height: 1.6; }
+
+/* Cinéma : séries & marathons */
+.cine-kind { display: inline-block; font-family: var(--f-body); font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; vertical-align: middle; border: 1.5px solid var(--ink); }
+.cine-kind-serie { background: #e1ecff; } .cine-kind-marathon { background: #ffe8c2; }
+.cine-parts { margin: 6px 0 10px; padding-left: 0; list-style: none; display: grid; gap: 4px; counter-reset: part; }
+.cine-parts li { padding: 6px 10px; border-left: 4px solid var(--orange); background: var(--cream-2); border-radius: 0 8px 8px 0; }
+.cine-parts li.cine-break { border-left-color: var(--muted); background: transparent; color: var(--muted); font-size: .9rem; }
+.cf-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 4px 0 14px; }
+.cf-parts { border: 2px dashed var(--ink); border-radius: 12px; padding: 12px; margin: 0 0 14px; display: grid; gap: 8px; }
+.cf-parts legend { font-weight: 700; padding: 0 6px; }
+.cf-part { display: grid; grid-template-columns: auto 1.2fr 1.6fr 76px auto auto; gap: 6px; align-items: center; }
+.cf-part-n { font-family: var(--f-display); width: 1.6em; text-align: center; }
+@media (max-width: 640px) { .cf-part { grid-template-columns: auto 1fr 70px auto auto; } .cf-part .cfp-url { grid-column: 2 / -1; grid-row: 2; } }

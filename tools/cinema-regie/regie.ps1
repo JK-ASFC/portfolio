@@ -202,17 +202,54 @@ function Start-Preshow($s, [bool]$isTest) {
   Log "🎞️  Avant-séance « $($s.title) »$(if ($isTest) { ' (test 90 s)' })" "Cyan"
   [void](Open-Url $u $Browser)
 }
-function Start-Film($s) {
+# Séries et marathons : une séance peut avoir plusieurs parties (épisodes ou films), avec un entracte entre deux.
+# Plan = heure de chaque partie. « Partie suivante » (télécommande) avance une partie : la suite se décale.
+function Get-Plan($s) {
+  $list = @()
+  if ($s.kind -and $s.kind -ne "film" -and $s.parts -and @($s.parts).Count -gt 0) { $list = @($s.parts) }
+  else { $list = @([pscustomobject]@{ title = $s.title; url = $s.watch_url; duration = $s.duration_min }) }
+  $br = 0; if ($s.kind -and $s.kind -ne "film") { $br = [int]$s.break_min }
+  $t = Start-Of $s; $plan = @(); $i = 0
+  foreach ($p in $list) {
+    $ovr = $Done["ovr:$($s.id):$i"]
+    $st = if ($ovr) { [DateTime]::Parse($ovr) } else { $t }
+    $en = $st.AddMinutes([int]$p.duration)
+    $plan += ,@{ i = $i; n = $list.Count; title = [string]$p.title; url = [string]$p.url; start = $st; end = $en; brk = $br }
+    $t = $en.AddMinutes($br); $i++
+  }
+  return ,$plan
+}
+function Start-Part($s, $part, [bool]$noMark = $false) {
   $pkg = $Pkg[$s.platform]
+  $url = if ($part.url) { $part.url } else { [string]$s.watch_url }
   Key "KEYCODE_WAKEUP"
-  Log "🎬 Lancement du film « $($s.title) » sur $($s.platform)" "Cyan"
-  if ($s.watch_url) { [void](Open-Url $s.watch_url $pkg) }
+  $label = if ($part.n -gt 1) { "partie $($part.i + 1)/$($part.n) « $($part.title) »" } else { "« $($s.title) »" }
+  Log "🎬 Lancement $label sur $($s.platform)" "Cyan"
+  if ($url) { [void](Open-Url $url $pkg) }
   elseif ($pkg) { [void](Shell "monkey -p $pkg -c android.intent.category.LEANBACK_LAUNCHER 1") }
   if ($PressPlay[$s.platform]) {
     Start-Sleep -Seconds $PlayDelay
     Key "KEYCODE_DPAD_CENTER"
     Log "  ↳ appui sur OK (lecture)"
   }
+  if (-not $noMark) { Mark "film:$($s.id):$($part.i)" }   # un test ne compte pas comme séance lancée
+  return $label
+}
+function Start-Film($s, [bool]$noMark = $false) { $plan = Get-Plan $s; return (Start-Part $s $plan[0] $noMark) }
+function Start-Intermission($s, [int]$nextIndex) {
+  Log "☕ Entracte avant la partie $($nextIndex + 1)" "Cyan"
+  [void](Open-Url "${SiteUrl}cinema.html#intermission/$($s.id)/$nextIndex" $Browser)
+}
+# « Partie suivante » : lance tout de suite la prochaine partie pas encore lancée, et décale la suite
+function Start-NextPart($s) {
+  $plan = Get-Plan $s
+  foreach ($p in $plan) {
+    if (-not $Done["film:$($s.id):$($p.i)"] -and -not ($p.i -eq 0 -and $Done["film:$($s.id)"])) {
+      Mark "ovr:$($s.id):$($p.i)"   # la partie démarre maintenant (heure enregistrée)
+      return (Start-Part $s $p)
+    }
+  }
+  throw "toutes les parties ont déjà été lancées"
 }
 function Show-Lobby { [void](Open-Url "${SiteUrl}cinema.html" $Browser); Log "🖥️  Écran « Prochaine séance »" "Cyan" }
 $script:PendingFilm = $null
@@ -220,7 +257,7 @@ function Run-Test($s) {
   if (-not $s) { Log "Aucune séance à venir pour le test. Ajoute-en une dans Organiser > Cinéma." "Yellow"; return }
   Start-Preshow $s $true
   for ($i = $TestSec; $i -gt 0; $i -= 10) { Log "   … film dans $i s"; Start-Sleep -Seconds ([Math]::Min(10, $i)) }
-  Start-Film $s
+  [void](Start-Film $s $true)
 }
 
 # ---------------------------------------------------------------- Son et état du projecteur
@@ -306,7 +343,7 @@ if ($Check) {
 if ($Test -or $Film) {
   if (-not (Ensure-Connected -Force)) { exit 1 }
   $s = if ($Session) { Get-SessionById $Session } else { Next-Session }
-  if ($Film) { if ($s) { Start-Film $s } else { Log "Aucune séance à venir." "Yellow" } } else { Run-Test $s }
+  if ($Film) { if ($s) { [void](Start-Film $s) } else { Log "Aucune séance à venir." "Yellow" } } else { Run-Test $s }
   exit 0
 }
 
@@ -324,7 +361,7 @@ while ($true) {
     $now = Get-Date
     $ok = Ensure-Connected
     # séances : toutes les 15 s
-    if (($now - $lastSched).TotalSeconds -ge 15) {
+    if (($now - $lastSched).TotalSeconds -ge 5) {
       $lastSched = $now
       $sessions = @(Get-Sessions)
       $next = $sessions | Where-Object { (Start-Of $_).AddMinutes($_.duration_min) -gt $now } | Select-Object -First 1
@@ -332,11 +369,20 @@ while ($true) {
         $start = Start-Of $s
         $pre = $start.AddMinutes(-[int]$s.preshow_min)
         if ($ok -and [int]$s.preshow_min -gt 0 -and $now -ge $pre -and $now -lt $start.AddSeconds(-30) -and -not $Done["pre:$($s.id)"]) { Start-Preshow $s $false; Mark "pre:$($s.id)" }
-        if ($ok -and $now -ge $start -and $now -lt $start.AddMinutes(10) -and -not $Done["film:$($s.id)"]) { Start-Film $s; Mark "film:$($s.id)" }
+        $plan = Get-Plan $s
+        foreach ($p in $plan) {
+          $isDone = $Done["film:$($s.id):$($p.i)"] -or ($p.i -eq 0 -and $Done["film:$($s.id)"])
+          if ($ok -and -not $isDone -and $now -ge $p.start -and $now -lt $p.start.AddMinutes(10)) { [void](Start-Part $s $p) }
+          # entracte : à la fin d'une partie, s'il en reste une autre
+          if ($p.i -lt $p.n - 1 -and $p.brk -gt 0) {
+            $nxt = $plan[$p.i + 1]
+            if ($ok -and $now -ge $p.end -and $now -lt $nxt.start.AddSeconds(-30) -and -not $Done["inter:$($s.id):$($p.i + 1)"]) { Start-Intermission $s ($p.i + 1); Mark "inter:$($s.id):$($p.i + 1)" }
+          }
+        }
       }
     }
     # film programmé par un test rapide
-    if ($script:PendingFilm -and $now -ge $script:PendingFilm.at) { $f = $script:PendingFilm.s; $script:PendingFilm = $null; if ($ok) { Start-Film $f } }
+    if ($script:PendingFilm -and $now -ge $script:PendingFilm.at) { $f = $script:PendingFilm.s; $script:PendingFilm = $null; if ($ok) { [void](Start-Film $f $true) } }
     # état du projecteur : toutes les 10 s
     if (($now - $lastInfo).TotalSeconds -ge 10) {
       $lastInfo = $now
@@ -344,7 +390,11 @@ while ($true) {
     }
     $info = @{ v = 2; adb = [bool]$ok; port = ($script:Serial -split ":")[-1] }
     foreach ($k in @("screen", "app", "vol", "max")) { if ($dev.ContainsKey($k)) { $info[$k] = $dev[$k] } }
-    if ($next) { $info.next = ("{0} {1:dd/MM HH:mm}" -f $next.title, (Start-Of $next)) }
+    if ($next) {
+      $info.next = ("{0} {1:dd/MM HH:mm}" -f $next.title, (Start-Of $next))
+      $np = Get-Plan $next
+      if ($np.Count -gt 1) { $cp = $np | Where-Object { $now -ge $_.start -and $now -lt $_.end } | Select-Object -First 1; if ($cp) { $info.part = "$($cp.i + 1)/$($cp.n) $($cp.title)" } }
+    }
     if ($script:PendingFilm) { $info.test = $script:PendingFilm.at.ToString("HH:mm:ss") }
     $r = Api-Rpc "cinema_regie_poll" @{ p_key = $RegieKey; p_status = ($info | ConvertTo-Json -Compress); p_done = @($doneList) }
     $doneList = @()
@@ -355,7 +405,7 @@ while ($true) {
         if (-not $ok) { $ok = Ensure-Connected -Force }
         if (-not $ok) { throw "projecteur injoignable (ADB)" }
         $sess = $null
-        if (@("preshow", "test", "film") -contains $c.cmd) {
+        if (@("preshow", "test", "film", "next") -contains $c.cmd) {
           if ($c.arg) { $sess = Get-SessionById $c.arg }
           if (-not $sess) { $sess = $next }
           if (-not $sess) { throw "aucune séance à venir" }
@@ -363,7 +413,8 @@ while ($true) {
         switch ($c.cmd) {
           "preshow" { Start-Preshow $sess $false; $msg = "avant-séance : $($sess.title)" }
           "test" { Start-Preshow $sess $true; $script:PendingFilm = @{ at = (Get-Date).AddSeconds($TestSec); s = $sess }; $msg = "test : film dans $TestSec s" }
-          "film" { Start-Film $sess; $msg = "film lancé : $($sess.title)" }
+          "film" { $msg = "lancé : " + (Start-Film $sess) }
+          "next" { $msg = "lancé : " + (Start-NextPart $sess) }
           "lobby" { Show-Lobby; $msg = "écran « Prochaine séance »" }
           "volup" { $v = Get-Volume; if ($v) { $msg = Set-Volume ($v.vol + 1) } else { Key "KEYCODE_VOLUME_UP"; $msg = "volume +" } }
           "voldown" { $v = Get-Volume; if ($v) { $msg = Set-Volume ($v.vol - 1) } else { Key "KEYCODE_VOLUME_DOWN"; $msg = "volume -" } }

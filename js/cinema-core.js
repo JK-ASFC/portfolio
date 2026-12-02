@@ -46,5 +46,14 @@
   }
   const platformBadge = (key) => { const p = PLATFORMS[key] || PLATFORMS.other; return `<span class="cine-plat" style="background:${p.color};color:${p.ink}">${esc(p.name)}</span>`; };
 
-  window.LEONE_CINE = { PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc };
+  /** Parties d'une séance (un film = une seule partie) et horaire de chacune. */
+  const partsOf = (s) => (s.kind !== "film" && s.parts && s.parts.length ? s.parts : [{ title: s.title, url: s.watchUrl, duration: s.durationMin }]);
+  function planOf(s) {
+    let t = new Date(s.startsAt).getTime();
+    const br = s.kind === "film" ? 0 : Number(s.breakMin) || 0;
+    const list = partsOf(s);
+    return list.map((p, i) => { const start = new Date(t); t += p.duration * 60e3; const end = new Date(t); if (i < list.length - 1) t += br * 60e3; return { ...p, i, start, end }; });
+  }
+  const KINDS = { film: { emoji: "🎬", fr: "Film", en: "Film" }, serie: { emoji: "📺", fr: "Série", en: "Series" }, marathon: { emoji: "🍿", fr: "Marathon", en: "Marathon" } };
+  window.LEONE_CINE = { PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS };
 })();

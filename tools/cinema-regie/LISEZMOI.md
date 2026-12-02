@@ -82,3 +82,19 @@ Dans Organiser → Régie, tu trouves :
   - Netflix (`https://www.netflix.com/watch/…`) et YouTube démarrent directement.
 - **Mises à jour des applis :** une mise à jour de Disney+ ou une fenêtre « Qui regarde ? » peut demander un appui de plus. La télécommande du site et `playKeyDelaySec` permettent d'ajuster.
 - **Sécurité :** la clé de régie permet seulement de recevoir les commandes de la télécommande. Garde `regie.config.json` sur le PC : il n'est jamais publié.
+
+## 6. Séries et marathons
+
+Dans Organiser → Cinéma → Nouvelle séance, choisis le **type** de la séance.
+
+**📺 Série** : indique la saison ou les épisodes, puis donne **un lien par épisode**. La régie lance chaque épisode à son heure. Avec un seul lien, la plateforme enchaîne elle-même les épisodes suivants.
+
+**🍿 Marathon** : donne **un lien par film**. Le bouton « 💍 Modèle : Le Seigneur des anneaux » pré-remplit les 3 films avec leur durée.
+
+Entre deux films, la régie ouvre **l'entracte** sur le projecteur :
+1. pubs et bandes-annonces, avec un compte à rebours ;
+2. « Bonne séance », avec le titre du film suivant ;
+3. puis elle lance le film suivant.
+
+Si vous avez fait une pause ou si un film finit plus tôt que prévu, utilise **« ⏭ Partie suivante »** dans Organiser → Régie. La partie suivante démarre tout de suite, et toutes les suivantes se décalent d'autant.
+

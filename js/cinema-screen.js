@@ -53,6 +53,9 @@
         return;
       }
       const live = new Date(cur.startsAt).getTime() <= now;
+      const plan = C.planOf(cur), multi = cur.kind !== "film" && plan.length > 1;
+      const curPart = plan.find((p) => p.start.getTime() <= now && p.end.getTime() > now);
+      const kindTag = cur.kind !== "film" ? `${C.KINDS[cur.kind].emoji} ${C.KINDS[cur.kind].fr.toUpperCase()} · ` : "";
       const [dF, dE] = dayFr(cur.startsAt);
       const later = list.slice(1, 4);
       stage.innerHTML = `
@@ -62,14 +65,15 @@
           <main class="cs-feature">
             ${C.posterHTML(cur, "cs-poster")}
             <div class="cs-info">
-              <p class="cs-kicker">${live ? "● SÉANCE EN COURS · NOW SHOWING" : "PROCHAINE SÉANCE · NEXT SCREENING"}</p>
-              <h1 class="cs-title">${esc(cur.title)}</h1>
+              <p class="cs-kicker">${kindTag}${live ? "● SÉANCE EN COURS · NOW SHOWING" : "PROCHAINE SÉANCE · NEXT SCREENING"}</p>
+              <h1 class="cs-title ${multi ? "is-multi" : ""}">${esc(cur.title)}${cur.episode ? `<small>${esc(cur.episode)}</small>` : ""}</h1>
               <div class="cs-when"><span class="cs-day">${esc(dF)}</span><span class="cs-time">${esc(hhmm(cur.startsAt))}</span><span class="cs-day-en">${esc(dE)}</span></div>
               <div class="cs-chips">
                 <span>⏱ ${esc(C.fmtDuration(cur.durationMin))}</span>${cur.genre ? `<span>${esc(cur.genre)}</span>` : ""}
                 <span>${esc(C.AGES[cur.age].fr)}</span>${cur.year ? `<span>${esc(cur.year)}</span>` : ""}${C.platformBadge(cur.platform)}
               </div>
-              ${cur.synopsis ? `<p class="cs-syn">${esc(cur.synopsis)}</p>` : ""}
+              ${multi ? `<ol class="cs-parts">${plan.map((p) => `<li class="${curPart && curPart.i === p.i ? "is-now" : p.end.getTime() <= now ? "is-done" : ""}"><strong>${esc(hhmm(p.start))}</strong><span>${esc(p.title)}</span><em>${esc(C.fmtDuration(p.duration))}</em></li>`).join("")}</ol>`
+                : cur.synopsis ? `<p class="cs-syn">${esc(cur.synopsis)}</p>` : ""}
               <div class="cs-count" id="csCount">${live ? `Fin vers ${esc(hhmm(C.endOf(cur)))} · Ends around ${esc(hhmm(C.endOf(cur)))}` : `Début dans <strong>${esc(countdown(new Date(cur.startsAt) - now))}</strong> · Starts in`}</div>
             </div>
           </main>
@@ -111,7 +115,7 @@
     } catch (e) { /* pas de son */ }
   }
 
-  async function preshow(id, test) {
+  async function preshow(id, test, partIndex) {
     keepAwake();
     let s;
     try { s = await Store.cinemaGet(id); } catch (e) { s = null; }
@@ -121,7 +125,10 @@
       Store.cinemaList().catch(() => []),
       (Store.listEvents ? Store.listEvents() : Promise.resolve([])).catch(() => [])
     ]);
-    const start = test ? Date.now() + 90e3 : new Date(s.startsAt).getTime();
+    const plan = C.planOf(s), inter = partIndex != null && partIndex > 0 && plan[partIndex];
+    const part = inter ? plan[partIndex] : plan[0], multi = plan.length > 1 && s.kind !== "film";
+    const start = test ? Date.now() + 90e3 : part.start.getTime();
+    const partLabel = multi ? `Partie ${part.i + 1}/${plan.length} : ${part.title}` : "";
     const trailerMax = (test ? 25 : Number(set.trailerMax) || 150) * 1000;
     const others = all.filter((x) => x.id !== s.id && new Date(x.startsAt).getTime() > start);
     const trailers = [
@@ -139,7 +146,7 @@
 
     const PHONES = 25e3, BONNE = 12e3;
     let ai = 0, ti = 0, lastKind = "", timer = 0;
-    const corner = () => `<div class="cs-corner"><span>${esc(s.title)}</span><strong id="csLeft">${countdown(start - Date.now())}</strong></div>`;
+    const corner = () => `<div class="cs-corner"><span>${esc(multi ? part.title : s.title)}</span><strong id="csLeft">${countdown(start - Date.now())}</strong></div>`;
     function show(html, ms) { stage.innerHTML = html; clearTimeout(timer); timer = setTimeout(next, Math.max(500, ms)); }
     function adSlide(a) {
       return `<div class="cs-pre cs-ad">${logo(false)}${corner()}
@@ -150,7 +157,7 @@
       const left = start - Date.now();
       if (left <= BONNE) {
         stage.innerHTML = `<div class="cs-pre cs-bonne"><div class="cs-curtain l"></div><div class="cs-curtain r"></div>
-          <div class="cs-bonne-in">${logo(true)}<h1>Bonne séance</h1><p class="cs-en">Enjoy the film</p><p class="cs-film">${esc(s.title)}</p></div></div>`;
+          <div class="cs-bonne-in">${logo(true)}<h1>Bonne séance</h1><p class="cs-en">Enjoy the film</p><p class="cs-film">${esc(multi ? part.title : s.title)}</p>${multi ? `<p class="cs-en">${esc(s.title)} · ${part.i + 1}/${plan.length}</p>` : ""}</div></div>`;
         fanfare();
         return; // la régie lance le film à l'heure pile
       }
@@ -158,7 +165,7 @@
         return show(`<div class="cs-pre cs-phones">${corner()}<div class="cs-ad-in"><span class="cs-ad-emoji">📵</span><h1>Merci d'éteindre vos téléphones</h1><p class="cs-en">Please switch off your phones</p><p>Le film commence dans un instant.</p></div></div>`, left - BONNE);
       }
       const avail = left - PHONES;
-      if (!lastKind) { lastKind = "intro"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">AVANT-SÉANCE · PRE-SHOW</p><h1>${esc(s.title)}</h1><p>Début du film à <strong>${esc(hhmm(start))}</strong> · Film starts at ${esc(hhmm(start))}</p></div>`, Math.min(8e3, avail)); }
+      if (!lastKind) { lastKind = "intro"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">${inter ? "☕ ENTRACTE · INTERMISSION" : "AVANT-SÉANCE · PRE-SHOW"}</p><h1>${esc(s.title)}</h1>${partLabel ? `<p class="cs-part">${esc(partLabel)}</p>` : ""}<p>Début ${multi ? "de la partie" : "du film"} à <strong>${esc(hhmm(start))}</strong> · Starts at ${esc(hhmm(start))}</p></div>`, Math.min(8e3, avail)); }
       const wantTrailer = lastKind !== "trailer" && trailers.length && avail >= 20e3;
       if (wantTrailer) {
         const t = trailers[ti++ % trailers.length]; lastKind = "trailer";
@@ -177,8 +184,9 @@
   /* ================= Aiguillage ================= */
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/");
-    document.body.dataset.mode = parts[0] === "preshow" ? "preshow" : "lobby";
+    document.body.dataset.mode = parts[0] === "preshow" || parts[0] === "intermission" ? "preshow" : "lobby";
     if (parts[0] === "preshow" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[2] === "test");
+    else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1);
     else lobby();
   }
   window.addEventListener("hashchange", () => location.reload());
