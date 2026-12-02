@@ -8,7 +8,7 @@
   const TX = {
     fr: {
       tabs: { prog: "🎬 Programme", propose: "💡 Proposer un film", votes: "🗳️ Votes", room: "🔑 Réserver la salle" },
-      online: "Disponible quand le site est relié à sa base partagée.",
+      online: "Disponible quand le site est relié à sa base partagée.", guide: "📽️ Pas de télécommande : utilise le projecteur avec ton téléphone (mode d'emploi)",
       seats: "{a} / {b} places", seatsFree: "{a} inscrits", full: "Complet", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} place(s)", edit: "Modifier", cancel: "Annuler", cancelConfirm: "Annuler ta réservation ?",
       name: "Prénom", howMany: "Places", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "Place réservée ✓", unbooked: "Réservation annulée",
       buvette: "🍿 Buvette : {x}", remind: "🔔 Rappel 1 h avant si les notifications sont activées", vf: "VF", vostfr: "VOSTFR", vo: "VO",
@@ -33,7 +33,7 @@
     },
     en: {
       tabs: { prog: "🎬 Programme", propose: "💡 Suggest a film", votes: "🗳️ Votes", room: "🔑 Book the room" },
-      online: "Available when the site is connected to its shared database.",
+      online: "Available when the site is connected to its shared database.", guide: "📽️ No remote: use the projector with your phone (how-to)",
       seats: "{a} / {b} seats", seatsFree: "{a} coming", full: "Full", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} seat(s)", edit: "Edit", cancel: "Cancel", cancelConfirm: "Cancel your booking?",
       name: "First name", howMany: "Seats", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Seat booked ✓", unbooked: "Booking cancelled",
       buvette: "🍿 Snack bar: {x}", remind: "🔔 Reminder 1 hour before if notifications are on", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
