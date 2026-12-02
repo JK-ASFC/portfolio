@@ -42,7 +42,11 @@ La régie est un petit programme Windows qui pilote le projecteur **JMGO N1S Ult
 - Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires**, puis **Exécuter quand même**.
 - Au premier lancement, la régie télécharge toute seule l'outil Android (adb) chez Google.
 
-> **Android 11 et plus, avec « Débogage sans fil » :** le projecteur affiche une adresse et un code d'association. Ouvre un terminal dans le dossier et fais une fois `platform-tools\adb pair 192.168.1.52:PORT`, saisis le code, puis mets le port de connexion affiché dans `adbPort` du fichier `regie.config.json`.
+> **Débogage sans fil (Android 11 et plus) :** dans le menu, choisis **5 (Associer le projecteur)** une seule fois.
+> 1. Sur le projecteur, ouvre Options pour les développeurs → Débogage sans fil → **« Associer l'appareil avec un code d'association »**.
+> 2. Recopie l'adresse:port et le code à 6 chiffres que le projecteur affiche.
+>
+> Ensuite, la régie retrouve toute seule le port de connexion, même s'il change après un redémarrage.
 
 ## 3. Vérifier puis tester avec Cars
 
