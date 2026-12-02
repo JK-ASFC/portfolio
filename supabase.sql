@@ -1949,7 +1949,7 @@ begin
 end;
 $$;
 revoke all on function public.cinema_reminders_due(text) from public;
-grant execute on function public.cinema_reminders_due(text) to service_role;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.cinema_reminders_due(text) to service_role; end if; end $$;
 
 -- RGPD : effacement par le résident + durées de conservation
 -- =============================================================
