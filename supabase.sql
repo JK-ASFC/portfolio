@@ -2114,7 +2114,7 @@ values ('5b8e1f3a-7c2d-4e9b-a1f6-2d4c8e0b7a03', '📽️', 'Salle ciné : le pro
   $p$Le projecteur de la salle ciné n'a **pas de télécommande** : on le pilote avec **son téléphone**, grâce à l'application **JMGO**.
 
 ## 1. Faire descendre la toile
-Appuie sur le bouton **Descendre** pour faire descendre la toile de projection. Attends qu'elle soit complètement déroulée avant de lancer le film.
+Appuie sur le bouton **Descendre** pour faire descendre la toile de projection. Attends qu'elle soit complètement déroulée avant de lancer le film. À la fin, le bouton **Monter** la remonte.
 
 ## 2. Installer l'application (une seule fois)
 1. Télécharge l'application **JMGO** sur le Play Store (Android) ou l'App Store (iPhone).
@@ -2137,7 +2137,7 @@ Appuie sur le bouton **Descendre** pour faire descendre la toile de projection. 
 
 ## 5. À la fin de la séance
 1. Mets le projecteur **en veille** depuis l'application.
-2. Remonte la toile.
+2. Appuie sur le bouton **Monter** pour remonter la toile.
 3. Remets la salle en ordre et remporte tes déchets. Merci !
 
 ## Bon à savoir
@@ -2146,7 +2146,7 @@ Appuie sur le bouton **Descendre** pour faire descendre la toile de projection. 
   $p$The cinema room projector has **no remote control**: you control it with **your phone**, using the **JMGO** app.
 
 ## 1. Lower the screen
-Press the **Down** button to lower the projection screen. Wait until it is fully unrolled before starting the film.
+Press the **Down** button to lower the projection screen. Wait until it is fully unrolled before starting the film. At the end, the **Up** button raises it again.
 
 ## 2. Install the app (once)
 1. Download the **JMGO** app from the Play Store (Android) or the App Store (iPhone).
@@ -2169,7 +2169,7 @@ Press the **Down** button to lower the projection screen. Wait until it is fully
 
 ## 5. At the end of the screening
 1. Put the projector **on standby** from the app.
-2. Raise the screen.
+2. Press the **Up** button to raise the screen.
 3. Tidy the room and take your rubbish with you. Thank you!
 
 ## Good to know
