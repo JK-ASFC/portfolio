@@ -33,15 +33,29 @@
   }
 
   /* ---------------- Onglet public ---------------- */
+  let tab = "prog";
   async function render(c) {
     const root = c.$("#cinemaRoot");
+    const CC = window.LEONE_CINECOM, L = CC.T(c);
+    root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><div id="cineBody"></div>`;
+    root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; render(c); } };
+    const body = c.$("#cineBody");
+    if (tab === "propose") return CC.renderPropose(c, body);
+    if (tab === "votes") return CC.renderVotes(c, body);
+    if (tab === "room") return CC.renderRoom(c, body);
+    return renderProg(c, body);
+  }
+  async function renderProg(c, root) {
+    const CC = window.LEONE_CINECOM, L = CC.T(c);
     let list;
     try { list = await Store.cinemaList(); } catch (err) { root.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
+    const [books, room] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaRoom().catch(() => ({ busy: [] }))]);
     const now = Date.now();
     list = list.filter((s) => C().endOf(s).getTime() > now);
-    if (!list.length) { root.innerHTML = `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>`; return; }
+    const priv = (room.busy || []).filter((b) => new Date(b.end).getTime() > now).map((b) => ({ private: true, startsAt: b.start, end: b.end }));
+    if (!list.length && !priv.length) { root.innerHTML = `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>`; return; }
     const groups = [];
-    list.forEach((s) => {
+    [...list, ...priv].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).forEach((s) => {
       const d = new Date(s.startsAt), key = d.toDateString();
       let g = groups.find((x) => x.key === key);
       if (!g) { g = { key, d, items: [] }; groups.push(g); }
@@ -50,7 +64,10 @@
     root.innerHTML = groups.map((g) => `
       <section class="cine-day"><h2 class="cine-day-title">${c.esc(dayLabel(c, g.d))}</h2>
         ${g.items.map((s) => {
-          const d = new Date(s.startsAt), live = d.getTime() <= now && C().endOf(s).getTime() > now;
+          const d = new Date(s.startsAt);
+          if (s.private) return `<article class="cine-card cine-private"><div class="cine-card-body"><div class="cine-card-head"><h3>${c.esc(L.private)}</h3><span class="cine-time">${c.esc(hhmm(c, d))} – ${c.esc(hhmm(c, new Date(s.end)))}</span></div></div></article>`;
+          const live = d.getTime() <= now && C().endOf(s).getTime() > now;
+          const info = [s.audio && s.audio !== "vf" ? L[s.audio] : (s.audio === "vf" ? L.vf : ""), s.edition].filter(Boolean);
           return `<article class="cine-card ${live ? "is-live" : ""}">
             ${C().posterHTML(s, "cine-card-poster")}
             <div class="cine-card-body">
@@ -63,17 +80,21 @@
                 ${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}
                 <span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>
                 ${C().platformBadge(s.platform)}
+                ${info.map((x) => `<span class="cine-chip cine-chip-info">🔊 ${c.esc(x)}</span>`).join("")}
               </div>
+              ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
               ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
               ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p, i, a) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)} <span class="card-meta">· ${c.esc(C().fmtDuration(p.duration))}</span></li>${i < a.length - 1 && s.breakMin ? `<li class="cine-break">☕ ${c.esc(c.t("cine.break", { n: s.breakMin }))}</li>` : ""}`).join("")}</ol>` : ""}
               <p class="card-meta">🎬 ${c.esc(c.t("cine.room"))} · ${c.esc(c.t("cine.ends", { x: hhmm(c, C().endOf(s)) }))}</p>
               ${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}
+              ${Store.remote && !live ? CC.bookHTML(c, s, books[s.id]) : ""}
             </div>
           </article>`;
         }).join("")}
       </section>`).join("");
     C().bindPosters(root);
     root.onclick = (e) => { const b = e.target.closest("[data-trailer]"); if (b) trailerDialog(c, b.dataset.trailer, b.dataset.title); };
+    CC.bindBooking(c, root, () => renderProg(c, root));
   }
 
   /* ---------------- Bandeau d'accueil ---------------- */
@@ -101,6 +122,7 @@
       tmdbNone: "Aucun résultat.", tmdbErr: "TMDB ne répond pas. Réessaie.", tmdbKeyErr: "Clé TMDB absente ou refusée : vérifie-la plus bas (🔑 Clé TMDB).",
       tmdbFilled: "Fiche remplie ✓ Colle le lien du film puis enregistre.", tmdbFilledOn: "Fiche remplie ✓ Disponible sur {x} : colle le lien du film puis enregistre.", tmdbFilledProv: "Fiche remplie ✓ (disponible sur {x})",
       tmdbAdded: "« {x} » ajouté au marathon ✓", season: "Saison", epFrom: "de l'épisode", epTo: "à l'épisode", epAdd: "Ajouter ces épisodes", epAdded: "{n} épisode(s) ajouté(s) ✓ Colle les liens si tu les as.",
+      audio: "Langue", edition: "Version", editionPh: "ex. version longue", edLong: "Version longue", edCine: "Version cinéma", capacity: "Places (0 = illimité)", capHelp: "Les résidents réservent avec « Je viens ».", message: "Message spécial (facultatif)", messagePh: "ex. Joyeux anniversaire Léa ! 🎂",
       tmdbKeyT: "Clé TMDB", tmdbKeyHelp: "Clé gratuite de themoviedb.org (compte → Paramètres → API). Elle sert à remplir les fiches automatiquement et permet aux résidents de proposer des films. Laisse vide pour garder la clé actuelle.", tmdbKeyPh: "Clé API ou jeton de lecture",
       kind: "Type de séance", kinds: { film: ["Film", "Un film"], serie: ["Série", "Un ou plusieurs épisodes à la suite"], marathon: ["Marathon", "Plusieurs films enchaînés, avec entracte"] },
       episode: "Saison / épisodes", episodePh: "ex. Saison 1 · épisodes 1 à 3", breakMin: "Entracte entre deux parties (minutes)",
@@ -133,6 +155,7 @@
       tmdbNone: "No results.", tmdbErr: "TMDB isn't responding. Try again.", tmdbKeyErr: "TMDB key missing or refused: check it below (🔑 TMDB key).",
       tmdbFilled: "Filled in ✓ Paste the film link and save.", tmdbFilledOn: "Filled in ✓ Available on {x}: paste the film link and save.", tmdbFilledProv: "Filled in ✓ (available on {x})",
       tmdbAdded: "“{x}” added to the marathon ✓", season: "Season", epFrom: "from episode", epTo: "to episode", epAdd: "Add these episodes", epAdded: "{n} episode(s) added ✓ Paste the links if you have them.",
+      audio: "Language", edition: "Edition", editionPh: "e.g. extended edition", edLong: "Extended edition", edCine: "Theatrical cut", capacity: "Seats (0 = unlimited)", capHelp: "Residents book with “I'm coming”.", message: "Special message (optional)", messagePh: "e.g. Happy birthday Lea! 🎂",
       tmdbKeyT: "TMDB key", tmdbKeyHelp: "Free key from themoviedb.org (account → Settings → API). Used to fill in films automatically and lets residents suggest films. Leave empty to keep the current key.", tmdbKeyPh: "API key or read access token",
       kind: "Screening type", kinds: { film: ["Film", "One film"], serie: ["Series", "One or more episodes in a row"], marathon: ["Marathon", "Several films back to back, with an intermission"] },
       episode: "Season / episodes", episodePh: "e.g. Season 1 · episodes 1 to 3", breakMin: "Intermission between parts (minutes)",
@@ -169,7 +192,10 @@
   async function renderAdmin(c, tabs) {
     const T = A[fr(c) ? "fr" : "en"];
     const root = c.$("#adminRoot");
-    const [list, set, reg, tmdbKey] = await Promise.all([Store.cinemaList({ all: true }), Store.cinemaSettings(), Store.regieStatus().catch(() => null), Store.tmdbKey().catch(() => "")]);
+    const [list, set, reg, tmdbKey, bookings, comHTML] = await Promise.all([Store.cinemaList({ all: true }), Store.cinemaSettings(), Store.regieStatus().catch(() => null), Store.tmdbKey().catch(() => ""),
+      Store.cinemaAdminBookings().catch(() => []), window.LEONE_CINECOM.adminHTML(c).catch(() => "")]);
+    const bySession = {};
+    (bookings || []).forEach((b) => { (bySession[b.session_id] = bySession[b.session_id] || []).push(b); });
     const now = Date.now();
     const upcoming = list.filter((s) => s.status === "scheduled" && C().endOf(s).getTime() > now).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const next = upcoming[0];
@@ -188,10 +214,13 @@
             const d = new Date(s.startsAt), past = C().endOf(s).getTime() < now;
             return `<div class="admin-row ${past || s.status === "cancelled" ? "is-dim" : ""}">${C().posterHTML(s, "cine-mini")}
               <div><h3>${s.kind !== "film" ? C().KINDS[s.kind].emoji + " " : ""}${c.esc(s.title)}${s.parts && s.parts.length > 1 ? ` <small>(${s.parts.length})</small>` : ""} ${C().platformBadge(s.platform)}</h3>
-                <div class="meta">${c.esc(d.toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${c.esc(C().fmtDuration(s.durationMin))}${s.status === "cancelled" ? ` · ${c.esc(T.cancelled)}` : past ? ` · ${c.esc(T.past)}` : ""}</div></div>
+                <div class="meta">${c.esc(d.toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${c.esc(C().fmtDuration(s.durationMin))}${s.status === "cancelled" ? ` · ${c.esc(T.cancelled)}` : past ? ` · ${c.esc(T.past)}` : ""}</div>
+                ${remote && !past ? bookList(c, s, bySession[s.id] || []) : ""}</div>
               <div class="admin-actions"><button class="btn btn-sm" data-cnedit="${c.esc(s.id)}">${c.esc(T.edit)}</button><button class="btn btn-sm btn-danger" data-cndel="${c.esc(s.id)}" data-title="${c.esc(s.title)}">${c.esc(T.del)}</button></div></div>`;
           }).join("") : `<div class="empty">${c.esc(c.t("cine.none"))}</div>`}</div>
         </section>
+
+        ${comHTML}
 
         <section class="panel">
           <h2>🔑 ${c.esc(T.tmdbKeyT)}</h2>
@@ -221,6 +250,13 @@
       </div>`;
     C().bindPosters(root);
     bindAdmin(c, T, tabs, upcoming);
+  }
+
+  function bookList(c, s, bs) {
+    const L = window.LEONE_CINECOM.T(c);
+    const n = bs.reduce((a, b) => a + (b.seats || 1), 0);
+    return `<details class="cine-booklist"><summary>👥 ${c.esc(L.aBook)} : ${n}${s.capacity ? " / " + s.capacity : ""}</summary>
+      ${bs.length ? `<ul>${bs.map((b) => `<li>${c.esc(b.name)} × ${b.seats}${b.snack ? ` · 🍿 ${c.esc(b.snack)}` : ""}</li>`).join("")}</ul>` : `<p class="card-meta">${c.esc(L.aBookNone)}</p>`}</details>`;
   }
 
   function formHTML(c, T, s) {
@@ -258,6 +294,10 @@
           ${s.kind === "marathon" ? `<button type="button" class="btn btn-sm" id="cfLotr">💍 ${c.esc(T.lotr)}</button>` : ""}</div>
         <p class="card-meta" id="cf_total"></p>
       </fieldset>`}
+      <div class="row-3"><div class="field"><label for="cf_audio">${c.esc(T.audio)}</label><select id="cf_audio">${opt("vf", "VF", s.audio || "vf")}${opt("vostfr", "VOSTFR", s.audio)}${opt("vo", "VO", s.audio)}</select></div>
+        <div class="field"><label for="cf_edition">${c.esc(T.edition)}</label><input id="cf_edition" maxlength="40" list="cf_editions" value="${c.esc(s.edition || "")}" placeholder="${c.esc(T.editionPh)}"><datalist id="cf_editions"><option value="${c.esc(T.edLong)}"><option value="${c.esc(T.edCine)}"><option value="4K HDR"></datalist></div>
+        <div class="field"><label for="cf_cap">${c.esc(T.capacity)}</label><input type="number" id="cf_cap" min="0" max="200" value="${s.capacity != null ? s.capacity : 12}"><small>${c.esc(T.capHelp)}</small></div></div>
+      <div class="field"><label for="cf_msg">${c.esc(T.message)}</label><input id="cf_msg" maxlength="140" value="${c.esc(s.message || "")}" placeholder="${c.esc(T.messagePh)}"></div>
       <div class="field"><label for="cf_trailer">${c.esc(T.trailer)}</label><input id="cf_trailer" maxlength="200" value="${s.trailer ? `https://www.youtube.com/watch?v=${c.esc(s.trailer)}` : ""}" placeholder="https://www.youtube.com/watch?v=…"></div>
       <div class="field"><label for="cf_poster">${c.esc(T.poster)}</label><input id="cf_poster" type="url" maxlength="500" value="${c.esc(s.posterUrl || "")}" placeholder="https://"><small>${c.esc(T.posterHelp)}</small></div>
       <div class="field"><label for="cf_syn">${c.esc(T.syn)}</label><textarea id="cf_syn" maxlength="1200" rows="3">${c.esc(s.synopsis || "")}</textarea></div>
@@ -286,7 +326,8 @@
       const start = val("cf_start");
       const o = { id: editing.id, kind: k, title: val("cf_title").trim(), startsAt: start ? new Date(start).toISOString() : editing.startsAt, year: val("cf_year") || null,
         age: val("cf_age"), genre: val("cf_genre").trim(), preshowMin: val("cf_pre"), platform: val("cf_plat"), status: val("cf_status"),
-        trailer: C().ytId(val("cf_trailer")), posterUrl: val("cf_poster").trim(), synopsis: val("cf_syn").trim(), synopsis_en: val("cf_synen").trim() };
+        trailer: C().ytId(val("cf_trailer")), posterUrl: val("cf_poster").trim(), synopsis: val("cf_syn").trim(), synopsis_en: val("cf_synen").trim(),
+        audio: val("cf_audio"), edition: val("cf_edition").trim(), capacity: val("cf_cap"), message: val("cf_msg").trim() };
       if (val("cf_dur") !== undefined) o.durationMin = val("cf_dur");
       if (val("cf_watch") !== undefined) o.watchUrl = val("cf_watch").trim();
       if (val("cf_break") !== undefined) o.breakMin = val("cf_break");
@@ -385,7 +426,7 @@
           s.parts = (s.parts || []).filter((p) => p.title || p.url);
           if (!s.parts.length || s.parts.some((p) => !p.title || !(p.duration > 0))) { c.toast(T.needParts); return; }
         }
-        try { await Store.cinemaSave(s); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
+        try { await Store.cinemaSave(s); if (s.fromSuggestion) await Store.cinemaSetSuggestion(s.fromSuggestion, "scheduled").catch(() => {}); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
       };
     }
     c.$("#cnTmdb").onsubmit = async (ev) => {
@@ -408,6 +449,16 @@
       a.download = "regie.config.json"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
+    const com = c.$("#ccAdmin");
+    if (com) window.LEONE_CINECOM.bindAdmin(c, com, again, async (sg) => {
+      // « Programmer » une proposition : fiche TMDB complète + date souhaitée à 20 h 30
+      const d = new Date(sg.date ? sg.date + "T20:30:00" : Date.now() + 864e5); if (!sg.date) d.setHours(20, 30, 0, 0);
+      let x = null; try { x = await LEONE_TMDB.details(sg.media, sg.tmdb); } catch (err) { x = null; }
+      editing = { startsAt: d.toISOString(), kind: "film", platform: (x && x.platform) || "other", preshowMin: 15, durationMin: (x && x.durationMin) || sg.runtime || 120, age: (x && x.age) || "tp",
+        title: (x && x.title) || sg.title, year: (x && x.year) || sg.year, genre: (x && x.genre) || "", trailer: (x && x.trailer) || "", posterUrl: (x && x.posterUrl) || sg.poster || "",
+        synopsis: (x && x.synopsis) || sg.overview || "", synopsis_en: (x && x.synopsis_en) || "", fromSuggestion: sg.id };
+      again(); window.scrollTo(0, 0);
+    });
     const key = c.$("#cnKey");
     if (key) key.onclick = async () => { if (!confirm(T.newKeyConfirm)) return; try { newKey = await Store.regieNewKey(); again(); } catch (err) { c.toast(c.errMsg(err)); } };
   }

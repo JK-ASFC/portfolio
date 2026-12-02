@@ -23,6 +23,12 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - régler l'avant-séance : bandes-annonces et pubs maison ;
   - générer la clé de la régie ;
   - **télécommande à distance** : avant-séance, test, film, lecture/pause, accueil, volume, allumer, veille, écran d'accueil.
+- **Côté résidents** (onglets de la page Cinéma, avec la base partagée) :
+  - **🙋 Je viens** : réserver ses places (jauge réglable par séance), dire ce qu'on apporte à la buvette, modifier ou annuler. L'organisateur voit la liste des prénoms ;
+  - **💡 Proposer un film** : recherche TMDB, la fiche se remplit toute seule, avec une date souhaitée. Les autres mettent un 👍 ; l'organisateur clique « Programmer » et la séance est pré-remplie ;
+  - **🗳️ Votes** : l'organisateur met 2 à 4 films en compétition ; à la fin du vote, le gagnant est programmé automatiquement au créneau prévu ;
+  - **🔑 Réserver la salle** : demande de séance privée, validée ou refusée par l'organisateur. Le public voit seulement « Séance privée ».
+  - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
 - **`cinema.html`** : l'écran d'entrée « Prochaine séance », façon CGR ou Mégarama. Il affiche l'affiche, l'horaire, le compte à rebours, les infos du film, les séances suivantes et un QR code vers le programme.
 - **`cinema.html#preshow/<id>`** : l'avant-séance sur le projecteur, qui se cale sur l'heure du film :
   1. une introduction ;
