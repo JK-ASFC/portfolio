@@ -87,7 +87,11 @@ $Serial = "${ProjectorIp}:${AdbPort}"
 
 function Adb([string[]]$a) {
   $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
-  try { return ((& $AdbExe @a 2>&1) | Out-String).Trim() } finally { $ErrorActionPreference = $old }
+  # les messages d'adb sur la sortie d'erreur ne sont pas des erreurs PowerShell : on les garde en simple texte
+  try {
+    $lines = & $AdbExe @a 2>&1 | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } }
+    return (($lines | Out-String)).Trim()
+  } finally { $ErrorActionPreference = $old }
 }
 $script:LastConnect = [DateTime]::MinValue
 # Débogage sans fil (Android 11+) : le port change à chaque redémarrage du projecteur.
@@ -163,10 +167,11 @@ function Shell([string]$cmd) { return Adb @("-s", $script:Serial, "shell", $cmd)
 function Key([string]$code) { [void](Shell "input keyevent $code") }
 function Open-Url([string]$url, [string]$pkg) {
   if ($url -match "'") { throw "Adresse invalide (apostrophe) : $url" }
-  $c = "am start -a android.intent.action.VIEW -d '$url'"
+  # -f 0x10008000 = nouvelle tâche + on vide l'ancienne : l'appli ouvre bien CE lien même si elle était déjà ouverte
+  $c = "am start -a android.intent.action.VIEW -f 0x10008000 -d '$url'"
   if ($pkg) { $c += " -p $pkg" }
   $out = Shell $c
-  if ($out -match "Error|Exception|unable") { Log "  ↳ $out" "Yellow" }
+  if ($out -match "Error|Exception|unable" -and $out -notmatch "brought to the front") { Log "  ↳ $out" "Yellow" }
   return $out
 }
 
