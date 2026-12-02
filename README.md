@@ -15,6 +15,27 @@ tv.html           écran TV de la salle commune (carrousel d'infos) : js/tv.js, 
 supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 ```
 
+## Cinéma (salle ciné automatisée)
+
+- **Onglet Cinéma** (Plus → Cinéma, et bandeau « Prochaine séance » sur l'accueil) : le programme des séances, comme sur le site d'un cinéma. Pour chaque film : affiche, horaire, durée, genre, âge, plateforme, résumé et bande-annonce.
+- **Organiser → Cinéma :**
+  - ajouter ou modifier les séances : film, date, plateforme, lien du film, affiche, bande-annonce ;
+  - régler l'avant-séance : bandes-annonces et pubs maison ;
+  - générer la clé de la régie ;
+  - **télécommande à distance** : avant-séance, test, film, lecture/pause, accueil, volume, allumer, veille, écran d'accueil.
+- **`cinema.html`** : l'écran d'entrée « Prochaine séance », façon CGR ou Mégarama. Il affiche l'affiche, l'horaire, le compte à rebours, les infos du film, les séances suivantes et un QR code vers le programme.
+- **`cinema.html#preshow/<id>`** : l'avant-séance sur le projecteur, qui se cale sur l'heure du film :
+  1. une introduction ;
+  2. les bandes-annonces des prochaines séances et celles choisies ;
+  3. des pubs maison, dont le prochain événement LEONE et les prochaines séances ;
+  4. « Merci d'éteindre vos téléphones » ;
+  5. « Bonne séance » avec le logo LEONE, des rideaux et une fanfare.
+
+  Avec `/test`, elle est raccourcie à 90 secondes.
+- **La régie** (`tools/cinema-regie/`, voir son LISEZMOI) : un script Windows qui pilote le projecteur JMGO par ADB. Il ouvre l'avant-séance à l'heure prévue, puis lance le film dans Disney+, Netflix, Prime Video ou YouTube. Il exécute aussi la télécommande du site.
+
+Il faut relancer `supabase.sql` pour activer le cinéma. Une séance de test, « Cars » sur Disney+, est créée pour le lendemain à 20h30.
+
 ## Loup Garou : cartes & voix
 
 Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa carte, puis la partie se joue sans rien toucher.

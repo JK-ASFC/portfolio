@@ -30,6 +30,8 @@
   const LS_INV_ITEMS = "leone.invItems.v1";
   const LS_ANNOUNCE = "leone.announcements.v1";
   const LS_SANTA = "leone.santa.v1";
+  const LS_CINEMA = "leone.cinema.v1";
+  const LS_CINEMA_SET = "leone.cinemaSettings.v1";
   const DEFAULT_GROUPS = [
     { id: "frigo", name: "Frigo", name_en: "Fridge", emoji: "🧊", sort: 1 },
     { id: "tiroir", name: "Tiroir", name_en: "Drawer", emoji: "🗄️", sort: 2 },
@@ -39,6 +41,34 @@
   const SS_SESSION = "leone.session";
 
   const fail = (code) => Object.assign(new Error(code), { code });
+  // Cinéma
+  const cinemaFromRow = (r) => ({
+    id: r.id, title: r.title, year: r.year || null, durationMin: r.duration_min, genre: r.genre || "", age: r.age || "tp",
+    synopsis: r.synopsis || "", synopsis_en: r.synopsis_en || "", posterUrl: r.poster_url || "", trailer: r.trailer || "",
+    platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
+    preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled"
+  });
+  const cinemaToRow = (s) => ({
+    title: String(s.title || "").trim().slice(0, 120), year: s.year ? Number(s.year) : null,
+    duration_min: Math.max(1, Math.min(400, Number(s.durationMin) || 120)), genre: String(s.genre || "").slice(0, 60),
+    age: ["tp", "10", "12", "16", "18"].includes(s.age) ? s.age : "tp",
+    synopsis: String(s.synopsis || "").slice(0, 1200), synopsis_en: String(s.synopsis_en || "").slice(0, 1200),
+    poster_url: /^https:\/\/[^\s"<>]+$/.test(s.posterUrl || "") ? s.posterUrl : "", trailer: /^[A-Za-z0-9_-]{11}$/.test(s.trailer || "") ? s.trailer : "",
+    platform: ["disney", "netflix", "prime", "youtube", "other"].includes(s.platform) ? s.platform : "other",
+    watch_url: /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
+    preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled"
+  });
+  function cinemaLocal() {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(LS_CINEMA) || "null"); } catch (e) { v = null; }
+    if (Array.isArray(v)) return v;
+    const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 30, 0, 0);
+    return [cinemaFromRow({ id: "c4a5e000-0000-4000-8000-00000000ca25", title: "Cars", year: 2006, duration_min: 117, genre: "Animation · Famille", age: "tp",
+      synopsis: "Flash McQueen, jeune voiture de course ambitieuse, se retrouve coincé à Radiator Springs, petite ville oubliée de la Route 66. Il y découvre que la vie ne se résume pas à gagner des trophées.",
+      synopsis_en: "Lightning McQueen, a hot-shot race car, gets stranded in Radiator Springs, a forgotten town on Route 66, where he learns there is more to life than winning trophies.",
+      trailer: "SbXIj2T-_uk", platform: "disney", watch_url: "https://www.disneyplus.com/browse/entity-9c1b0ec2-2e4e-4717-89fb-bdf3a45523df",
+      starts_at: d.toISOString(), preshow_min: 15, status: "scheduled", poster_url: "" })];
+  }
   // Secret Santa en mode démo
   function santaLocal() {
     let st = null;
@@ -854,6 +884,60 @@
       try { await fetch(`${BASE}/storage/v1/object/uploads/${path}`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}` } }); } catch (e) { /* ignore */ }
     },
 
+    /* ----- Cinéma ----- */
+    // séances : lecture publique (séances programmées) ; écriture organisateur
+    async cinemaList(opts = {}) {
+      const since = new Date(Date.now() - (opts.sinceHours != null ? opts.sinceHours : 6) * 3600e3).toISOString();
+      if (!REMOTE) {
+        return cinemaLocal().filter((s) => (opts.all || s.status === "scheduled") && (opts.all || s.startsAt >= since))
+          .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      }
+      const q = opts.all ? "cinema_sessions?select=*&order=starts_at.desc&limit=200"
+        : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
+      return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
+    },
+    async cinemaGet(id) {
+      if (!REMOTE) return cinemaLocal().find((s) => s.id === id) || null;
+      const r = await sb(`cinema_sessions?select=*&id=eq.${encodeURIComponent(id)}`);
+      return r[0] ? cinemaFromRow(r[0]) : null;
+    },
+    async cinemaSave(s) {
+      const row = cinemaToRow(s);
+      if (!REMOTE) {
+        const all = cinemaLocal(); const i = all.findIndex((x) => x.id === s.id);
+        const v = cinemaFromRow({ ...row, id: s.id || uid(), status: s.status || "scheduled" });
+        if (i >= 0) all[i] = v; else all.push(v);
+        local.write(LS_CINEMA, all); return v;
+      }
+      if (s.id) { await sb(`cinema_sessions?id=eq.${encodeURIComponent(s.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true); return s; }
+      const r = await sb("cinema_sessions", { method: "POST", body: JSON.stringify(row) }, true);
+      return cinemaFromRow(r[0]);
+    },
+    async cinemaDelete(id) {
+      if (!REMOTE) { local.write(LS_CINEMA, cinemaLocal().filter((s) => s.id !== id)); return; }
+      await sb(`cinema_sessions?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
+    },
+    async cinemaSettings() {
+      const def = { trailers: [], ads: [], trailerMax: 150 };
+      if (!REMOTE) return { ...def, ...(local.read(LS_CINEMA_SET, {}) || {}) };
+      const r = await sb("settings?select=data&key=eq.cinema").catch(() => []);
+      return { ...def, ...((r[0] && r[0].data) || {}) };
+    },
+    async cinemaSaveSettings(d) {
+      const clean = {
+        trailers: (d.trailers || []).filter((t) => /^[A-Za-z0-9_-]{11}$/.test(t.yt)).slice(0, 30).map((t) => ({ yt: t.yt, title: String(t.title || "").slice(0, 80) })),
+        ads: (d.ads || []).slice(0, 30).map((a) => ({ emoji: String(a.emoji || "").slice(0, 8), title: String(a.title || "").slice(0, 80), text: String(a.text || "").slice(0, 240) })).filter((a) => a.title || a.text),
+        trailerMax: Math.max(20, Math.min(600, Number(d.trailerMax) || 150))
+      };
+      if (!REMOTE) { local.write(LS_CINEMA_SET, clean); return clean; }
+      await sb("settings?key=eq.cinema", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
+      return clean;
+    },
+    async regieStatus() { if (!REMOTE) return null; return rpc("cinema_regie_status", {}, true); },
+    async regieNewKey() { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_regie_newkey", {}, true); },
+    async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },
+    supabaseInfo() { return REMOTE ? { url: BASE, anonKey: cfg.supabaseAnonKey } : null; },
+
     /* ----- Loup Garou : parties « chacun son téléphone » (base partagée uniquement) ----- */
     async wwCreate(mode, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_create", { p_device: device(), p_mode: mode, p_name: name || "" }); },
     async wwJoin(code, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("ww_join", { p_code: code, p_device: device(), p_name: name }); },
@@ -1190,7 +1274,7 @@
       if (REMOTE) return;
       local.write(LS_EVENTS, seedEvents());
       local.write(LS_RESP, []);
-      [LS_PROPOSALS, LS_VOTES, LS_GUIDE, LS_PHOTOS, LS_ADS, LS_REPORTS, LS_POLLS, LS_POLL_VOTES, LS_POT, LS_POT_ENTRIES, LS_INV_GROUPS, LS_INV_ITEMS, LS_ANNOUNCE, LS_SANTA].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
+      [LS_PROPOSALS, LS_VOTES, LS_GUIDE, LS_PHOTOS, LS_ADS, LS_REPORTS, LS_POLLS, LS_POLL_VOTES, LS_POT, LS_POT_ENTRIES, LS_INV_GROUPS, LS_INV_ITEMS, LS_ANNOUNCE, LS_SANTA, LS_CINEMA, LS_CINEMA_SET].forEach((k) => { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } });
     },
 
     uid

@@ -1,0 +1,17 @@
+/* LEONE — affiches de films (site + écrans cinéma) */
+.cine-poster { position: relative; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 12px; background: #111; flex: none; }
+.cine-poster > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+.cine-poster > img.cine-poster-yt { z-index: 0; opacity: .55; filter: saturate(1.2); }
+.cine-poster-gen {
+  position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 9% 8%;
+  color: #fff; text-align: center; text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+  background:
+    radial-gradient(120% 70% at 50% 0%, hsla(var(--h), 85%, 60%, .85), transparent 65%),
+    linear-gradient(180deg, hsla(var(--h), 60%, 22%, .75), rgba(0, 0, 0, .92));
+}
+.cine-poster:has(.cine-poster-yt) .cine-poster-gen { background: linear-gradient(180deg, rgba(0, 0, 0, .15), rgba(0, 0, 0, .85)); }
+.cine-poster-gen-top { font-family: "Space Mono", monospace; font-size: .6em; letter-spacing: .25em; opacity: .85; }
+.cine-poster-gen-title { font-family: "Audiowide", sans-serif; font-size: 1.6em; line-height: 1.05; overflow-wrap: anywhere; margin-top: auto; }
+.cine-poster-gen-year { font-family: "Space Mono", monospace; opacity: .85; font-size: .8em; margin-top: 4px; }
+.cine-poster-gen-plat { align-self: center; margin-top: 10px; padding: 3px 10px; border-radius: 999px; background: var(--pc); font-weight: 700; font-size: .7em; }
+.cine-plat { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: .85em; white-space: nowrap; }

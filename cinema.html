@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="robots" content="noindex">
+  <title>LEONE · Cinéma</title>
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffd23f'/><stop offset='1' stop-color='%23ff4f1f'/></linearGradient></defs><circle cx='32' cy='32' r='30' fill='url(%23g)'/><rect x='0' y='36' width='64' height='4' fill='%2314123a'/><rect x='0' y='46' width='64' height='5' fill='%2314123a'/></svg>">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/cinema-screen.css">
+</head>
+<body class="cs">
+  <!-- Écrans du cinéma LEONE, scène fixe 1920×1080 mise à l'échelle :
+       cinema.html                 → écran d'entrée « Prochaine séance »
+       cinema.html#preshow/<id>    → avant-séance sur le projecteur (pubs, bandes-annonces, « Bonne séance »)
+       cinema.html#preshow/<id>/test → la même chose en 90 secondes, pour tester -->
+  <div class="cs-stage" id="stage"></div>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/cinema-core.js"></script>
+  <script src="js/cinema-screen.js"></script>
+</body>
+</html>
