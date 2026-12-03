@@ -1,7 +1,7 @@
 /* LEONE — service worker : appli installable, hors connexion et notifications.
    Stratégie « réseau d'abord » : le site est toujours à jour, et la copie locale
    ne sert que si le réseau est indisponible. Les données (Supabase) ne sont jamais mises en cache. */
-const CACHE = "leone-v16";
+const CACHE = "leone-v15";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/fonts.css", "css/style.css", "css/cinema-poster.css", "css/xmas.css",
   "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/cinema-core.js", "js/cinema-program.js", "js/tmdb.js", "js/bets.js", "js/cinema-community.js", "js/cinema.js", "js/regie.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
