@@ -1039,6 +1039,27 @@
       const r = await sb("settings?select=data&key=eq.bets").catch(() => []);
       return { ...def, ...((r[0] && r[0].data) || {}) };
     },
+    /** Photo d'un candidat (recadrée carrée, compressée) → adresse publique. */
+    async betsUploadPhoto(file) {
+      const blob = await this.compressImage(file, 480, 0.8);
+      if (!REMOTE) return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(fail("IMAGE")); r.readAsDataURL(blob); });
+      const path = `${new Date().getFullYear()}/${crypto.randomUUID ? crypto.randomUUID() : uid()}.jpg`;
+      const tk = await token();
+      if (!tk) throw fail("AUTH");
+      let res;
+      try {
+        res = await fetch(`${BASE}/storage/v1/object/bets/${path}`, { method: "POST",
+          headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}`, "Content-Type": "image/jpeg", "x-upsert": "false" }, body: blob });
+      } catch (e) { throw fail("NETWORK"); }
+      if (!res.ok) throw fail(res.status === 401 || res.status === 403 ? "AUTH" : "UPLOAD");
+      return `${BASE}/storage/v1/object/public/bets/${path}`;
+    },
+    async betsRemovePhoto(url) {
+      const m = REMOTE && String(url).match(/\/storage\/v1\/object\/public\/bets\/([0-9]{4}\/[0-9a-f-]{36}\.jpg)$/);
+      if (!m) return;
+      const tk = await token(); if (!tk) return;
+      try { await fetch(`${BASE}/storage/v1/object/bets/${m[1]}`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}` } }); } catch (e) { /* ignore */ }
+    },
     async betsSaveSettings(d) {
       const str = (x, n) => String(x || "").trim().slice(0, n);
       const list = (l, n) => [...new Set((Array.isArray(l) ? l : []).map((x) => str(x, 60)).filter(Boolean))].slice(0, n);

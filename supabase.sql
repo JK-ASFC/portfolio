@@ -2059,6 +2059,17 @@ alter table public.bets alter column closes_at drop not null;
 alter table public.bets drop constraint if exists bets_check;
 alter table public.bets add constraint bets_check check (closes_at is null or closes_at > opens_at);
 
+-- photos des candidats (fiches personnages) : bucket public « bets », envoi réservé aux maîtres du jeu
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('bets', 'bets', true, 5242880, array['image/jpeg'])
+on conflict (id) do update set public = true, file_size_limit = 5242880, allowed_mime_types = array['image/jpeg'];
+drop policy if exists "bets photos insert" on storage.objects;
+drop policy if exists "bets photos delete" on storage.objects;
+create policy "bets photos insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'bets' and public.is_game_master());
+create policy "bets photos delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'bets' and public.is_game_master());
+
 create table if not exists public.bet_config (
   id   boolean primary key default true check (id),
   code text not null default '' check (code ~ '^[A-Z0-9]{0,12}$')
