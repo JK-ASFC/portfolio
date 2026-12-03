@@ -65,6 +65,13 @@ Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa ca
 
 Les rôles disponibles sont Loup-garou, Voyante, Sorcière, Chasseur, Cupidon, Petite fille et Villageois. Les textes et la voix sont en français, et en anglais pour les autres langues. Les parties sont effacées au bout de 2 jours. Il faut relancer `supabase.sql` pour le mode « chacun son téléphone ».
 
+## Cinéma : tout le monde programme (planning façon CGR)
+
+- **🎟️ Programmer / proposer** : chaque résident cherche un film ou une série (fiche TMDB), choisit le jour, l'heure et la version **VF / VOSTFR / VO**, et la séance apparaît tout de suite au planning si la salle est libre (ni séance, avant-séance comprise, ni réservation privée acceptée). Sinon : « créneau pas libre ». Il peut aussi seulement 💡 proposer le film.
+- Garde-fous : 3 séances à venir maximum par appareil, 8 par jour depuis une même connexion. L'auteur (empreinte de l'appareil) est gardé à part dans `cinema_session_owners` (lisible par l'organisateur seulement) ; il peut annuler sa séance. Le prénom / pseudo saisi est affiché (« 👤 Programmé par … »).
+- **🎬 Programme** : vue **📅 Planning** façon CGR (bandeau de jours → films du jour → horaires avec la version et les places restantes ; un horaire ouvre le détail et la réservation) ou vue **🎞️ Affiches**. L'organisateur garde la main dans Organiser (modifier, annuler, supprimer).
+- Nécessite d'avoir relancé `supabase.sql` (fonctions `cinema_program`, `cinema_unprogram`, `cinema_my_programs`).
+
 ## Paris & pronos (MPP version Loups-Garous + paris LEONE)
 
 Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon Petit Prono » : chacun rejoint la partie avec un **pseudo** (pas de compte), pronostique pendant la Watch Party et grimpe au classement. Points fictifs uniquement.
