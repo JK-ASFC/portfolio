@@ -1938,6 +1938,89 @@ end $$;
 
 -- =============================================================
 -- =====================================================================
+-- Cinéma : chaque résident peut PROGRAMMER une séance (film ou série TMDB, VF / VOSTFR / VO)
+-- La séance apparaît tout de suite au planning si le créneau est libre. L'auteur (empreinte de
+-- l'appareil) est gardé à part, lisible seulement par l'organisateur ; il peut annuler sa séance.
+-- Erreurs : INVALID, BUSY (créneau pris), LIMIT (3 séances à venir par appareil), RATE_LIMIT
+-- =====================================================================
+alter table public.cinema_sessions add column if not exists host_name text not null default '';
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_host_name_check;
+alter table public.cinema_sessions add constraint cinema_sessions_host_name_check check (length(host_name) <= 40);
+create table if not exists public.cinema_session_owners (
+  session_id  uuid primary key references public.cinema_sessions(id) on delete cascade,
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+alter table public.cinema_session_owners enable row level security;
+drop policy if exists "cinema owners admin" on public.cinema_session_owners;
+create policy "cinema owners admin" on public.cinema_session_owners for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.cinema_session_owners from anon;
+
+create or replace function public.cinema_program(p_device text, p_media text, p_tmdb int, p_title text, p_year int, p_poster text,
+  p_overview text, p_runtime int, p_genre text, p_age text, p_trailer text, p_platform text, p_start timestamptz, p_audio text, p_name text, p_episode text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare dev text; sid uuid; iph text := public.leone_client_ip_hash(); dur int := case when p_runtime between 1 and 400 then p_runtime else 120 end;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_media not in ('movie', 'tv') or length(trim(coalesce(p_title, ''))) not between 1 and 120
+     or p_start is null or p_start < now() + interval '10 minutes' or p_start > now() + interval '120 days'
+     or coalesce(p_audio, 'vf') not in ('vf', 'vostfr', 'vo') then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  -- créneau libre : ni séance (avant-séance comprise) ni réservation privée acceptée
+  if exists (select 1 from cinema_sessions s where s.status = 'scheduled'
+               and tstzrange(s.starts_at - make_interval(mins => s.preshow_min), s.starts_at + make_interval(mins => s.duration_min))
+                   && tstzrange(p_start - interval '15 minutes', p_start + make_interval(mins => dur)))
+     or exists (select 1 from cinema_room_requests r where r.status = 'approved'
+               and tstzrange(r.starts_at, r.ends_at) && tstzrange(p_start - interval '15 minutes', p_start + make_interval(mins => dur))) then
+    raise exception 'BUSY';
+  end if;
+  if (select count(*) from cinema_session_owners o join cinema_sessions s on s.id = o.session_id
+       where o.device_hash = dev and s.status = 'scheduled' and s.starts_at > now()) >= 3 then raise exception 'LIMIT'; end if;
+  if iph is not null and (select count(*) from cinema_session_owners where ip_hash = iph and created_at > now() - interval '1 day') >= 8 then raise exception 'RATE_LIMIT'; end if;
+  insert into cinema_sessions (title, year, duration_min, genre, age, synopsis, poster_url, trailer, platform, starts_at, preshow_min, kind, episode, audio, host_name, capacity)
+  values (left(trim(p_title), 120), case when p_year between 1890 and 2100 then p_year end, dur, left(coalesce(p_genre, ''), 60),
+          case when p_age in ('tp', '10', '12', '16', '18') then p_age else 'tp' end, left(coalesce(p_overview, ''), 1200),
+          case when coalesce(p_poster, '') ~ '^https://image\.tmdb\.org/[^\s"<>'']+$' and length(p_poster) <= 500 then p_poster else '' end,
+          case when coalesce(p_trailer, '') ~ '^[A-Za-z0-9_-]{11}$' then p_trailer else '' end,
+          case when p_platform in ('disney', 'netflix', 'prime', 'youtube', 'other') then p_platform else 'other' end,
+          p_start, 15, case when p_media = 'tv' then 'serie' else 'film' end,
+          case when p_media = 'tv' then left(trim(coalesce(p_episode, '')), 80) else '' end, coalesce(p_audio, 'vf'),
+          left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40), 12)
+  returning id into sid;
+  insert into cinema_session_owners (session_id, device_hash, ip_hash) values (sid, dev, iph);
+  -- le film était proposé : il passe en « programmé »
+  update cinema_suggestions set status = 'scheduled' where tmdb_id = p_tmdb and media = p_media and status = 'new';
+  return sid;
+end;
+$$;
+-- annuler une séance qu'on a soi-même programmée (avant qu'elle commence)
+create or replace function public.cinema_unprogram(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  update cinema_sessions s set status = 'cancelled'
+   where s.id = p_id and s.status = 'scheduled' and s.starts_at > now()
+     and exists (select 1 from cinema_session_owners o where o.session_id = s.id and o.device_hash = public.leone_hash(p_device));
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end;
+$$;
+-- les séances que j'ai programmées (identifiants)
+create or replace function public.cinema_my_programs(p_device text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(o.session_id), '[]'::jsonb) from cinema_session_owners o
+   where p_device ~ '^[0-9a-f]{32,128}$' and o.device_hash = public.leone_hash(p_device);
+$$;
+do $$
+declare f text;
+begin
+  foreach f in array array['cinema_program(text, text, int, text, int, text, text, int, text, text, text, text, timestamptz, text, text, text)', 'cinema_unprogram(uuid, text)', 'cinema_my_programs(text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- =====================================================================
 -- Cinéma (4) : pubs en image/vidéo pour l'avant-séance, rappel 1 h avant la séance
 -- =====================================================================
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

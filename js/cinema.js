@@ -46,43 +46,124 @@
     if (tab === "room") return CC.renderRoom(c, body);
     return renderProg(c, body);
   }
+  // Programme : planning façon CGR (jours → films → horaires avec la version) ou affiches
+  const viewKey = "leone.cineView";
+  let planDay = "", planSel = "";
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* ignore */ } return null; };
+  const dayKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${x.getMonth() + 1}-${x.getDate()}`; };
   async function renderProg(c, root) {
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     let list;
     try { list = await Store.cinemaList(); } catch (err) { root.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
-    const [books, room] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaRoom().catch(() => ({ busy: [] }))]);
+    const [books, room, mine] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaRoom().catch(() => ({ busy: [] })), Store.cinemaMine().catch(() => [])]);
     const now = Date.now();
     list = list.filter((s) => C().endOf(s).getTime() > now);
     const priv = (room.busy || []).filter((b) => new Date(b.end).getTime() > now).map((b) => ({ private: true, startsAt: b.start, end: b.end }));
-    if (!list.length && !priv.length) { root.innerHTML = `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>`; return; }
+    const all = [...list, ...priv].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const view = store(viewKey) === "posters" ? "posters" : "plan";
+    const bar = `<div class="cine-progbar"><div class="cine-viewsw" role="tablist">${["plan", "posters"].map((v) => `<button type="button" role="tab" class="cine-tab ${view === v ? "is-on" : ""}" aria-selected="${view === v}" data-cview="${v}">${c.esc(L[v])}</button>`).join("")}</div>
+      ${Store.remote ? `<a class="btn btn-primary btn-sm" href="#/cinema/propose">${c.esc(L.addBtn)}</a>` : ""}</div>`;
+    const ctx = { CC, L, books, mine: new Set(mine), now };
+    root.innerHTML = bar + (view === "plan" ? planHTML(c, ctx, all) : !all.length ? `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>` : postersHTML(c, ctx, all));
+    C().bindPosters(root);
+    root.onclick = async (e) => {
+      const b = e.target.closest("[data-trailer]"); if (b) return trailerDialog(c, b.dataset.trailer, b.dataset.title);
+      const v = e.target.closest("[data-cview]"); if (v) { store(viewKey, v.dataset.cview); return renderProg(c, root); }
+      const d = e.target.closest("[data-pday]"); if (d) { planDay = d.dataset.pday; planSel = ""; return renderProg(c, root); }
+      const t = e.target.closest("[data-psel]"); if (t) { planSel = planSel === t.dataset.psel ? "" : t.dataset.psel; return renderProg(c, root); }
+      const u = e.target.closest("[data-unprog]");
+      if (u) { if (!confirm(L.unprogConfirm)) return; try { await Store.cinemaUnprogram(u.dataset.unprog); c.toast(L.unprogDone); renderProg(c, root); } catch (err) { c.toast(CC.errTxt(c, err)); } }
+    };
+    CC.bindBooking(c, root, () => renderProg(c, root));
+  }
+  const verBadge = (c, s) => `<span class="cgr-v is-${c.esc(s.audio || "vf")}">${c.esc((s.audio || "vf").toUpperCase())}</span>`;
+  const hostLine = (c, ctx, s) => (ctx.mine.has(s.id) ? `<p class="card-meta cine-host">${c.esc(ctx.L.byYou)} · <button type="button" class="linkish" data-unprog="${c.esc(s.id)}">${c.esc(ctx.L.unprog)}</button></p>`
+    : s.hostName ? `<p class="card-meta cine-host">${c.esc(fillTx(ctx.L.by, { x: s.hostName }))}</p>` : "");
+  const fillTx = (str, v) => String(str).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+  function planHTML(c, ctx, all) {
+    const { L } = ctx;
+    // 14 jours à partir d'aujourd'hui, plus les jours plus lointains qui ont une séance
+    const days = [];
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 14; i++) { const d = new Date(t0); d.setDate(d.getDate() + i); days.push(d); }
+    all.forEach((s) => { const d = new Date(s.startsAt); d.setHours(0, 0, 0, 0); if (!days.some((x) => +x === +d)) days.push(d); });
+    days.sort((a, b) => a - b);
+    const has = new Set(all.map((s) => dayKey(s.startsAt)));
+    if (!planDay || !days.some((d) => dayKey(d) === planDay)) planDay = dayKey((all[0] && new Date(all[0].startsAt)) || t0);
+    const items = all.filter((s) => dayKey(s.startsAt) === planDay);
+    const diff = (d) => Math.round((d - t0) / 864e5);
+    const strip = `<div class="cgr-days" role="tablist">${days.map((d) => {
+      const k = dayKey(d), n = diff(d);
+      const top = n === 0 ? L.today : n === 1 ? L.tomorrow : d.toLocaleDateString(c.locale(), { weekday: "short" });
+      return `<button type="button" role="tab" class="cgr-day ${k === planDay ? "is-on" : ""} ${has.has(k) ? "has" : ""}" aria-selected="${k === planDay}" data-pday="${k}"><span>${c.esc(top)}</span><strong>${d.getDate()}</strong><small>${c.esc(d.toLocaleDateString(c.locale(), { month: "short" }))}</small></button>`;
+    }).join("")}</div>`;
+    // films du jour, chacun avec ses horaires
+    const films = [];
+    items.forEach((s) => {
+      const key = s.private ? "private" : `${s.title}|${s.year || ""}|${s.kind}|${s.episode}`;
+      let f = films.find((x) => x.key === key);
+      if (!f) { f = { key, s, list: [] }; films.push(f); }
+      f.list.push(s);
+    });
+    const body = films.length ? films.map((f) => {
+      if (f.key === "private") return `<article class="cgr-film is-private"><div class="cgr-info"><h3>${c.esc(L.private)}</h3><div class="cgr-times">${f.list.map((s) => `<span class="cgr-time is-off"><strong>${c.esc(hhmm(c, new Date(s.startsAt)))}</strong><small>– ${c.esc(hhmm(c, new Date(s.end)))}</small></span>`).join("")}</div></div></article>`;
+      const s = f.s, sel = f.list.find((x) => x.id === planSel);
+      return `<article class="cgr-film">
+        ${C().posterHTML(s, "cgr-poster")}
+        <div class="cgr-info">
+          <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
+          <div class="cine-chips"><span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}<span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span></div>
+          <div class="cgr-times">${f.list.map((x) => {
+            const d = new Date(x.startsAt), live = d.getTime() <= ctx.now, b = ctx.books[x.id], cap = x.capacity || 0, taken = (b && b.taken) || 0;
+            return `<button type="button" class="cgr-time ${x.id === planSel ? "is-on" : ""} ${live ? "is-live" : ""}" data-psel="${c.esc(x.id)}" aria-expanded="${x.id === planSel}">
+              <strong>${c.esc(hhmm(c, d))}</strong>${verBadge(c, x)}<small>${live ? "● " + c.esc(c.t("cine.now")) : cap ? c.esc(`${Math.max(0, cap - taken)} pl.`) : ""}${b && b.mine ? " ✓" : ""}</small></button>`;
+          }).join("")}</div>
+        </div>
+        ${sel ? `<div class="cgr-detail">${detailHTML(c, ctx, sel)}</div>` : ""}
+      </article>`;
+    }).join("") : `<div class="empty cgr-empty">🎬 ${c.esc(L.noDay)}${Store.remote ? `<p><a class="btn btn-primary btn-sm" href="#/cinema/propose">${c.esc(L.addBtn)}</a></p>` : ""}</div>`;
+    return strip + `<section class="cgr-list">${body}</section>`;
+  }
+  function detailHTML(c, ctx, s) {
+    const { L, CC } = ctx, d = new Date(s.startsAt), live = d.getTime() <= ctx.now;
+    return `<p class="cgr-when"><strong>${c.esc(hhmm(c, d))}</strong> ${verBadge(c, s)} <span class="card-meta">${L[s.audio || "vf"] !== (s.audio || "vf").toUpperCase() ? c.esc(L[s.audio || "vf"]) + " · " : ""}${c.esc(L.ends.replace("{x}", hhmm(c, C().endOf(s))))}</span>${s.edition ? ` <span class="cine-chip cine-chip-info">${c.esc(s.edition)}</span>` : ""}</p>
+      ${hostLine(c, ctx, s)}
+      ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
+      ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
+      ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)}</li>`).join("")}</ol>` : ""}
+      ${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}
+      ${Store.remote && !live ? CC.bookHTML(c, s, ctx.books[s.id]) : ""}`;
+  }
+  function postersHTML(c, ctx, all) {
+    const { CC, L, books, now } = ctx;
     const groups = [];
-    [...list, ...priv].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).forEach((s) => {
+    all.forEach((s) => {
       const d = new Date(s.startsAt), key = d.toDateString();
       let g = groups.find((x) => x.key === key);
       if (!g) { g = { key, d, items: [] }; groups.push(g); }
       g.items.push(s);
     });
-    root.innerHTML = groups.map((g) => `
+    return groups.map((g) => `
       <section class="cine-day"><h2 class="cine-day-title">${c.esc(dayLabel(c, g.d))}</h2>
         ${g.items.map((s) => {
           const d = new Date(s.startsAt);
           if (s.private) return `<article class="cine-card cine-private"><div class="cine-card-body"><div class="cine-card-head"><h3>${c.esc(L.private)}</h3><span class="cine-time">${c.esc(hhmm(c, d))} – ${c.esc(hhmm(c, new Date(s.end)))}</span></div></div></article>`;
           const live = d.getTime() <= now && C().endOf(s).getTime() > now;
-          const info = [s.audio && s.audio !== "vf" ? L[s.audio] : (s.audio === "vf" ? L.vf : ""), s.edition].filter(Boolean);
           return `<article class="cine-card ${live ? "is-live" : ""}">
             ${C().posterHTML(s, "cine-card-poster")}
             <div class="cine-card-body">
               <div class="cine-card-head">
                 <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji} ${c.esc(c.t(s.kind === "serie" ? "cine.serie" : "cine.marathon"))}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
-                <span class="cine-time">${live ? `<span class="cine-live">● ${c.esc(c.t("cine.now"))}</span>` : ""}${c.esc(hhmm(c, d))}</span>
+                <span class="cine-time">${live ? `<span class="cine-live">● ${c.esc(c.t("cine.now"))}</span>` : ""}${c.esc(hhmm(c, d))} ${verBadge(c, s)}</span>
               </div>
               <div class="cine-chips">
                 <span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>
                 ${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}
                 <span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>
                 ${C().platformBadge(s.platform)}
-                ${info.map((x) => `<span class="cine-chip cine-chip-info">🔊 ${c.esc(x)}</span>`).join("")}
+                <span class="cine-chip cine-chip-info">🔊 ${c.esc(L[s.audio || "vf"])}</span>${s.edition ? `<span class="cine-chip cine-chip-info">${c.esc(s.edition)}</span>` : ""}
               </div>
+              ${hostLine(c, ctx, s)}
               ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
               ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
               ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p, i, a) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)} <span class="card-meta">· ${c.esc(C().fmtDuration(p.duration))}</span></li>${i < a.length - 1 && s.breakMin ? `<li class="cine-break">☕ ${c.esc(c.t("cine.break", { n: s.breakMin }))}</li>` : ""}`).join("")}</ol>` : ""}
@@ -93,9 +174,6 @@
           </article>`;
         }).join("")}
       </section>`).join("");
-    C().bindPosters(root);
-    root.onclick = (e) => { const b = e.target.closest("[data-trailer]"); if (b) trailerDialog(c, b.dataset.trailer, b.dataset.title); };
-    CC.bindBooking(c, root, () => renderProg(c, root));
   }
 
   /* ---------------- Bandeau d'accueil ---------------- */

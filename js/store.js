@@ -54,7 +54,7 @@
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
     capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
-    preshow: Array.isArray(r.preshow) ? r.preshow : null
+    preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || ""
   });
   const cinemaToRow = (s) => {
     const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
@@ -958,6 +958,15 @@
       return rpc("cinema_suggest", { p_device: device(), p_media: d.media, p_tmdb: Number(d.tmdb), p_title: d.title, p_year: d.year || null, p_poster: d.poster || "",
         p_overview: (d.overview || "").slice(0, 600), p_runtime: d.runtime || null, p_date: d.date || null, p_note: d.note || "", p_name: d.name || "" });
     },
+    /** Programmer soi-même une séance (film ou série TMDB) : visible tout de suite si le créneau est libre. */
+    async cinemaProgram(d) {
+      if (!REMOTE) throw fail("ONLINE");
+      return rpc("cinema_program", { p_device: device(), p_media: d.media, p_tmdb: Number(d.tmdb), p_title: d.title, p_year: d.year || null, p_poster: d.poster || "",
+        p_overview: (d.overview || "").slice(0, 1200), p_runtime: d.runtime || null, p_genre: d.genre || "", p_age: d.age || "tp", p_trailer: d.trailer || "",
+        p_platform: d.platform || "other", p_start: d.start, p_audio: d.audio || "vf", p_name: d.name || "", p_episode: d.episode || "" });
+    },
+    async cinemaUnprogram(id) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_unprogram", { p_id: id, p_device: device() }); },
+    async cinemaMine() { if (!REMOTE) return []; return (await rpc("cinema_my_programs", { p_device: device() }).catch(() => [])) || []; },
     async cinemaSuggestVote(id) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_suggest_vote", { p_id: id, p_device: device() }); },
     async cinemaAdminSuggestions() { if (!REMOTE) return []; return (await rpc("cinema_suggestions_admin", {}, true)) || []; },
     async cinemaSetSuggestion(id, status) { await sb(`cinema_suggestions?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }, true); },

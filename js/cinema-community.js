@@ -7,12 +7,16 @@
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
   const TX = {
     fr: {
-      tabs: { prog: "🎬 Programme", propose: "💡 Proposer un film", votes: "🗳️ Votes", room: "🔑 Réserver la salle" },
+      tabs: { prog: "🎬 Programme", propose: "🎟️ Programmer / proposer", votes: "🗳️ Votes", room: "🔑 Réserver la salle" },
       online: "Disponible quand le site est relié à sa base partagée.", guide: "📽️ Pas de télécommande : utilise le projecteur avec ton téléphone (mode d'emploi)",
       seats: "{a} / {b} places", seatsFree: "{a} inscrits", full: "Complet", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} place(s)", edit: "Modifier", cancel: "Annuler", cancelConfirm: "Annuler ta réservation ?",
       name: "Prénom", howMany: "Places", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "Place réservée ✓", unbooked: "Réservation annulée",
       buvette: "🍿 Buvette : {x}", remind: "🔔 Rappel 1 h avant si les notifications sont activées", vf: "VF", vostfr: "VOSTFR", vo: "VO",
-      propLead: "Propose un film ou une série : la fiche se remplit toute seule. Les autres résidents peuvent mettre un 👍, et l'organisateur programme les plus demandés.",
+      propLead: "Cherche un film ou une série : la fiche se remplit toute seule. Choisis le jour, l'heure et la version (VF, VOSTFR ou VO) pour 📅 programmer ta séance — elle apparaît tout de suite au planning si la salle est libre. Tu peux aussi juste 💡 la proposer : les autres mettent un 👍.",
+      progT: "📅 Programmer une séance", progDay: "Jour", progTime: "Heure", progVer: "Version", progEp: "Épisode (facultatif)", progEpPh: "ex. Saison 1 · épisodes 1 à 3", progName: "Ton prénom ou pseudo (affiché au planning, facultatif)", progGo: "📅 Programmer la séance",
+      progDone: "Séance programmée ✓ Elle est au planning !", progNeed: "Choisis le jour et l'heure de la séance.", orPropose: "…ou seulement 💡 la proposer", errLimit: "Tu as déjà 3 séances à venir : attends qu'elles passent (ou annule-en une).",
+      myProg: "🎟️ Ta séance", unprog: "Annuler ma séance", unprogConfirm: "Annuler cette séance ? Elle disparaît du planning.", unprogDone: "Séance annulée", by: "👤 Programmé par {x}", byYou: "👤 Programmé par toi",
+      plan: "📅 Planning", posters: "🎞️ Affiches", addBtn: "➕ Programmer un film", today: "Aujourd'hui", tomorrow: "Demain", noDay: "Aucune séance ce jour-là. La salle est libre : programme ton film !", ends: "fin {x}",
       search: "Titre du film ou de la série", searchPh: "ex. Le Roi lion", go: "Chercher", none: "Aucun résultat.", tmdbErr: "La recherche de films ne répond pas pour l'instant.",
       wish: "Date souhaitée (facultatif)", note: "Un mot (facultatif)", notePh: "ex. en VF, version longue…", yourName: "Ton prénom (facultatif, vu seulement par l'organisateur)", send: "Proposer ce film",
       sent: "Merci ! Film proposé ✓", already: "Déjà proposé : ton 👍 a été ajouté ✓", list: "Films proposés", empty: "Aucune proposition pour l'instant : sois le premier !",
@@ -32,12 +36,16 @@
       aRoom: "🔑 Demandes de réservation de la salle", aRoomNone: "Aucune demande.", aAccept: "Accepter", aRefuse: "Refuser", aNotePh: "Réponse (facultatif)"
     },
     en: {
-      tabs: { prog: "🎬 Programme", propose: "💡 Suggest a film", votes: "🗳️ Votes", room: "🔑 Book the room" },
+      tabs: { prog: "🎬 Programme", propose: "🎟️ Schedule / suggest", votes: "🗳️ Votes", room: "🔑 Book the room" },
       online: "Available when the site is connected to its shared database.", guide: "📽️ No remote: use the projector with your phone (how-to)",
       seats: "{a} / {b} seats", seatsFree: "{a} coming", full: "Full", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} seat(s)", edit: "Edit", cancel: "Cancel", cancelConfirm: "Cancel your booking?",
       name: "First name", howMany: "Seats", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Seat booked ✓", unbooked: "Booking cancelled",
       buvette: "🍿 Snack bar: {x}", remind: "🔔 Reminder 1 hour before if notifications are on", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
-      propLead: "Suggest a film or series: its details fill in by themselves. Others can 👍 it, and the organizer schedules the most wanted.",
+      propLead: "Search a film or series: its details fill in by themselves. Pick the day, time and version (French dub, subtitled or original) to 📅 schedule your screening — it shows up right away if the room is free. Or just 💡 suggest it: others can 👍 it.",
+      progT: "📅 Schedule a screening", progDay: "Day", progTime: "Time", progVer: "Version", progEp: "Episode (optional)", progEpPh: "e.g. Season 1 · episodes 1 to 3", progName: "Your first name or nickname (shown on the schedule, optional)", progGo: "📅 Schedule the screening",
+      progDone: "Screening scheduled ✓ It's on the schedule!", progNeed: "Pick the day and time of the screening.", orPropose: "…or just 💡 suggest it", errLimit: "You already have 3 upcoming screenings: wait until they're over (or cancel one).",
+      myProg: "🎟️ Your screening", unprog: "Cancel my screening", unprogConfirm: "Cancel this screening? It disappears from the schedule.", unprogDone: "Screening cancelled", by: "👤 Scheduled by {x}", byYou: "👤 Scheduled by you",
+      plan: "📅 Schedule", posters: "🎞️ Posters", addBtn: "➕ Schedule a film", today: "Today", tomorrow: "Tomorrow", noDay: "No screening that day. The room is free: schedule your film!", ends: "ends {x}",
       search: "Film or series title", searchPh: "e.g. The Lion King", go: "Search", none: "No results.", tmdbErr: "Film search isn't responding right now.",
       wish: "Preferred date (optional)", note: "A note (optional)", notePh: "e.g. French dub, extended edition…", yourName: "Your first name (optional, only the organizer sees it)", send: "Suggest this film",
       sent: "Thanks! Film suggested ✓", already: "Already suggested: your 👍 was added ✓", list: "Suggested films", empty: "No suggestions yet: be the first!",
@@ -59,7 +67,7 @@
   const T = (c) => TX[fr(c) ? "fr" : "en"];
   const fmtDT = (c, d) => new Date(d).toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const fmtD = (c, d) => new Date(d).toLocaleDateString(c.locale(), { weekday: "short", day: "numeric", month: "long" });
-  const errTxt = (c, err) => (err && err.code === "BUSY" ? T(c).errBusy : c.errMsg(err));
+  const errTxt = (c, err) => (err && err.code === "BUSY" ? T(c).errBusy : err && err.code === "LIMIT" ? T(c).errLimit : c.errMsg(err));
 
   /* ================= Réserver sa place (dans les cartes du programme) ================= */
   let openBook = null;
@@ -88,6 +96,11 @@
   }
   function bindBooking(c, root, rerender) {
     const L = T(c);
+    // un seul branchement par conteneur (sinon chaque réaffichage doublait les clics)
+    root._bookRerender = rerender;
+    if (root._bookBound) return;
+    root._bookBound = true;
+    rerender = () => root._bookRerender();
     root.addEventListener("click", async (e) => {
       const o = e.target.closest("[data-bookopen]"), x = e.target.closest("[data-bookclose]"), u = e.target.closest("[data-unbook]");
       if (o) { openBook = o.dataset.bookopen; rerender(); }
@@ -144,7 +157,8 @@
       const [type, id] = b.dataset.pk.split(":");
       try {
         const d = await LEONE_TMDB.details(type, id);
-        picked = { media: type, tmdb: Number(id), title: d.title, year: d.year, poster: LEONE_TMDB.poster((d.posterUrl.match(/\/t\/p\/w\d+(\/.+)$/) || [])[1], "w185") || "", overview: d.synopsis, runtime: d.durationMin };
+        picked = { media: type, tmdb: Number(id), title: d.title, year: d.year, poster: LEONE_TMDB.poster((d.posterUrl.match(/\/t\/p\/w\d+(\/.+)$/) || [])[1], "w185") || "", overview: d.synopsis, runtime: d.durationMin,
+          bigPoster: d.posterUrl || "", genre: d.genre || "", age: d.age || "tp", trailer: d.trailer || "", platform: d.platform || "other" };
         res.innerHTML = "";
         const today = new Date().toISOString().slice(0, 10);
         pickBox.innerHTML = `<form class="cine-pick" id="cpForm" novalidate>
@@ -152,14 +166,30 @@
           <div><h3>${c.esc(d.title)} ${d.year ? `<small>(${d.year})</small>` : ""}</h3>
             <p class="card-meta">${c.esc([d.genre, C().fmtDuration(d.durationMin), d.providers.slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</p>
             ${d.synopsis ? `<p class="cine-syn">${c.esc(d.synopsis.slice(0, 260))}${d.synopsis.length > 260 ? "…" : ""}</p>` : ""}
-            <label>${c.esc(L.wish)} <input type="date" name="cdate" min="${today}"></label>
-            <label>${c.esc(L.note)} <input name="cnote" maxlength="200" placeholder="${c.esc(L.notePh)}"></label>
-            <label>${c.esc(L.yourName)} <input name="cname" maxlength="40" autocomplete="given-name"></label>
-            <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.send)}</button></div></div></form>`;
+            <fieldset class="cine-progbox"><legend>${c.esc(L.progT)}</legend>
+              <div class="cine-progrow"><label>${c.esc(L.progDay)} <input type="date" name="cdate" min="${today}"></label>
+                <label>${c.esc(L.progTime)} <input type="time" name="ctime" value="20:30" step="300"></label></div>
+              <div class="cine-ver" role="radiogroup" aria-label="${c.esc(L.progVer)}">${["vf", "vostfr", "vo"].map((v, i) => `<label class="cine-verpick"><input type="radio" name="caudio" value="${v}" ${i ? "" : "checked"}><span class="cgr-v is-${v}">${v.toUpperCase()}</span>${L[v] !== v.toUpperCase() ? `<small>${c.esc(L[v])}</small>` : ""}</label>`).join("")}</div>
+              ${type === "tv" ? `<label>${c.esc(L.progEp)} <input name="cep" maxlength="80" placeholder="${c.esc(L.progEpPh)}"></label>` : ""}
+              <label>${c.esc(L.progName)} <input name="cname" maxlength="40" autocomplete="nickname"></label>
+              <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.progGo)}</button></div></fieldset>
+            <details class="cine-orprop"><summary>${c.esc(L.orPropose)}</summary>
+              <label>${c.esc(L.note)} <input name="cnote" maxlength="200" placeholder="${c.esc(L.notePh)}"></label>
+              <div class="btn-row"><button class="btn" type="button" id="cpSuggest">${c.esc(L.send)}</button></div></details></div></form>`;
         C().bindPosters(pickBox);
-        c.$("#cpForm").onsubmit = async (ev) => {
+        const f = c.$("#cpForm");
+        f.onsubmit = async (ev) => {
           ev.preventDefault();
-          const f = ev.target;
+          if (!f.cdate.value || !f.ctime.value) { c.toast(L.progNeed); (f.cdate.value ? f.ctime : f.cdate).focus(); return; }
+          if (c.sensitiveOk && !c.sensitiveOk(f.cname.value, f.cep ? f.cep.value : "")) return;
+          const [y, m, dd] = f.cdate.value.split("-").map(Number), [hh, mm] = f.ctime.value.split(":").map(Number);
+          const start = new Date(y, m - 1, dd, hh, mm);
+          try {
+            await Store.cinemaProgram({ ...picked, poster: picked.bigPoster || picked.poster, start: start.toISOString(), audio: f.caudio.value, name: f.cname.value.trim(), episode: f.cep ? f.cep.value.trim() : "" });
+            c.toast(L.progDone); picked = null; location.hash = "#/cinema/prog";
+          } catch (err) { c.toast(errTxt(c, err)); }
+        };
+        c.$("#cpSuggest").onclick = async () => {
           if (c.sensitiveOk && !c.sensitiveOk(f.cnote.value, f.cname.value)) return;
           try {
             const r = await Store.cinemaSuggest({ ...picked, date: f.cdate.value || null, note: f.cnote.value.trim(), name: f.cname.value.trim() });
@@ -321,5 +351,5 @@
     };
   }
 
-  window.LEONE_CINECOM = { T, bookHTML, bindBooking, renderPropose, renderVotes, renderRoom, adminHTML, bindAdmin };
+  window.LEONE_CINECOM = { T, errTxt, bookHTML, bindBooking, renderPropose, renderVotes, renderRoom, adminHTML, bindAdmin };
 })();
