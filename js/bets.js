@@ -17,6 +17,11 @@
   const rolesOf = (set) => (set && set.lgRoles && set.lgRoles.length ? set.lgRoles : DEF_ROLES);
   const fatesOf = (set) => (set && set.lgFates && set.lgFates.length ? set.lgFates : DEF_FATES);
   let customCats = [];
+  // casting de la saison 3 (Canal+) d'après la presse : 12 joueurs connus sur 15, à compléter dans Organiser
+  const S3_CAST = [["Julian", "Ex-inspecteur des impôts"], ["Élisabeth", "Diplomate"], ["Lydia", "Rôliste"], ["Amir", "Avocat d'affaires"], ["Biliana", "Experte en sciences cognitives"],
+    ["Franck", "Ex-arbitre international de football"], ["Douce", "Essayiste"], ["Joseph", "Mathématicien"], ["Shannen", ""], ["Hakan", "Éducateur spécialisé"], ["Caroline", "Neurochirurgienne"], ["Michèle", "Factrice"]];
+  const avatar = (c, p, cls = "") => (p && p.photo ? `<img class="bt-avatar is-photo ${cls}" src="${c.esc(p.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="bt-avatar ${cls}" aria-hidden="true">${c.esc(String((p && p.name) || "?").slice(0, 1).toUpperCase())}</span>`);
+  let castByName = new Map();
   const catKeys = () => ["role", "event", "outcome", ...customCats.map((x) => x.k), ""];
   const catName = (L, k) => { const x = customCats.find((y) => y.k === k); return x ? `${x.emoji ? x.emoji + " " : ""}${x.label}` : L.cats[k] || ""; };
   const catChip = (L, k) => { const x = customCats.find((y) => y.k === k); return x ? `${x.emoji ? x.emoji + " " : ""}${x.label}` : L.catShort[k] || ""; };
@@ -65,7 +70,9 @@
       aLiveT: "🎬 Pendant l'émission", aLiveHelp: "① Ouvre les pronostics → ② 🔒 bloque-les dès la révélation à l'écran → ③ coche la bonne réponse → les points tombent → ④ ouvre la manche suivante.",
       aOpenNow: "▶️ Ouvrir", aLock: "🔒 Bloquer", aLockRound: "🔒 Bloquer tout « {r} »", aOpenRound: "▶️ Ouvrir tout « {r} »", aLocked: "Pronostics bloqués 🔒", aOpened: "Pronostics ouverts ▶️", aLockConfirm: "Bloquer ? Plus personne ne pourra changer son pronostic.",
       aCodeT: "🔒 Partie privée", aCodeHelp: "Avec un code, seuls ceux qui ont le code (ou le lien d'invitation) voient et rejoignent la partie. Vide = ouvert à tous les résidents. Les joueurs déjà inscrits restent.", aCodeSave: "Enregistrer le code", aCodeSaved: "Code enregistré ✓", aCodeLink: "Lien d'invitation", aCopy: "Copier", aCopied: "Lien copié ✓",
-      aCastT: "🐺 Candidats de l'émission", aCastHelp: "Ils servent de réponses aux pronostics. Coche « éliminé » au fil des épisodes : ils restent visibles mais barrés.", aSeason: "Saison", aSeasonPh: "ex. Saison 3", aAddPlayer: "＋ Candidat", aOut: "Éliminé", aSaveCast: "Enregistrer les candidats", aCastSaved: "Candidats enregistrés ✓",
+      aCastT: "🐺 Candidats de l'émission", aCastHelp: "Ils servent de réponses aux pronostics. Coche « éliminé » au fil des épisodes : ils restent visibles mais barrés.", aSeason: "Saison", aSeasonPh: "ex. Saison 3", aAddPlayer: "＋ Candidat", aOut: "Éliminé", aName: "Prénom", aJob: "Métier",
+      aPhoto: "Ajouter une photo", aPhotoUrl: "Photo depuis une adresse web", aPhotoDel: "Retirer la photo", aPhotoUrlAsk: "Adresse de l'image (clic droit sur la photo → « Copier l'adresse de l'image »)", aPhotoBad: "Il faut une adresse qui commence par https://", aPhotoSending: "Envoi de la photo…", aPhotoSaved: "Photo enregistrée ✓", aPhotoGone: "Photo retirée ✓",
+      aS3: "📥 Casting saison 3 (Canal+)", aS3Done: "{n} candidat(s) ajouté(s) : vérifie, complète (photos, 3 joueurs manquants) puis enregistre.", aSaveCast: "Enregistrer les candidats", aCastSaved: "Candidats enregistrés ✓",
       aNewT: "➕ Nouveau pronostic", aEditT: "✏️ Modifier le pronostic", aTpl: "Modèles", aRound: "Épisode / manche", aRoundPh: "ex. Épisode 3", aTitle: "Question", aDetail: "Précision (facultatif)", aOptions: "Réponses possibles (une par ligne)", aFillCast: "👥 Mettre les candidats encore en jeu",
       aCat: "Catégorie", aPoints: "Points", aBonus: "⭐ Pari bonus (facultatif, plus difficile)", aOpens: "Ouverture", aCloses: "Fermeture automatique (facultatif)", aClosesHelp: "Vide = tu le bloques toi-même avec 🔒 au moment de la révélation.", aSave: "Enregistrer", aCancelEdit: "Annuler", aSaved: "Pronostic enregistré ✓", aNeed: "Il faut une question, au moins 2 réponses (et une fermeture après l'ouverture).",
       aEpT: "📅 Préparer un épisode", aEpHelp: "Crée d'un coup les pronostics de l'épisode, avec les candidats encore en jeu.", aEpName: "Épisode", aEpWhen: "Ouverture", aEpNow: "Tout de suite", aEpLater: "À une date", aEpGo: "Créer les pronostics", aEpDone: "{n} pronostics créés ✓", aEpNeed: "Indique l'épisode et au moins 2 candidats.",
@@ -143,7 +150,9 @@
       aLiveT: "🎬 During the show", aLiveHelp: "① Open predictions → ② 🔒 lock them as soon as it's revealed on screen → ③ tick the right answer → points are added → ④ open the next round.",
       aOpenNow: "▶️ Open", aLock: "🔒 Lock", aLockRound: "🔒 Lock all “{r}”", aOpenRound: "▶️ Open all “{r}”", aLocked: "Predictions locked 🔒", aOpened: "Predictions open ▶️", aLockConfirm: "Lock? Nobody will be able to change their prediction.",
       aCodeT: "🔒 Private game", aCodeHelp: "With a code, only people with the code (or invitation link) can see and join. Empty = open to all residents. Existing players stay.", aCodeSave: "Save code", aCodeSaved: "Code saved ✓", aCodeLink: "Invitation link", aCopy: "Copy", aCopied: "Link copied ✓",
-      aCastT: "🐺 Contestants of the show", aCastHelp: "They're the answers of predictions. Tick “eliminated” as episodes go: they stay visible but crossed out.", aSeason: "Season", aSeasonPh: "e.g. Season 3", aAddPlayer: "＋ Contestant", aOut: "Eliminated", aSaveCast: "Save contestants", aCastSaved: "Contestants saved ✓",
+      aCastT: "🐺 Contestants of the show", aCastHelp: "They're the answers of predictions. Tick “eliminated” as episodes go: they stay visible but crossed out.", aSeason: "Season", aSeasonPh: "e.g. Season 3", aAddPlayer: "＋ Contestant", aOut: "Eliminated", aName: "First name", aJob: "Job",
+      aPhoto: "Add a photo", aPhotoUrl: "Photo from a web address", aPhotoDel: "Remove the photo", aPhotoUrlAsk: "Image address (right-click the photo → “Copy image address”)", aPhotoBad: "The address must start with https://", aPhotoSending: "Uploading the photo…", aPhotoSaved: "Photo saved ✓", aPhotoGone: "Photo removed ✓",
+      aS3: "📥 Season 3 cast (Canal+)", aS3Done: "{n} contestant(s) added: check, complete (photos, 3 missing players) then save.", aSaveCast: "Save contestants", aCastSaved: "Contestants saved ✓",
       aNewT: "➕ New prediction", aEditT: "✏️ Edit prediction", aTpl: "Templates", aRound: "Episode / round", aRoundPh: "e.g. Episode 3", aTitle: "Question", aDetail: "Details (optional)", aOptions: "Possible answers (one per line)", aFillCast: "👥 Use contestants still in the game",
       aCat: "Category", aPoints: "Points", aBonus: "⭐ Bonus bet (optional, harder)", aOpens: "Opens", aCloses: "Automatic close (optional)", aClosesHelp: "Empty = you lock it yourself with 🔒 at the reveal.", aSave: "Save", aCancelEdit: "Cancel", aSaved: "Prediction saved ✓", aNeed: "A question, at least 2 answers (and a close after the opening) are needed.",
       aEpT: "📅 Prepare an episode", aEpHelp: "Creates the episode's predictions at once, with the contestants still in the game.", aEpName: "Episode", aEpWhen: "Opening", aEpNow: "Right now", aEpLater: "At a date", aEpGo: "Create predictions", aEpDone: "{n} predictions created ✓", aEpNeed: "Enter the episode and at least 2 contestants.",
@@ -210,6 +219,7 @@
     catch (err) { root.innerHTML = lgTabs + `<div class="empty">${c.esc(errTxt(c, err))}</div>`; bindTabs(c, root); return; }
     const me = d.me, bets = d.bets || [], board = d.board || [];
     customCats = set.cats || [];
+    castByName = new Map((set.lgPlayers || []).map((p) => [norm(p.name), p]));
     if (league !== "lg" && view === "cast") setView("pronos");
     const savedCode = (() => { try { return sessionStorage.getItem("leone.betsCode") || ""; } catch (e) { return ""; } })();
     const head = me ? meBar(c, L, me, board.length)
@@ -329,7 +339,7 @@
         const mine = b.mine === i, right = ans.includes(i), out = outSet.has(String(o).toLowerCase());
         const n = counts ? counts[i] || 0 : 0, pct = total ? Math.round((n / total) * 100) : 0;
         return `<button type="button" class="bt-opt ${mine ? "is-mine" : ""} ${right ? "is-right" : ""} ${out ? "is-out" : ""}" ${isOpen ? `data-pick="${c.esc(b.id)}" data-choice="${i}"` : "disabled"} aria-pressed="${mine}">
-          <span class="bt-opt-t">${right ? "✅ " : mine && b.status === "resolved" ? "❌ " : mine ? "✓ " : ""}${c.esc(o)}${out ? ` <small>(${c.esc(L.out)})</small>` : ""}</span>
+          <span class="bt-opt-t">${castByName.has(norm(o)) && castByName.get(norm(o)).photo ? avatar(c, castByName.get(norm(o)), "is-mini") : ""}${right ? "✅ " : mine && b.status === "resolved" ? "❌ " : mine ? "✓ " : ""}${c.esc(o)}${out ? ` <small>(${c.esc(L.out)})</small>` : ""}</span>
           ${counts ? `<span class="cine-bar"><i style="width:${pct}%"></i></span><small>${pct} % · ${n}</small>` : ""}</button>`;
       }).join("")}</div>
       <p class="card-meta bt-foot">${foot}</p></article>`;
@@ -353,7 +363,7 @@
       const mine = bets.filter((b) => b.mine != null && (b.topic || "").startsWith(`who:${nm}:`) || (b.mine != null && b.mine === idx(b, p.name)));
       const i = lastRole ? idx(lastRole, p.name) : -1, pct = i >= 0 && lastTotal ? Math.round(((lastRole.counts[i] || 0) / lastTotal) * 100) : 0;
       return `<article class="bt-person ${p.out ? "is-out" : ""}">
-        <div class="bt-person-h"><span class="bt-avatar" aria-hidden="true">${c.esc(p.name.slice(0, 1).toUpperCase())}</span><div><strong>${c.esc(p.name)}</strong><span class="bt-state">${c.esc(p.out ? "🪦 " + L.isOut : "🟢 " + L.inGame)}</span></div></div>
+        <div class="bt-person-h">${avatar(c, p, "is-big")}<div><strong>${c.esc(p.name)}</strong>${p.job ? `<span class="bt-job">${c.esc(p.job)}</span>` : ""}<span class="bt-state">${c.esc(p.out ? "🪦 " + L.isOut : "🟢 " + L.inGame)}</span></div></div>
         ${roles.length || p.fate || events.length ? `<ul class="bt-facts">${roles.map((r) => `<li>🎭 <strong>${c.esc(r)}</strong></li>`).join("")}
           ${p.fate ? `<li><strong>${c.esc(p.outRound ? fill(L.outOn, { f: p.fate, r: p.outRound }) : p.fate)}</strong></li>` : ""}
           ${events.map((b) => `<li>⚡ <strong>${c.esc(roleOf(b.title))}</strong>${b.round ? ` <small>· ${c.esc(b.round)}</small>` : ""}</li>`).join("")}</ul>` : ""}
@@ -429,6 +439,7 @@
     const roundsOf = (l) => [...new Set(l.map((b) => b.round).filter(Boolean))];
     const cast = set.lgPlayers || [];
     customCats = set.cats || [];
+    castByName = new Map((set.lgPlayers || []).map((p) => [norm(p.name), p]));
     const e = editing && editing.league === league ? editing : null;
     const tpls = L.tpl[league];
     const link = code ? `${location.origin}${location.pathname}#/paris/rejoindre/${code}` : "";
@@ -465,7 +476,7 @@
           <div class="field"><label for="bt_season">${c.esc(L.aSeason)}</label><input type="text" id="bt_season" maxlength="60" value="${c.esc(set.season || "")}" placeholder="${c.esc(L.aSeasonPh)}"></div>
           <p class="card-meta">${c.esc(L.aCastActHelp)}</p>
           <div class="bt-cast" id="btCast">${cast.map((p, i) => castRow(c, L, p, i)).join("")}</div>
-          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button></div>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm" type="button" id="btS3">${c.esc(L.aS3)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button></div>
           <h3>${c.esc(L.fiches)}</h3><p class="card-meta">${c.esc(L.aFichesHelp)}</p>
           <div class="btn-row"><button class="btn" type="button" id="btFiches">${c.esc(L.aFichesGo)}</button></div>
         </section>` : ""}
@@ -507,7 +518,9 @@
   }
   function castRow(c, L, p, i) {
     const facts = [...(p.roles || []).map((r) => "🎭 " + r), p.fate ? (p.outRound ? fill(L.outOn, { f: p.fate, r: p.outRound }) : p.fate) : ""].filter(Boolean);
-    return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""}><input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label>
+    return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""} data-photo="${c.esc(p.photo || "")}">${avatar(c, p)}
+      <label class="btn btn-sm bt-cpick" title="${c.esc(L.aPhoto)}">📷<input type="file" accept="image/*" class="bt-cfile" hidden></label><button type="button" class="btn btn-sm" data-curl title="${c.esc(L.aPhotoUrl)}">🔗</button>${p.photo ? `<button type="button" class="btn btn-sm" data-cnophoto title="${c.esc(L.aPhotoDel)}">🚫</button>` : ""}
+      <input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom" placeholder="${c.esc(L.aName)}"><input type="text" class="bt-cjob" maxlength="60" value="${c.esc(p.job || "")}" aria-label="${c.esc(L.aJob)}" placeholder="${c.esc(L.aJob)}"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label>
       ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}` : ""}
       <button type="button" class="btn btn-sm btn-danger" data-cdel>✕</button>
       ${facts.length ? `<small class="bt-cfacts">${c.esc(facts.join(" · "))}</small>` : ""}</div>`;
@@ -545,7 +558,21 @@
     const cast = set.lgPlayers || [];
     const find = (el) => list.find((b) => b.id === el.closest("[data-bid]").dataset.bid);
     // candidats tels qu'à l'écran, en gardant rôles et destin déjà enregistrés
-    const inCast = () => [...document.querySelectorAll(".bt-castrow")].map((r) => ({ ...(cast[r.dataset.ci] || {}), name: r.querySelector(".bt-cname").value.trim(), out: r.querySelector(".bt-cout").checked })).filter((p) => p.name);
+    const inCast = () => [...document.querySelectorAll(".bt-castrow")].map((r) => ({ ...(cast[r.dataset.ci] || {}), name: r.querySelector(".bt-cname").value.trim(), job: r.querySelector(".bt-cjob").value.trim(), photo: r.dataset.photo || "", out: r.querySelector(".bt-cout").checked })).filter((p) => p.name);
+    // photo : enregistrée tout de suite (avec le reste de la liste), l'ancienne est supprimée du stockage
+    async function setPhoto(row, url) {
+      const old = row.dataset.photo;
+      row.dataset.photo = url;
+      if (!row.querySelector(".bt-cname").value.trim()) { c.toast(L.aName); return; }
+      await saveSet({ season: c.$("#bt_season").value });
+      if (old && old !== url) Store.betsRemovePhoto(old);
+      c.toast(url ? L.aPhotoSaved : L.aPhotoGone); again();
+    }
+    root.onchange = async (ev) => {
+      const f = ev.target.closest(".bt-cfile");
+      if (!f || !f.files[0]) return;
+      try { c.toast(L.aPhotoSending); await setPhoto(f.closest(".bt-castrow"), await Store.betsUploadPhoto(f.files[0])); } catch (err) { c.toast(errTxt(c, err)); }
+    };
     const curCast = () => (document.querySelector(".bt-castrow") ? inCast() : cast);
     // candidats encore en jeu ; pour « Qui est <rôle> ? », sans ceux dont ce rôle est déjà révélé
     const alive = (topic) => curCast().filter((p) => !p.out && !(topic && /^role:/.test(topic) && (p.roles || []).some((r) => "role:" + norm(r) === topic))).map((p) => p.name);
@@ -589,6 +616,13 @@
       if (t.closest("#bfCancel")) { editing = null; return again(); }
       if (t.closest("#btAddP")) { c.$("#btCast").insertAdjacentHTML("beforeend", castRow(c, L, { name: "", out: false })); c.$("#btCast .bt-castrow:last-child .bt-cname").focus(); return; }
       if (t.closest("[data-cdel]")) { t.closest(".bt-castrow").remove(); return; }
+      if (t.closest("#btS3")) {
+        const have = new Set(curCast().map((p) => norm(p.name)));
+        const add = S3_CAST.filter(([n]) => !have.has(norm(n)));
+        add.forEach(([name, job]) => c.$("#btCast").insertAdjacentHTML("beforeend", castRow(c, L, { name, job, out: false })));
+        if (!c.$("#bt_season").value) c.$("#bt_season").value = "Saison 3";
+        c.toast(fill(L.aS3Done, { n: add.length })); return;
+      }
       if (t.closest("#btAddCat")) { c.$("#btCats").insertAdjacentHTML("beforeend", catRow(c, L, {})); c.$("#btCats .bt-catrow:last-child .bt-clabel").focus(); return; }
       if (t.closest("[data-catdel]")) { t.closest(".bt-catrow").remove(); return; }
       const ca = t.closest("[data-cact]");
@@ -602,6 +636,13 @@
       const cp = t.closest("#btCopy");
       if (cp) { try { await navigator.clipboard.writeText(cp.dataset.link); c.toast(L.aCopied); } catch (e) { prompt(L.aCodeLink, cp.dataset.link); } return; }
       try {
+        if (t.closest("[data-curl]")) {
+          const row = t.closest(".bt-castrow"), u = (prompt(L.aPhotoUrlAsk, row.dataset.photo || "") || "").trim();
+          if (!u) return;
+          if (!/^https:\/\/\S+$/.test(u)) { c.toast(L.aPhotoBad); return; }
+          return setPhoto(row, u);
+        }
+        if (t.closest("[data-cnophoto]")) return setPhoto(t.closest(".bt-castrow"), "");
         if (t.closest("#btSaveCast")) { await saveSet({ season: c.$("#bt_season").value }); c.toast(L.aCastSaved); return again(); }
         if (t.closest("#btSaveCats")) {
           const cats = [...document.querySelectorAll(".bt-catrow")].map((r) => ({ k: r.dataset.k || "c" + Math.random().toString(36).slice(2, 8), emoji: r.querySelector(".bt-cemoji").value.trim(), label: r.querySelector(".bt-clabel").value.trim() })).filter((x) => x.label);
