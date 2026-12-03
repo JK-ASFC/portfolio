@@ -1594,14 +1594,17 @@ alter table public.cinema_sessions add column if not exists capacity int not nul
 alter table public.cinema_sessions add column if not exists audio text not null default 'vf';
 alter table public.cinema_sessions add column if not exists edition text not null default '';
 alter table public.cinema_sessions add column if not exists message text not null default '';
+alter table public.cinema_sessions add column if not exists preshow jsonb;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_capacity_check;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_audio_check;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_edition_check;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_message_check;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_preshow_check;
 alter table public.cinema_sessions add constraint cinema_sessions_capacity_check check (capacity between 0 and 200);
 alter table public.cinema_sessions add constraint cinema_sessions_audio_check check (audio in ('vf', 'vostfr', 'vo'));
 alter table public.cinema_sessions add constraint cinema_sessions_edition_check check (length(edition) <= 40);
 alter table public.cinema_sessions add constraint cinema_sessions_message_check check (length(message) <= 140);
+alter table public.cinema_sessions add constraint cinema_sessions_preshow_check check (preshow is null or (jsonb_typeof(preshow) = 'array' and jsonb_array_length(preshow) <= 40 and length(preshow::text) <= 40000));
 
 -- ---------- Places (« Je viens ») + buvette ----------
 create table if not exists public.cinema_bookings (

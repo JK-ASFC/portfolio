@@ -1,6 +1,6 @@
 /* LEONE — écrans du cinéma (cinema.html).
    • Écran d'entrée « Prochaine séance » : affiche, horaire, compte à rebours, infos du film, séances suivantes.
-   • Avant-séance (#preshow/<id>) : pubs maison et bandes-annonces jusqu'à l'heure du film, puis
+   • Avant-séance (#preshow/<id>) : le programme en lignes (celui de la séance ou celui par défaut) jusqu'à l'heure du film, puis
      « Merci d'éteindre vos téléphones » et « Bonne séance » avec le logo LEONE. À l'heure pile,
      la régie (programme sur un PC du réseau) lance le film sur la plateforme.
    Textes en français et en anglais (public international). */
@@ -164,7 +164,7 @@
     try { s = await Store.cinemaGet(id); } catch (e) { s = null; }
     if (!s) { stage.innerHTML = `<div class="cs-lobby cs-empty">${logo(true)}<h1>Séance introuvable</h1><p>Screening not found</p></div>`; return; }
     const [set, all, events] = await Promise.all([
-      Store.cinemaSettings().catch(() => ({ trailers: [], ads: [], trailerMax: 150 })),
+      Store.cinemaSettings().catch(() => ({})),
       Store.cinemaList().catch(() => []),
       (Store.listEvents ? Store.listEvents() : Promise.resolve([])).catch(() => [])
     ]);
@@ -172,41 +172,42 @@
     const part = inter ? plan[partIndex] : plan[0], multi = plan.length > 1 && s.kind !== "film";
     const start = test ? Date.now() + 90e3 : atMs && atMs > Date.now() ? atMs : part.start.getTime();
     const partLabel = multi ? `Partie ${part.i + 1}/${plan.length} : ${part.title}` : "";
-    const trailerMax = (test ? 25 : Number(set.trailerMax) || 150) * 1000;
+    const ytMax = (test ? 25 : 300) * 1000; // filet de sécurité si la fin de la vidéo n'est pas signalée
     const others = all.filter((x) => x.id !== s.id && new Date(x.startsAt).getTime() > start);
-    const trailers = [
-      ...others.filter((x) => x.trailer).map((x) => ({ yt: x.trailer, title: x.title, kicker: `Prochainement · Coming soon — ${dayFr(x.startsAt)[0]} ${hhmm(x.startsAt)}` })),
-      ...(set.trailers || []).map((t) => ({ yt: t.yt, title: t.title || "", kicker: "Bande-annonce · Trailer" }))
-    ];
     const nextEvent = events.filter((e) => new Date(e.start).getTime() > Date.now()).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
-    const ads = [
-      { emoji: "🍿", title: "Bienvenue dans la salle LEONE", text: "Installez-vous confortablement, le film va bientôt commencer.", en: "Welcome to the LEONE cinema — make yourself comfortable." },
-      ...(nextEvent ? [{ emoji: nextEvent.emoji || "🎉", title: `À ne pas manquer : ${nextEvent.title}`, text: `${new Date(nextEvent.start).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${hhmm(nextEvent.start)} — réponds sur le site LEONE`, en: "Don't miss our next residence event!", qr: SITE + "#/event/" + encodeURIComponent(nextEvent.id) }] : []),
-      ...(others.length ? [{ emoji: "🎬", title: "Prochaines séances", text: others.slice(0, 3).map((x) => `${dayFr(x.startsAt)[0]} ${hhmm(x.startsAt)} · ${x.title}`).join("\n"), en: "Upcoming screenings", qr: SITE + "#/cinema" }] : []),
-      ...(set.ads || []).map((a) => ({ emoji: a.emoji || "📣", title: a.title, text: a.text })),
-      ...(set.media || []).map((m) => ({ media: m })),
-      { emoji: "♻️", title: "Une salle propre, c'est mieux !", text: "Merci de remporter vos déchets et de remettre la salle en ordre après la séance.", en: "Please take your rubbish with you after the film." }
-    ];
+    // programme : celui de la séance, sinon le programme par défaut ; les lignes automatiques sont développées ici
+    const program = Array.isArray(s.preshow) ? C.cleanProgram(s.preshow) : C.programOf(set);
+    const queue = [];
+    program.forEach((x) => {
+      if (x.k === "yt") queue.push({ yt: x.yt, title: x.title, kicker: "Bande-annonce · Trailer" });
+      else if (x.k === "text") queue.push({ ad: { emoji: x.emoji || "📣", title: x.title, text: x.text } });
+      else if (x.k === "media") queue.push({ media: x });
+      else if (x.k === "coming") others.filter((o) => o.trailer).forEach((o) => queue.push({ yt: o.trailer, title: o.title, kicker: `Prochainement · Coming soon — ${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)}` }));
+      else if (x.k === "event" && nextEvent) queue.push({ ad: { emoji: nextEvent.emoji || "🎉", title: `À ne pas manquer : ${nextEvent.title}`, text: `${new Date(nextEvent.start).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${hhmm(nextEvent.start)} — réponds sur le site LEONE`, en: "Don't miss our next residence event!", qr: SITE + "#/event/" + encodeURIComponent(nextEvent.id) } });
+      else if (x.k === "sessions" && others.length) queue.push({ ad: { emoji: "🎬", title: "Prochaines séances", text: others.slice(0, 3).map((o) => `${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)} · ${o.title}`).join("\n"), en: "Upcoming screenings", qr: SITE + "#/cinema" } });
+    });
+    const loop = set.loop !== false;
 
-    const PHONES = 25e3, BONNE = 12e3, order = set.order || "mix";
+    const PHONES = 25e3, BONNE = 12e3;
     const extras = [];
     if (!inter && set.jingle !== false) extras.push("jingle");
     if (s.message) extras.push("message");
-    let ai = 0, ti = 0, lastKind = "", timer = 0;
+    let qi = 0, lastKind = "", timer = 0;
     const versionTxt = [s.audio === "vostfr" ? "VOSTFR · version originale sous-titrée" : s.audio === "vo" ? "VO · version originale" : "VF · version française", s.edition].filter(Boolean).join(" · ");
     const corner = () => `<div class="cs-corner"><span>${esc(multi ? part.title : s.title)}</span><strong id="csLeft">${countdown(start - Date.now())}</strong></div>`;
-    function show(html, ms) { stage.innerHTML = html; clearTimeout(timer); timer = setTimeout(next, Math.max(500, ms)); }
+    function show(html, ms) { ytOff(); stage.innerHTML = html; clearTimeout(timer); timer = setTimeout(next, Math.max(500, ms)); }
     function mediaSlide(m, avail) {
+      ytOff();
       if (m.type === "video") {
         stage.innerHTML = `<div class="cs-pre cs-mediaad"><video class="cs-media" src="${esc(m.url)}" autoplay playsinline></video>${m.title ? `<div class="cs-trailer-tag"><strong>${esc(m.title)}</strong></div>` : ""}${corner()}</div>`;
         const v = stage.querySelector("video");
-        clearTimeout(timer); timer = setTimeout(next, Math.min(avail, 120e3));
+        clearTimeout(timer); timer = setTimeout(next, avail);
         v.onended = () => { clearTimeout(timer); next(); };
         v.onerror = () => { clearTimeout(timer); next(); };
         const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => {}); }); // son bloqué : on passe en muet
         return;
       }
-      return show(`<div class="cs-pre cs-mediaad"><img class="cs-media" src="${esc(m.url)}" alt="">${m.title ? `<div class="cs-trailer-tag"><strong>${esc(m.title)}</strong></div>` : ""}${corner()}</div>`, Math.min((m.sec || 8) * 1000, avail));
+      return show(`<div class="cs-pre cs-mediaad"><img class="cs-media" src="${esc(m.url)}" alt="">${m.title ? `<div class="cs-trailer-tag"><strong>${esc(m.title)}</strong></div>` : ""}${corner()}</div>`, Math.min(8e3, avail));
     }
     function adSlide(a) {
       return `<div class="cs-pre cs-ad">${logo(false)}${corner()}
@@ -234,24 +235,42 @@
         extras.shift(); lastKind = "message";
         return show(`<div class="cs-pre cs-special"><div class="cs-confetti" aria-hidden="true">${"<i></i>".repeat(24)}</div><div class="cs-ad-in"><span class="cs-ad-emoji">✨</span><h1>${esc(s.message)}</h1><p class="cs-en">${esc(s.title)}</p></div></div>`, Math.min(10e3, avail));
       }
-      const adsLeft = ai < ads.length, trLeft = ti < trailers.length;
-      const canTrailer = trailers.length && avail >= 20e3;
-      // ordre : « pubs d'abord » / « bandes-annonces d'abord », puis on alterne ; « mix » alterne dès le début
-      const mix = lastKind !== "trailer" && canTrailer;
-      const wantTrailer = order === "ads" ? (adsLeft ? false : trLeft && canTrailer ? true : mix)
-        : order === "trailers" ? (trLeft && canTrailer ? true : adsLeft ? false : mix)
-        : mix;
-      if (wantTrailer) {
-        const t = trailers[ti++ % trailers.length]; lastKind = "trailer";
-        const dur = Math.min(trailerMax, avail);
-        return show(`<div class="cs-pre cs-trailer"><iframe src="${esc(C.ytEmbed(t.yt, { autoplay: true }))}" title="${esc(t.title)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          <div class="cs-trailer-tag"><span>${esc(t.kicker)}</span>${t.title ? `<strong>${esc(t.title)}</strong>` : ""}</div>${corner()}</div>`, dur);
+      // ligne suivante du programme ; une bande-annonce qui ne tient plus (< 20 s) est sautée
+      let item = null;
+      for (let tries = 0; tries < queue.length * 2 && !item; tries++) {
+        if (qi >= queue.length) { if (!loop) break; qi = 0; }
+        const x = queue[qi++];
+        if (x.yt && avail < 20e3) continue;
+        if (x.media && x.media.type === "video" && avail < 5e3) continue;
+        item = x;
       }
-      if (avail < 7e3) { lastKind = "wait"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">LE FILM COMMENCE DANS · STARTS IN</p><h1 class="cs-big" id="csLeft">${countdown(left)}</h1></div>`, avail); }
-      const a = ads[ai++ % ads.length]; lastKind = "ad";
-      if (a.media) return mediaSlide(a.media, avail);
-      return show(adSlide(a), Math.min(10e3, avail));
+      if (!item || avail < 5e3) { lastKind = "wait"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">LE FILM COMMENCE DANS · STARTS IN</p><h1 class="cs-big" id="csLeft">${countdown(left)}</h1></div>`, avail); }
+      if (item.yt) {
+        lastKind = "trailer";
+        show(`<div class="cs-pre cs-trailer"><iframe src="${esc(C.ytEmbed(item.yt, { autoplay: true, api: true }))}" title="${esc(item.title)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          <div class="cs-trailer-tag"><span>${esc(item.kicker)}</span>${item.title ? `<strong>${esc(item.title)}</strong>` : ""}</div>${corner()}</div>`, Math.min(ytMax, avail));
+        watchYt(stage.querySelector("iframe"));
+        return;
+      }
+      lastKind = "ad";
+      if (item.media) return mediaSlide(item.media, avail);
+      return show(adSlide(item.ad), Math.min(10e3, avail));
     }
+    /** Fin de la bande-annonce : le lecteur YouTube l'annonce (API iframe) → ligne suivante tout de suite. */
+    function watchYt(frame) {
+      if (!frame) return;
+      const hello = () => { try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) { /* ignore */ } };
+      frame.addEventListener("load", () => { hello(); setTimeout(hello, 1500); });
+      const onMsg = (ev) => {
+        if (ev.source !== frame.contentWindow || !/youtube/.test(ev.origin)) return;
+        let d = null; try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+        const st = d && (d.event === "onStateChange" ? d.info : d.info && d.info.playerState);
+        if (st === 0) { window.removeEventListener("message", onMsg); clearTimeout(timer); next(); }
+      };
+      window.addEventListener("message", onMsg);
+      ytOff = () => window.removeEventListener("message", onMsg);
+    }
+    let ytOff = () => {};
     setInterval(() => { const el = document.getElementById("csLeft"); if (el) el.textContent = countdown(start - Date.now()); }, 1000);
     next();
   }

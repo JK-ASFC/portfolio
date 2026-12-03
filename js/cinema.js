@@ -140,11 +140,10 @@
       poster: "Affiche (lien https d'une image, facultatif)", posterHelp: "Sans affiche, une affiche est générée automatiquement.", trailer: "Bande-annonce (lien YouTube)",
       syn: "Résumé", synEn: "Résumé en anglais (facultatif)", preshow: "Avant-séance (minutes avant le film)", save: "Enregistrer", cancel: "Annuler", saved: "Séance enregistrée ✓", status: "Statut", scheduled: "Programmée", cancelledOpt: "Annulée",
       need: "Indique au moins le titre et la date.",
-      showT: "Avant-séance : bandes-annonces et pubs", showHelp: "Pendant l'avant-séance passent : les bandes-annonces des prochaines séances, puis celles-ci, et vos pubs entre deux. Pour terminer : « Merci d'éteindre vos téléphones », puis « Bonne séance » avec le logo LEONE.",
-      trailers: "Bandes-annonces en plus (un lien YouTube par ligne, « | titre » facultatif)", ads: "Pubs maison (une par ligne : emoji | titre | texte)", adsPh: "🍿 | Pop-corn | Pensez à ramener vos déchets après la séance\n🎂 | Anniversaire ? | Réservez la salle ciné sur le groupe WhatsApp",
-      media: "Pubs en image ou vidéo (depuis ton téléphone)", mediaHelp: "Photo (JPEG/PNG) ou vidéo MP4 de 50 Mo max. Elles passent en plein écran pendant l'avant-séance.", mediaAdd: "＋ Ajouter une photo ou une vidéo", mediaTitle: "Titre (facultatif)", mediaSec: "s", mediaUp: "Envoi en cours…", mediaDel: "Retirer",
-      jingle: "Jingle LEONE au début (logo animé + son)", order: "Ordre du programme", orderMix: "Alterné : bandes-annonces et pubs", orderAds: "Pubs d'abord, puis bandes-annonces", orderTr: "Bandes-annonces d'abord, puis pubs",
-      trailerMax: "Durée max d'une bande-annonce (secondes)", saveShow: "Enregistrer l'avant-séance", savedShow: "Avant-séance enregistrée ✓",
+      showT: "Programme d'avant-séance (par défaut)", showHelp: "Ajoute des lignes dans l'ordre où elles passeront à l'écran : bandes-annonces, annonces, photos, vidéos. Pas de durée à régler : une annonce reste 10 s, une photo 8 s, une vidéo et une bande-annonce passent en entier. Une séance peut avoir son propre programme (dans sa fiche).",
+      jingle: "Jingle LEONE au début (logo animé + son)", loop: "S'il reste du temps, recommencer la liste (sinon : compte à rebours)",
+      progT: "Avant-séance de cette séance", progDef: "Programme par défaut ({n} lignes)", progOwn: "Programme spécial pour cette séance",
+      saveShow: "Enregistrer le programme", savedShow: "Programme enregistré ✓",
       regieT: "Régie du projecteur & télécommande", regieOn: "Régie connectée", regieOff: "Régie non connectée", regieNever: "La régie ne s'est jamais connectée.", lastSeen: "dernier signal il y a {x}",
       regieHelp: "Installation en 4 étapes : ① crée un dossier « Regie LEONE » sur ton PC ; ② télécharge dedans les 2 fichiers ci-dessous ; ③ clique « Générer une clé de régie » et télécharge aussi regie.config.json dans ce dossier ; ④ double-clique sur lancer-regie.bat et choisis dans le menu. La régie est un petit programme qui tourne sur un PC (ou un mini-PC) branché au même réseau que le projecteur. Aux bonnes heures, il ouvre l'avant-séance sur le projecteur puis lance le film sur la plateforme. Il exécute aussi les boutons ci-dessous.",
       newKey: "Générer une clé de régie", newKeyConfirm: "Générer une nouvelle clé ? L'ancienne régie devra être reconfigurée.", keyT: "Clé créée ! Télécharge le fichier de configuration et range-le dans le dossier de la régie, avec les 2 autres fichiers.", keyOnce: "Ce bouton disparaît si tu quittes la page : télécharge le fichier maintenant.",
@@ -175,11 +174,10 @@
       poster: "Poster (https image link, optional)", posterHelp: "Without a poster, one is generated automatically.", trailer: "Trailer (YouTube link)",
       syn: "Synopsis", synEn: "English synopsis (optional)", preshow: "Pre-show (minutes before the film)", save: "Save", cancel: "Cancel", saved: "Screening saved ✓", status: "Status", scheduled: "Scheduled", cancelledOpt: "Cancelled",
       need: "Enter at least the title and the date.",
-      showT: "Pre-show: trailers and ads", showHelp: "During the pre-show: trailers of upcoming screenings, then these ones, with your ads in between. To finish: “Please switch off your phones”, then “Enjoy the film” with the LEONE logo.",
-      trailers: "Extra trailers (one YouTube link per line, optional “| title”)", ads: "House ads (one per line: emoji | title | text)", adsPh: "🍿 | Popcorn | Please take your rubbish with you\n🎂 | Birthday? | Book the cinema room on the WhatsApp group",
-      media: "Image or video ads (from your phone)", mediaHelp: "Photo (JPEG/PNG) or MP4 video up to 50 MB. They play full screen during the pre-show.", mediaAdd: "＋ Add a photo or video", mediaTitle: "Title (optional)", mediaSec: "s", mediaUp: "Uploading…", mediaDel: "Remove",
-      jingle: "LEONE jingle at the start (animated logo + sound)", order: "Programme order", orderMix: "Mixed: trailers and ads", orderAds: "Ads first, then trailers", orderTr: "Trailers first, then ads",
-      trailerMax: "Max length of a trailer (seconds)", saveShow: "Save the pre-show", savedShow: "Pre-show saved ✓",
+      showT: "Pre-show programme (default)", showHelp: "Add rows in the order they will play on screen: trailers, announcements, photos, videos. No durations to set: an announcement stays 10 s, a photo 8 s, videos and trailers play in full. A screening can have its own programme (in its form).",
+      jingle: "LEONE jingle at the start (animated logo + sound)", loop: "If time is left, play the list again (otherwise: countdown)",
+      progT: "Pre-show for this screening", progDef: "Default programme ({n} rows)", progOwn: "Special programme for this screening",
+      saveShow: "Save the programme", savedShow: "Programme saved ✓",
       regieT: "Projector control & remote", regieOn: "Controller connected", regieOff: "Controller not connected", regieNever: "The controller has never connected.", lastSeen: "last signal {x} ago",
       regieHelp: "Set-up in 4 steps: ① create a “LEONE controller” folder on your PC; ② download the 2 files below into it; ③ click “Generate a controller key” and download regie.config.json into the same folder; ④ double-click lancer-regie.bat and pick from the menu. The controller is a small program running on a PC (or mini-PC) on the same network as the projector. At the right times it opens the pre-show on the projector, then starts the film on the platform. It also runs the buttons below.",
       newKey: "Generate a controller key", newKeyConfirm: "Generate a new key? The current controller will need to be reconfigured.", keyT: "Key created! Download the configuration file and put it in the controller folder, with the 2 other files.", keyOnce: "This button disappears if you leave the page: download the file now.",
@@ -189,7 +187,14 @@
     }
   };
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
-  let editing = null, newKey = "";
+  let editing = null, newKey = "", progCtx = { def: [], set: {}, nComing: 0, sessions: [] };
+  /** Supprime du stockage les photos / vidéos retirées qui ne servent plus dans aucun programme. */
+  function pruneMedia(oldUrls, newProg, sessionId) {
+    const used = new Set(LEONE_PROG.mediaUrls(newProg));
+    if (sessionId !== null) LEONE_PROG.mediaUrls(progCtx.def).forEach((u) => used.add(u));
+    progCtx.sessions.filter((x) => x.id !== sessionId && x.preshow).forEach((x) => LEONE_PROG.mediaUrls(x.preshow).forEach((u) => used.add(u)));
+    oldUrls.filter((u) => !used.has(u)).forEach((u) => Store.cinemaRemoveMedia(u));
+  }
 
   const toLocalInput = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   const ago = (ms) => { const s = Math.round(ms / 1000); return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`; };
@@ -210,6 +215,7 @@
     const info = Store.supabaseInfo();
     const cfgJson = newKey && info ? JSON.stringify({ projectorIp: "192.168.1.52", siteUrl: siteBase(), supabaseUrl: info.url, anonKey: info.anonKey, regieKey: newKey }, null, 2) : "";
     const e = editing;
+    progCtx = { def: C().programOf(set), set, nComing: upcoming.filter((x) => x.trailer).length, sessions: list };
     root.innerHTML = `${tabs}
       <div class="cine-admin">
         <section class="panel">
@@ -237,15 +243,11 @@
           <h2>🎞️ ${c.esc(T.showT)}</h2>
           <p class="card-meta">${c.esc(T.showHelp)}</p>
           <form class="form" id="cnShow" novalidate>
-            <div class="field"><label for="cn_tr">${c.esc(T.trailers)}</label><textarea id="cn_tr" rows="4" placeholder="https://www.youtube.com/watch?v=… | Titre">${c.esc((set.trailers || []).map((t) => `https://www.youtube.com/watch?v=${t.yt}${t.title ? " | " + t.title : ""}`).join("\n"))}</textarea></div>
-            <div class="field"><label for="cn_ads">${c.esc(T.ads)}</label><textarea id="cn_ads" rows="4" placeholder="${c.esc(T.adsPh)}">${c.esc((set.ads || []).map((a) => [a.emoji, a.title, a.text].join(" | ")).join("\n"))}</textarea></div>
-            <div class="field"><label>${c.esc(T.media)}</label><small>${c.esc(T.mediaHelp)}</small>
-              <div class="cn-media" id="cnMedia">${mediaRows(c, T, set.media || [])}</div>
-              <label class="btn btn-sm cn-upload"><input type="file" id="cn_file" accept="image/jpeg,image/png,video/mp4" hidden>${c.esc(T.mediaAdd)}</label></div>
-            <div class="row"><div class="field"><label for="cn_order">${c.esc(T.order)}</label><select id="cn_order">${[["mix", T.orderMix], ["ads", T.orderAds], ["trailers", T.orderTr]].map(([v, l]) => `<option value="${v}" ${(set.order || "mix") === v ? "selected" : ""}>${c.esc(l)}</option>`).join("")}</select></div>
-              <label class="check"><input type="checkbox" id="cn_jingle" ${set.jingle !== false ? "checked" : ""}><span>${c.esc(T.jingle)}</span></label></div>
-            <div class="field"><label for="cn_max">${c.esc(T.trailerMax)}</label><input type="number" id="cn_max" min="20" max="600" value="${Number(set.trailerMax) || 150}"></div>
-            <div class="btn-row"><button class="btn" type="submit">${c.esc(T.saveShow)}</button></div>
+            ${LEONE_PROG.html(c, progCtx.def, { id: "pgDef" })}
+            <label class="check"><input type="checkbox" id="cn_jingle" ${set.jingle !== false ? "checked" : ""}><span>${c.esc(T.jingle)}</span></label>
+            <label class="check"><input type="checkbox" id="cn_loop" ${set.loop !== false ? "checked" : ""}><span>${c.esc(T.loop)}</span></label>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(T.saveShow)}</button>
+              ${next ? `<a class="btn" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener">👁️ ${c.esc(T.preview)}</a>` : ""}</div>
           </form>
         </section>
 
@@ -262,13 +264,7 @@
     bindAdmin(c, T, tabs, upcoming);
   }
 
-  function mediaRows(c, T, list) {
-    return list.map((m, i) => `<div class="cn-media-row" data-murl="${c.esc(m.url)}" data-mtype="${c.esc(m.type)}">
-      ${m.type === "video" ? `<span class="cn-media-thumb">🎞️</span>` : `<img class="cn-media-thumb" src="${c.esc(m.url)}" alt="">`}
-      <input class="cn-mtitle" maxlength="80" value="${c.esc(m.title || "")}" placeholder="${c.esc(T.mediaTitle)}">
-      ${m.type === "video" ? "" : `<input class="cn-msec" type="number" min="3" max="120" value="${m.sec || 8}" aria-label="secondes"><span>${c.esc(T.mediaSec)}</span>`}
-      <button type="button" class="btn btn-sm btn-danger" data-mdel="${i}">${c.esc(T.mediaDel)}</button></div>`).join("");
-  }
+
   function bookList(c, s, bs) {
     const L = window.LEONE_CINECOM.T(c);
     const n = bs.reduce((a, b) => a + (b.seats || 1), 0);
@@ -315,6 +311,11 @@
         <div class="field"><label for="cf_edition">${c.esc(T.edition)}</label><input id="cf_edition" maxlength="40" list="cf_editions" value="${c.esc(s.edition || "")}" placeholder="${c.esc(T.editionPh)}"><datalist id="cf_editions"><option value="${c.esc(T.edLong)}"><option value="${c.esc(T.edCine)}"><option value="4K HDR"></datalist></div>
         <div class="field"><label for="cf_cap">${c.esc(T.capacity)}</label><input type="number" id="cf_cap" min="0" max="200" value="${s.capacity != null ? s.capacity : 12}"><small>${c.esc(T.capHelp)}</small></div></div>
       <div class="field"><label for="cf_msg">${c.esc(T.message)}</label><input id="cf_msg" maxlength="140" value="${c.esc(s.message || "")}" placeholder="${c.esc(T.messagePh)}"></div>
+      <fieldset class="cf-prog"><legend>🎞️ ${c.esc(T.progT)}</legend>
+        <label class="check"><input type="radio" name="cf_pmode" value="def" ${s.preshow ? "" : "checked"}><span>${c.esc(fill(T.progDef, { n: progCtx.def.length }))}</span></label>
+        <label class="check"><input type="radio" name="cf_pmode" value="own" ${s.preshow ? "checked" : ""}><span>${c.esc(T.progOwn)}</span></label>
+        <div id="cfProgBox" ${s.preshow ? "" : "hidden"}>${LEONE_PROG.html(c, s.preshow || progCtx.def, { id: "pgOwn" })}</div>
+      </fieldset>
       <div class="field"><label for="cf_trailer">${c.esc(T.trailer)}</label><input id="cf_trailer" maxlength="200" value="${s.trailer ? `https://www.youtube.com/watch?v=${c.esc(s.trailer)}` : ""}" placeholder="https://www.youtube.com/watch?v=…"></div>
       <div class="field"><label for="cf_poster">${c.esc(T.poster)}</label><input id="cf_poster" type="url" maxlength="500" value="${c.esc(s.posterUrl || "")}" placeholder="https://"><small>${c.esc(T.posterHelp)}</small></div>
       <div class="field"><label for="cf_syn">${c.esc(T.syn)}</label><textarea id="cf_syn" maxlength="1200" rows="3">${c.esc(s.synopsis || "")}</textarea></div>
@@ -344,7 +345,8 @@
       const o = { id: editing.id, kind: k, title: val("cf_title").trim(), startsAt: start ? new Date(start).toISOString() : editing.startsAt, year: val("cf_year") || null,
         age: val("cf_age"), genre: val("cf_genre").trim(), preshowMin: val("cf_pre"), platform: val("cf_plat"), status: val("cf_status"),
         trailer: C().ytId(val("cf_trailer")), posterUrl: val("cf_poster").trim(), synopsis: val("cf_syn").trim(), synopsis_en: val("cf_synen").trim(),
-        audio: val("cf_audio"), edition: val("cf_edition").trim(), capacity: val("cf_cap"), message: val("cf_msg").trim() };
+        audio: val("cf_audio"), edition: val("cf_edition").trim(), capacity: val("cf_cap"), message: val("cf_msg").trim(),
+        preshow: (form.querySelector("input[name=cf_pmode]:checked") || {}).value === "own" ? LEONE_PROG.read(c.$("#pgOwn")) : null };
       if (val("cf_dur") !== undefined) o.durationMin = val("cf_dur");
       if (val("cf_watch") !== undefined) o.watchUrl = val("cf_watch").trim();
       if (val("cf_break") !== undefined) o.breakMin = val("cf_break");
@@ -360,6 +362,10 @@
       t.textContent = fill(T.total, { n: ps.length, d: C().fmtDuration(total), e: st ? new Date(st.getTime() + total * 60e3).toLocaleTimeString(c.locale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "—" });
     };
     if (form) {
+      const pgOwn = c.$("#pgOwn");
+      LEONE_PROG.bind(c, pgOwn, { minutes: () => Number(val("cf_pre")) || 0, nComing: progCtx.nComing, loop: () => progCtx.set.loop !== false, message: () => !!val("cf_msg").trim() });
+      form.querySelectorAll("input[name=cf_pmode]").forEach((r) => { r.onchange = () => { c.$("#cfProgBox").hidden = r.value !== "own" || !r.checked; pgOwn.refresh(); }; });
+      ["cf_pre", "cf_msg"].forEach((id) => { const el = c.$("#" + id); if (el) el.addEventListener("input", () => pgOwn.refresh()); });
       form.querySelectorAll("input[name=cf_kind]").forEach((r) => { r.onchange = () => { editing = readForm(); if (editing.kind !== "film" && (!editing.parts || !editing.parts.length)) editing.parts = [{ title: editing.title || "", url: editing.watchUrl || "", duration: Number(editing.durationMin) || (editing.kind === "serie" ? 45 : 120) }]; if (editing.kind === "serie" && editing.breakMin == null) editing.breakMin = 0; again(); }; });
       form.addEventListener("input", showTotal); showTotal();
       const addP = c.$("#cfAddPart");
@@ -443,7 +449,8 @@
           s.parts = (s.parts || []).filter((p) => p.title || p.url);
           if (!s.parts.length || s.parts.some((p) => !p.title || !(p.duration > 0))) { c.toast(T.needParts); return; }
         }
-        try { await Store.cinemaSave(s); if (s.fromSuggestion) await Store.cinemaSetSuggestion(s.fromSuggestion, "scheduled").catch(() => {}); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
+        const before = (progCtx.sessions.find((x) => x.id === s.id) || {}).preshow;
+        try { await Store.cinemaSave(s); if (s.id) pruneMedia(LEONE_PROG.mediaUrls(before), s.preshow, s.id); if (s.fromSuggestion) await Store.cinemaSetSuggestion(s.fromSuggestion, "scheduled").catch(() => {}); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
       };
     }
     c.$("#cnTmdb").onsubmit = async (ev) => {
@@ -451,30 +458,17 @@
       const k = c.$("#cn_tmdb").value.trim(); if (!k) return;
       try { await Store.saveTmdbKey(k); LEONE_TMDB.setKey(k); c.toast(T.saved); c.$("#cn_tmdb").value = ""; } catch (err) { c.toast(c.errMsg(err)); }
     };
+    const pgDef = c.$("#pgDef");
+    LEONE_PROG.bind(c, pgDef, { minutes: () => 15, nComing: progCtx.nComing, loop: () => c.$("#cn_loop").checked, message: () => false });
+    c.$("#cn_loop").onchange = () => pgDef.refresh();
     c.$("#cnShow").onsubmit = async (ev) => {
       ev.preventDefault();
-      const trailers = c.$("#cn_tr").value.split("\n").map((l) => { const [u, ...t] = l.split("|"); return { yt: C().ytId(u), title: t.join("|").trim() }; }).filter((t) => t.yt);
-      const ads = c.$("#cn_ads").value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const p = l.split("|").map((x) => x.trim()); return p.length >= 3 ? { emoji: p[0], title: p[1], text: p.slice(2).join(" | ") } : p.length === 2 ? { emoji: "", title: p[0], text: p[1] } : { emoji: "", title: p[0], text: "" }; });
-      try { await Store.cinemaSaveSettings({ trailers, ads, trailerMax: c.$("#cn_max").value, media: readMedia(), jingle: c.$("#cn_jingle").checked, order: c.$("#cn_order").value }); c.toast(T.savedShow); } catch (err) { c.toast(c.errMsg(err)); }
-    };
-    const readMedia = () => [...document.querySelectorAll(".cn-media-row")].map((r) => ({ url: r.dataset.murl, type: r.dataset.mtype, title: r.querySelector(".cn-mtitle").value.trim(), sec: (r.querySelector(".cn-msec") || {}).value }));
-    const mediaBox = c.$("#cnMedia");
-    mediaBox.onclick = async (ev) => {
-      const d = ev.target.closest("[data-mdel]"); if (!d) return;
-      const row = d.closest(".cn-media-row"), url = row.dataset.murl;
-      const list = readMedia().filter((m) => m.url !== url);
-      mediaBox.innerHTML = mediaRows(c, T, list);
-      // enregistré tout de suite, puis le fichier est supprimé du stockage
-      try { const cur = await Store.cinemaSettings(); await Store.cinemaSaveSettings({ ...cur, media: list }); Store.cinemaRemoveMedia(url); } catch (err) { c.toast(c.errMsg(err)); }
-    };
-    c.$("#cn_file").onchange = async (ev) => {
-      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-      c.toast(T.mediaUp);
+      const program = LEONE_PROG.read(pgDef);
       try {
-        const m = await Store.cinemaUploadMedia(f);
-        const list = [...readMedia(), { ...m, title: "", sec: 8 }];
-        mediaBox.innerHTML = mediaRows(c, T, list);
-        const cur = await Store.cinemaSettings(); await Store.cinemaSaveSettings({ ...cur, media: list }); c.toast(T.savedShow);
+        const cur = await Store.cinemaSettings();
+        await Store.cinemaSaveSettings({ ...cur, program, jingle: c.$("#cn_jingle").checked, loop: c.$("#cn_loop").checked, trailers: [], ads: [], media: [] });
+        pruneMedia(LEONE_PROG.mediaUrls(progCtx.def), program, null);
+        progCtx.def = program; c.toast(T.savedShow);
       } catch (err) { c.toast(c.errMsg(err)); }
     };
     const cfgBtn = c.$("#cnCfg");

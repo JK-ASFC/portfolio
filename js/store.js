@@ -53,7 +53,8 @@
     platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
-    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || ""
+    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
+    preshow: Array.isArray(r.preshow) ? r.preshow : null
   });
   const cinemaToRow = (s) => {
     const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
@@ -72,7 +73,9 @@
       preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
       kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
       capacity: Math.max(0, Math.min(200, Number(s.capacity) >= 0 ? Math.round(Number(s.capacity)) : 12)), audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
-      edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140)
+      edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140),
+      // programme d'avant-séance propre à la séance (null = programme par défaut)
+      preshow: Array.isArray(s.preshow) && window.LEONE_CINE ? window.LEONE_CINE.cleanProgram(s.preshow) : null
     };
   };
   function cinemaLocal() {
@@ -984,6 +987,9 @@
         // pubs en image / vidéo (envoyées depuis le téléphone) : adresses du stockage « cinema » (ou image démo)
         media: (d.media || []).filter((m) => m && (/^https:\/\/[^\s"<>]+$/.test(m.url) || /^data:image\/jpeg;base64,/.test(m.url)) && String(m.url).length < 2e6)
           .slice(0, 20).map((m) => ({ url: m.url, type: m.type === "video" ? "video" : "image", title: String(m.title || "").slice(0, 80), sec: Math.max(3, Math.min(120, Number(m.sec) || 8)) })),
+        // programme d'avant-séance en lignes (remplace trailers / ads / media / order)
+        ...(Array.isArray(d.program) && window.LEONE_CINE ? { program: window.LEONE_CINE.cleanProgram(d.program) } : {}),
+        loop: d.loop !== false,
         jingle: d.jingle !== false,
         order: ["mix", "ads", "trailers"].includes(d.order) ? d.order : "mix"
       };

@@ -20,7 +20,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 - **Onglet Cinéma** (Plus → Cinéma, et bandeau « Prochaine séance » sur l'accueil) : le programme des séances, comme sur le site d'un cinéma. Pour chaque film : affiche, horaire, durée, genre, âge, plateforme, résumé et bande-annonce.
 - **Organiser → Cinéma :**
   - ajouter ou modifier les séances : film, date, plateforme, lien du film, affiche, bande-annonce ;
-  - régler l'avant-séance : bandes-annonces et pubs maison ;
+  - régler l'avant-séance : le programme en lignes (par défaut, ou spécial pour une séance) ;
   - générer la clé de la régie ;
   - **télécommande à distance** : avant-séance, test, film, lecture/pause, accueil, volume, allumer, veille, écran d'accueil.
 - **Côté résidents** (onglets de la page Cinéma, avec la base partagée) :
@@ -30,7 +30,9 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - **🔑 Réserver la salle** : demande de séance privée, validée ou refusée par l'organisateur. Le public voit seulement « Séance privée ».
   - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
   - **🔔 Rappel 1 h avant** pour ceux qui ont réservé et activé les notifications (envoyé par la régie via la fonction `notify`).
-- **Avant-séance personnalisée** (Organiser → Cinéma → Avant-séance) : pubs en **photo ou vidéo MP4** envoyées depuis le téléphone (stockage `cinema`, 50 Mo max), **jingle LEONE** (logo animé et son, composition originale), diapositive du **message spécial** avec confettis, et ordre du programme (alterné, pubs d'abord ou bandes-annonces d'abord).
+- **Programme d'avant-séance en lignes** (Organiser → Cinéma) : on ajoute des lignes dans l'ordre de passage, **sans durée à régler** : 🎞️ bande-annonce YouTube (passe jusqu'au bout), 📝 annonce (emoji, titre, texte : 10 s), 🖼️ photo (8 s) ou vidéo MP4 (en entier) envoyée depuis le téléphone (stockage `cinema`, 50 Mo max), et des lignes ✨ automatiques (bandes-annonces des prochaines séances, prochain événement LEONE, prochaines séances). Boutons ↑ ↓ ✕ pour l'ordre, durée totale estimée et alerte si ça dépasse. S'il reste du temps, la liste recommence (ou compte à rebours, au choix).
+  - Toujours au début : **jingle LEONE** (option), titre du film, **message spécial** de la séance. Toujours à la fin : « Éteignez vos téléphones » puis « Bonne séance ».
+  - **Programme spécial par séance** : dans la fiche d'une séance, « Programme spécial pour cette séance » part d'une copie du programme par défaut (colonne `cinema_sessions.preshow`). Les anciens réglages (bandes-annonces / pubs / ordre) sont convertis automatiquement en lignes.
 - **Écran d'entrée animé** : les 3 prochaines séances défilent toutes les 20 s, la bande-annonce passe en fond (sans le son), et le QR code « 🙋 Je viens » affiche les places prises.
 - **`cinema.html`** : l'écran d'entrée « Prochaine séance », façon CGR ou Mégarama. Il affiche l'affiche, l'horaire, le compte à rebours, les infos du film, les séances suivantes et un QR code vers le programme.
 - **`cinema.html#preshow/<id>`** : l'avant-séance sur le projecteur, qui se cale sur l'heure du film :
