@@ -1017,7 +1017,7 @@
       if (!REMOTE) throw fail("ONLINE");
       const row = { league: b.league === "leone" ? "leone" : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").slice(0, 140), detail: String(b.detail || "").slice(0, 400),
         options: (b.options || []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(b.points) || 1))), bonus: !!b.bonus,
-        cat: ["role", "event", "outcome"].includes(b.cat) ? b.cat : "", opens_at: b.opensAt, closes_at: b.closesAt || null };
+        cat: /^[a-z0-9_]{1,24}$/.test(b.cat || "") ? b.cat : "", topic: String(b.topic || "").slice(0, 100), opens_at: b.opensAt, closes_at: b.closesAt || null };
       if (b.id) return sb(`bets?id=eq.${encodeURIComponent(b.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
       return sb("bets", { method: "POST", body: JSON.stringify(row) }, true);
     },
@@ -1040,8 +1040,12 @@
       return { ...def, ...((r[0] && r[0].data) || {}) };
     },
     async betsSaveSettings(d) {
-      const clean = { season: String(d.season || "").slice(0, 60),
-        lgPlayers: (d.lgPlayers || []).map((x) => ({ name: String(x.name || "").trim().slice(0, 40), out: !!x.out })).filter((x) => x.name).slice(0, 30) };
+      const str = (x, n) => String(x || "").trim().slice(0, n);
+      const list = (l, n) => [...new Set((Array.isArray(l) ? l : []).map((x) => str(x, 60)).filter(Boolean))].slice(0, n);
+      const clean = { season: str(d.season, 60),
+        lgPlayers: (d.lgPlayers || []).map((x) => ({ name: str(x.name, 40), out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(0, 30),
+        cats: (d.cats || []).map((x) => ({ k: str(x.k, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""), emoji: str(x.emoji, 8), label: str(x.label, 40) })).filter((x) => x.k && x.label).slice(0, 20),
+        lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29) };
       if (!REMOTE) throw fail("ONLINE");
       await sb("settings?key=eq.bets", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
