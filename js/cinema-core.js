@@ -18,7 +18,7 @@
     const m = s.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : "";
   }
-  const ytEmbed = (id, opts = {}) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${opts.autoplay ? 1 : 0}&controls=${opts.controls ? 1 : 0}&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3${opts.mute ? "&mute=1" : ""}`;
+  const ytEmbed = (id, opts = {}) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${opts.autoplay ? 1 : 0}&controls=${opts.controls ? 1 : 0}&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3${opts.mute ? "&mute=1" : ""}${opts.api ? "&enablejsapi=1" : ""}`;
   const ytThumb = (id) => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
 
   const endOf = (s) => new Date(new Date(s.startsAt).getTime() + (s.durationMin || 120) * 60e3);
@@ -55,5 +55,46 @@
     return list.map((p, i) => { const start = new Date(t); t += p.duration * 60e3; const end = new Date(t); if (i < list.length - 1) t += br * 60e3; return { ...p, i, start, end }; });
   }
   const KINDS = { film: { emoji: "🎬", fr: "Film", en: "Film" }, serie: { emoji: "📺", fr: "Série", en: "Series" }, marathon: { emoji: "🍿", fr: "Marathon", en: "Marathon" } };
-  window.LEONE_CINE = { PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS };
+
+  /* ---------- Programme d'avant-séance : une liste de lignes jouées dans l'ordre ----------
+     yt     : bande-annonce YouTube { yt, title }      → jusqu'à la fin de la vidéo
+     text   : annonce { emoji, title, text }           → 10 s
+     media  : photo / vidéo { url, type, title, dur }  → photo 8 s, vidéo en entier
+     coming : bandes-annonces des prochaines séances (auto)
+     event  : prochain événement LEONE (auto) · sessions : prochaines séances (auto) */
+  const PROG_KINDS = ["yt", "text", "media", "coming", "event", "sessions"];
+  const okUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(u || "") || /^data:image\/jpeg;base64,/.test(u || "")) && String(u).length < 2e6;
+  function cleanProgram(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 40).map((x) => {
+      const k = x && x.k;
+      if (k === "yt") { const id = ytId(x.yt); return id ? { k, yt: id, title: String(x.title || "").trim().slice(0, 80) } : null; }
+      if (k === "text") { const title = String(x.title || "").trim().slice(0, 80); return title ? { k, emoji: String(x.emoji || "").trim().slice(0, 8), title, text: String(x.text || "").trim().slice(0, 240) } : null; }
+      if (k === "media") return okUrl(x.url) ? { k, url: String(x.url), type: x.type === "video" ? "video" : "image", title: String(x.title || "").trim().slice(0, 80), dur: Math.max(0, Math.min(1800, Math.round(Number(x.dur) || 0))) } : null;
+      return PROG_KINDS.includes(k) ? { k } : null;
+    }).filter(Boolean);
+  }
+  /** Programme par défaut : celui enregistré, sinon converti depuis les anciens réglages (bandes-annonces, pubs, médias, ordre). */
+  function programOf(set) {
+    set = set || {};
+    if (Array.isArray(set.program)) return cleanProgram(set.program);
+    const welcome = { k: "text", emoji: "🍿", title: "Bienvenue dans la salle LEONE", text: "Installez-vous confortablement, le film va bientôt commencer." };
+    const clean = { k: "text", emoji: "♻️", title: "Une salle propre, c'est mieux !", text: "Merci de remporter vos déchets et de remettre la salle en ordre après la séance." };
+    const tr = [{ k: "coming" }, ...(set.trailers || []).map((t) => ({ k: "yt", yt: t.yt, title: t.title || "" }))];
+    const ads = [{ k: "event" }, { k: "sessions" }, ...(set.ads || []).map((a) => ({ k: "text", emoji: a.emoji || "📣", title: a.title, text: a.text })),
+      ...(set.media || []).map((m) => ({ k: "media", url: m.url, type: m.type, title: m.title || "" }))];
+    let mid;
+    if (set.order === "ads") mid = [...ads, ...tr];
+    else if (set.order === "trailers") mid = [...tr, ...ads];
+    else { mid = []; for (let i = 0; i < Math.max(tr.length, ads.length); i++) { if (ads[i]) mid.push(ads[i]); if (tr[i]) mid.push(tr[i]); } }
+    return cleanProgram([welcome, ...mid, clean]);
+  }
+  /** Durée estimée d'une ligne, en secondes (une bande-annonce YouTube ≈ 2 min 30). */
+  const YT_EST = 150;
+  function itemSec(x, nComing) {
+    if (x.k === "yt") return YT_EST;
+    if (x.k === "media") return x.type === "video" ? x.dur || 30 : 8;
+    if (x.k === "coming") return (nComing || 0) * YT_EST;
+    return 10;
+  }
+  window.LEONE_CINE = { cleanProgram, programOf, itemSec, PROG_KINDS, PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS };
 })();

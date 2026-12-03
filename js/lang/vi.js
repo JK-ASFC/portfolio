@@ -118,5 +118,6 @@ window.I18N.vi = {
   "app.denied": "Thông báo đang bị chặn: hãy cho phép trong cài đặt điện thoại.",
   "app.privacy": "Không có dữ liệu cá nhân: chỉ lưu một địa chỉ kỹ thuật ẩn danh.",
   "err.NOT_STARTED": "Có thể thêm ảnh khi sự kiện bắt đầu.",
-  "err.CLOSED": "Bình chọn này đã kết thúc."
+  "err.CLOSED": "Bình chọn này đã kết thúc.",
+  "nav.catGames": "Trò chơi", "nav.catCinema": "Rạp phim", "nav.catLife": "Đời sống khu nhà", "nav.catApp": "Ứng dụng & tổ chức", "nav.bets": "Dự đoán & đặt cược", "nav.cineSuggest": "Đề xuất phim", "nav.cineRoom": "Đặt phòng chiếu"
 };

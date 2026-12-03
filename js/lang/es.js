@@ -118,5 +118,6 @@ window.I18N.es = {
   "app.denied": "Las notificaciones están bloqueadas: permítelas en los ajustes de tu móvil.",
   "app.privacy": "Ningún dato personal: solo se guarda una dirección técnica anónima.",
   "err.NOT_STARTED": "Las fotos se podrán añadir cuando empiece el evento.",
-  "err.CLOSED": "Esta encuesta ha terminado."
+  "err.CLOSED": "Esta encuesta ha terminado.",
+  "nav.catGames": "Juegos", "nav.catCinema": "Cine", "nav.catLife": "Vida en la residencia", "nav.catApp": "App y organización", "nav.bets": "Apuestas y pronósticos", "nav.cineSuggest": "Proponer una película", "nav.cineRoom": "Reservar la sala"
 };

@@ -118,5 +118,6 @@ window.I18N.pl = {
   "app.denied": "Powiadomienia są zablokowane: zezwól na nie w ustawieniach telefonu.",
   "app.privacy": "Żadnych danych osobowych: zapisywany jest tylko anonimowy adres techniczny.",
   "err.NOT_STARTED": "Zdjęcia będzie można dodać po rozpoczęciu wydarzenia.",
-  "err.CLOSED": "Ta ankieta jest zakończona."
+  "err.CLOSED": "Ta ankieta jest zakończona.",
+  "nav.catGames": "Gry", "nav.catCinema": "Kino", "nav.catLife": "Życie rezydencji", "nav.catApp": "Aplikacja i organizacja", "nav.bets": "Zakłady i typy", "nav.cineSuggest": "Zaproponuj film", "nav.cineRoom": "Zarezerwuj salę"
 };

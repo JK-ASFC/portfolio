@@ -118,5 +118,6 @@ window.I18N.tr = {
   "app.denied": "Bildirimler engelli: telefonunun ayarlarından izin ver.",
   "app.privacy": "Kişisel veri yok: yalnızca anonim bir teknik adres saklanır.",
   "err.NOT_STARTED": "Fotoğraflar etkinlik başladığında eklenebilir.",
-  "err.CLOSED": "Bu anket sona erdi."
+  "err.CLOSED": "Bu anket sona erdi.",
+  "nav.catGames": "Oyunlar", "nav.catCinema": "Sinema", "nav.catLife": "Rezidans yaşamı", "nav.catApp": "Uygulama ve organizasyon", "nav.bets": "Tahminler ve iddialar", "nav.cineSuggest": "Film öner", "nav.cineRoom": "Salonu rezerve et"
 };

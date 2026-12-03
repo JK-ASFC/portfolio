@@ -118,5 +118,6 @@ window.I18N.ko = {
   "app.denied": "알림이 차단되어 있습니다: 휴대폰 설정에서 허용해 주세요.",
   "app.privacy": "개인 정보 없음: 익명의 기술 주소만 저장됩니다.",
   "err.NOT_STARTED": "이벤트가 시작되면 사진을 추가할 수 있습니다.",
-  "err.CLOSED": "이 투표는 종료되었습니다."
+  "err.CLOSED": "이 투표는 종료되었습니다.",
+  "nav.catGames": "게임", "nav.catCinema": "영화관", "nav.catLife": "레지던스 생활", "nav.catApp": "앱 및 운영", "nav.bets": "예측 게임", "nav.cineSuggest": "영화 제안하기", "nav.cineRoom": "상영실 예약"
 };

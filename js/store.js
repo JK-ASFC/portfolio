@@ -53,7 +53,8 @@
     platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
-    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || ""
+    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
+    preshow: Array.isArray(r.preshow) ? r.preshow : null
   });
   const cinemaToRow = (s) => {
     const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
@@ -72,7 +73,9 @@
       preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
       kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
       capacity: Math.max(0, Math.min(200, Number(s.capacity) >= 0 ? Math.round(Number(s.capacity)) : 12)), audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
-      edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140)
+      edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140),
+      // programme d'avant-séance propre à la séance (null = programme par défaut)
+      preshow: Array.isArray(s.preshow) && window.LEONE_CINE ? window.LEONE_CINE.cleanProgram(s.preshow) : null
     };
   };
   function cinemaLocal() {
@@ -309,7 +312,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -984,6 +987,9 @@
         // pubs en image / vidéo (envoyées depuis le téléphone) : adresses du stockage « cinema » (ou image démo)
         media: (d.media || []).filter((m) => m && (/^https:\/\/[^\s"<>]+$/.test(m.url) || /^data:image\/jpeg;base64,/.test(m.url)) && String(m.url).length < 2e6)
           .slice(0, 20).map((m) => ({ url: m.url, type: m.type === "video" ? "video" : "image", title: String(m.title || "").slice(0, 80), sec: Math.max(3, Math.min(120, Number(m.sec) || 8)) })),
+        // programme d'avant-séance en lignes (remplace trailers / ads / media / order)
+        ...(Array.isArray(d.program) && window.LEONE_CINE ? { program: window.LEONE_CINE.cleanProgram(d.program) } : {}),
+        loop: d.loop !== false,
         jingle: d.jingle !== false,
         order: ["mix", "ads", "trailers"].includes(d.order) ? d.order : "mix"
       };
@@ -991,6 +997,47 @@
       await sb("settings?key=eq.cinema", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
     },
+    /* ----- Paris & pronos (base partagée uniquement) ----- */
+    async betsPublic(league) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_public", { p_device: device(), p_league: league }); },
+    async betsJoin(pseudo, code) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_join", { p_device: device(), p_pseudo: pseudo, p_code: code || null }); },
+    async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },
+    async betsLeave() { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_leave", { p_device: device() }); },
+    async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc.nullsfirst&limit=300`, {}, true); },
+    async betsAdminCounts() { if (!REMOTE) return {}; return (await rpc("bets_admin_counts", {}, true)) || {}; },
+    async betsSave(b) {
+      if (!REMOTE) throw fail("ONLINE");
+      const row = { league: b.league === "leone" ? "leone" : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").slice(0, 140), detail: String(b.detail || "").slice(0, 400),
+        options: (b.options || []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(b.points) || 1))), bonus: !!b.bonus,
+        cat: ["role", "event", "outcome"].includes(b.cat) ? b.cat : "", opens_at: b.opensAt, closes_at: b.closesAt || null };
+      if (b.id) return sb(`bets?id=eq.${encodeURIComponent(b.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
+      return sb("bets", { method: "POST", body: JSON.stringify(row) }, true);
+    },
+    async betsResolve(id, answers) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ answers: answers && answers.length ? answers : null }) }, true); },
+    async betsCancel(id, cancelled) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ cancelled: !!cancelled }) }, true); },
+    /** Phases de jeu : ouvrir maintenant / bloquer les pronostics (définitif) — un ou plusieurs paris. */
+    async betsOpenNow(ids) { await sb(`bets?id=in.(${ids.map(encodeURIComponent).join(",")})`, { method: "PATCH", body: JSON.stringify({ opens_at: new Date(Date.now() - 1000).toISOString() }) }, true); },
+    async betsLock(ids) { await sb(`bets?id=in.(${ids.map(encodeURIComponent).join(",")})`, { method: "PATCH", body: JSON.stringify({ closes_at: new Date().toISOString() }) }, true); },
+    /** Code de la partie privée (vide = partie ouverte à tous les résidents). */
+    async betsCode() { if (!REMOTE) return ""; const r = await sb("bet_config?select=code&id=eq.true", {}, true).catch(() => []); return (r[0] && r[0].code) || ""; },
+    async betsSetCode(code) {
+      const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+      await sb("bet_config?id=eq.true", { method: "PATCH", body: JSON.stringify({ code: c }) }, true); return c;
+    },
+    async betsDelete(id) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async betsSettings() {
+      const def = { season: "", lgPlayers: [] };
+      if (!REMOTE) return def;
+      const r = await sb("settings?select=data&key=eq.bets").catch(() => []);
+      return { ...def, ...((r[0] && r[0].data) || {}) };
+    },
+    async betsSaveSettings(d) {
+      const clean = { season: String(d.season || "").slice(0, 60),
+        lgPlayers: (d.lgPlayers || []).map((x) => ({ name: String(x.name || "").trim().slice(0, 40), out: !!x.out })).filter((x) => x.name).slice(0, 30) };
+      if (!REMOTE) throw fail("ONLINE");
+      await sb("settings?key=eq.bets", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
+      return clean;
+    },
+
     /** Pub de l'avant-séance : photo (compressée) ou vidéo MP4 (50 Mo max) → adresse publique. */
     async cinemaUploadMedia(file) {
       const isVideo = /^video\/mp4$/.test(file.type) || /\.mp4$/i.test(file.name || "");

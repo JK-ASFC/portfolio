@@ -118,5 +118,6 @@ window.I18N.zh = {
   "app.denied": "通知已被阻止：请在手机设置中允许。",
   "app.privacy": "不收集个人数据：只保存一个匿名的技术地址。",
   "err.NOT_STARTED": "活动开始后才能添加照片。",
-  "err.CLOSED": "此投票已结束。"
+  "err.CLOSED": "此投票已结束。",
+  "nav.catGames": "游戏", "nav.catCinema": "影院", "nav.catLife": "住宿生活", "nav.catApp": "应用与组织", "nav.bets": "竞猜", "nav.cineSuggest": "推荐电影", "nav.cineRoom": "预订影厅"
 };
