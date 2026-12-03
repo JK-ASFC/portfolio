@@ -399,17 +399,26 @@
         return true;
       }
       await authFetch("token?grant_type=password", { email, password });
-      const ok = await rpc("is_admin", {}, true);
-      if (!ok) { writeSession(null); throw fail("AUTH"); }
+      const role = await this.myRole();
+      if (!role) { writeSession(null); throw fail("AUTH"); }
       return true;
+    },
+    /** Rôle du compte connecté : "admin" (tout Organiser) ou "games" (Paris & pronos seulement). */
+    adminRole: null,
+    async myRole() {
+      let r = null;
+      try { r = await rpc("my_role", {}, true); }
+      catch (e) { try { r = (await rpc("is_admin", {}, true)) ? "admin" : null; } catch (x) { r = null; } } // base pas encore mise à jour
+      this.adminRole = r === "admin" || r === "games" ? r : null;
+      return this.adminRole;
     },
 
     async isAdmin() {
       const s = readSession();
       if (!s) return false;
-      if (!REMOTE) return Boolean(s.demo && s.expires_at > Date.now());
+      if (!REMOTE) { this.adminRole = "admin"; return Boolean(s.demo && s.expires_at > Date.now()); }
       if (!(await token())) return false;
-      try { return Boolean(await rpc("is_admin", {}, true)); } catch (e) { return false; }
+      return Boolean(await this.myRole());
     },
 
     async logout() {
