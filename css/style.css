@@ -1355,13 +1355,6 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .bt-castrow { flex-wrap: wrap; }
 .bt-castrow .bt-cname { flex-basis: 140px; }
 .bt-cfacts { flex-basis: 100%; color: var(--muted); }
-.bt-castrow .bt-cjob { flex: 1 1 140px; min-width: 0; padding: 7px 9px; border: 2px solid var(--line); border-radius: 10px; font: inherit; background: var(--paper); color: var(--ink); }
-.bt-castrow .bt-avatar { width: 38px; height: 38px; font-size: 1.1rem; }
-.bt-cpick { cursor: pointer; }
-img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line); }
-.bt-avatar.is-big { width: 64px; height: 64px; font-size: 1.7rem; }
-.bt-avatar.is-mini { width: 26px; height: 26px; font-size: .8rem; display: inline-grid; vertical-align: middle; margin-right: 6px; }
-.bt-job { display: block; font-size: .85rem; font-weight: 700; color: var(--muted); }
 .bt-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px; margin: 0 0 6px; border: 2px dashed var(--line); border-radius: 12px; }
 .bt-act .field { margin: 0; flex: 1 1 150px; min-width: 0; }
 .bt-act select { width: 100%; }
