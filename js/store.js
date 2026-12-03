@@ -312,7 +312,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -999,21 +999,30 @@
     },
     /* ----- Paris & pronos (base partagée uniquement) ----- */
     async betsPublic(league) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_public", { p_device: device(), p_league: league }); },
-    async betsJoin(pseudo) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_join", { p_device: device(), p_pseudo: pseudo }); },
+    async betsJoin(pseudo, code) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_join", { p_device: device(), p_pseudo: pseudo, p_code: code || null }); },
     async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },
     async betsLeave() { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_leave", { p_device: device() }); },
-    async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc&limit=300`, {}, true); },
+    async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc.nullsfirst&limit=300`, {}, true); },
     async betsAdminCounts() { if (!REMOTE) return {}; return (await rpc("bets_admin_counts", {}, true)) || {}; },
     async betsSave(b) {
       if (!REMOTE) throw fail("ONLINE");
       const row = { league: b.league === "leone" ? "leone" : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").slice(0, 140), detail: String(b.detail || "").slice(0, 400),
         options: (b.options || []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(b.points) || 1))), bonus: !!b.bonus,
-        opens_at: b.opensAt, closes_at: b.closesAt };
+        cat: ["role", "event", "outcome"].includes(b.cat) ? b.cat : "", opens_at: b.opensAt, closes_at: b.closesAt || null };
       if (b.id) return sb(`bets?id=eq.${encodeURIComponent(b.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
       return sb("bets", { method: "POST", body: JSON.stringify(row) }, true);
     },
     async betsResolve(id, answers) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ answers: answers && answers.length ? answers : null }) }, true); },
     async betsCancel(id, cancelled) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ cancelled: !!cancelled }) }, true); },
+    /** Phases de jeu : ouvrir maintenant / bloquer les pronostics (définitif) — un ou plusieurs paris. */
+    async betsOpenNow(ids) { await sb(`bets?id=in.(${ids.map(encodeURIComponent).join(",")})`, { method: "PATCH", body: JSON.stringify({ opens_at: new Date(Date.now() - 1000).toISOString() }) }, true); },
+    async betsLock(ids) { await sb(`bets?id=in.(${ids.map(encodeURIComponent).join(",")})`, { method: "PATCH", body: JSON.stringify({ closes_at: new Date().toISOString() }) }, true); },
+    /** Code de la partie privée (vide = partie ouverte à tous les résidents). */
+    async betsCode() { if (!REMOTE) return ""; const r = await sb("bet_config?select=code&id=eq.true", {}, true).catch(() => []); return (r[0] && r[0].code) || ""; },
+    async betsSetCode(code) {
+      const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+      await sb("bet_config?id=eq.true", { method: "PATCH", body: JSON.stringify({ code: c }) }, true); return c;
+    },
     async betsDelete(id) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
     async betsSettings() {
       const def = { season: "", lgPlayers: [] };

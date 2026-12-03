@@ -1251,7 +1251,7 @@
       if (v === "legal") LEONE_LEGAL.render(ctx);
       if (v === "santa") await LEONE_SANTA.render(ctx);
       if (v === "cinema") await LEONE_CINEMA.render(ctx, sub);
-      if (v === "bets") await LEONE_BETS.render(ctx, sub);
+      if (v === "bets") await LEONE_BETS.render(ctx, sub, id);
       if (v === "werewolf") await LEONE_WW.render(ctx, sub);
     } catch (err) {
       if (!err.code) console.error(err);

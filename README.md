@@ -65,16 +65,19 @@ Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa ca
 
 Les rôles disponibles sont Loup-garou, Voyante, Sorcière, Chasseur, Cupidon, Petite fille et Villageois. Les textes et la voix sont en français, et en anglais pour les autres langues. Les parties sont effacées au bout de 2 jours. Il faut relancer `supabase.sql` pour le mode « chacun son téléphone ».
 
-## Paris & pronos (Loup Garou + paris LEONE)
+## Paris & pronos (MPP version Loups-Garous + paris LEONE)
 
-Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « MPP » : chacun choisit un **pseudo** (pas de compte), parie, et grimpe au classement.
+Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon Petit Prono » : chacun rejoint la partie avec un **pseudo** (pas de compte), pronostique pendant la Watch Party et grimpe au classement. Points fictifs uniquement.
 
-- **Deux ligues** : 🐺 *Loup Garou* (l'émission : qui est le loup, qui sera éliminé·e…) et 🎯 *Paris LEONE* (paris sur la vie de la résidence, pour le fun).
-- **Points** : chaque pari vaut N points si on a bon. Les paris ⭐ *bonus* (plus difficiles, facultatifs) rapportent plus. Plusieurs bonnes réponses possibles.
-- **Planning** : l'organisateur programme chaque pari avec une ouverture et une fermeture (ex. fermeture à l'heure de diffusion). Avant l'ouverture, seul le titre est visible ; après la fermeture, on voit la répartition des votes.
-- **Organiser → 🎮 Jeux → 🎯 Paris & pronos** : casting de la saison (cocher les éliminé·es), **📅 Préparer un épisode** (crée d'un coup les paris types), modèles de paris, **⚖️ À trancher** (cocher la/les bonne(s) réponse(s)), corriger, annuler, dupliquer, classement.
-- Vie privée : seul le pseudo est public ; « Quitter le jeu » efface le joueur et ses paris ; effacement auto après 12 mois d'inactivité.
-- Nécessite d'avoir relancé `supabase.sql` (tables `bet_players`, `bets`, `bet_picks`).
+- **Quatre onglets** : 🎯 *Pronostics* (ouverts, bloqués, à venir, derniers résultats), 🎭 *Personnages* (chaque candidat : en jeu / éliminé, rôles et événements révélés, ce que pense le groupe, mes pronostics sur lui), 🏆 *Classement* (général ou par épisode, mis à jour en direct), 👤 *Mon profil* (points, rang, réussite, bonus, série en cours / meilleure série, points par épisode, historique).
+- **Trois familles** : 🎭 rôles (Loup-Garou, Voyante, Sorcière, rôle spécial), ⚡ événements (éliminé au vote, dévoré, sauvé, découvre une identité), 🏆 issue du jeu (camp gagnant, gagnant, dernier survivant).
+- **Barème** : Loup-Garou +10 · rôle spécial +15 · prochain éliminé +10 · événement précis +5 · camp gagnant +20 · gagnant individuel +30 (modifiable pari par pari).
+- **Bonus** : 💎 *audace* +50 % si 25 % des joueurs ou moins ont trouvé (4 joueurs minimum) ; 🔥 *série* +5 à chaque 3ᵉ bonne réponse d'affilée.
+- **Pendant l'émission (Organiser → 🎮 Jeux → 🎯 Paris & pronos → 🎬 Pendant l'émission)** : ① ouvrir (▶️, ou « Ouvrir tout l'épisode ») → ② 🔒 **bloquer** dès la révélation à l'écran (un pari ou tout l'épisode ; définitif, même en rechargeant la page) → ③ cocher la bonne réponse → points et classement calculés automatiquement → ④ manche suivante. Une fermeture automatique à une date reste possible.
+- **📅 Préparer un épisode** (crée d'un coup les pronostics avec les candidats encore en jeu) et **🏆 Pronostics de saison** (camp, gagnant, dernier survivant).
+- **🔒 Partie privée** : un code (ex. `LOUP42`) dans Organiser ; seuls ceux qui ont le code ou le lien d'invitation `#/paris/rejoindre/LOUP42` voient et rejoignent la partie. Code vide = ouvert à tous les résidents.
+- Vie privée : seul le pseudo est public ; « Quitter le jeu » efface le joueur et ses pronostics ; effacement auto après 12 mois d'inactivité.
+- Nécessite d'avoir relancé `supabase.sql` (tables `bet_players`, `bets`, `bet_picks`, `bet_config`).
 
 ## Secret Santa
 
