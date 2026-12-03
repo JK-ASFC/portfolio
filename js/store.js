@@ -1064,7 +1064,7 @@
       const str = (x, n) => String(x || "").trim().slice(0, n);
       const list = (l, n) => [...new Set((Array.isArray(l) ? l : []).map((x) => str(x, 60)).filter(Boolean))].slice(0, n);
       const clean = { season: str(d.season, 60),
-        lgPlayers: (d.lgPlayers || []).map((x) => ({ name: str(x.name, 40), out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(0, 30),
+        lgPlayers: (d.lgPlayers || []).map((x) => ({ name: str(x.name, 40), job: str(x.job, 60), photo: /^(https:\/\/|data:image\/jpeg;base64,)/.test(x.photo || "") && String(x.photo).length <= 200000 ? String(x.photo) : "", out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(0, 30),
         cats: (d.cats || []).map((x) => ({ k: str(x.k, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""), emoji: str(x.emoji, 8), label: str(x.label, 40) })).filter((x) => x.k && x.label).slice(0, 20),
         lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29) };
       if (!REMOTE) throw fail("ONLINE");
