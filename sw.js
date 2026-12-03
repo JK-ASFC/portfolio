@@ -1,7 +1,7 @@
 /* LEONE — service worker : appli installable, hors connexion et notifications.
    Stratégie « réseau d'abord » : le site est toujours à jour, et la copie locale
    ne sert que si le réseau est indisponible. Les données (Supabase) ne sont jamais mises en cache. */
-const CACHE = "leone-v17";
+const CACHE = "leone-v18";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/fonts.css", "css/style.css", "css/cinema-poster.css", "css/xmas.css",
   "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/cinema-core.js", "js/cinema-program.js", "js/tmdb.js", "js/bets.js", "js/cinema-community.js", "js/cinema.js", "js/regie.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
@@ -22,7 +22,9 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return; // Supabase, polices… : réseau seulement
   e.respondWith(
-    fetch(req)
+    // « no-cache » : le navigateur revalide chaque fichier auprès du serveur (réponse 304 légère si rien n'a changé),
+    // pour que les mises à jour du site apparaissent tout de suite au lieu d'attendre l'expiration du cache (10 min)
+    fetch(req.mode === "navigate" ? req : new Request(req, { cache: "no-cache" }))
       .then((res) => {
         if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
