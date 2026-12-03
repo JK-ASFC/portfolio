@@ -1304,6 +1304,15 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .bt-chip { display: inline-block; font-size: .78rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
 .bt-chip.is-rare { background: #dff3ff; color: #0b5179; }
 .bt-chip.is-streak { background: #ffe6d6; color: #8a3a00; }
+.bt-chip.is-early { background: #e6f6e3; color: #1f5f17; }
+.bt-baro { margin: 2px 0 8px; font-size: .88rem; font-weight: 700; }
+.bt-sec { margin: 6px 0; }
+.bt-sec > summary { list-style: none; cursor: pointer; }
+.bt-sec > summary::-webkit-details-marker { display: none; }
+.bt-sec > summary .bt-h::after { content: "▾"; margin-left: auto; font-size: .9em; color: var(--muted); transition: transform .2s; }
+.bt-sec:not([open]) > summary .bt-h::after { transform: rotate(-90deg); }
+.bt-sec:not([open]) > summary .bt-h { margin-bottom: 0; }
+.bt-pastsum { font-weight: 700; }
 .bt-scale { width: 100%; border-collapse: collapse; margin: 6px 0 10px; }
 .bt-scale caption { text-align: left; font-weight: 800; padding: 4px 0; }
 .bt-scale td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
@@ -1343,6 +1352,17 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .bt-castrow { display: flex; gap: 8px; align-items: center; }
 .bt-castrow .bt-cname { flex: 1; min-width: 0; padding: 7px 9px; border: 2px solid var(--line); border-radius: 10px; font: inherit; background: var(--paper); color: var(--ink); }
 .bt-castrow .check { white-space: nowrap; }
+.bt-castrow { flex-wrap: wrap; }
+.bt-castrow .bt-cname { flex-basis: 140px; }
+.bt-cfacts { flex-basis: 100%; color: var(--muted); }
+.bt-act { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 10px; margin: 0 0 6px; border: 2px dashed var(--line); border-radius: 12px; }
+.bt-act .field { margin: 0; flex: 1 1 150px; min-width: 0; }
+.bt-act select { width: 100%; }
+.bt-cats { display: grid; gap: 6px; margin: 8px 0; }
+.bt-catrow { display: flex; gap: 8px; align-items: center; }
+.bt-catrow input { padding: 7px 9px; border: 2px solid var(--line); border-radius: 10px; font: inherit; background: var(--paper); color: var(--ink); min-width: 0; }
+.bt-catrow .bt-cemoji { width: 4.2em; text-align: center; }
+.bt-catrow .bt-clabel { flex: 1; }
 .bt-tplpick { display: grid; gap: 4px; margin: 6px 0 10px; }
 .bt-tpls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .bt-tpls .chip { font: inherit; font-size: .85rem; cursor: pointer; }

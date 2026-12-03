@@ -8,6 +8,19 @@
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
   const CATS = ["role", "event", "outcome", ""];
+  const SEASON = ["Saison", "Season"];
+  // listes par défaut (modifiables dans Organiser) : rôles révélables et façons de quitter le jeu
+  const DEF_ROLES = ["🐺 Loup-Garou", "🔮 Voyante", "🧪 Sorcière", "👧 Petite fille", "💘 Cupidon", "🏹 Chasseur", "🎖️ Élu Maire", "🧑‍🌾 Simple villageois"];
+  const DEF_FATES = ["🗳️ Tué par les villageois", "🐺 Tué par les loups", "🧪 Tué par la sorcière", "💔 Tué par amour", "🏹 Tué par le chasseur", "🏁 Jusqu'à la finale"];
+  // clé de comparaison : sans emoji, accents, espaces ni casse (« 🐺 Loup-Garou » → « loupgarou »)
+  const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const rolesOf = (set) => (set && set.lgRoles && set.lgRoles.length ? set.lgRoles : DEF_ROLES);
+  const fatesOf = (set) => (set && set.lgFates && set.lgFates.length ? set.lgFates : DEF_FATES);
+  let customCats = [];
+  const catKeys = () => ["role", "event", "outcome", ...customCats.map((x) => x.k), ""];
+  const catName = (L, k) => { const x = customCats.find((y) => y.k === k); return x ? `${x.emoji ? x.emoji + " " : ""}${x.label}` : L.cats[k] || ""; };
+  const catChip = (L, k) => { const x = customCats.find((y) => y.k === k); return x ? `${x.emoji ? x.emoji + " " : ""}${x.label}` : L.catShort[k] || ""; };
+  const isFiche = (b) => /^who:/.test(b.topic || "");
   const TX = {
     fr: {
       leagues: { lg: "🐺 Loup Garou", leone: "🎯 Paris LEONE" },
@@ -25,8 +38,10 @@
         "Dès la révélation à l'écran, il les 🔒 bloque : ton pronostic est alors définitif.",
         "Il renseigne la bonne réponse : les points tombent tout seuls et le classement se met à jour.",
         "💎 Audace : +50 % si 25 % des joueurs ou moins ont trouvé (au moins 4 joueurs).",
-        "🔥 Série : +5 points à chaque 3ᵉ bonne réponse d'affilée."],
-      scaleT: "Barème", scale: [["Identifier un Loup-Garou", 10], ["Identifier un rôle spécial (Voyante, Sorcière…)", 15], ["Prédire le prochain éliminé", 10], ["Prédire un événement précis", 5], ["Trouver le camp gagnant", 20], ["Trouver le gagnant individuel", 30]],
+        "🔥 Série : +5 points à chaque 3ᵉ bonne réponse d'affilée.",
+        "⏩ Anticipation (rôles) : +5 points par épisode d'avance sur la révélation. Ex. Loup révélé à l'épisode 4 : trouvé à l'ép. 1 = 30 pts, ép. 2 = 25, ép. 3 = 20, ép. 4 = 15. Si tu changes d'avis, c'est la date de ton dernier choix qui compte.",
+        "🤫 Les pronostics restent secrets jusqu'au blocage : ensuite seulement, le baromètre montre ce que le groupe a pensé."],
+      scaleT: "Barème", scale: [["Identifier un Loup-Garou (+5 par épisode d'avance)", 15], ["Identifier un rôle spécial (Voyante, Sorcière…)", 15], ["Prédire le prochain éliminé", 10], ["Prédire un événement précis", 5], ["Trouver le camp gagnant", 20], ["Trouver le gagnant individuel", 30]],
       open: "🔥 Pronostics ouverts", locked: "🔒 Bloqués · en attente de la révélation", upcoming: "⏳ Bientôt", results: "📜 Derniers résultats",
       noOpen: "Aucun pronostic ouvert pour l'instant. L'organisateur les ouvre pendant l'émission : reste dans le coin !",
       pts: "+{n} pts", pt1: "+1 pt", bonus: "⭐ Bonus · facultatif", until: "Ouvert jusqu'au {x}", left2: "encore {x}", manual: "🔓 Ouvert jusqu'à la révélation", opensOn: "Ouverture le {x}",
@@ -40,6 +55,11 @@
       statPts: "points", statRank: "classement", statRate: "réussite", statBonus: "bonus", statStreak: "série en cours", statBest: "meilleure série",
       perEp: "Points par épisode", history: "Historique de mes pronostics", noHistory: "Tes pronostics apparaîtront ici.", joinFirst: "Rejoins la partie pour avoir ton profil.",
       live: "Mis à jour en direct",
+      secPast: "📜 Pronos passés & résolus", secLive: "🔥 Pronos en cours", secSeason: "🏆 Pronos de la saison", fiches: "🃏 Fiches personnages",
+      pastSum: "{n} pronostic(s) tranché(s) · {p} pts gagnés", noLive: "Aucun pronostic en cours. L'organisateur les ouvre pendant l'émission : reste dans le coin !", noSeason: "Pas encore de pronostics sur toute la saison.", noPast: "Les résultats apparaîtront ici après les premières révélations.",
+      early: "⏩ anticipation +{n}", baro: "📊 Baromètre : {p} % misent sur « {o} »", baroN: "{n} joueur(s)",
+      statRoles: "rôles trouvés", statEarly: "anticipation", bestT: "💡 Mes meilleures intuitions", bestLine: "seulement {p} % avaient trouvé", noBest: "Tes coups de génie apparaîtront ici.",
+      rolesT: "Rôle(s)", outOn: "{f} · {r}",
       err: { BET_PSEUDO: "Ce pseudo est déjà pris : choisis-en un autre.", BET_JOIN: "Rejoins d'abord la partie.", BET_CODE: "Code de partie incorrect.", CLOSED: "Trop tard : les pronostics sont bloqués.", NOT_STARTED: "Ce pronostic n'est pas encore ouvert." },
       // organisateur
       aLiveT: "🎬 Pendant l'émission", aLiveHelp: "① Ouvre les pronostics → ② 🔒 bloque-les dès la révélation à l'écran → ③ coche la bonne réponse → les points tombent → ④ ouvre la manche suivante.",
@@ -54,14 +74,20 @@
       aJudgeHelp: "Coche la ou les bonnes réponses (plusieurs possibles, ex. tous les loups), puis valide.", aValidate: "✅ Révéler la réponse", aResolved: "Réponse enregistrée ✓ Points et classement à jour.", aPickOne: "Coche au moins une bonne réponse.",
       aEdit: "Modifier", aDup: "Dupliquer", aCancelBet: "Annuler", aRestore: "Rétablir", aDel: "Supprimer", aDelConfirm: "Supprimer ce pronostic et les réponses des joueurs ?", aReopen: "Corriger la réponse",
       aBets: "{n} pronostic(s)", aAnswer: "Réponse : {x}", aManual: "fermeture manuelle",
+      aCatT: "🏷️ Catégories & listes", aCatHelp: "Crée tes propres catégories (emoji + nom) pour suivre les rebondissements : elles apparaissent dans « Nouveau pronostic ». Les rôles et les destins servent aux fiches pronos et aux boutons 🎭 Révéler / 🪦 Éliminer.",
+      aCatEmoji: "Emoji", aCatLabel: "Nom de la catégorie", aAddCat: "＋ Catégorie", aRoles: "Rôles révélables (un par ligne)", aFates: "Façons de quitter le jeu (une par ligne)", aSaveCats: "Enregistrer", aCatsSaved: "Catégories et listes enregistrées ✓",
+      aReveal: "🎭 Révéler", aEliminate: "🪦 Éliminer", aRevealRole: "Rôle révélé", aFate: "Comment ?", aOutRound: "Épisode", aNoRole: "— rôle pas révélé", aConfirm: "✅ Valider et distribuer les points", aActDone: "{p} : {n} pronostic(s) tranché(s), points distribués ✓",
+      aCastActHelp: "🎭 Révéler / 🪦 Éliminer : tranche automatiquement les pronostics liés (Qui est Loup ?, fiches, éliminé au vote / dévoré de l'épisode…), bloque ceux encore ouverts et distribue les points, bonus d'anticipation compris. Un éliminé n'est plus proposé dans les nouveaux pronostics mais reste dans les anciens.",
+      aFichesGo: "🃏 Créer les fiches pronos des candidats en jeu", aFichesHelp: "Pour chaque candidat en jeu : « quel rôle ? » (15 pts + anticipation) et « quel destin ? » (10 pts). Elles restent ouvertes jusqu'à la révélation : idéal pour les pronostics de moyen terme.", aFichesDone: "{n} fiches créées ✓", aFicheRole: "🎭 {p} : quel rôle ?", aFicheFate: "🪦 {p} : quel destin ?",
       tpl: {
         lg: [
-          { k: "wolf", cat: "role", label: "🐺 Qui est Loup-Garou ?", title: "Qui est un Loup-Garou ?", points: 10, cast: true, ep: true },
-          { k: "seer", cat: "role", label: "🔮 Qui est Voyante ?", title: "Qui est la Voyante ?", points: 15, cast: true, ep: true },
-          { k: "witch", cat: "role", label: "🧪 Qui est Sorcière ?", title: "Qui est la Sorcière ?", points: 15, cast: true, ep: true },
+          { k: "wolf", cat: "role", topic: "role:loupgarou", label: "🐺 Qui est Loup-Garou ?", title: "Qui est un Loup-Garou ?", points: 15, cast: true, ep: true },
+          { k: "seer", cat: "role", topic: "role:voyante", label: "🔮 Qui est Voyante ?", title: "Qui est la Voyante ?", points: 15, cast: true, ep: true },
+          { k: "witch", cat: "role", topic: "role:sorciere", label: "🧪 Qui est Sorcière ?", title: "Qui est la Sorcière ?", points: 15, cast: true, ep: true },
           { k: "special", cat: "role", label: "🎭 Rôle spécial", title: "Qui a le rôle spécial « … » ?", points: 15, cast: true, ep: true },
-          { k: "vote", cat: "event", label: "🗳️ Éliminé au vote", title: "Qui sera éliminé au prochain vote ?", points: 10, cast: true, ep: true },
-          { k: "eaten", cat: "event", label: "🌙 Dévoré par les Loups", title: "Qui va être dévoré par les Loups ?", points: 10, cast: true, ep: true },
+          { k: "mayor", cat: "role", topic: "role:elumaire", label: "🎖️ Qui sera Maire ?", title: "Qui sera élu Maire ?", points: 10, cast: true, ep: true },
+          { k: "vote", cat: "event", topic: "fate:tueparlesvillageois", label: "🗳️ Éliminé au vote", title: "Qui sera éliminé au prochain vote ?", points: 10, cast: true, ep: true },
+          { k: "eaten", cat: "event", topic: "fate:tueparlesloups", label: "🌙 Dévoré par les Loups", title: "Qui va être dévoré par les Loups ?", points: 10, cast: true, ep: true },
           { k: "seen", cat: "event", label: "👁️ Découvrir une identité", title: "Qui va découvrir l'identité d'un autre joueur ?", points: 5, cast: true, ep: true },
           { k: "saved", cat: "event", label: "🛡️ Qui sera sauvé ?", title: "Qui va être sauvé ?", points: 5, cast: true, ep: true },
           { k: "camp", cat: "outcome", label: "⚔️ Camp gagnant", title: "Quel camp gagnera : les Loups ou les Villageois ?", points: 20, options: ["🐺 Les Loups-Garous", "🧑‍🌾 Les Villageois"], season: true },
@@ -91,8 +117,10 @@
         "As soon as it's revealed on screen, they get 🔒 locked: your prediction is final.",
         "The organiser enters the right answer: points are added and the leaderboard updates by itself.",
         "💎 Daring: +50% if 25% of players or fewer got it right (4 players minimum).",
-        "🔥 Streak: +5 points for every 3rd right answer in a row."],
-      scaleT: "Scoring", scale: [["Spot a Werewolf", 10], ["Spot a special role (Seer, Witch…)", 15], ["Predict the next eliminated", 10], ["Predict a specific event", 5], ["Find the winning side", 20], ["Find the individual winner", 30]],
+        "🔥 Streak: +5 points for every 3rd right answer in a row.",
+        "⏩ Early call (roles): +5 points per episode ahead of the reveal. E.g. Werewolf revealed in episode 4: found in ep. 1 = 30 pts, ep. 2 = 25, ep. 3 = 20, ep. 4 = 15. If you change your mind, your last pick's date counts.",
+        "🤫 Predictions stay secret until locked: only then does the barometer show what the group thought."],
+      scaleT: "Scoring", scale: [["Spot a Werewolf (+5 per episode ahead)", 15], ["Spot a special role (Seer, Witch…)", 15], ["Predict the next eliminated", 10], ["Predict a specific event", 5], ["Find the winning side", 20], ["Find the individual winner", 30]],
       open: "🔥 Open predictions", locked: "🔒 Locked · waiting for the reveal", upcoming: "⏳ Coming soon", results: "📜 Latest results",
       noOpen: "No open predictions right now. The organiser opens them during the show: stay tuned!",
       pts: "+{n} pts", pt1: "+1 pt", bonus: "⭐ Bonus · optional", until: "Open until {x}", left2: "{x} left", manual: "🔓 Open until the reveal", opensOn: "Opens {x}",
@@ -106,6 +134,11 @@
       statPts: "points", statRank: "rank", statRate: "success", statBonus: "bonus", statStreak: "current streak", statBest: "best streak",
       perEp: "Points per episode", history: "My prediction history", noHistory: "Your predictions will show here.", joinFirst: "Join the game to get your profile.",
       live: "Live updates",
+      secPast: "📜 Past & settled predictions", secLive: "🔥 Current predictions", secSeason: "🏆 Season predictions", fiches: "🃏 Character cards",
+      pastSum: "{n} settled prediction(s) · {p} pts won", noLive: "No current predictions. The organiser opens them during the show: stay tuned!", noSeason: "No whole-season predictions yet.", noPast: "Results show up here after the first reveals.",
+      early: "⏩ early call +{n}", baro: "📊 Barometer: {p}% bet on “{o}”", baroN: "{n} player(s)",
+      statRoles: "roles found", statEarly: "early calls", bestT: "💡 My best calls", bestLine: "only {p}% got it", noBest: "Your strokes of genius will show here.",
+      rolesT: "Role(s)", outOn: "{f} · {r}",
       err: { BET_PSEUDO: "This nickname is taken: pick another one.", BET_JOIN: "Join the game first.", BET_CODE: "Wrong game code.", CLOSED: "Too late: predictions are locked.", NOT_STARTED: "This prediction isn't open yet." },
       aLiveT: "🎬 During the show", aLiveHelp: "① Open predictions → ② 🔒 lock them as soon as it's revealed on screen → ③ tick the right answer → points are added → ④ open the next round.",
       aOpenNow: "▶️ Open", aLock: "🔒 Lock", aLockRound: "🔒 Lock all “{r}”", aOpenRound: "▶️ Open all “{r}”", aLocked: "Predictions locked 🔒", aOpened: "Predictions open ▶️", aLockConfirm: "Lock? Nobody will be able to change their prediction.",
@@ -119,14 +152,20 @@
       aJudgeHelp: "Tick the right answer(s) (several allowed, e.g. all the wolves), then confirm.", aValidate: "✅ Reveal the answer", aResolved: "Answer saved ✓ Points and leaderboard updated.", aPickOne: "Tick at least one right answer.",
       aEdit: "Edit", aDup: "Duplicate", aCancelBet: "Cancel", aRestore: "Restore", aDel: "Delete", aDelConfirm: "Delete this prediction and the players' answers?", aReopen: "Fix the answer",
       aBets: "{n} prediction(s)", aAnswer: "Answer: {x}", aManual: "manual lock",
+      aCatT: "🏷️ Categories & lists", aCatHelp: "Create your own categories (emoji + name) to follow the twists: they show up in “New prediction”. Roles and fates feed the character cards and the 🎭 Reveal / 🪦 Eliminate buttons.",
+      aCatEmoji: "Emoji", aCatLabel: "Category name", aAddCat: "＋ Category", aRoles: "Roles that can be revealed (one per line)", aFates: "Ways to leave the game (one per line)", aSaveCats: "Save", aCatsSaved: "Categories and lists saved ✓",
+      aReveal: "🎭 Reveal", aEliminate: "🪦 Eliminate", aRevealRole: "Revealed role", aFate: "How?", aOutRound: "Episode", aNoRole: "— role not revealed", aConfirm: "✅ Confirm and award points", aActDone: "{p}: {n} prediction(s) settled, points awarded ✓",
+      aCastActHelp: "🎭 Reveal / 🪦 Eliminate settle the related predictions automatically (Who's a Werewolf?, character cards, voted out / devoured in the episode…), lock those still open and award the points, early-call bonus included. Eliminated contestants are no longer offered in new predictions but stay in past ones.",
+      aFichesGo: "🃏 Create character cards for contestants in the game", aFichesHelp: "For each contestant in the game: “which role?” (15 pts + early call) and “which fate?” (10 pts). They stay open until the reveal: perfect for mid-term predictions.", aFichesDone: "{n} cards created ✓", aFicheRole: "🎭 {p}: which role?", aFicheFate: "🪦 {p}: which fate?",
       tpl: {
         lg: [
-          { k: "wolf", cat: "role", label: "🐺 Who is a Werewolf?", title: "Who is a Werewolf?", points: 10, cast: true, ep: true },
-          { k: "seer", cat: "role", label: "🔮 Who is the Seer?", title: "Who is the Seer?", points: 15, cast: true, ep: true },
-          { k: "witch", cat: "role", label: "🧪 Who is the Witch?", title: "Who is the Witch?", points: 15, cast: true, ep: true },
+          { k: "wolf", cat: "role", topic: "role:loupgarou", label: "🐺 Who is a Werewolf?", title: "Who is a Werewolf?", points: 15, cast: true, ep: true },
+          { k: "seer", cat: "role", topic: "role:voyante", label: "🔮 Who is the Seer?", title: "Who is the Seer?", points: 15, cast: true, ep: true },
+          { k: "witch", cat: "role", topic: "role:sorciere", label: "🧪 Who is the Witch?", title: "Who is the Witch?", points: 15, cast: true, ep: true },
           { k: "special", cat: "role", label: "🎭 Special role", title: "Who has the special role “…”?", points: 15, cast: true, ep: true },
-          { k: "vote", cat: "event", label: "🗳️ Voted out", title: "Who will be voted out next?", points: 10, cast: true, ep: true },
-          { k: "eaten", cat: "event", label: "🌙 Devoured by the wolves", title: "Who will be devoured by the Werewolves?", points: 10, cast: true, ep: true },
+          { k: "mayor", cat: "role", topic: "role:elumaire", label: "🎖️ Who'll be Mayor?", title: "Who will be elected Mayor?", points: 10, cast: true, ep: true },
+          { k: "vote", cat: "event", topic: "fate:tueparlesvillageois", label: "🗳️ Voted out", title: "Who will be voted out next?", points: 10, cast: true, ep: true },
+          { k: "eaten", cat: "event", topic: "fate:tueparlesloups", label: "🌙 Devoured by the wolves", title: "Who will be devoured by the Werewolves?", points: 10, cast: true, ep: true },
           { k: "seen", cat: "event", label: "👁️ Discovers an identity", title: "Who will discover another player's identity?", points: 5, cast: true, ep: true },
           { k: "saved", cat: "event", label: "🛡️ Who will be saved?", title: "Who will be saved?", points: 5, cast: true, ep: true },
           { k: "camp", cat: "outcome", label: "⚔️ Winning side", title: "Which side will win: the Werewolves or the Villagers?", points: 20, options: ["🐺 The Werewolves", "🧑‍🌾 The Villagers"], season: true },
@@ -148,7 +187,7 @@
   const ptsTxt = (L, n) => (n === 1 ? L.pt1 : fill(L.pts, { n }));
   const toLocalInput = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
   const closeKey = (b) => b.closes_at || "9999";
-  const gainOf = (b) => (b.gain ? b.gain.base + b.gain.rare + b.gain.streak : 0);
+  const gainOf = (b) => (b.gain ? b.gain.base + b.gain.rare + b.gain.streak + (b.gain.early || 0) : 0);
   const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* ignore */ } return null; };
   let league = store("leone.betsLeague") === "leone" ? "leone" : "lg";
@@ -170,6 +209,7 @@
     try { [d, set] = await Promise.all([Store.betsPublic(league), Store.betsSettings().catch(() => ({ lgPlayers: [] }))]); }
     catch (err) { root.innerHTML = lgTabs + `<div class="empty">${c.esc(errTxt(c, err))}</div>`; bindTabs(c, root); return; }
     const me = d.me, bets = d.bets || [], board = d.board || [];
+    customCats = set.cats || [];
     if (league !== "lg" && view === "cast") setView("pronos");
     const savedCode = (() => { try { return sessionStorage.getItem("leone.betsCode") || ""; } catch (e) { return ""; } })();
     const head = me ? meBar(c, L, me, board.length)
@@ -227,6 +267,7 @@
     };
     const lv = c.$("#btLeave");
     if (lv) lv.onclick = async () => { if (!confirm(L.leaveConfirm)) return; try { await Store.betsLeave(); c.toast(L.left); setView("pronos"); again(); } catch (err) { c.toast(errTxt(c, err)); } };
+    root.querySelectorAll(".bt-sec").forEach((dt) => dt.addEventListener("toggle", () => { const f = foldGet(); f[dt.dataset.sec] = dt.open; store("leone.betsFold", JSON.stringify(f)); }));
     const rs = c.$("#btRound");
     if (rs) rs.onchange = () => { boardRound = rs.value; again(); };
     root.querySelectorAll("[data-pick]").forEach((btn) => {
@@ -238,38 +279,52 @@
   }
 
   /* ---------- Onglet Pronostics ---------- */
+  // sections repliables (mémorisées sur l'appareil) : passés & résolus, en cours, saison
+  const foldGet = () => { try { return JSON.parse(store("leone.betsFold") || "{}") || {}; } catch (e) { return {}; } };
+  function section(c, key, title, count, body, defOpen) {
+    const f = foldGet(), open = key in f ? f[key] : defOpen;
+    return `<details class="bt-sec" data-sec="${key}" ${open ? "open" : ""}><summary><h2 class="bt-h">${c.esc(title)}${count ? ` <span class="bt-count">${count}</span>` : ""}</h2></summary>${body}</details>`;
+  }
   function pronosView(c, L, bets, set) {
     const outSet = new Set((set.lgPlayers || []).filter((p) => p.out).map((p) => p.name.toLowerCase()));
-    const open = bets.filter((b) => b.status === "open").sort((a, b) => closeKey(a).localeCompare(closeKey(b)));
-    const locked = bets.filter((b) => b.status === "closed");
-    const soon = bets.filter((b) => b.status === "upcoming").sort((a, b) => a.opens_at.localeCompare(b.opens_at));
-    const past = bets.filter((b) => b.status === "resolved" || b.status === "cancelled").slice(0, 8);
-    const byCat = CATS.map((k) => [k, open.filter((b) => (b.cat || "") === k)]).filter(([, l]) => l.length);
+    const cards = (l) => `<div class="bt-list">${l.map((b) => card(c, L, b, outSet)).join("")}</div>`;
+    const isSeason = (b) => SEASON.includes(b.round);
+    const running = (b) => ["open", "closed", "upcoming"].includes(b.status);
+    const order = { open: 0, closed: 1, upcoming: 2 };
+    const sortRun = (l) => l.sort((a, b) => order[a.status] - order[b.status] || (a.status === "upcoming" ? a.opens_at.localeCompare(b.opens_at) : closeKey(a).localeCompare(closeKey(b))));
+    const live = sortRun(bets.filter((b) => running(b) && !isSeason(b)));
+    const season = sortRun(bets.filter((b) => running(b) && isSeason(b)));
+    const past = bets.filter((b) => b.status === "resolved" || b.status === "cancelled");
+    // en cours : par catégorie, les fiches personnages à part
+    const groups = [...catKeys().map((k) => [catName(L, k), live.filter((b) => !isFiche(b) && (b.cat || "") === k)]), [L.fiches, live.filter(isFiche)]].filter(([, l]) => l.length);
+    const nLive = live.filter((b) => b.status === "open").length, nSeason = season.filter((b) => b.status === "open").length;
+    const won = past.reduce((n, b) => n + gainOf(b), 0), played = past.filter((b) => b.mine != null && b.status === "resolved").length;
     return `
       <details class="bt-rules"><summary>❓ ${c.esc(L.rulesT)}</summary><ol>${L.rules.map((r) => `<li>${c.esc(r)}</li>`).join("")}</ol>
         ${league === "lg" ? `<table class="bt-scale"><caption>${c.esc(L.scaleT)}</caption><tbody>${L.scale.map(([t, n]) => `<tr><td>${c.esc(t)}</td><td>+${n}</td></tr>`).join("")}</tbody></table>` : ""}</details>
-      <h2 class="bt-h">${c.esc(L.open)} ${open.length ? `<span class="bt-count">${open.length}</span>` : ""}</h2>
-      ${open.length ? byCat.map(([k, l]) => `${byCat.length > 1 || k ? `<h3 class="bt-cat">${c.esc(L.cats[k])}</h3>` : ""}<div class="bt-list">${l.map((b) => card(c, L, b, outSet)).join("")}</div>`).join("") : `<p class="card-meta">${c.esc(L.noOpen)}</p>`}
-      ${locked.length ? `<h2 class="bt-h">${c.esc(L.locked)}</h2><div class="bt-list">${locked.map((b) => card(c, L, b, outSet)).join("")}</div>` : ""}
-      ${soon.length ? `<h2 class="bt-h">${c.esc(L.upcoming)}</h2><ul class="bt-soon">${soon.map((b) => `<li>${b.bonus ? "⭐ " : ""}<strong>${c.esc(b.title)}</strong>${b.round ? ` · ${c.esc(b.round)}` : ""}<span class="card-meta">${c.esc(fill(L.opensOn, { x: fmtDT(c, b.opens_at) }))} · ${c.esc(ptsTxt(L, b.points))}</span></li>`).join("")}</ul>` : ""}
-      ${past.length ? `<h2 class="bt-h">${c.esc(L.results)}</h2><div class="bt-list">${past.map((b) => card(c, L, b, outSet)).join("")}</div>` : ""}`;
+      ${section(c, "past", L.secPast, 0, past.length ? `${played ? `<p class="card-meta bt-pastsum">${c.esc(fill(L.pastSum, { n: played, p: won }))}</p>` : ""}${cards(past)}` : `<p class="card-meta">${c.esc(L.noPast)}</p>`, false)}
+      ${section(c, "live", L.secLive, nLive, live.length ? groups.map(([t, l]) => `${groups.length > 1 || t ? `<h3 class="bt-cat">${c.esc(t)}</h3>` : ""}${cards(l)}`).join("") : `<p class="card-meta">${c.esc(L.noLive)}</p>`, true)}
+      ${league === "lg" || season.length ? section(c, "season", L.secSeason, nSeason, season.length ? cards(season) : `<p class="card-meta">${c.esc(L.noSeason)}</p>`, true) : ""}`;
   }
   function gainHTML(c, L, b) {
     const g = b.gain || { base: 0, rare: 0, streak: 0 };
-    return `<strong class="bt-won">${c.esc(fill(L.won, { n: gainOf(b) }))}</strong>${g.rare ? ` <span class="bt-chip is-rare">${c.esc(fill(L.rare, { n: g.rare }))}</span>` : ""}${g.streak ? ` <span class="bt-chip is-streak">${c.esc(fill(L.streak, { n: g.streak }))}</span>` : ""}`;
+    return `<strong class="bt-won">${c.esc(fill(L.won, { n: gainOf(b) }))}</strong>${g.rare ? ` <span class="bt-chip is-rare">${c.esc(fill(L.rare, { n: g.rare }))}</span>` : ""}${g.streak ? ` <span class="bt-chip is-streak">${c.esc(fill(L.streak, { n: g.streak }))}</span>` : ""}${g.early ? ` <span class="bt-chip is-early">${c.esc(fill(L.early, { n: g.early }))}</span>` : ""}`;
   }
   function card(c, L, b, outSet) {
     const opts = b.options || [], ans = b.answers || [], counts = b.counts || null;
     const total = counts ? Object.values(counts).reduce((n, x) => n + x, 0) : 0;
     const isOpen = b.status === "open";
+    const top = counts ? opts.reduce((m, o, i) => ((counts[i] || 0) > (counts[m] || 0) ? i : m), 0) : -1;
     let foot;
-    if (isOpen) foot = (b.closes_at ? `⏳ ${c.esc(fill(L.until, { x: fmtDT(c, b.closes_at) }))} · ${c.esc(fill(L.left2, { x: leftTxt(new Date(b.closes_at) - Date.now()) }))}` : c.esc(L.manual)) + (b.total ? ` · ${c.esc(fill(L.players, { n: b.total }))}` : "");
+    if (b.status === "upcoming") foot = `⏳ ${c.esc(fill(L.opensOn, { x: fmtDT(c, b.opens_at) }))}`;
+    else if (isOpen) foot = (b.closes_at ? `⏳ ${c.esc(fill(L.until, { x: fmtDT(c, b.closes_at) }))} · ${c.esc(fill(L.left2, { x: leftTxt(new Date(b.closes_at) - Date.now()) }))}` : c.esc(L.manual)) + (b.total ? ` · ${c.esc(fill(L.players, { n: b.total }))}` : "");
     else if (b.status === "closed") foot = c.esc(L.waiting);
     else if (b.status === "cancelled") foot = c.esc(L.cancelled);
     else foot = b.mine == null ? c.esc(L.missed) : ans.includes(b.mine) ? gainHTML(c, L, b) : `<strong class="bt-lost">${c.esc(L.lost)}</strong>`;
     return `<article class="bt-card ${b.bonus ? "is-bonus" : ""} is-${c.esc(b.status)}">
-      <div class="bt-head">${b.round ? `<span class="bt-round">${c.esc(b.round)}</span>` : ""}${b.cat ? `<span class="bt-catchip">${c.esc(L.catShort[b.cat])}</span>` : ""}<span class="bt-pts">${c.esc(ptsTxt(L, b.points))}</span>${b.bonus ? `<span class="bt-bonus">${c.esc(L.bonus)}</span>` : ""}</div>
+      <div class="bt-head">${b.round ? `<span class="bt-round">${c.esc(b.round)}</span>` : ""}${b.cat && catChip(L, b.cat) ? `<span class="bt-catchip">${c.esc(catChip(L, b.cat))}</span>` : ""}<span class="bt-pts">${c.esc(ptsTxt(L, b.points))}</span>${b.bonus ? `<span class="bt-bonus">${c.esc(L.bonus)}</span>` : ""}</div>
       <h3>${c.esc(b.title)}</h3>${b.detail ? `<p class="card-meta">${c.esc(b.detail)}</p>` : ""}
+      ${top >= 0 && total ? `<p class="bt-baro">${c.esc(fill(L.baro, { p: Math.round(((counts[top] || 0) / total) * 100), o: opts[top] }))} · ${c.esc(fill(L.baroN, { n: total }))}</p>` : ""}
       <div class="bt-opts">${opts.map((o, i) => {
         const mine = b.mine === i, right = ans.includes(i), out = outSet.has(String(o).toLowerCase());
         const n = counts ? counts[i] || 0 : 0, pct = total ? Math.round((n / total) * 100) : 0;
@@ -285,20 +340,26 @@
   function castView(c, L, bets, set) {
     const cast = set.lgPlayers || [];
     if (!cast.length) return `<p class="card-meta">${c.esc(L.castEmpty)}</p>`;
-    const idx = (b, name) => (b.options || []).findIndex((o) => String(o).toLowerCase() === name.toLowerCase());
-    // dernier pronostic de rôle bloqué : ce que pense le groupe
-    const lastRole = bets.filter((b) => b.cat === "role" && b.counts && (b.status === "closed" || b.status === "resolved"))[0];
+    const idx = (b, name) => (b.options || []).findIndex((o) => norm(o) === norm(name));
+    // baromètre : dernier pronostic « Qui est Loup ? » (ou de rôle) bloqué — ce que pense le groupe
+    const locked = (b) => b.counts && (b.status === "closed" || b.status === "resolved");
+    const lastRole = bets.find((b) => locked(b) && b.topic === "role:loupgarou") || bets.find((b) => locked(b) && b.cat === "role" && !isFiche(b));
     const lastTotal = lastRole ? Object.values(lastRole.counts).reduce((n, x) => n + x, 0) : 0;
     return `<div class="bt-castgrid">${cast.map((p) => {
-      const revealed = bets.filter((b) => b.status === "resolved" && (b.cat === "role" || b.cat === "event") && (b.answers || []).includes(idx(b, p.name)));
-      const mine = bets.filter((b) => b.mine != null && b.mine === idx(b, p.name));
+      const nm = norm(p.name);
+      const roles = p.roles || [];
+      // faits révélés : rôles et destin donnés par l'organisateur, plus les événements tranchés qui le/la concernent
+      const events = bets.filter((b) => b.status === "resolved" && b.cat === "event" && !/^(who|fate):/.test(b.topic || "") && (b.answers || []).includes(idx(b, p.name)));
+      const mine = bets.filter((b) => b.mine != null && (b.topic || "").startsWith(`who:${nm}:`) || (b.mine != null && b.mine === idx(b, p.name)));
       const i = lastRole ? idx(lastRole, p.name) : -1, pct = i >= 0 && lastTotal ? Math.round(((lastRole.counts[i] || 0) / lastTotal) * 100) : 0;
       return `<article class="bt-person ${p.out ? "is-out" : ""}">
         <div class="bt-person-h"><span class="bt-avatar" aria-hidden="true">${c.esc(p.name.slice(0, 1).toUpperCase())}</span><div><strong>${c.esc(p.name)}</strong><span class="bt-state">${c.esc(p.out ? "🪦 " + L.isOut : "🟢 " + L.inGame)}</span></div></div>
-        ${revealed.length ? `<ul class="bt-facts">${revealed.map((b) => `<li>${b.cat === "role" ? "🎭" : "⚡"} <strong>${c.esc(roleOf(b.title))}</strong>${b.round ? ` <small>· ${c.esc(b.round)}</small>` : ""}</li>`).join("")}</ul>` : ""}
+        ${roles.length || p.fate || events.length ? `<ul class="bt-facts">${roles.map((r) => `<li>🎭 <strong>${c.esc(r)}</strong></li>`).join("")}
+          ${p.fate ? `<li><strong>${c.esc(p.outRound ? fill(L.outOn, { f: p.fate, r: p.outRound }) : p.fate)}</strong></li>` : ""}
+          ${events.map((b) => `<li>⚡ <strong>${c.esc(roleOf(b.title))}</strong>${b.round ? ` <small>· ${c.esc(b.round)}</small>` : ""}</li>`).join("")}</ul>` : ""}
         ${pct ? `<p class="card-meta">📊 ${c.esc(fill(L.suspicion, { p: pct, t: lastRole.title }))}</p>` : ""}
         <p class="bt-sub">${c.esc(L.myPronos)}</p>
-        ${mine.length ? `<ul class="bt-facts">${mine.map((b) => `<li>${b.status === "resolved" ? ((b.answers || []).includes(b.mine) ? "✅" : "❌") : b.status === "open" ? "🎯" : "🔒"} ${c.esc(b.title)}${b.round ? ` <small>· ${c.esc(b.round)}</small>` : ""}</li>`).join("")}</ul>` : `<p class="card-meta">${c.esc(L.noPronos)}</p>`}
+        ${mine.length ? `<ul class="bt-facts">${mine.map((b) => `<li>${b.status === "resolved" ? ((b.answers || []).includes(b.mine) ? "✅" : "❌") : b.status === "open" ? "🎯" : "🔒"} ${c.esc(isFiche(b) ? (b.options || [])[b.mine] || "" : b.title)}${b.round ? ` <small>· ${c.esc(b.round)}</small>` : ""}</li>`).join("")}</ul>` : `<p class="card-meta">${c.esc(L.noPronos)}</p>`}
       </article>`;
     }).join("")}</div>`;
   }
@@ -331,8 +392,16 @@
     bets.filter((b) => b.status === "resolved" && b.mine != null).forEach((b) => { const k = b.round || "—"; perEp[k] = (perEp[k] || 0) + gainOf(b); });
     const eps = Object.keys(perEp).sort(natural), max = Math.max(1, ...eps.map((k) => perEp[k]));
     const hist = bets.filter((b) => b.mine != null);
+    const right = hist.filter((b) => b.status === "resolved" && (b.answers || []).includes(b.mine));
+    const nRoles = right.filter((b) => b.cat === "role").length;
+    const early = right.reduce((n, b) => n + ((b.gain && b.gain.early) || 0), 0);
+    // meilleures intuitions : les bonnes réponses que le moins de joueurs ont trouvées (puis les plus rentables)
+    const share = (b) => { const t = b.counts ? Object.values(b.counts).reduce((n, x) => n + x, 0) : 0; return t ? Math.round(((b.counts[b.mine] || 0) / t) * 100) : 100; };
+    const best = [...right].sort((a, b) => share(a) - share(b) || gainOf(b) - gainOf(a)).slice(0, 3);
     const stat = (v, l) => `<div class="bt-stat"><strong>${c.esc(v)}</strong><span>${c.esc(l)}</span></div>`;
-    return `<div class="bt-stats">${stat(me.points, L.statPts)}${stat(me.rank ? (me.rank === 1 ? "1ᵉʳ" : me.rank + (isFr(c) ? "ᵉ" : "")) + " / " + n : "—", L.statRank)}${stat(rate + " %", L.statRate)}${stat("+" + (me.bonus || 0), L.statBonus)}${stat("🔥 " + st.cur, L.statStreak)}${stat(st.best, L.statBest)}</div>
+    return `<div class="bt-stats">${stat(me.points, L.statPts)}${stat(me.rank ? (me.rank === 1 ? "1ᵉʳ" : me.rank + (isFr(c) ? "ᵉ" : "")) + " / " + n : "—", L.statRank)}${stat(rate + " %", L.statRate)}${stat("+" + (me.bonus || 0), L.statBonus)}${stat("🔥 " + st.cur, L.statStreak)}${stat(st.best, L.statBest)}${league === "lg" ? stat("🎭 " + nRoles, L.statRoles) + stat("⏩ +" + early, L.statEarly) : ""}</div>
+      <h3 class="bt-sub">${c.esc(L.bestT)}</h3>
+      ${best.length ? `<ul class="bt-hist bt-best">${best.map((b) => `<li><div><strong>${c.esc((b.options || [])[b.mine] || "")}</strong><small>${c.esc(b.title)}${b.round ? " · " + c.esc(b.round) : ""}${share(b) < 100 ? " · " + c.esc(fill(L.bestLine, { p: share(b) })) : ""}</small></div><div class="bt-hist-r">${gainHTML(c, L, b)}</div></li>`).join("")}</ul>` : `<p class="card-meta">${c.esc(L.noBest)}</p>`}
       ${eps.length ? `<h3 class="bt-sub">${c.esc(L.perEp)}</h3><div class="bt-eps">${eps.map((k) => `<div class="bt-ep"><span>${c.esc(k)}</span><span class="cine-bar"><i style="width:${Math.round((perEp[k] / max) * 100)}%"></i></span><strong>${perEp[k]}</strong></div>`).join("")}</div>` : ""}
       <h3 class="bt-sub">${c.esc(L.history)}</h3>
       ${hist.length ? `<ul class="bt-hist">${hist.map((b) => {
@@ -359,6 +428,7 @@
     groups.open.sort((a, b) => closeKey(a).localeCompare(closeKey(b))); groups.upcoming.sort((a, b) => a.opens_at.localeCompare(b.opens_at));
     const roundsOf = (l) => [...new Set(l.map((b) => b.round).filter(Boolean))];
     const cast = set.lgPlayers || [];
+    customCats = set.cats || [];
     const e = editing && editing.league === league ? editing : null;
     const tpls = L.tpl[league];
     const link = code ? `${location.origin}${location.pathname}#/paris/rejoindre/${code}` : "";
@@ -393,15 +463,26 @@
 
         <section class="panel"><h2>${c.esc(L.aCastT)}</h2><p class="card-meta">${c.esc(L.aCastHelp)}</p>
           <div class="field"><label for="bt_season">${c.esc(L.aSeason)}</label><input type="text" id="bt_season" maxlength="60" value="${c.esc(set.season || "")}" placeholder="${c.esc(L.aSeasonPh)}"></div>
-          <div class="bt-cast" id="btCast">${cast.map((p) => castRow(c, L, p)).join("")}</div>
+          <p class="card-meta">${c.esc(L.aCastActHelp)}</p>
+          <div class="bt-cast" id="btCast">${cast.map((p, i) => castRow(c, L, p, i)).join("")}</div>
           <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button></div>
+          <h3>${c.esc(L.fiches)}</h3><p class="card-meta">${c.esc(L.aFichesHelp)}</p>
+          <div class="btn-row"><button class="btn" type="button" id="btFiches">${c.esc(L.aFichesGo)}</button></div>
         </section>` : ""}
+
+        <section class="panel"><h2>${c.esc(L.aCatT)}</h2><p class="card-meta">${c.esc(L.aCatHelp)}</p>
+          <div class="bt-cats" id="btCats">${customCats.map((x) => catRow(c, L, x)).join("")}</div>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddCat">${c.esc(L.aAddCat)}</button></div>
+          ${league === "lg" ? `<div class="row"><div class="field"><label for="bt_roles">${c.esc(L.aRoles)}</label><textarea id="bt_roles" rows="8">${c.esc(rolesOf(set).join("\n"))}</textarea></div>
+            <div class="field"><label for="bt_fates">${c.esc(L.aFates)}</label><textarea id="bt_fates" rows="8">${c.esc(fatesOf(set).join("\n"))}</textarea></div></div>` : ""}
+          <div class="btn-row"><button class="btn btn-sm btn-primary" type="button" id="btSaveCats">${c.esc(L.aSaveCats)}</button></div>
+        </section>
 
         <section class="panel" id="btFormBox"><h2>${c.esc(e && e.id ? L.aEditT : L.aNewT)}</h2>
           <p class="bt-tpls"><span class="card-meta">${c.esc(L.aTpl)} :</span> ${tpls.map((t) => `<button type="button" class="chip" data-tpl="${t.k}">${c.esc(t.label)}</button>`).join("")}</p>
           <form class="form" id="btForm" novalidate>
             <div class="row-3"><div class="field"><label for="bf_round">${c.esc(L.aRound)}</label><input type="text" id="bf_round" maxlength="60" value="${c.esc(e ? e.round : "")}" placeholder="${c.esc(L.aRoundPh)}"></div>
-              <div class="field"><label for="bf_cat">${c.esc(L.aCat)}</label><select id="bf_cat">${CATS.map((k) => `<option value="${k}" ${(e ? e.cat || "" : league === "lg" ? "role" : "") === k ? "selected" : ""}>${c.esc(L.cats[k])}</option>`).join("")}</select></div>
+              <div class="field"><label for="bf_cat">${c.esc(L.aCat)}</label><select id="bf_cat">${catKeys().map((k) => `<option value="${k}" ${(e ? e.cat || "" : league === "lg" ? "role" : "") === k ? "selected" : ""}>${c.esc(catName(L, k))}</option>`).join("")}</select></div>
               <div class="field"><label for="bf_points">${c.esc(L.aPoints)}</label><input type="number" id="bf_points" min="1" max="50" value="${e ? e.points : league === "lg" ? 10 : 1}"></div></div>
             <div class="field"><label for="bf_title">${c.esc(L.aTitle)}</label><input type="text" id="bf_title" maxlength="140" value="${c.esc(e ? e.title : "")}"></div>
             <div class="field"><label for="bf_detail">${c.esc(L.aDetail)}</label><input type="text" id="bf_detail" maxlength="400" value="${c.esc(e ? e.detail : "")}"></div>
@@ -422,17 +503,33 @@
           ${(pub.board || []).length ? `<table class="bt-board"><tbody>${pub.board.map((r) => `<tr><td>${r.rank}</td><td>${c.esc(r.pseudo)}</td><td><strong>${r.points}</strong></td><td>${r.good}/${r.played}</td><td>${r.bonus ? "+" + r.bonus : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="card-meta">${c.esc(L.noBoard)}</p>`}
         </section>
       </div>`;
-    bindAdmin(c, L, tabs, list, cast, tpls, groups);
+    bindAdmin(c, L, tabs, list, set, tpls, groups, st);
   }
-  function castRow(c, L, p) {
-    return `<div class="bt-castrow"><input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label><button type="button" class="btn btn-sm btn-danger" data-cdel>✕</button></div>`;
+  function castRow(c, L, p, i) {
+    const facts = [...(p.roles || []).map((r) => "🎭 " + r), p.fate ? (p.outRound ? fill(L.outOn, { f: p.fate, r: p.outRound }) : p.fate) : ""].filter(Boolean);
+    return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""}><input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label>
+      ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}` : ""}
+      <button type="button" class="btn btn-sm btn-danger" data-cdel>✕</button>
+      ${facts.length ? `<small class="bt-cfacts">${c.esc(facts.join(" · "))}</small>` : ""}</div>`;
+  }
+  function catRow(c, L, x) {
+    return `<div class="bt-catrow" data-k="${c.esc(x.k || "")}"><input type="text" class="bt-cemoji" maxlength="8" value="${c.esc(x.emoji || "")}" placeholder="🎲" aria-label="${c.esc(L.aCatEmoji)}"><input type="text" class="bt-clabel" maxlength="40" value="${c.esc(x.label || "")}" placeholder="${c.esc(L.aCatLabel)}" aria-label="${c.esc(L.aCatLabel)}"><button type="button" class="btn btn-sm btn-danger" data-catdel>✕</button></div>`;
+  }
+  // mini-formulaire sous un candidat : révéler un rôle ou éliminer (destin + épisode + rôle révélé)
+  function actBox(c, L, kind, set, rounds) {
+    const opt = (l) => l.map((x) => `<option value="${c.esc(x)}">${c.esc(x)}</option>`).join("");
+    return `<div class="bt-act" data-kind="${kind}">
+      ${kind === "out" ? `<div class="field"><label>${c.esc(L.aFate)}</label><select class="bt-a-fate">${opt(fatesOf(set))}</select></div>
+        <div class="field"><label>${c.esc(L.aOutRound)}</label><select class="bt-a-round">${opt(rounds)}</select></div>` : ""}
+      <div class="field"><label>${c.esc(L.aRevealRole)}</label><select class="bt-a-role">${kind === "out" ? `<option value="">${c.esc(L.aNoRole)}</option>` : ""}${opt(rolesOf(set))}</select></div>
+      <button type="button" class="btn btn-sm btn-primary" data-cgo>${c.esc(L.aConfirm)}</button></div>`;
   }
   function adminRow(c, L, b, cnt, mode) {
     const by = (cnt && cnt.by) || {}, total = (cnt && cnt.total) || 0;
     const ans = b.answers || [];
     const when = mode === "upcoming" ? fmtDT(c, b.opens_at) : b.closes_at ? `${fmtDT(c, b.opens_at)} → ${fmtDT(c, b.closes_at)}` : `${fmtDT(c, b.opens_at)} → ${L.aManual}`;
     return `<div class="bt-arow ${b.cancelled ? "is-dim" : ""}" data-bid="${c.esc(b.id)}">
-      <div class="bt-arow-h"><div><strong>${b.bonus ? "⭐ " : ""}${c.esc(b.title)}</strong>${b.round ? ` <span class="bt-round">${c.esc(b.round)}</span>` : ""}${b.cat ? ` <span class="bt-catchip">${c.esc(L.catShort[b.cat])}</span>` : ""} <span class="bt-pts">${c.esc(ptsTxt(L, b.points))}</span>
+      <div class="bt-arow-h"><div><strong>${b.bonus ? "⭐ " : ""}${c.esc(b.title)}</strong>${b.round ? ` <span class="bt-round">${c.esc(b.round)}</span>` : ""}${b.cat && catChip(L, b.cat) ? ` <span class="bt-catchip">${c.esc(catChip(L, b.cat))}</span>` : ""} <span class="bt-pts">${c.esc(ptsTxt(L, b.points))}</span>
         <div class="card-meta">${c.esc(when)} · ${c.esc(fill(L.aBets, { n: total }))}${ans.length ? ` · ${c.esc(fill(L.aAnswer, { x: ans.map((i) => b.options[i]).join(", ") }))}` : ""}${b.cancelled ? ` · ${c.esc(L.cancelled)}` : ""}</div></div>
         <div class="admin-actions">${mode === "open" ? `<button class="btn btn-sm btn-primary" data-block>${c.esc(L.aLock)}</button>` : ""}${mode === "upcoming" ? `<button class="btn btn-sm btn-primary" data-bopen>${c.esc(L.aOpenNow)}</button>` : ""}
           <button class="btn btn-sm" data-bedit>${c.esc(L.aEdit)}</button><button class="btn btn-sm" data-bdup>${c.esc(L.aDup)}</button>
@@ -442,13 +539,39 @@
         <button class="btn btn-sm btn-primary" data-bjudge>${c.esc(L.aValidate)}</button></div>` : `<div class="bt-mini">${b.options.map((o, i) => `<span class="${ans.includes(i) ? "is-right" : ""}">${c.esc(o)} · ${by[i] || 0}</span>`).join("")}</div>`}
     </div>`;
   }
-  function bindAdmin(c, L, tabs, list, cast, tpls, groups) {
+  function bindAdmin(c, L, tabs, list, set, tpls, groups, st) {
     const root = c.$("#adminRoot");
     const again = () => renderAdmin(c, tabs);
+    const cast = set.lgPlayers || [];
     const find = (el) => list.find((b) => b.id === el.closest("[data-bid]").dataset.bid);
-    const inCast = () => [...document.querySelectorAll(".bt-castrow")].map((r) => ({ name: r.querySelector(".bt-cname").value.trim(), out: r.querySelector(".bt-cout").checked })).filter((p) => p.name);
-    const alive = () => (document.querySelector(".bt-castrow") ? inCast() : cast).filter((p) => !p.out).map((p) => p.name);
-    const make = (x, round, opensAt) => Store.betsSave({ league, cat: x.cat, round, title: x.title, points: x.points, bonus: false, options: x.cast ? alive() : x.options, opensAt, closesAt: null });
+    // candidats tels qu'à l'écran, en gardant rôles et destin déjà enregistrés
+    const inCast = () => [...document.querySelectorAll(".bt-castrow")].map((r) => ({ ...(cast[r.dataset.ci] || {}), name: r.querySelector(".bt-cname").value.trim(), out: r.querySelector(".bt-cout").checked })).filter((p) => p.name);
+    const curCast = () => (document.querySelector(".bt-castrow") ? inCast() : cast);
+    // candidats encore en jeu ; pour « Qui est <rôle> ? », sans ceux dont ce rôle est déjà révélé
+    const alive = (topic) => curCast().filter((p) => !p.out && !(topic && /^role:/.test(topic) && (p.roles || []).some((r) => "role:" + norm(r) === topic))).map((p) => p.name);
+    const make = (x, round, opensAt) => Store.betsSave({ league, cat: x.cat, topic: x.topic || "", round, title: x.title, points: x.points, bonus: false, options: x.cast ? alive(x.topic) : x.options, opensAt, closesAt: null });
+    const saveSet = (patch) => Store.betsSaveSettings({ ...set, lgPlayers: curCast(), ...patch });
+    const lines = (id) => c.$(id).value.split("\n").map((x) => x.trim()).filter(Boolean);
+    // 🎭 / 🪦 : tranche les pronostics liés au candidat (ajoute la bonne réponse, bloque ceux encore ouverts)
+    async function settle(name, { role, fate, round }) {
+      const nm = norm(name), lock = [];
+      let n = 0;
+      for (const b of list) {
+        if (b.cancelled || st(b) === "upcoming") continue;
+        let i = -1;
+        const byName = () => b.options.findIndex((o) => norm(o) === nm), byVal = (v) => b.options.findIndex((o) => norm(o) === norm(v));
+        if (role && b.topic === "role:" + norm(role)) i = byName();
+        else if (role && b.topic === `who:${nm}:role`) i = byVal(role);
+        else if (fate && b.topic === "fate:" + norm(fate) && b.round === round) i = byName();
+        else if (fate && b.topic === `who:${nm}:fate`) i = byVal(fate);
+        if (fate && b.topic === `who:${nm}:role` && st(b) === "open") lock.push(b.id); // éliminé : sa fiche « quel rôle ? » est figée
+        if (i < 0 || (b.answers || []).includes(i)) continue;
+        if (st(b) === "open") lock.push(b.id);
+        await Store.betsResolve(b.id, [...(b.answers || []), i].sort((x, y) => x - y)); n++;
+      }
+      if (lock.length) await Store.betsLock(lock);
+      return n;
+    }
     root.onclick = async (ev) => {
       const t = ev.target;
       const lg = t.closest("[data-aleague]");
@@ -457,7 +580,8 @@
       if (tp) {
         const x = tpls.find((k) => k.k === tp.dataset.tpl);
         c.$("#bf_title").value = x.title; c.$("#bf_points").value = x.points; c.$("#bf_cat").value = x.cat || "";
-        c.$("#bf_opts").value = (x.cast ? alive() : x.options || []).join("\n");
+        c.$("#bf_opts").value = (x.cast ? alive(x.topic) : x.options || []).join("\n");
+        c.$("#bf_opts").dataset.topic = x.topic || "";
         if (x.season && !c.$("#bf_round").value) c.$("#bf_round").value = L.aSeasonRound;
         c.$("#bf_title").focus(); return;
       }
@@ -465,10 +589,46 @@
       if (t.closest("#bfCancel")) { editing = null; return again(); }
       if (t.closest("#btAddP")) { c.$("#btCast").insertAdjacentHTML("beforeend", castRow(c, L, { name: "", out: false })); c.$("#btCast .bt-castrow:last-child .bt-cname").focus(); return; }
       if (t.closest("[data-cdel]")) { t.closest(".bt-castrow").remove(); return; }
+      if (t.closest("#btAddCat")) { c.$("#btCats").insertAdjacentHTML("beforeend", catRow(c, L, {})); c.$("#btCats .bt-catrow:last-child .bt-clabel").focus(); return; }
+      if (t.closest("[data-catdel]")) { t.closest(".bt-catrow").remove(); return; }
+      const ca = t.closest("[data-cact]");
+      if (ca) {
+        const row = ca.closest(".bt-castrow"), old = row.nextElementSibling;
+        if (old && old.classList.contains("bt-act")) { const same = old.dataset.kind === ca.dataset.cact; old.remove(); if (same) return; }
+        const rounds = [...new Set(list.filter((b) => b.round && !SEASON.includes(b.round) && st(b) !== "upcoming").sort((a, b) => b.opens_at.localeCompare(a.opens_at)).map((b) => b.round))];
+        row.insertAdjacentHTML("afterend", actBox(c, L, ca.dataset.cact, set, rounds.length ? rounds : [""]));
+        return;
+      }
       const cp = t.closest("#btCopy");
       if (cp) { try { await navigator.clipboard.writeText(cp.dataset.link); c.toast(L.aCopied); } catch (e) { prompt(L.aCodeLink, cp.dataset.link); } return; }
       try {
-        if (t.closest("#btSaveCast")) { await Store.betsSaveSettings({ season: c.$("#bt_season").value, lgPlayers: inCast() }); c.toast(L.aCastSaved); return again(); }
+        if (t.closest("#btSaveCast")) { await saveSet({ season: c.$("#bt_season").value }); c.toast(L.aCastSaved); return again(); }
+        if (t.closest("#btSaveCats")) {
+          const cats = [...document.querySelectorAll(".bt-catrow")].map((r) => ({ k: r.dataset.k || "c" + Math.random().toString(36).slice(2, 8), emoji: r.querySelector(".bt-cemoji").value.trim(), label: r.querySelector(".bt-clabel").value.trim() })).filter((x) => x.label);
+          await saveSet({ cats, ...(c.$("#bt_roles") ? { lgRoles: lines("#bt_roles"), lgFates: lines("#bt_fates") } : {}) });
+          c.toast(L.aCatsSaved); return again();
+        }
+        const go = t.closest("[data-cgo]");
+        if (go) {
+          const box = go.closest(".bt-act"), row = box.previousElementSibling, i = Number(row.dataset.ci), p = cast[i];
+          if (!p) return;
+          const role = box.querySelector(".bt-a-role").value, out = box.dataset.kind === "out";
+          const fate = out ? box.querySelector(".bt-a-fate").value : "", round = out ? box.querySelector(".bt-a-round").value : "";
+          const n = await settle(p.name, { role, fate, round });
+          const next = cast.map((x, j) => (j !== i ? x : { ...x, roles: role && !(x.roles || []).includes(role) ? [...(x.roles || []), role] : x.roles || [], ...(out ? { out: true, fate, outRound: round } : {}) }));
+          await Store.betsSaveSettings({ ...set, lgPlayers: next });
+          c.toast(fill(L.aActDone, { p: p.name, n })); return again();
+        }
+        if (t.closest("#btFiches")) {
+          const have = new Set(list.filter((b) => !b.cancelled && isFiche(b)).map((b) => b.topic));
+          let n = 0;
+          for (const p of curCast().filter((x) => !x.out)) {
+            const nm = norm(p.name), at = new Date().toISOString();
+            if (!have.has(`who:${nm}:role`)) { await Store.betsSave({ league, cat: "role", topic: `who:${nm}:role`, round: "", title: fill(L.aFicheRole, { p: p.name }), points: 15, bonus: false, options: rolesOf(set), opensAt: at, closesAt: null }); n++; }
+            if (!have.has(`who:${nm}:fate`)) { await Store.betsSave({ league, cat: "event", topic: `who:${nm}:fate`, round: "", title: fill(L.aFicheFate, { p: p.name }), points: 10, bonus: false, options: fatesOf(set), opensAt: at, closesAt: null }); n++; }
+          }
+          c.toast(fill(L.aFichesDone, { n })); return again();
+        }
         if (t.closest("#btSeason")) {
           const chosen = [...document.querySelectorAll("[data-setpl]:checked")].map((x) => tpls.find((k) => k.k === x.dataset.setpl));
           if (!chosen.length || (chosen.some((x) => x.cast) && alive().length < 2)) { c.toast(L.aEpNeed); return; }
@@ -497,7 +657,7 @@
       ev.preventDefault();
       const opts = c.$("#bf_opts").value.split("\n").map((x) => x.trim()).filter(Boolean);
       const o = c.$("#bf_opens").value, z = c.$("#bf_closes").value;
-      const b = { id: editing && editing.id, league, cat: c.$("#bf_cat").value, round: c.$("#bf_round").value.trim(), title: c.$("#bf_title").value.trim(), detail: c.$("#bf_detail").value.trim(), options: opts,
+      const b = { id: editing && editing.id, league, cat: c.$("#bf_cat").value, topic: editing ? editing.topic || "" : c.$("#bf_opts").dataset.topic || "", round: c.$("#bf_round").value.trim(), title: c.$("#bf_title").value.trim(), detail: c.$("#bf_detail").value.trim(), options: opts,
         points: c.$("#bf_points").value, bonus: c.$("#bf_bonus").checked, opensAt: o ? new Date(o).toISOString() : new Date().toISOString(), closesAt: z ? new Date(z).toISOString() : null };
       if (b.title.length < 3 || opts.length < 2 || (b.closesAt && new Date(b.closesAt) <= new Date(b.opensAt))) { c.toast(L.aNeed); return; }
       try { await Store.betsSave(b); editing = null; c.toast(L.aSaved); again(); } catch (err) { c.toast(errTxt(c, err)); }

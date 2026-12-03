@@ -2038,7 +2038,23 @@ create policy "settings bets games" on public.settings for all using (key = 'bet
 -- (closes_at vide = ouvert jusqu'au clic sur « Bloquer »), partie privée avec un code.
 alter table public.bets add column if not exists cat text not null default '';
 alter table public.bets drop constraint if exists bets_cat_check;
-alter table public.bets add constraint bets_cat_check check (cat in ('', 'role', 'event', 'outcome'));
+-- v3 : catégories libres créées dans Organiser (clé courte), sujet du pari (rôle / destin / fiche personnage)
+-- pour la révélation en un clic, date de révélation (bonus d'anticipation)
+alter table public.bets add constraint bets_cat_check check (cat ~ '^[a-z0-9_]{0,24}$');
+alter table public.bets add column if not exists topic text not null default '';
+alter table public.bets drop constraint if exists bets_topic_check;
+alter table public.bets add constraint bets_topic_check check (length(topic) <= 100);
+alter table public.bets add column if not exists revealed_at timestamptz;
+create or replace function public.bets_revealed_at() returns trigger language plpgsql as $$
+begin
+  if new.answers is null then new.revealed_at := null;
+  elsif tg_op = 'INSERT' or old.answers is null then new.revealed_at := now();
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists bets_revealed_at on public.bets;
+create trigger bets_revealed_at before insert or update of answers on public.bets for each row execute function public.bets_revealed_at();
 alter table public.bets alter column closes_at drop not null;
 alter table public.bets drop constraint if exists bets_check;
 alter table public.bets add constraint bets_check check (closes_at is null or closes_at > opens_at);
@@ -2107,16 +2123,21 @@ $$;
 --   base   = points du pari si bonne réponse
 --   rare   = bonus d'audace : +50 % si 25 % des joueurs ou moins ont trouvé (4 joueurs minimum)
 --   streak = bonus de série : +5 à chaque 3ᵉ bonne réponse d'affilée (3, 6, 9…)
+--   early  = bonus d'anticipation (rôles) : +5 par épisode commencé entre ton pronostic et la révélation (10 max)
+drop function if exists public.bets_scores(text);
 create or replace function public.bets_scores(p_league text)
-returns table (device_hash text, bet_id uuid, round text, ok boolean, base int, rare int, streak int)
+returns table (device_hash text, bet_id uuid, round text, ok boolean, base int, rare int, streak int, early int)
 language sql stable security definer set search_path = public as $$
-  with r as (
-    select b.id, b.round, b.closes_at, b.points, b.answers,
+  with ep as (
+    select b.round, min(b.opens_at) as t from bets b
+     where b.league = p_league and not b.cancelled and b.round not in ('', 'Saison', 'Season') group by b.round),
+  r as (
+    select b.id, b.round, b.cat, b.closes_at, b.points, b.answers, coalesce(b.revealed_at, b.closes_at, now()) as rev,
            (select count(*) from bet_picks x where x.bet_id = b.id) as total,
            (select count(*) from bet_picks x where x.bet_id = b.id and b.answers @> to_jsonb(x.choice)) as nright
       from bets b where b.league = p_league and not b.cancelled and b.answers is not null),
   p as (
-    select pk.device_hash, r.id, r.round, r.closes_at, r.points, r.total, r.nright, (r.answers @> to_jsonb(pk.choice)) as ok,
+    select pk.device_hash, pk.created_at as picked, r.id, r.round, r.cat, r.rev, r.closes_at, r.points, r.total, r.nright, (r.answers @> to_jsonb(pk.choice)) as ok,
            row_number() over (partition by pk.device_hash order by r.closes_at nulls last, r.id) as rn
       from bet_picks pk join r on r.id = pk.bet_id),
   g as (select p.*, rn - row_number() over (partition by p.device_hash, p.ok order by p.closes_at nulls last, p.id) as grp from p),
@@ -2124,7 +2145,8 @@ language sql stable security definer set search_path = public as $$
   select k.device_hash, k.id, k.round, k.ok,
          case when k.ok then k.points else 0 end,
          case when k.ok and k.total >= 4 and k.nright * 4 <= k.total then ceil(k.points / 2.0)::int else 0 end,
-         case when k.ok and k.k % 3 = 0 then 5 else 0 end
+         case when k.ok and k.k % 3 = 0 then 5 else 0 end,
+         case when k.ok and k.cat = 'role' then 5 * least(10, (select count(*) from ep where ep.t > k.picked and ep.t <= k.rev))::int else 0 end
     from k;
 $$;
 revoke all on function public.bets_scores(text) from public, anon, authenticated;
@@ -2135,7 +2157,7 @@ create or replace function public.bets_board(p_league text, p_round text default
 returns table (device_hash text, pseudo text, points bigint, good bigint, played bigint, bonus bigint, rank bigint)
 language sql stable security definer set search_path = public as $$
   with sc as (
-    select s.device_hash, sum(s.base + s.rare + s.streak) as points, count(*) filter (where s.ok) as good, count(*) as played, sum(s.rare + s.streak) as bonus
+    select s.device_hash, sum(s.base + s.rare + s.streak + s.early) as points, count(*) filter (where s.ok) as good, count(*) as played, sum(s.rare + s.streak + s.early) as bonus
       from public.bets_scores(p_league) s where p_round is null or s.round = p_round
      group by s.device_hash)
   select sc.device_hash, pl.pseudo, sc.points, sc.good, sc.played, sc.bonus,
@@ -2160,10 +2182,10 @@ begin
   end if;
   select jsonb_build_object('pseudo', pl.pseudo, 'points', coalesce(bd.points, 0), 'good', coalesce(bd.good, 0), 'played', coalesce(bd.played, 0), 'bonus', coalesce(bd.bonus, 0), 'rank', bd.rank)
     into me from bet_players pl left join public.bets_board(p_league) bd on bd.device_hash = pl.device_hash where pl.device_hash = dev;
-  select coalesce(jsonb_object_agg(s.bet_id, jsonb_build_object('base', s.base, 'rare', s.rare, 'streak', s.streak)), '{}'::jsonb)
+  select coalesce(jsonb_object_agg(s.bet_id, jsonb_build_object('base', s.base, 'rare', s.rare, 'streak', s.streak, 'early', s.early)), '{}'::jsonb)
     into my from public.bets_scores(p_league) s where s.device_hash = dev;
   select coalesce(jsonb_agg(jsonb_build_object(
-      'id', b.id, 'round', b.round, 'cat', b.cat, 'title', b.title, 'detail', b.detail, 'points', b.points, 'bonus', b.bonus,
+      'id', b.id, 'round', b.round, 'cat', b.cat, 'topic', b.topic, 'title', b.title, 'detail', b.detail, 'points', b.points, 'bonus', b.bonus,
       'opens_at', b.opens_at, 'closes_at', b.closes_at,
       'status', case when b.cancelled then 'cancelled' when b.answers is not null then 'resolved' when now() < b.opens_at then 'upcoming'
                      when b.closes_at is not null and now() >= b.closes_at then 'closed' else 'open' end,
