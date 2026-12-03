@@ -466,6 +466,7 @@
     if (sub === "ads") return LEONE_COMM.renderAdminAds(ctx, await adminTabs("ads"));
     if (sub === "polls") return LEONE_COMM.renderAdminPolls(ctx, await adminTabs("polls"));
     if (sub === "santa") return LEONE_SANTA.renderAdmin(ctx, await adminTabs("santa"));
+    if (sub === "paris") return LEONE_BETS.renderAdmin(ctx, await adminTabs("bets"));
     if (sub === "cinema") return LEONE_CINEMA.renderAdmin(ctx, await adminTabs("cinema"));
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
@@ -1005,20 +1006,26 @@
     const badge = (x) => (x ? ` (${x})` : "");
     const tab = (key, href, label) =>
       `<a class="chip ${active === key ? "is-active" : ""}" href="${href}" ${active === key ? 'aria-current="page"' : ""}>${esc(label)}</a>`;
-    return `<nav class="admin-tabs" aria-label="${esc(t("nav.admin"))}">
-      ${tab("dashboard", "#/admin", t("adm.tabDashboard"))}
-      ${tab("events", "#/admin/events", t("adm.tabEvents"))}
-      ${tab("proposals", "#/admin/proposals", t("adm.tabProposals") + badge(n))}
-      ${tab("photos", "#/admin/photos", t("adm.tabPhotos") + badge(nPhotos))}
-      ${tab("polls", "#/admin/polls", t("adm.tabPolls"))}
-      ${tab("santa", "#/admin/santa", "🎅 Secret Santa")}
-      ${tab("cinema", "#/admin/cinema", "🎬 " + t("nav.cinema"))}
-      ${tab("regie", "#/admin/regie", lang === "fr" || String(lang).startsWith("gcf") ? "🛰️ Régie" : "🛰️ Control room")}
-      ${tab("ads", "#/admin/ads", t("adm.tabAds"))}
-      ${tab("pot", "#/admin/pot", t("adm.tabPot"))}
-      ${tab("infos", "#/admin/infos", t("adm.tabInfos"))}
-      ${tab("guide", "#/admin/guide", t("adm.tabGuide"))}
-      ${tab("inventory", "#/inventory", t("adm.tabInventory"))}
+    const FRL = lang === "fr" || String(lang).startsWith("gcf");
+    const group = (title, items) => `<div class="admin-tabgroup"><span class="admin-tabgroup-t">${esc(title)}</span><div class="admin-tabgroup-c">${items}</div></div>`;
+    return `<nav class="admin-tabs admin-tabs-grouped" aria-label="${esc(t("nav.admin"))}">
+      ${group(FRL ? "🏠 Résidence" : "🏠 Residence", `
+        ${tab("dashboard", "#/admin", t("adm.tabDashboard"))}
+        ${tab("events", "#/admin/events", t("adm.tabEvents"))}
+        ${tab("proposals", "#/admin/proposals", t("adm.tabProposals") + badge(n))}
+        ${tab("photos", "#/admin/photos", t("adm.tabPhotos") + badge(nPhotos))}
+        ${tab("polls", "#/admin/polls", t("adm.tabPolls"))}
+        ${tab("ads", "#/admin/ads", t("adm.tabAds"))}
+        ${tab("infos", "#/admin/infos", t("adm.tabInfos"))}
+        ${tab("guide", "#/admin/guide", t("adm.tabGuide"))}
+        ${tab("inventory", "#/inventory", t("adm.tabInventory"))}
+        ${tab("pot", "#/admin/pot", t("adm.tabPot"))}`)}
+      ${group(FRL ? "🎮 Jeux" : "🎮 Games", `
+        ${tab("bets", "#/admin/paris", FRL ? "🎯 Paris & pronos" : "🎯 Bets")}
+        ${tab("santa", "#/admin/santa", "🎅 Secret Santa")}`)}
+      ${group(FRL ? "🎬 Cinéma" : "🎬 Cinema", `
+        ${tab("cinema", "#/admin/cinema", "🍿 " + (FRL ? "Séances & avant-séance" : "Screenings & pre-show"))}
+        ${tab("regie", "#/admin/regie", FRL ? "🛰️ Régie" : "🛰️ Control room")}`)}
     </nav>
     <p class="notice admin-public">🔓 ${esc(t("adm.publicWarn"))}</p>`;
   }
@@ -1197,7 +1204,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema"];
+  const MORE_VIEWS = ["inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1213,12 +1220,14 @@
     if (name === "tv") { location.replace("tv.html"); return; } // écran TV de la salle commune
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
     if (name === "loup-garou") parts[0] = "werewolf";
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema"].includes(parts[0]) ? parts[0] : "home";
+    if (name === "paris" || name === "pronos") parts[0] = "bets";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets"].includes(parts[0]) ? parts[0] : "home";
+    const navKey = v === "event" ? "home" : v === "cinema" && (sub === "propose" || sub === "room") ? "cinema-" + sub : v;
     setMore(false);
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
     $$("[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === (v === "event" ? "home" : v);
+      const on = a.dataset.nav === navKey;
       a.classList.toggle("is-active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
@@ -1241,7 +1250,8 @@
       if (v === "app") await LEONE_COMM.renderApp(ctx);
       if (v === "legal") LEONE_LEGAL.render(ctx);
       if (v === "santa") await LEONE_SANTA.render(ctx);
-      if (v === "cinema") await LEONE_CINEMA.render(ctx);
+      if (v === "cinema") await LEONE_CINEMA.render(ctx, sub);
+      if (v === "bets") await LEONE_BETS.render(ctx, sub);
       if (v === "werewolf") await LEONE_WW.render(ctx, sub);
     } catch (err) {
       if (!err.code) console.error(err);

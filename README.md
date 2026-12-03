@@ -63,6 +63,17 @@ Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa ca
 
 Les rôles disponibles sont Loup-garou, Voyante, Sorcière, Chasseur, Cupidon, Petite fille et Villageois. Les textes et la voix sont en français, et en anglais pour les autres langues. Les parties sont effacées au bout de 2 jours. Il faut relancer `supabase.sql` pour le mode « chacun son téléphone ».
 
+## Paris & pronos (Loup Garou + paris LEONE)
+
+Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « MPP » : chacun choisit un **pseudo** (pas de compte), parie, et grimpe au classement.
+
+- **Deux ligues** : 🐺 *Loup Garou* (l'émission : qui est le loup, qui sera éliminé·e…) et 🎯 *Paris LEONE* (paris sur la vie de la résidence, pour le fun).
+- **Points** : chaque pari vaut N points si on a bon. Les paris ⭐ *bonus* (plus difficiles, facultatifs) rapportent plus. Plusieurs bonnes réponses possibles.
+- **Planning** : l'organisateur programme chaque pari avec une ouverture et une fermeture (ex. fermeture à l'heure de diffusion). Avant l'ouverture, seul le titre est visible ; après la fermeture, on voit la répartition des votes.
+- **Organiser → 🎮 Jeux → 🎯 Paris & pronos** : casting de la saison (cocher les éliminé·es), **📅 Préparer un épisode** (crée d'un coup les paris types), modèles de paris, **⚖️ À trancher** (cocher la/les bonne(s) réponse(s)), corriger, annuler, dupliquer, classement.
+- Vie privée : seul le pseudo est public ; « Quitter le jeu » efface le joueur et ses paris ; effacement auto après 12 mois d'inactivité.
+- Nécessite d'avoir relancé `supabase.sql` (tables `bet_players`, `bets`, `bet_picks`).
+
 ## Secret Santa
 
 L'onglet **Plus → Secret Santa** (et un bandeau sur l'accueil en novembre et décembre) fonctionne en 4 temps :

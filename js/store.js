@@ -309,7 +309,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -991,6 +991,38 @@
       await sb("settings?key=eq.cinema", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
     },
+    /* ----- Paris & pronos (base partagée uniquement) ----- */
+    async betsPublic(league) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_public", { p_device: device(), p_league: league }); },
+    async betsJoin(pseudo) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_join", { p_device: device(), p_pseudo: pseudo }); },
+    async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },
+    async betsLeave() { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_leave", { p_device: device() }); },
+    async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc&limit=300`, {}, true); },
+    async betsAdminCounts() { if (!REMOTE) return {}; return (await rpc("bets_admin_counts", {}, true)) || {}; },
+    async betsSave(b) {
+      if (!REMOTE) throw fail("ONLINE");
+      const row = { league: b.league === "leone" ? "leone" : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").slice(0, 140), detail: String(b.detail || "").slice(0, 400),
+        options: (b.options || []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(b.points) || 1))), bonus: !!b.bonus,
+        opens_at: b.opensAt, closes_at: b.closesAt };
+      if (b.id) return sb(`bets?id=eq.${encodeURIComponent(b.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
+      return sb("bets", { method: "POST", body: JSON.stringify(row) }, true);
+    },
+    async betsResolve(id, answers) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ answers: answers && answers.length ? answers : null }) }, true); },
+    async betsCancel(id, cancelled) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ cancelled: !!cancelled }) }, true); },
+    async betsDelete(id) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async betsSettings() {
+      const def = { season: "", lgPlayers: [] };
+      if (!REMOTE) return def;
+      const r = await sb("settings?select=data&key=eq.bets").catch(() => []);
+      return { ...def, ...((r[0] && r[0].data) || {}) };
+    },
+    async betsSaveSettings(d) {
+      const clean = { season: String(d.season || "").slice(0, 60),
+        lgPlayers: (d.lgPlayers || []).map((x) => ({ name: String(x.name || "").trim().slice(0, 40), out: !!x.out })).filter((x) => x.name).slice(0, 30) };
+      if (!REMOTE) throw fail("ONLINE");
+      await sb("settings?key=eq.bets", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
+      return clean;
+    },
+
     /** Pub de l'avant-séance : photo (compressée) ou vidéo MP4 (50 Mo max) → adresse publique. */
     async cinemaUploadMedia(file) {
       const isVideo = /^video\/mp4$/.test(file.type) || /\.mp4$/i.test(file.name || "");

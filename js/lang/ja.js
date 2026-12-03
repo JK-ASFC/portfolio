@@ -118,5 +118,6 @@ window.I18N.ja = {
   "app.denied": "通知がブロックされています：スマホの設定で許可してください。",
   "app.privacy": "個人情報は不要：匿名の技術的なアドレスのみ保存されます。",
   "err.NOT_STARTED": "写真はイベント開始後に追加できます。",
-  "err.CLOSED": "このアンケートは終了しました。"
+  "err.CLOSED": "このアンケートは終了しました。",
+  "nav.catGames": "ゲーム", "nav.catCinema": "映画", "nav.catLife": "レジデンスの暮らし", "nav.catApp": "アプリと運営", "nav.bets": "予想ゲーム", "nav.cineSuggest": "映画を提案", "nav.cineRoom": "部屋を予約"
 };

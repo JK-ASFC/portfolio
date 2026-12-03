@@ -37,16 +37,31 @@
       <div class="nav-more">
         <button type="button" class="nav-more-btn" id="moreBtn" aria-expanded="false" aria-controls="moreMenu"><span class="nav-ico" aria-hidden="true">☰</span><span data-i18n="nav.more"></span><span class="caret" aria-hidden="true">▾</span></button>
         <div class="more-menu" id="moreMenu" hidden>
-          <a href="#/report" data-nav="report"><span aria-hidden="true">🛠️</span><span data-i18n="nav.report"></span></a>
-          <a href="#/cinema" data-nav="cinema"><span aria-hidden="true">🎬</span><span data-i18n="nav.cinema"></span></a>
-          <a href="#/santa" data-nav="santa"><span aria-hidden="true">🎅</span><span data-i18n="nav.santa"></span></a>
-          <a href="#/polls" data-nav="polls"><span aria-hidden="true">🗳️</span><span data-i18n="nav.polls"></span></a>
-          <a href="#/inventory" data-nav="inventory"><span aria-hidden="true">📦</span><span data-i18n="nav.inventory"></span></a>
-          <a href="#/guide" data-nav="guide"><span aria-hidden="true">📖</span><span data-i18n="nav.guide"></span></a>
-          <a href="#/loup-garou" data-nav="werewolf"><span aria-hidden="true">🃏</span><span data-i18n="nav.wwcards"></span></a>
-          <a href="https://jk-asfc.github.io/loup-garou/" target="_blank" rel="noopener"><span aria-hidden="true">🐺</span><span data-i18n="nav.werewolf"></span> <span aria-hidden="true">↗</span></a>
-          <a href="#/app" data-nav="app"><span aria-hidden="true">📲</span><span data-i18n="nav.app"></span></a>
-          <a href="#/admin" data-nav="admin"><span aria-hidden="true">🔐</span><span data-i18n="nav.admin"></span></a>
+          <div class="more-group">
+            <p class="more-title" aria-hidden="true">🎮 <span data-i18n="nav.catGames"></span></p>
+            <a href="#/paris" data-nav="bets"><span aria-hidden="true">🎯</span><span data-i18n="nav.bets"></span></a>
+            <a href="#/loup-garou" data-nav="werewolf"><span aria-hidden="true">🃏</span><span data-i18n="nav.wwcards"></span></a>
+            <a href="https://jk-asfc.github.io/loup-garou/" target="_blank" rel="noopener"><span aria-hidden="true">🐺</span><span data-i18n="nav.werewolf"></span> <span aria-hidden="true">↗</span></a>
+            <a href="#/santa" data-nav="santa"><span aria-hidden="true">🎅</span><span data-i18n="nav.santa"></span></a>
+          </div>
+          <div class="more-group">
+            <p class="more-title" aria-hidden="true">🎬 <span data-i18n="nav.catCinema"></span></p>
+            <a href="#/cinema" data-nav="cinema"><span aria-hidden="true">🍿</span><span data-i18n="nav.cinema"></span></a>
+            <a href="#/cinema/propose" data-nav="cinema-propose"><span aria-hidden="true">💡</span><span data-i18n="nav.cineSuggest"></span></a>
+            <a href="#/cinema/room" data-nav="cinema-room"><span aria-hidden="true">🔑</span><span data-i18n="nav.cineRoom"></span></a>
+          </div>
+          <div class="more-group">
+            <p class="more-title" aria-hidden="true">🏠 <span data-i18n="nav.catLife"></span></p>
+            <a href="#/polls" data-nav="polls"><span aria-hidden="true">🗳️</span><span data-i18n="nav.polls"></span></a>
+            <a href="#/report" data-nav="report"><span aria-hidden="true">🛠️</span><span data-i18n="nav.report"></span></a>
+            <a href="#/guide" data-nav="guide"><span aria-hidden="true">📖</span><span data-i18n="nav.guide"></span></a>
+            <a href="#/inventory" data-nav="inventory"><span aria-hidden="true">📦</span><span data-i18n="nav.inventory"></span></a>
+          </div>
+          <div class="more-group">
+            <p class="more-title" aria-hidden="true">📲 <span data-i18n="nav.catApp"></span></p>
+            <a href="#/app" data-nav="app"><span aria-hidden="true">🔔</span><span data-i18n="nav.app"></span></a>
+            <a href="#/admin" data-nav="admin"><span aria-hidden="true">🔐</span><span data-i18n="nav.admin"></span></a>
+          </div>
         </div>
       </div>
     </nav>
@@ -182,6 +197,12 @@
       <div class="block narrow" id="cinemaRoot"></div>
     </section>
 
+    <!-- ============ PARIS & PRONOS ============ -->
+    <section class="view" data-view="bets" hidden>
+      <div class="page-head"><h1>🎯 <span data-i18n="nav.bets"></span></h1></div>
+      <div class="block narrow" id="betsRoot"></div>
+    </section>
+
     <!-- ============ SECRET SANTA ============ -->
     <section class="view" data-view="santa" hidden>
       <div class="page-head"><h1>🎅 <span data-i18n="nav.santa"></span></h1><p class="lead" data-i18n="santa.lead"></p></div>
@@ -232,6 +253,7 @@
   <script src="js/santa.js"></script>
   <script src="js/cinema-core.js"></script>
   <script src="js/tmdb.js"></script>
+  <script src="js/bets.js"></script>
   <script src="js/cinema-community.js"></script>
   <script src="js/cinema.js"></script>
   <script src="js/regie.js"></script>

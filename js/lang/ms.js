@@ -118,5 +118,6 @@ window.I18N.ms = {
   "app.denied": "Pemberitahuan disekat: benarkan dalam tetapan telefon anda.",
   "app.privacy": "Tiada data peribadi: hanya alamat teknikal tanpa nama disimpan.",
   "err.NOT_STARTED": "Foto boleh ditambah apabila acara bermula.",
-  "err.CLOSED": "Undian ini telah tamat."
+  "err.CLOSED": "Undian ini telah tamat.",
+  "nav.catGames": "Permainan", "nav.catCinema": "Pawagam", "nav.catLife": "Kehidupan kediaman", "nav.catApp": "Aplikasi & penganjuran", "nav.bets": "Ramalan & pertaruhan", "nav.cineSuggest": "Cadangkan filem", "nav.cineRoom": "Tempah bilik"
 };

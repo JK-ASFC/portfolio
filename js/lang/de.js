@@ -118,5 +118,6 @@ window.I18N.de = {
   "app.denied": "Benachrichtigungen sind blockiert: erlaube sie in den Einstellungen deines Handys.",
   "app.privacy": "Keine persönlichen Daten: Es wird nur eine anonyme technische Adresse gespeichert.",
   "err.NOT_STARTED": "Fotos können hinzugefügt werden, sobald das Event begonnen hat.",
-  "err.CLOSED": "Diese Umfrage ist beendet."
+  "err.CLOSED": "Diese Umfrage ist beendet.",
+  "nav.catGames": "Spiele", "nav.catCinema": "Kino", "nav.catLife": "Leben in der Residenz", "nav.catApp": "App & Organisation", "nav.bets": "Tipps & Wetten", "nav.cineSuggest": "Film vorschlagen", "nav.cineRoom": "Saal reservieren"
 };

@@ -34,11 +34,12 @@
 
   /* ---------------- Onglet public ---------------- */
   let tab = "prog";
-  async function render(c) {
+  async function render(c, sub) {
+    if (sub && ["prog", "propose", "votes", "room"].includes(sub)) tab = sub;
     const root = c.$("#cinemaRoot");
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
-    root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; render(c); } };
+    root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; history.replaceState(null, "", tab === "prog" ? "#/cinema" : "#/cinema/" + tab); render(c); } };
     const body = c.$("#cineBody");
     if (tab === "propose") return CC.renderPropose(c, body);
     if (tab === "votes") return CC.renderVotes(c, body);

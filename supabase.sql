@@ -1951,6 +1951,174 @@ $$;
 revoke all on function public.cinema_reminders_due(text) from public;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.cinema_reminders_due(text) to service_role; end if; end $$;
 
+-- =====================================================================
+-- Paris & pronos : ligue « Loup Garou » (qui est le loup ?) et ligue « Paris LEONE »
+-- L'organisateur programme les paris (ouverture / clôture), puis indique la bonne réponse.
+-- Les joueurs choisissent un pseudo (public dans le classement) ; une bonne réponse rapporte
+-- les points du pari ; les paris « bonus » (facultatifs, plus difficiles) en rapportent plus.
+-- =====================================================================
+create table if not exists public.bet_players (
+  device_hash text primary key,
+  pseudo      text not null check (length(pseudo) between 2 and 20),
+  ip_hash     text,
+  created_at  timestamptz not null default now(),
+  last_seen   timestamptz not null default now()
+);
+create unique index if not exists bet_players_pseudo_key on public.bet_players (lower(pseudo));
+alter table public.bet_players enable row level security;
+drop policy if exists "bet players admin" on public.bet_players;
+create policy "bet players admin" on public.bet_players for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.bet_players from anon;
+
+create table if not exists public.bets (
+  id         uuid primary key default gen_random_uuid(),
+  league     text not null default 'lg' check (league in ('lg', 'leone')),
+  round      text not null default '' check (length(round) <= 60),
+  title      text not null check (length(title) between 3 and 140),
+  detail     text not null default '' check (length(detail) <= 400),
+  options    jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 30),
+  points     int not null default 1 check (points between 1 and 50),
+  bonus      boolean not null default false,
+  opens_at   timestamptz not null default now(),
+  closes_at  timestamptz not null,
+  answers    jsonb check (answers is null or jsonb_typeof(answers) = 'array'),
+  cancelled  boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (closes_at > opens_at)
+);
+create index if not exists bets_league_idx on public.bets (league, opens_at);
+alter table public.bets enable row level security;
+drop policy if exists "bets admin" on public.bets;
+create policy "bets admin" on public.bets for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.bets from anon;
+
+create table if not exists public.bet_picks (
+  bet_id      uuid not null references public.bets(id) on delete cascade,
+  device_hash text not null references public.bet_players(device_hash) on delete cascade,
+  choice      int not null check (choice between 0 and 29),
+  created_at  timestamptz not null default now(),
+  primary key (bet_id, device_hash)
+);
+alter table public.bet_picks enable row level security;
+drop policy if exists "bet picks admin" on public.bet_picks;
+create policy "bet picks admin" on public.bet_picks for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.bet_picks from anon;
+
+-- liste des joueurs de l'émission (ligue Loup Garou), saison : modifiables dans Organiser
+insert into public.settings (key, data) values ('bets', '{"season": "", "lgPlayers": []}'::jsonb) on conflict (key) do nothing;
+
+-- choisir / changer son pseudo
+create or replace function public.bets_join(p_device text, p_pseudo text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ps text := regexp_replace(trim(coalesce(p_pseudo, '')), '\s+', ' ', 'g'); iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(ps) not between 2 and 20 or ps ~ '[<>"]' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if exists (select 1 from bet_players where lower(pseudo) = lower(ps) and device_hash <> dev) then raise exception 'BET_PSEUDO'; end if;
+  if not exists (select 1 from bet_players where device_hash = dev)
+     and iph is not null and (select count(*) from bet_players where ip_hash = iph and created_at > now() - interval '1 hour') >= 15 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  insert into bet_players (device_hash, pseudo, ip_hash) values (dev, ps, iph)
+  on conflict (device_hash) do update set pseudo = excluded.pseudo, last_seen = now();
+  return jsonb_build_object('pseudo', ps);
+end;
+$$;
+
+-- parier (ou changer son pari) tant que le pari est ouvert
+create or replace function public.bets_pick(p_device text, p_bet uuid, p_choice int)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare b bets; dev text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_choice is null then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if not exists (select 1 from bet_players where device_hash = dev) then raise exception 'BET_JOIN'; end if;
+  select * into b from bets where id = p_bet;
+  if b.id is null or b.cancelled then raise exception 'NOT_FOUND'; end if;
+  if now() < b.opens_at then raise exception 'NOT_STARTED'; end if;
+  if now() >= b.closes_at or b.answers is not null then raise exception 'CLOSED'; end if;
+  if p_choice < 0 or p_choice >= jsonb_array_length(b.options) then raise exception 'INVALID'; end if;
+  insert into bet_picks (bet_id, device_hash, choice) values (b.id, dev, p_choice)
+  on conflict (bet_id, device_hash) do update set choice = excluded.choice, created_at = now();
+  update bet_players set last_seen = now() where device_hash = dev;
+  return true;
+end;
+$$;
+
+-- quitter le jeu : pseudo et paris effacés (RGPD)
+create or replace function public.bets_leave(p_device text)
+returns boolean language sql security definer set search_path = public as $$
+  delete from bet_players where p_device ~ '^[0-9a-f]{32,128}$' and device_hash = public.leone_hash(p_device) returning true;
+$$;
+
+-- classement d'une ligue : points des bonnes réponses sur les paris tranchés (non annulés)
+create or replace function public.bets_board(p_league text)
+returns table (device_hash text, pseudo text, points bigint, good bigint, played bigint, rank bigint)
+language sql stable security definer set search_path = public as $$
+  with sc as (
+    select pk.device_hash,
+           sum(case when b.answers @> to_jsonb(pk.choice) then b.points else 0 end) as points,
+           count(*) filter (where b.answers @> to_jsonb(pk.choice)) as good,
+           count(*) as played
+      from bet_picks pk join bets b on b.id = pk.bet_id
+     where b.league = p_league and not b.cancelled and b.answers is not null
+     group by pk.device_hash)
+  select sc.device_hash, pl.pseudo, sc.points, sc.good, sc.played,
+         rank() over (order by sc.points desc, sc.good desc) as rank
+    from sc join bet_players pl on pl.device_hash = sc.device_hash
+   order by sc.points desc, sc.good desc, pl.pseudo;
+$$;
+revoke all on function public.bets_board(text) from public, anon, authenticated;
+
+-- tout ce qu'affiche la page Paris : mes infos, les paris (sans les futurs choix), le classement
+create or replace function public.bets_public(p_device text, p_league text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end; me jsonb; list jsonb; board jsonb;
+begin
+  if p_league not in ('lg', 'leone') then raise exception 'INVALID'; end if;
+  select jsonb_build_object('pseudo', pl.pseudo, 'points', coalesce(bd.points, 0), 'good', coalesce(bd.good, 0), 'played', coalesce(bd.played, 0), 'rank', bd.rank)
+    into me from bet_players pl left join public.bets_board(p_league) bd on bd.device_hash = pl.device_hash where pl.device_hash = dev;
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id', b.id, 'round', b.round, 'title', b.title, 'detail', b.detail, 'points', b.points, 'bonus', b.bonus,
+      'opens_at', b.opens_at, 'closes_at', b.closes_at,
+      'status', case when b.cancelled then 'cancelled' when b.answers is not null then 'resolved' when now() < b.opens_at then 'upcoming' when now() >= b.closes_at then 'closed' else 'open' end,
+      'options', case when now() < b.opens_at then null else b.options end,
+      'answers', b.answers,
+      'mine', (select choice from bet_picks where bet_id = b.id and device_hash = dev),
+      'total', (select count(*) from bet_picks where bet_id = b.id),
+      -- répartition des paris : seulement une fois les paris fermés (pas d'effet « mouton »)
+      'counts', case when now() >= b.closes_at or b.answers is not null then
+         (select coalesce(jsonb_object_agg(choice, n), '{}'::jsonb) from (select choice, count(*) n from bet_picks where bet_id = b.id group by choice) c) end
+    ) order by b.closes_at desc), '[]'::jsonb)
+    into list from bets b where b.league = p_league and b.closes_at > now() - interval '120 days';
+  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'points', points, 'good', good, 'played', played, 'rank', rank, 'me', device_hash = dev) order by rank, pseudo), '[]'::jsonb)
+    into board from (select * from public.bets_board(p_league) limit 100) t;
+  return jsonb_build_object('me', me, 'bets', list, 'board', board, 'now', now());
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['bets_join(text, text)', 'bets_pick(text, uuid, int)', 'bets_leave(text)', 'bets_public(text, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- organisateur : nombre de paris par pari (même avant la clôture)
+create or replace function public.bets_admin_counts()
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return (select coalesce(jsonb_object_agg(bet_id, c), '{}'::jsonb) from (
+    select bet_id, jsonb_build_object('total', sum(n), 'by', jsonb_object_agg(choice, n)) c
+      from (select bet_id, choice, count(*) n from bet_picks group by bet_id, choice) x group by bet_id) y);
+end;
+$$;
+revoke all on function public.bets_admin_counts() from public;
+grant execute on function public.bets_admin_counts() to authenticated;
+
 -- RGPD : effacement par le résident + durées de conservation
 -- =============================================================
 -- Le résident efface lui-même sa réponse, depuis l'appareil qui l'a envoyée.
@@ -1995,6 +2163,8 @@ begin
   delete from cinema_bookings b using cinema_sessions s where b.session_id = s.id and s.starts_at < now() - interval '30 days';
   delete from cinema_suggestions where created_at < now() - interval '12 months';
   delete from cinema_room_requests where ends_at < now() - interval '60 days';
+  delete from bets where closes_at < now() - interval '12 months';
+  delete from bet_players where last_seen < now() - interval '12 months';
   if (select drawn_at from santa_state) < now() - interval '60 days' then
     update santa_participants set target_id = null where target_id is not null;
     delete from santa_participants where true;

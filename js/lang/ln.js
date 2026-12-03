@@ -118,5 +118,6 @@ window.I18N.ln = {
   "app.denied": "Bayebisi ekangami: pesa ndingisa na ba paramètres ya telefone na yo.",
   "app.privacy": "Sango ya moto moko te: kaka adresi ya tekiniki oyo ezangi nkombo nde ebombami.",
   "err.NOT_STARTED": "Bafoto ekoki kobakisama soki liyangani ebandi.",
-  "err.CLOSED": "Maponami oyo esili."
+  "err.CLOSED": "Maponami oyo esili.",
+  "nav.catGames": "Masano", "nav.catCinema": "Sinema", "nav.catLife": "Bomoi na ndako", "nav.catApp": "Aplikasyo mpe bobongisi", "nav.bets": "Ba pari mpe ba pronostic", "nav.cineSuggest": "Pesa likanisi ya filme", "nav.cineRoom": "Kamata salle"
 };

@@ -118,5 +118,6 @@ window.I18N.it = {
   "app.denied": "Le notifiche sono bloccate: consentile nelle impostazioni del telefono.",
   "app.privacy": "Nessun dato personale: viene salvato solo un indirizzo tecnico anonimo.",
   "err.NOT_STARTED": "Le foto potranno essere aggiunte quando l'evento sarà iniziato.",
-  "err.CLOSED": "Questo sondaggio è concluso."
+  "err.CLOSED": "Questo sondaggio è concluso.",
+  "nav.catGames": "Giochi", "nav.catCinema": "Cinema", "nav.catLife": "Vita della residenza", "nav.catApp": "App e organizzazione", "nav.bets": "Scommesse e pronostici", "nav.cineSuggest": "Proponi un film", "nav.cineRoom": "Prenota la sala"
 };

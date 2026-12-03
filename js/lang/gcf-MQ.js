@@ -119,5 +119,6 @@ window.I18N["gcf-MQ"] = {
   "app.denied": "Notifikasyon bloké: otorizé yo adan réglaj téléfòn ou.",
   "app.privacy": "Pa ni pyès done pèsonèl: sé sèl an adrès teknik anonim ki anrèjistré.",
   "err.NOT_STARTED": "Ou kay pé mèt foto lè lévènman an kay koumansé.",
-  "err.CLOSED": "Sondaj tala fini."
+  "err.CLOSED": "Sondaj tala fini.",
+  "nav.catGames": "Jé", "nav.catCinema": "Sinéma", "nav.catLife": "Lavi rézidans-lan", "nav.catApp": "Aplikasyon épi òganizasyon", "nav.bets": "Pari épi pwono", "nav.cineSuggest": "Pwopozé an fim", "nav.cineRoom": "Rézèvé sal-la"
 };
