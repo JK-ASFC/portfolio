@@ -57,6 +57,27 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
 
+-- Maîtres du jeu : accès à Organiser limité aux Paris & pronos (dont la ligue Loup Garou)
+create table if not exists public.game_masters (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+alter table public.game_masters enable row level security;
+drop policy if exists "game masters self" on public.game_masters;
+create policy "game masters self" on public.game_masters for select using (user_id = auth.uid());
+revoke all on public.game_masters from anon;
+create or replace function public.is_game_master() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.game_masters where user_id = auth.uid());
+$$;
+-- rôle du compte connecté : 'admin' (tout Organiser), 'games' (Paris & pronos seulement) ou null
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select case when public.is_admin() then 'admin'
+              when exists (select 1 from public.game_masters where user_id = auth.uid()) then 'games' end;
+$$;
+grant execute on function public.is_game_master() to anon, authenticated;
+grant execute on function public.my_role() to anon, authenticated;
+
 -- prénom normalisé : minuscules, sans accents ni ponctuation, espaces réduits
 create or replace function public.leone_name_key(p text) returns text
 language sql immutable as $$
@@ -1970,7 +1991,7 @@ create table if not exists public.bet_players (
 create unique index if not exists bet_players_pseudo_key on public.bet_players (lower(pseudo));
 alter table public.bet_players enable row level security;
 drop policy if exists "bet players admin" on public.bet_players;
-create policy "bet players admin" on public.bet_players for all using (public.is_admin()) with check (public.is_admin());
+create policy "bet players admin" on public.bet_players for all using (public.is_game_master()) with check (public.is_game_master());
 revoke all on public.bet_players from anon;
 
 create table if not exists public.bets (
@@ -1992,7 +2013,7 @@ create table if not exists public.bets (
 create index if not exists bets_league_idx on public.bets (league, opens_at);
 alter table public.bets enable row level security;
 drop policy if exists "bets admin" on public.bets;
-create policy "bets admin" on public.bets for all using (public.is_admin()) with check (public.is_admin());
+create policy "bets admin" on public.bets for all using (public.is_game_master()) with check (public.is_game_master());
 revoke all on public.bets from anon;
 
 create table if not exists public.bet_picks (
@@ -2004,11 +2025,14 @@ create table if not exists public.bet_picks (
 );
 alter table public.bet_picks enable row level security;
 drop policy if exists "bet picks admin" on public.bet_picks;
-create policy "bet picks admin" on public.bet_picks for all using (public.is_admin()) with check (public.is_admin());
+create policy "bet picks admin" on public.bet_picks for all using (public.is_game_master()) with check (public.is_game_master());
 revoke all on public.bet_picks from anon;
 
 -- liste des joueurs de l'émission (ligue Loup Garou), saison : modifiables dans Organiser
 insert into public.settings (key, data) values ('bets', '{"season": "", "lgPlayers": []}'::jsonb) on conflict (key) do nothing;
+-- les maîtres du jeu peuvent modifier la saison et les candidats (réglage « bets » uniquement)
+drop policy if exists "settings bets games" on public.settings;
+create policy "settings bets games" on public.settings for all using (key = 'bets' and public.is_game_master()) with check (key = 'bets' and public.is_game_master());
 
 -- v2 (façon « Mon Petit Prono ») : catégorie du pari, verrouillage manuel par l'organisateur
 -- (closes_at vide = ouvert jusqu'au clic sur « Bloquer »), partie privée avec un code.
@@ -2026,7 +2050,7 @@ create table if not exists public.bet_config (
 insert into public.bet_config (id, code) values (true, '') on conflict (id) do nothing;
 alter table public.bet_config enable row level security;
 drop policy if exists "bet config admin" on public.bet_config;
-create policy "bet config admin" on public.bet_config for all using (public.is_admin()) with check (public.is_admin());
+create policy "bet config admin" on public.bet_config for all using (public.is_game_master()) with check (public.is_game_master());
 revoke all on public.bet_config from anon;
 
 -- choisir / changer son pseudo (code de la partie demandé à l'inscription si la partie est privée)
@@ -2178,7 +2202,7 @@ end $$;
 create or replace function public.bets_admin_counts()
 returns jsonb language plpgsql security definer set search_path = public as $$
 begin
-  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if not public.is_game_master() then raise exception 'AUTH'; end if;
   return (select coalesce(jsonb_object_agg(bet_id, c), '{}'::jsonb) from (
     select bet_id, jsonb_build_object('total', sum(n), 'by', jsonb_object_agg(choice, n)) c
       from (select bet_id, choice, count(*) n from bet_picks group by bet_id, choice) x group by bet_id) y);
@@ -2422,6 +2446,10 @@ Press the **Down** button to lower the projection screen. Wait until it is fully
 -- 2. Exécuter, en remplaçant l'email :
 --    insert into public.admins (user_id)
 --    select id from auth.users where email = 'organisateur@exemple.fr'
+--    on conflict do nothing;
+-- Maître du jeu (accès à Organiser → Paris & pronos uniquement) : même chose avec game_masters :
+--    insert into public.game_masters (user_id)
+--    select id from auth.users where email = 'maitre-du-jeu@exemple.fr'
 --    on conflict do nothing;
 -- Pense à désactiver les inscriptions publiques :
 --    Authentication > Providers > Email > "Allow new users to sign up" = off

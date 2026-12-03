@@ -77,7 +77,9 @@ Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon P
 - **📅 Préparer un épisode** (crée d'un coup les pronostics avec les candidats encore en jeu) et **🏆 Pronostics de saison** (camp, gagnant, dernier survivant).
 - **🔒 Partie privée** : un code (ex. `LOUP42`) dans Organiser ; seuls ceux qui ont le code ou le lien d'invitation `#/paris/rejoindre/LOUP42` voient et rejoignent la partie. Code vide = ouvert à tous les résidents.
 - Vie privée : seul le pseudo est public ; « Quitter le jeu » efface le joueur et ses pronostics ; effacement auto après 12 mois d'inactivité.
-- Nécessite d'avoir relancé `supabase.sql` (tables `bet_players`, `bets`, `bet_picks`, `bet_config`).
+- **Maître du jeu** : un compte qui accède à Organiser **uniquement** pour les Paris & pronos (ligues Loup Garou et LEONE) — ni événements, ni cinéma, ni pot commun. Création : Authentication → Users → *Add user* (email + mot de passe, « Auto Confirm User »), puis dans SQL Editor :
+  `insert into public.game_masters (user_id) select id from auth.users where email = 'adresse@du.compte' on conflict do nothing;`
+- Nécessite d'avoir relancé `supabase.sql` (tables `bet_players`, `bets`, `bet_picks`, `bet_config`, `game_masters`).
 
 ## Secret Santa
 

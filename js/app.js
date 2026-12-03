@@ -455,6 +455,11 @@
     $("#adminRoot").onclick = null;
     $("#adminRoot").onchange = null;
     if (!(await Store.isAdmin())) return renderAdminLock();
+    // maître du jeu : seulement Paris & pronos (ligues Loup Garou et LEONE)
+    if (Store.adminRole === "games" && sub !== "paris") {
+      if (location.hash === "#/admin/paris") return renderAdmin("paris");
+      location.replace("#/admin/paris"); return;
+    }
     if (sub === "new") return renderEditor(null);
     if (sub === "edit") return renderEditor(await Store.getEvent(id));
     if (sub === "responses") return renderResponses(id);
@@ -998,6 +1003,13 @@
   /* ---------------- Organiser : onglets ---------------- */
   let pendingDraft = null;
   async function adminTabs(active) {
+    if (Store.adminRole === "games") {
+      const FRG = lang === "fr" || String(lang).startsWith("gcf");
+      setTimeout(() => { const b = $("#gmLogout"); if (b) b.onclick = async () => { await Store.logout(); location.hash = "#/admin"; renderAdminLock(); }; }, 0);
+      return `<nav class="admin-tabs" aria-label="${esc(t("nav.admin"))}"><a class="chip is-active" href="#/admin/paris" aria-current="page">🎯 ${esc(FRG ? "Paris & pronos · Loup Garou" : "Bets · Werewolf")}</a>
+        <button class="btn btn-sm" type="button" id="gmLogout">${esc(t("adm.logout"))}</button></nav>
+        <p class="notice admin-public">🎮 ${esc(FRG ? "Compte maître du jeu : accès limité aux Paris & pronos." : "Game master account: access limited to bets.")}</p>`;
+    }
     const count = (p, f) => p.then((l) => l.filter(f).length, () => 0);
     const [n, nPhotos] = await Promise.all([
       count(Store.listProposals(), (p) => p.status === "new"),
