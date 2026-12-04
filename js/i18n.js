@@ -554,7 +554,7 @@ window.I18N = {
     "load.error": "Impossible de charger les données.",
 
     "lock.title": "Accès organisateur",
-    "lock.email": "Email",
+    "lock.email": "Identifiant ou email",
     "lock.password": "Mot de passe",
     "lock.code": "Code (démo)",
     "lock.enter": "Se connecter",
@@ -1198,7 +1198,7 @@ window.I18N = {
     "load.error": "Couldn't load the data.",
 
     "lock.title": "Organizer access",
-    "lock.email": "Email",
+    "lock.email": "Login or email",
     "lock.password": "Password",
     "lock.code": "Code (demo)",
     "lock.enter": "Log in",

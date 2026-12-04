@@ -2520,7 +2520,7 @@ Appuie sur le bouton **Descendre** pour faire descendre la toile de projection. 
 
 ## Bon à savoir
 - Pour les séances du programme, la **régie** du site allume le projecteur et lance l'avant-séance et le film toute seule : tu n'as en général rien à toucher.
-- Tu veux la salle pour une séance privée ? Fais une demande dans **Cinéma → Réserver la salle**.$p$,
+- Tu veux voir un film ? Programme-le toi-même dans **Cinéma → 📅 Planifier un film**.$p$,
   $p$The cinema room projector has **no remote control**: you control it with **your phone**, using the **JMGO** app.
 
 ## 1. Lower the screen
@@ -2552,12 +2552,120 @@ Press the **Down** button to lower the projection screen. Wait until it is fully
 
 ## Good to know
 - For screenings on the programme, the site's **control room** turns the projector on and starts the pre-show and the film by itself: usually you don't need to touch anything.
-- Want the room for a private screening? Send a request in **Cinema → Book the room**.$p$,
+- Want to watch a film? Schedule it yourself in **Cinema → 📅 Schedule a film**.$p$,
   '[]'::jsonb, 3)
  on conflict (id) do nothing;
 
 -- -------------------------------------------------------------
--- Donner les droits organisateur (à faire une fois par organisateur)
+-- Équipe : le propriétaire crée lui-même des comptes délégués (identifiant + mot de passe)
+-- depuis Organiser → 👥 Équipe. Les comptes déjà présents dans admins = propriétaires.
+-- -------------------------------------------------------------
+alter table public.admins add column if not exists delegated boolean not null default false;
+alter table public.admins add column if not exists created_at timestamptz not null default now();
+alter table public.game_masters add column if not exists created_at timestamptz not null default now();
+create extension if not exists pgcrypto with schema extensions;
+
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins where user_id = auth.uid() and not delegated);
+$$;
+grant execute on function public.is_owner() to anon, authenticated;
+
+-- identifiant sans « @ » → identifiant@leone.local
+create or replace function public.team_login_email(p_login text) returns text
+language sql immutable as $$
+  select case when position('@' in lower(trim(p_login))) > 0 then lower(trim(p_login)) else lower(trim(p_login)) || '@leone.local' end;
+$$;
+
+create or replace function public.team_list()
+returns table (user_id uuid, login text, role text, owner boolean, created_at timestamptz, last_sign_in_at timestamptz)
+language plpgsql stable security definer set search_path = public, auth as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  return query
+    select u.id, regexp_replace(u.email::text, '@leone\.local$', ''), r.role, r.owner, r.created_at, u.last_sign_in_at
+    from (select a.user_id uid, 'admin'::text role, not a.delegated owner, a.created_at from public.admins a
+          union all
+          select g.user_id, 'games', false, g.created_at from public.game_masters g
+          where not exists (select 1 from public.admins a2 where a2.user_id = g.user_id)) r
+    join auth.users u on u.id = r.uid
+    order by r.owner desc, r.created_at;
+end $$;
+
+create or replace function public.team_create(p_login text, p_password text, p_role text)
+returns uuid language plpgsql volatile security definer set search_path = public, auth, extensions as $$
+declare v_email text := public.team_login_email(p_login); v_id uuid := gen_random_uuid();
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if p_role not in ('admin', 'games') then raise exception 'INVALID'; end if;
+  if v_email !~ '^[a-z0-9._%+-]{3,40}@[a-z0-9.-]+\.[a-z]{2,}$' then raise exception 'TEAM_LOGIN'; end if;
+  if length(coalesce(p_password, '')) < 8 or length(p_password) > 72 then raise exception 'TEAM_PASSWORD'; end if;
+  if exists (select 1 from auth.users where lower(email) = v_email) then raise exception 'TEAM_TAKEN'; end if;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', v_email,
+          extensions.crypt(p_password, extensions.gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', '');
+  insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), v_id, jsonb_build_object('sub', v_id::text, 'email', v_email, 'email_verified', true),
+          'email', v_id::text, now(), now(), now());
+  if p_role = 'admin' then insert into public.admins (user_id, delegated) values (v_id, true);
+  else insert into public.game_masters (user_id) values (v_id); end if;
+  return v_id;
+end $$;
+
+-- seuls les comptes délégués (jamais un propriétaire) peuvent être modifiés ou supprimés
+create or replace function public.team_is_delegate(p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.admins where user_id = p_user and not delegated)
+     and (exists (select 1 from public.admins where user_id = p_user)
+          or exists (select 1 from public.game_masters where user_id = p_user));
+$$;
+revoke execute on function public.team_is_delegate(uuid) from public, anon;
+
+create or replace function public.team_set_password(p_user uuid, p_password text)
+returns void language plpgsql volatile security definer set search_path = public, auth, extensions as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if not public.team_is_delegate(p_user) then raise exception 'NOT_FOUND'; end if;
+  if length(coalesce(p_password, '')) < 8 or length(p_password) > 72 then raise exception 'TEAM_PASSWORD'; end if;
+  update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')), updated_at = now() where id = p_user;
+end $$;
+
+create or replace function public.team_set_role(p_user uuid, p_role text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if not public.team_is_delegate(p_user) or p_role not in ('admin', 'games') then raise exception 'INVALID'; end if;
+  delete from public.admins where user_id = p_user and delegated;
+  delete from public.game_masters where user_id = p_user;
+  if p_role = 'admin' then insert into public.admins (user_id, delegated) values (p_user, true);
+  else insert into public.game_masters (user_id) values (p_user); end if;
+end $$;
+
+create or replace function public.team_remove(p_user uuid)
+returns void language plpgsql volatile security definer set search_path = public, auth as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if not public.team_is_delegate(p_user) then raise exception 'NOT_FOUND'; end if;
+  delete from auth.users where id = p_user; -- supprime aussi ses droits (on delete cascade)
+end $$;
+
+revoke execute on function public.team_list() from public, anon;
+revoke execute on function public.team_create(text, text, text) from public, anon;
+revoke execute on function public.team_set_password(uuid, text) from public, anon;
+revoke execute on function public.team_set_role(uuid, text) from public, anon;
+revoke execute on function public.team_remove(uuid) from public, anon;
+grant execute on function public.team_list() to authenticated;
+grant execute on function public.team_create(text, text, text) to authenticated;
+grant execute on function public.team_set_password(uuid, text) to authenticated;
+grant execute on function public.team_set_role(uuid, text) to authenticated;
+grant execute on function public.team_remove(uuid) to authenticated;
+
+-- -------------------------------------------------------------
+-- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).
+-- Ensuite, crée les admins délégués et maîtres du jeu directement dans Organiser → 👥 Équipe.
 -- 1. Authentication > Users > Add user (email + mot de passe)
 -- 2. Exécuter, en remplaçant l'email :
 --    insert into public.admins (user_id)

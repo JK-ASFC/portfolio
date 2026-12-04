@@ -25,9 +25,8 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - **télécommande à distance** : avant-séance, test, film, lecture/pause, accueil, volume, allumer, veille, écran d'accueil.
 - **Côté résidents** (onglets de la page Cinéma, avec la base partagée) :
   - **🙋 Je viens** : réserver ses places (jauge réglable par séance), dire ce qu'on apporte à la buvette, modifier ou annuler. L'organisateur voit la liste des prénoms ;
-  - **💡 Proposer un film** : recherche TMDB, la fiche se remplit toute seule, avec une date souhaitée. Les autres mettent un 👍 ; l'organisateur clique « Programmer » et la séance est pré-remplie ;
+  - **📅 Planifier un film** : recherche TMDB, la fiche se remplit toute seule ; on choisit jour, heure et VF / VOSTFR / VO et la séance apparaît tout de suite au planning si le créneau est libre. Sans date : « ❤️ Ajouter à mes envies ». Dès 3 ❤️, le film est mis en avant avec un bouton « Le programmer » ;
   - **🗳️ Votes** : l'organisateur met 2 à 4 films en compétition ; à la fin du vote, le gagnant est programmé automatiquement au créneau prévu ;
-  - **🔑 Réserver la salle** : demande de séance privée, validée ou refusée par l'organisateur. Le public voit seulement « Séance privée ».
   - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
   - **🔔 Rappel 1 h avant** pour ceux qui ont réservé et activé les notifications (envoyé par la régie via la fonction `notify`).
 - **Programme d'avant-séance en lignes** (Organiser → Cinéma) : on ajoute des lignes dans l'ordre de passage, **sans durée à régler** : 🎞️ bande-annonce YouTube (passe jusqu'au bout), 📝 annonce (emoji, titre, texte : 10 s), 🖼️ photo (8 s) ou vidéo MP4 (en entier) envoyée depuis le téléphone (stockage `cinema`, 50 Mo max), et des lignes ✨ automatiques (bandes-annonces des prochaines séances, prochain événement LEONE, prochaines séances). Boutons ↑ ↓ ✕ pour l'ordre, durée totale estimée et alerte si ça dépasse. S'il reste du temps, la liste recommence (ou compte à rebours, au choix).
@@ -89,8 +88,8 @@ Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon P
 - **📅 Préparer un épisode** (crée d'un coup les pronostics avec les candidats encore en jeu) et **🏆 Pronostics de saison** (camp, gagnant, dernier survivant).
 - **🔒 Partie privée** : un code (ex. `LOUP42`) dans Organiser ; seuls ceux qui ont le code ou le lien d'invitation `#/paris/rejoindre/LOUP42` voient et rejoignent la partie. Code vide = ouvert à tous les résidents.
 - Vie privée : seul le pseudo est public ; « Quitter le jeu » efface le joueur et ses pronostics ; effacement auto après 12 mois d'inactivité.
-- **Maître du jeu** : un compte qui accède à Organiser **uniquement** pour les Paris & pronos (ligues Loup Garou et LEONE) — ni événements, ni cinéma, ni pot commun. Création : Authentication → Users → *Add user* (email + mot de passe, « Auto Confirm User »), puis dans SQL Editor :
-  `insert into public.game_masters (user_id) select id from auth.users where email = 'adresse@du.compte' on conflict do nothing;`
+- **Maître du jeu** : un compte qui accède à Organiser **uniquement** pour les Paris & pronos (ligues Loup Garou et LEONE) — ni événements, ni cinéma, ni pot commun. Création : **Organiser → 👥 Équipe** (voir ci-dessous).
+- **👥 Équipe** (Organiser, visible par le **propriétaire** seulement) : crée un compte avec un **identifiant** (ex. `julie.admin`, ou un email) et un **mot de passe** (bouton 🎲 pour en générer un), rôle **🛡️ Admin délégué** (tout Organiser sauf Équipe) ou **🎮 Maître du jeu**. La personne se connecte dans Organiser avec cet identifiant. Changer le mot de passe, changer de rôle ou retirer l'accès en un clic. Les comptes déjà présents dans `admins` avant cette mise à jour sont propriétaires.
 - Nécessite d'avoir relancé `supabase.sql` (tables `bet_players`, `bets`, `bet_picks`, `bet_config`, `game_masters`).
 
 ## Secret Santa

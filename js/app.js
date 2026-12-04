@@ -428,7 +428,7 @@
       <div class="admin-lock panel">
         <h2>🔐 ${esc(t("lock.title"))}</h2>
         <form class="form" id="lockForm">
-          ${account ? `<div class="field"><label for="lk_email">${esc(t("lock.email"))}</label><input type="email" id="lk_email" autocomplete="username" required></div>` : ""}
+          ${account ? `<div class="field"><label for="lk_email">${esc(t("lock.email"))}</label><input type="text" id="lk_email" autocomplete="username" autocapitalize="off" spellcheck="false" required></div>` : ""}
           <div class="field"><label for="lk_pw">${esc(t(account ? "lock.password" : "lock.code"))}</label><input type="password" id="lk_pw" autocomplete="current-password" required></div>
           <button class="btn btn-primary" type="submit">${esc(t("lock.enter"))}</button>
         </form>
@@ -474,6 +474,7 @@
     if (sub === "paris") return LEONE_BETS.renderAdmin(ctx, await adminTabs("bets"));
     if (sub === "cinema") return LEONE_CINEMA.renderAdmin(ctx, await adminTabs("cinema"));
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
+    if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
     const [events, stats] = await Promise.all([Store.listEvents(), Store.stats()]);
@@ -1038,6 +1039,7 @@
       ${group(FRL ? "🎬 Cinéma" : "🎬 Cinema", `
         ${tab("cinema", "#/admin/cinema", "🍿 " + (FRL ? "Séances & avant-séance" : "Screenings & pre-show"))}
         ${tab("regie", "#/admin/regie", FRL ? "🛰️ Régie" : "🛰️ Control room")}`)}
+      ${Store.isOwner ? group(FRL ? "🔐 Accès" : "🔐 Access", tab("team", "#/admin/team", FRL ? "👥 Équipe" : "👥 Team")) : ""}
     </nav>
     <p class="notice admin-public">🔓 ${esc(t("adm.publicWarn"))}</p>`;
   }

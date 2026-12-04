@@ -312,7 +312,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -398,6 +398,8 @@
         writeSession({ demo: true, expires_at: Date.now() + 8 * 3600e3 });
         return true;
       }
+      email = String(email || "").trim().toLowerCase();
+      if (email && !email.includes("@")) email += "@leone.local"; // identifiant créé dans Organiser → Équipe
       await authFetch("token?grant_type=password", { email, password });
       const role = await this.myRole();
       if (!role) { writeSession(null); throw fail("AUTH"); }
@@ -410,17 +412,26 @@
       try { r = await rpc("my_role", {}, true); }
       catch (e) { try { r = (await rpc("is_admin", {}, true)) ? "admin" : null; } catch (x) { r = null; } } // base pas encore mise à jour
       this.adminRole = r === "admin" || r === "games" ? r : null;
+      this.isOwner = false;
+      if (this.adminRole === "admin") { try { this.isOwner = (await rpc("is_owner", {}, true)) === true; } catch (e) { this.isOwner = true; } } // base pas encore mise à jour : comptes existants = propriétaires
       return this.adminRole;
     },
 
     async isAdmin() {
       const s = readSession();
       if (!s) return false;
-      if (!REMOTE) { this.adminRole = "admin"; return Boolean(s.demo && s.expires_at > Date.now()); }
+      if (!REMOTE) { this.adminRole = "admin"; this.isOwner = true; return Boolean(s.demo && s.expires_at > Date.now()); }
       if (!(await token())) return false;
       return Boolean(await this.myRole());
     },
 
+    isOwner: false,
+    // Équipe (propriétaire seulement)
+    async teamList() { if (!REMOTE) return []; return (await rpc("team_list", {}, true)) || []; },
+    async teamCreate(login, password, role) { return rpc("team_create", { p_login: login, p_password: password, p_role: role }, true); },
+    async teamSetPassword(id, password) { return rpc("team_set_password", { p_user: id, p_password: password }, true); },
+    async teamSetRole(id, role) { return rpc("team_set_role", { p_user: id, p_role: role }, true); },
+    async teamRemove(id) { return rpc("team_remove", { p_user: id }, true); },
     async logout() {
       if (REMOTE) {
         const tk = await token();
