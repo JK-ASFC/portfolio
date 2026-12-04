@@ -4,7 +4,7 @@
 const CACHE = "leone-v38";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/fonts.css", "css/style.css", "css/cinema-poster.css", "css/xmas.css",
-  "js/theme.js", "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/team.js", "js/push-auto.js", "js/agenda.js", "js/life.js", "js/games.js", "js/search.js", "js/games-admin.js", "js/cinema-core.js", "js/cine-share.js", "js/share-visual.js", "js/cinema-program.js", "js/tmdb.js", "js/bets.js", "js/cinema-community.js", "js/cinema-history.js", "js/cinema-mine.js", "js/cinema-auto.js", "js/cinema-live.js", "js/cinema.js", "js/regie.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
+  "js/theme.js", "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/team.js", "js/push-auto.js", "js/agenda.js", "js/life.js", "js/games.js", "js/search.js", "js/games-admin.js", "js/cinema-core.js", "js/cine-share.js", "js/share-visual.js", "js/cinema-program.js", "js/tmdb.js", "js/bets.js", "js/cinema-community.js", "js/cinema-history.js", "js/cinema-mine.js", "js/cinema-auto.js", "js/cinema-live.js", "js/cinema-stats.js", "js/cinema.js", "js/regie.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
   "tv.html", "css/tv.css", "js/qr.js", "js/tv.js",
   "icons/icon-192.png", "icons/badge-96.png", "fonts/space-grotesk-latin-400-normal.woff2", "fonts/audiowide-latin-400-normal.woff2"
 ];

@@ -3459,6 +3459,29 @@ begin
   select array_agg('cpoll_end:' || id), array_agg(title) into k, t from cinema_polls where closes_at > v_since and closes_at <= now();
   v_n := v_n + push_queue('cinema_votes', 'cinema', k, t, '🏁 Vote de film terminé', '{t} : découvre le film gagnant !', '🏁 Film vote closed', '{t}: see the winner!',
     '🏁 {n} votes de film terminés', '🏁 {n} film votes closed', '#/cinema', '#/cinema');
+  -- 📣 annonces automatiques : 7 jours avant (à partir de 11 h), le jour même (à partir de 10 h), programme du mois le 1er (à partir de 10 h)
+  if extract(hour from now() at time zone 'Europe/Paris') >= 11 then
+    select array_agg('cine_week:' || id), array_agg(title || ' — ' || push_when(starts_at))
+      into k, t from cinema_sessions where status = 'scheduled' and created_at < now() - interval '1 day'
+       and (starts_at at time zone 'Europe/Paris')::date = (now() at time zone 'Europe/Paris')::date + 7;
+    v_n := v_n + push_queue('cinema_week', 'cinema', k, t, '🎬 Dans une semaine au cinéma LEONE', '{t} · dis-nous si tu viens !', '🎬 One week to go at the LEONE cinema', '{t} · tell us if you''re coming!',
+      '🎬 {n} séances dans une semaine', '🎬 {n} screenings in a week', '#/cinema', '#/cinema');
+  end if;
+  if extract(hour from now() at time zone 'Europe/Paris') >= 10 then
+    select array_agg('cine_today:' || id), array_agg(title || ' à ' || to_char(starts_at at time zone 'Europe/Paris', 'HH24"h"MI'))
+      into k, t from cinema_sessions where status = 'scheduled' and created_at < now() - interval '2 hours' and starts_at > now() + interval '1 hour'
+       and (starts_at at time zone 'Europe/Paris')::date = (now() at time zone 'Europe/Paris')::date;
+    v_n := v_n + push_queue('cinema_today', 'cinema', k, t, '🍿 Ce soir au cinéma LEONE', '{t} · « Je viens » sur le site', '🍿 Tonight at the LEONE cinema', '{t} · say “I''m coming” on the site',
+      '🍿 {n} séances aujourd''hui', '🍿 {n} screenings today', '#/cinema', '#/cinema');
+    if extract(day from now() at time zone 'Europe/Paris') = 1 then
+      select array['cine_month:' || to_char(now() at time zone 'Europe/Paris', 'YYYY-MM')], array[count(*) || ' séance(s) : ' || left(string_agg(title, ', ' order by starts_at), 140)]
+        into k, t from cinema_sessions where status = 'scheduled' and starts_at > now()
+         and date_trunc('month', starts_at at time zone 'Europe/Paris') = date_trunc('month', now() at time zone 'Europe/Paris')
+       having count(*) > 0;
+      v_n := v_n + push_queue('cinema_month', 'cinema', k, t, '🗓️ Le programme ciné du mois', '{t}', '🗓️ This month''s cinema programme', '{t}',
+        '🗓️ Le programme ciné du mois', '🗓️ This month''s cinema programme', '#/cinema', '#/cinema');
+    end if;
+  end if;
 
   -- 🎯 paris : ouverture, dernière heure, résultat
   select array_agg('bet_open:' || id), array_agg(title) into k, t from bets
@@ -4125,6 +4148,74 @@ begin
   foreach f in array array['cinema_orders_admin(uuid)', 'cinema_order_set(uuid, text)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- =============================================================
+-- 📊 CINÉMA : sondage du lendemain, chiffres de la salle, critique de la semaine
+-- =============================================================
+alter table public.cinema_sessions add column if not exists surveyed_at timestamptz;
+-- Sondage du lendemain (appelé par la régie via « notify ») : entre 10 h et 20 h, pour les séances d'hier,
+-- les spectateurs qui n'ont pas encore noté le film reçoivent « Tu as aimé ? Note-le » (une seule fois).
+create or replace function public.cinema_survey_due(p_key text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare out jsonb; v_now timestamp := now() at time zone 'Europe/Paris';
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  if extract(hour from v_now) < 10 or extract(hour from v_now) >= 20 then return '[]'::jsonb; end if;
+  with due as (
+    update cinema_sessions set surveyed_at = now()
+     where status = 'scheduled' and surveyed_at is null
+       and (starts_at at time zone 'Europe/Paris')::date = v_now::date - 1
+       and starts_at + make_interval(mins => duration_min) < now()
+    returning id, title, starts_at)
+  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'title', d.title, 'starts_at', d.starts_at,
+           'devices', (select coalesce(jsonb_agg(b.device_hash), '[]'::jsonb) from cinema_bookings b
+                        where b.session_id = d.id and not exists (select 1 from cinema_ratings r where r.session_id = d.id and r.device_hash = b.device_hash)))), '[]'::jsonb)
+    into out from due d;
+  return out;
+end $$;
+revoke all on function public.cinema_survey_due(text) from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.cinema_survey_due(text) to service_role; end if; end $$;
+
+-- Les chiffres de la salle (publics, sans aucun nom) : année en cours + depuis le début
+create or replace function public.cinema_stats_public()
+returns jsonb language sql stable security definer set search_path = public as $$
+  with past as (
+    select s.*, (select coalesce(sum(b.seats), 0) from cinema_bookings b where b.session_id = s.id) seats,
+           (select round(avg(r.stars)::numeric, 1) from cinema_ratings r where r.session_id = s.id and not r.hidden) avg,
+           (select count(*) from cinema_ratings r where r.session_id = s.id and not r.hidden) n
+    from cinema_sessions s where s.status = 'scheduled' and s.starts_at < now() and s.starts_at > now() - interval '18 months'),
+  yr as (select * from past where date_trunc('year', starts_at at time zone 'Europe/Paris') = date_trunc('year', now() at time zone 'Europe/Paris'))
+  select jsonb_build_object(
+    'year', extract(year from now() at time zone 'Europe/Paris')::int,
+    'sessions', (select count(*) from yr), 'viewers', (select coalesce(sum(seats), 0) from yr),
+    'ratings', (select coalesce(sum(n), 0) from yr), 'avg', (select round(avg(r.stars)::numeric, 1) from cinema_ratings r join yr on yr.id = r.session_id where not r.hidden),
+    'minutes', (select coalesce(sum(duration_min), 0) from yr),
+    'top', (select coalesce(jsonb_agg(jsonb_build_object('title', title, 'avg', avg, 'n', n) order by avg desc, n desc), '[]'::jsonb)
+            from (select title, avg, n from yr where n >= 2 order by avg desc, n desc limit 3) z),
+    'crowd', (select jsonb_build_object('title', title, 'seats', seats) from yr where seats > 0 order by seats desc limit 1),
+    'genres', (select coalesce(jsonb_agg(jsonb_build_object('g', g, 'n', c) order by c desc), '[]'::jsonb)
+               from (select trim(x) g, count(*) c from yr, regexp_split_to_table(genre, '\s*[·,/]\s*') x where trim(x) <> '' group by trim(x) order by c desc limit 4) z),
+    'weekday', (select extract(isodow from starts_at at time zone 'Europe/Paris')::int from yr group by 1 order by sum(seats) desc, count(*) desc limit 1));
+$$;
+
+-- ✍️ La critique de la semaine : le plus bel avis des 7 derniers jours (4 ★ ou plus, avec un commentaire)
+create or replace function public.cinema_review_week()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('title', s.title, 'poster', s.poster_url, 'stars', r.stars, 'comment', r.comment, 'name', r.name)
+  from cinema_ratings r join cinema_sessions s on s.id = r.session_id
+  where not r.hidden and r.stars >= 4 and length(r.comment) >= 15 and r.updated_at > now() - interval '7 days'
+  order by r.stars desc, length(r.comment) desc, r.updated_at desc limit 1;
+$$;
+do $$
+declare f text;
+begin
+  foreach f in array array['cinema_stats_public()', 'cinema_review_week()'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;
 

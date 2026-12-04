@@ -136,7 +136,12 @@
         leone: [
           { k: "yesno", cat: "", label: "✅ Oui / Non", title: "", points: 1, options: ["Oui", "Non"] },
           { k: "match", cat: "", label: "⚽ Match", title: "Qui va gagner le match ?", points: 2, options: ["Équipe 1", "Match nul", "Équipe 2"] },
-          { k: "free", cat: "", label: "✍️ Pari libre", title: "", points: 1, options: [] }
+          { k: "free", cat: "", label: "✍️ Pari libre", title: "", points: 1, options: [] },
+          { k: "oscar", cat: "", label: "🏆 Oscars : meilleur film", title: "Quel film gagnera l'Oscar du meilleur film ?", points: 5, options: [] },
+          { k: "oscarp", cat: "", label: "🎭 Oscars : meilleur acteur / actrice", title: "Qui gagnera l'Oscar du meilleur acteur ?", points: 3, options: [] },
+          { k: "cesar", cat: "", label: "🇫🇷 César du meilleur film", title: "Quel film gagnera le César du meilleur film ?", points: 5, options: [] },
+          { k: "cinestars", cat: "", label: "⭐ Ciné LEONE : la note du film", title: "Quelle note moyenne aura le film de la prochaine séance LEONE ?", points: 2, options: ["Moins de 3 ★", "De 3 à 4 ★", "Plus de 4 ★"] },
+          { k: "cinecount", cat: "", label: "🙋 Ciné LEONE : combien de spectateurs ?", title: "Combien de personnes viendront à la prochaine séance LEONE ?", points: 2, options: ["Moins de 5", "De 5 à 10", "Plus de 10"] }
         ]
       }
     },
@@ -248,7 +253,12 @@
         leone: [
           { k: "yesno", cat: "", label: "✅ Yes / No", title: "", points: 1, options: ["Yes", "No"] },
           { k: "match", cat: "", label: "⚽ Match", title: "Who will win the match?", points: 2, options: ["Team 1", "Draw", "Team 2"] },
-          { k: "free", cat: "", label: "✍️ Free bet", title: "", points: 1, options: [] }
+          { k: "free", cat: "", label: "✍️ Free bet", title: "", points: 1, options: [] },
+          { k: "oscar", cat: "", label: "🏆 Oscars: best picture", title: "Which film will win the Oscar for Best Picture?", points: 5, options: [] },
+          { k: "oscarp", cat: "", label: "🎭 Oscars: best actor / actress", title: "Who will win the Oscar for Best Actor?", points: 3, options: [] },
+          { k: "cesar", cat: "", label: "🇫🇷 César for best film", title: "Which film will win the César for Best Film?", points: 5, options: [] },
+          { k: "cinestars", cat: "", label: "⭐ LEONE cinema: the film's rating", title: "What average rating will the next LEONE screening get?", points: 2, options: ["Under 3 ★", "3 to 4 ★", "Over 4 ★"] },
+          { k: "cinecount", cat: "", label: "🙋 LEONE cinema: how many viewers?", title: "How many people will come to the next LEONE screening?", points: 2, options: ["Under 5", "5 to 10", "Over 10"] }
         ]
       }
     }

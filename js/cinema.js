@@ -69,6 +69,7 @@
     const view = store(viewKey) === "posters" ? "posters" : "plan";
     const bar = `<div class="cine-progbar"><div class="cine-viewsw" role="tablist">${["plan", "posters"].map((v) => `<button type="button" role="tab" class="cine-tab ${view === v ? "is-on" : ""}" aria-selected="${view === v}" data-cview="${v}">${c.esc(L[v])}</button>`).join("")}</div>
       <label class="cine-kidsw"><input type="checkbox" data-ckids ${kids ? "checked" : ""}> ${c.esc(L.kidsOnly)}</label>
+      ${window.LEONE_CINESTATS && list.length ? `<button type="button" class="btn btn-sm" data-cposter>${c.esc(LEONE_CINESTATS.T(c).posterBtn)}</button>` : ""}
       ${Store.remote ? `<a class="btn btn-primary btn-sm" href="#/cinema/plan">${c.esc(L.addBtn)}</a>` : ""}</div>`;
     const ctx = { CC, L, books, mine: new Set(mine), now };
     root.innerHTML = bar + LEONE_CINEAUTO.cyclesHTML(c, cycles) + (view === "plan" ? planHTML(c, ctx, all) : !all.length ? `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>` : postersHTML(c, ctx, all));
@@ -76,6 +77,7 @@
     root.onclick = async (e) => {
       const b = e.target.closest("[data-trailer]"); if (b) return trailerDialog(c, b.dataset.trailer, b.dataset.title);
       const sh = e.target.closest("[data-cshare]"); if (sh) { const s = all.find((x) => x.id === sh.dataset.cshare); if (s) window.LEONE_CINESHARE.open(c, s); return; }
+      if (e.target.closest("[data-cposter]")) { LEONE_CINESTATS.openMonthPoster(c, list); return; }
       const v = e.target.closest("[data-cview]"); if (v) { store(viewKey, v.dataset.cview); return renderProg(c, root); }
       const k = e.target.closest("[data-ckids]"); if (k) { store("leone.cineKids", k.checked ? "1" : "0"); return renderProg(c, root); }
       const ic = e.target.closest("[data-cics]"); if (ic) { const s = all.find((x) => x.id === ic.dataset.cics); if (s) LEONE_CINEMINE.downloadIcs(c, s); return; }
@@ -203,6 +205,8 @@
       <span><strong>${c.esc(live ? c.t("cine.now") : c.t("cine.next"))} : ${c.esc(s.title)}</strong>
       <small>${c.esc(dayLabel(c, d))} · ${c.esc(hhmm(c, d))} · ${c.esc(C().PLATFORMS[s.platform].name)}</small></span>
       <span aria-hidden="true">→</span></a>`;
+    // ✍️ critique de la semaine sous le bandeau
+    if (window.LEONE_CINESTATS) Store.cinemaReviewWeek().then((r) => { const h = LEONE_CINESTATS.reviewHTML(c, r); if (h && box.isConnected) box.insertAdjacentHTML("beforeend", h); }).catch(() => {});
   }
 
   /* ---------------- Organiser → Cinéma ---------------- */

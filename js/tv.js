@@ -88,18 +88,20 @@
 
   async function load() {
     const events = await Store.listEvents(); // échoue hors connexion : on garde les données précédentes
-    const [stats, infos, ideas, polls, ads, guide, bdays, cine, cineHist] = await Promise.all([
+    const [stats, infos, ideas, polls, ads, guide, bdays, cine, cineHist, cineReview] = await Promise.all([
       safe(Store.stats(), {}), safe(Store.listAnnouncements(), []),
       safe(Store.listPublicProposals(), []), safe(Store.listPolls(), []), safe(Store.listClassifieds(), []),
       safe(Store.listGuide(), []), safe(Store.birthdays(), []),
-      safe(Store.cinemaList ? Store.cinemaList({ sinceHours: 4 }) : [], []), safe(Store.cinemaHistory ? Store.cinemaHistory() : [], [])
+      safe(Store.cinemaList ? Store.cinemaList({ sinceHours: 4 }) : [], []), safe(Store.cinemaHistory ? Store.cinemaHistory() : [], []),
+      safe(Store.cinemaReviewWeek ? Store.cinemaReviewWeek() : null, null)
     ]);
     showUrgent((infos || []).filter((a) => a.urgent));
     showWeather();
     data = {
       events: events.slice().sort((a, b) => toDate(a.start) - toDate(b.start)),
       stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || [], bdays: bdays || [],
-      cine: cine || [], cineTop: (cineHist || []).filter((h) => Number(h.count) >= 2 && h.avg).sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 3)
+      cine: cine || [], cineTop: (cineHist || []).filter((h) => Number(h.count) >= 2 && h.avg).sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 3),
+      cineReview: cineReview && cineReview.comment ? cineReview : null
     };
   }
 
@@ -216,11 +218,11 @@
   }
 
   /* ---------------- 🎬 Cinéma : prochaines séances + films les mieux notés ---------------- */
-  function cineSlide(list, top) {
+  function cineSlide(list, top, review) {
     const now = Date.now();
     const endOf = (x) => new Date(x.startsAt).getTime() + (Number(x.durationMin) || 120) * 60e3;
     const items = list.filter((x) => endOf(x) > now && !x.private).slice(0, 3);
-    if (!items.length && !top.length) return null;
+    if (!items.length && !top.length && !review) return null;
     const tonight = items[0] && new Date(items[0].startsAt).toDateString() === new Date().toDateString();
     const stars = (a) => "★".repeat(Math.round(a)) + "☆".repeat(5 - Math.round(a));
     return {
@@ -232,6 +234,7 @@
           return `<div class="cine-it">${x.posterUrl ? `<img src="${esc(x.posterUrl)}" alt="" referrerpolicy="no-referrer">` : `<span class="cine-noimg">🎬</span>`}
             <strong>${esc(clip(x.title, 34))}</strong><span>${live ? "● En cours · Now" : `${esc(relDay(d)[0])} · ${esc(fmtTime(d))}`}</span></div>`;
         }).join("")}</div>
+        ${review ? `<div class="tv-panel cine-top cine-review"><h3>✍️ La critique de la semaine <span class="en">· Review of the week</span></h3><p>« ${esc(clip(review.comment, 200))} »</p><p><small>${esc(clip(review.title, 40))} · ${"★".repeat(review.stars)} · ${esc(clip(review.name || "un·e voisin·e", 24))}</small></p></div>` : ""}
         ${top.length ? `<div class="tv-panel cine-top"><h3>⭐ Les mieux notés <span class="en">· Top rated</span></h3>${top.map((h) => `<p><span class="cine-st">${stars(h.avg)}</span> <strong>${esc(clip(h.title, 40))}</strong> <small>${esc(String(h.avg).replace(".", ","))}/5 · ${h.count} avis</small></p>`).join("")}</div>` : ""}
       </div>${qrPage("#/cinema", "🙋 Je viens !", "I'm coming!")}</div>`
     };
@@ -503,7 +506,7 @@
     const infos = data.infos.slice(0, 4);
     const bd = (data.bdays || []).filter((b) => b.tv && b.day === now.getDate() && b.month === now.getMonth() + 1);
     if (bd.length) add("bday", bdaySlide(bd));
-    const cs = cineSlide(data.cine || [], data.cineTop || []);
+    const cs = cineSlide(data.cine || [], data.cineTop || [], data.cineReview);
     const cineSoon = cs && (data.cine || []).some((x) => { const t = new Date(x.startsAt).getTime() - now.getTime(); return t < 3 * 3600e3 && t > -3 * 3600e3; });
     if (cs && cineSoon) add("cine", cs); // séance dans les 3 h : le cinéma passe en premier
     infos.filter((a) => a.important).forEach((a) => add(`info:${a.id}`, infoSlide(a)));

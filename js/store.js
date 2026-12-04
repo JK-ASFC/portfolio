@@ -981,6 +981,8 @@
       if (!REMOTE) { local.write("leone.cineCycles", local.read("leone.cineCycles", []).filter((x) => x.id !== id)); return; }
       await sb(`cinema_cycles?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
     },
+    async cinemaStatsPublic() { if (!REMOTE) return null; return rpc("cinema_stats_public", {}); },
+    async cinemaReviewWeek() { if (!REMOTE) return null; return rpc("cinema_review_week", {}); },
     async cinemaMyFilms() { if (!REMOTE) return { upcoming: [], seen: [], wish: [] }; return rpc("cinema_my_films", { p_device: device() }); },
     async cinemaHistory() { if (!REMOTE) return []; return rpc("cinema_history", { p_device: device() }); },
     async cinemaRate(id, stars, comment, name) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_rate", { p_session: id, p_device: device(), p_stars: Number(stars) || 0, p_comment: comment || "", p_name: name || "" }); },

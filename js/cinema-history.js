@@ -24,7 +24,7 @@
     try { list = await Store.cinemaHistory(); } catch (err) { box.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
     if (sort === "top") list = [...list].sort((a, b) => (b.avg || 0) - (a.avg || 0) || b.count - a.count);
     const day = (iso) => new Date(iso).toLocaleDateString(c.locale(), { weekday: "short", day: "numeric", month: "long", year: "numeric" });
-    box.innerHTML = `<p class="card-meta">${c.esc(L.lead)}</p>
+    box.innerHTML = `<div data-chreview></div><p class="card-meta">${c.esc(L.lead)}</p>
       <div class="filters">${[["date", L.filterAll], ["top", L.filterTop]].map(([k, l]) => `<button type="button" class="chip ${sort === k ? "is-active" : ""}" data-hsort="${k}">${c.esc(l)}</button>`).join("")}</div>
       ${list.length ? `<div class="ch-grid">${list.map((s) => {
         const mine = s.mine || null;
@@ -46,6 +46,7 @@
           </div>
         </article>`;
       }).join("")}</div>` : `<div class="empty">🎬 ${c.esc(L.none)}</div>`}`;
+    if (window.LEONE_CINESTATS) Store.cinemaReviewWeek().then((r) => { const el = box.querySelector("[data-chreview]"); if (el) el.innerHTML = LEONE_CINESTATS.reviewHTML(c, r); }).catch(() => {});
 
     box.onclick = async (e) => {
       const so = e.target.closest("[data-hsort]"); if (so) { sort = so.dataset.hsort; return render(c, box); }
