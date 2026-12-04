@@ -55,7 +55,7 @@
     platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
-    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
+    capacity: 0, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
     preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || ""
   });
   const cinemaToRow = (s) => {
@@ -74,7 +74,7 @@
       watch_url: parts.length ? (parts[0].url || "") : /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
       preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
       kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
-      capacity: Math.max(0, Math.min(200, Number(s.capacity) >= 0 ? Math.round(Number(s.capacity)) : 12)), audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
+      capacity: 0, // places illimitées audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
       edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140),
       // programme d'avant-séance propre à la séance (null = programme par défaut)
       preshow: Array.isArray(s.preshow) && window.LEONE_CINE ? window.LEONE_CINE.cleanProgram(s.preshow) : null
@@ -955,6 +955,7 @@
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
       return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
     },
+    async cinemaMyFilms() { if (!REMOTE) return { upcoming: [], seen: [], wish: [] }; return rpc("cinema_my_films", { p_device: device() }); },
     async cinemaHistory() { if (!REMOTE) return []; return rpc("cinema_history", { p_device: device() }); },
     async cinemaRate(id, stars, comment, name) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_rate", { p_session: id, p_device: device(), p_stars: Number(stars) || 0, p_comment: comment || "", p_name: name || "" }); },
     async cinemaGet(id) {

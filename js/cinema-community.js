@@ -7,11 +7,11 @@
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
   const TX = {
     fr: {
-      tabs: { prog: "🎬 Programme", plan: "📅 Planifier un film", votes: "🗳️ Votes & thèmes", hist: "⭐ Historique & notes" },
+      tabs: { prog: "🎬 Programme", mine: "🍿 Mes films", plan: "📅 Planifier un film", votes: "🗳️ Votes & thèmes", hist: "⭐ Historique & notes" }, kidsOnly: "👶 Tout public seulement",
       online: "Disponible quand le site est relié à sa base partagée.", guide: "📽️ Pas de télécommande : utilise le projecteur avec ton téléphone (mode d'emploi)",
-      seats: "{a} / {b} places", seatsFree: "{a} inscrits", full: "Complet", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} place(s)", edit: "Modifier", cancel: "Annuler", cancelConfirm: "Annuler ta réservation ?",
-      name: "Prénom", howMany: "Places", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "Place réservée ✓", unbooked: "Réservation annulée",
-      buvette: "🍿 Buvette : {x}", remind: "🔔 Rappel 1 h avant si les notifications sont activées", vf: "VF", vostfr: "VOSTFR", vo: "VO",
+      seats: "{a} viennent", seatsFree: "{a} viennent", full: "", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} personne(s)", edit: "Modifier", cancel: "Je ne viens plus", cancelConfirm: "Tu ne viens plus ?",
+      name: "Prénom ou pseudo", howMany: "On sera", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "C'est noté, à tout à l'heure ! 🍿", unbooked: "C'est noté",
+      buvette: "🍿 Buvette : {x}", remind: "🔔 Rappels à 18 h et 1 h avant si les notifications sont activées (réglables dans 📱 Appli)", vf: "VF", vostfr: "VOSTFR", vo: "VO",
       propLead: "Cherche un film ou une série : la fiche se remplit toute seule. Choisis le jour, l'heure et la version (VF, VOSTFR ou VO) : ta séance apparaît tout de suite au planning si la salle est libre.",
       wishAdd: "❤️ Pas de date ? Ajoute-le à mes envies", wishAdded: "Ajouté aux envies ❤️", wishT: "❤️ Les envies des voisins", wishLead: "Les films que les voisins ont envie de voir. Dès que 3 voisins veulent le même, programme-le !", wishHot: "🔥 {n} voisins veulent le voir", wishPlan: "📅 Le programmer", wishEmpty: "Aucune envie pour l'instant.",
       progT: "📅 Programmer une séance", progDay: "Jour", progTime: "Heure", progVer: "Version", progEp: "Épisode (facultatif)", progEpPh: "ex. Saison 1 · épisodes 1 à 3", progName: "Ton prénom ou pseudo (affiché au planning, facultatif)", progGo: "📅 Programmer la séance",
@@ -36,11 +36,11 @@
       aNotePh: "Réponse (facultatif)"
     },
     en: {
-      tabs: { prog: "🎬 Programme", plan: "📅 Schedule a film", votes: "🗳️ Votes & themes", hist: "⭐ History & ratings" },
+      tabs: { prog: "🎬 Programme", mine: "🍿 My films", plan: "📅 Schedule a film", votes: "🗳️ Votes & themes", hist: "⭐ History & ratings" }, kidsOnly: "👶 All audiences only",
       online: "Available when the site is connected to its shared database.", guide: "📽️ No remote: use the projector with your phone (how-to)",
-      seats: "{a} / {b} seats", seatsFree: "{a} coming", full: "Full", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} seat(s)", edit: "Edit", cancel: "Cancel", cancelConfirm: "Cancel your booking?",
-      name: "First name", howMany: "Seats", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Seat booked ✓", unbooked: "Booking cancelled",
-      buvette: "🍿 Snack bar: {x}", remind: "🔔 Reminder 1 hour before if notifications are on", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
+      seats: "{a} coming", seatsFree: "{a} coming", full: "", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} people", edit: "Edit", cancel: "Not coming anymore", cancelConfirm: "Not coming anymore?",
+      name: "First name or nickname", howMany: "We'll be", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Got it, see you there! 🍿", unbooked: "Got it",
+      buvette: "🍿 Snack bar: {x}", remind: "🔔 Reminders at 6 pm and 1 hour before if notifications are on (settings in 📱 App)", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
       propLead: "Search a film or series: its details fill in by themselves. Pick the day, time and version (French dub, subtitled or original): your screening shows up right away if the room is free.",
       wishAdd: "❤️ No date? Add it to my wishlist", wishAdded: "Added to wishes ❤️", wishT: "❤️ Neighbours' wishes", wishLead: "Films neighbours want to watch. As soon as 3 want the same one, schedule it!", wishHot: "🔥 {n} neighbours want it", wishPlan: "📅 Schedule it", wishEmpty: "No wishes yet.",
       progT: "📅 Schedule a screening", progDay: "Day", progTime: "Time", progVer: "Version", progEp: "Episode (optional)", progEpPh: "e.g. Season 1 · episodes 1 to 3", progName: "Your first name or nickname (shown on the schedule, optional)", progGo: "📅 Schedule the screening",
@@ -73,9 +73,9 @@
   let openBook = null;
   function bookHTML(c, s, b) {
     const L = T(c);
-    const taken = (b && b.taken) || 0, cap = s.capacity || 0, mine = b && b.mine;
-    const isFull = cap > 0 && taken >= cap && !mine;
-    const seats = cap ? fill(L.seats, { a: taken, b: cap }) : fill(L.seatsFree, { a: taken });
+    const taken = (b && b.taken) || 0, mine = b && b.mine;
+    const isFull = false; // places illimitées
+    const seats = fill(L.seatsFree, { a: taken });
     const snacks = (b && b.snacks) || [];
     let inner;
     if (openBook === s.id) {

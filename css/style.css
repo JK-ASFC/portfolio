@@ -1701,3 +1701,22 @@ html[data-text="xl"] body { zoom: 1.3; }
 .admin-log { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: .9rem; }
 .admin-log li { padding: 6px 0; border-bottom: 1px dashed var(--line, rgba(0,0,0,.12)); overflow-wrap: anywhere; }
 .ev-share { margin: 10px 0 0; }
+
+/* 🍿 Mes films, agenda des séances, filtre enfants */
+.cine-kidsw { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.cine-chip-kids { background: #e8f8f1; color: #0b5a45; }
+html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
+.cine-cal { display: inline-block; position: relative; }
+.cine-cal > summary { list-style: none; cursor: pointer; }
+.cine-cal > summary::-webkit-details-marker { display: none; }
+.cine-cal-menu { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.mf-sec h2 { margin-top: 0; }
+.mf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mf-list li { display: grid; grid-template-columns: 54px 1fr; gap: 12px; align-items: center; }
+.mf-list li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mf-thumb { width: 54px; height: 80px; object-fit: cover; border-radius: 8px; border: 2px solid var(--ink); background: var(--cream-2); }
+.mf-noimg { display: grid; place-items: center; font-size: 1.4rem; }
+.mf-stars { color: var(--orange); letter-spacing: 2px; }
+.mf-com { font-size: .9rem; font-style: italic; overflow-wrap: anywhere; }
+.rg-check ul { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.rg-check-ok { font-weight: 700; color: var(--teal); }

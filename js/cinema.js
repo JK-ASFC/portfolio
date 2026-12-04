@@ -36,7 +36,7 @@
   let tab = "prog";
   async function render(c, sub) {
     if (sub === "propose" || sub === "room") sub = "plan"; // anciens liens
-    tab = ["prog", "plan", "votes", "hist"].includes(sub) ? sub : "prog";
+    tab = ["prog", "mine", "plan", "votes", "hist"].includes(sub) ? sub : "prog";
     const root = c.$("#cinemaRoot");
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
@@ -45,6 +45,7 @@
     if (tab === "plan") return CC.renderPropose(c, body);
     if (tab === "votes") return CC.renderVotes(c, body);
     if (tab === "hist") return LEONE_CINEHIST.render(c, body);
+    if (tab === "mine") return LEONE_CINEMINE.render(c, body);
     return renderProg(c, body);
   }
   // Programme : planning façon CGR (jours → films → horaires avec la version) ou affiches
@@ -59,9 +60,11 @@
     const [books, mine] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaMine().catch(() => [])]);
     const now = Date.now();
     list = list.filter((s) => C().endOf(s).getTime() > now);
-    const all = [...list].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const kids = store("leone.cineKids") === "1";
+    const all = [...list].filter((s) => !kids || s.private || (s.age || "tp") === "tp").sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const view = store(viewKey) === "posters" ? "posters" : "plan";
     const bar = `<div class="cine-progbar"><div class="cine-viewsw" role="tablist">${["plan", "posters"].map((v) => `<button type="button" role="tab" class="cine-tab ${view === v ? "is-on" : ""}" aria-selected="${view === v}" data-cview="${v}">${c.esc(L[v])}</button>`).join("")}</div>
+      <label class="cine-kidsw"><input type="checkbox" data-ckids ${kids ? "checked" : ""}> ${c.esc(L.kidsOnly)}</label>
       ${Store.remote ? `<a class="btn btn-primary btn-sm" href="#/cinema/plan">${c.esc(L.addBtn)}</a>` : ""}</div>`;
     const ctx = { CC, L, books, mine: new Set(mine), now };
     root.innerHTML = bar + (view === "plan" ? planHTML(c, ctx, all) : !all.length ? `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>` : postersHTML(c, ctx, all));
@@ -70,6 +73,8 @@
       const b = e.target.closest("[data-trailer]"); if (b) return trailerDialog(c, b.dataset.trailer, b.dataset.title);
       const sh = e.target.closest("[data-cshare]"); if (sh) { const s = all.find((x) => x.id === sh.dataset.cshare); if (s) window.LEONE_CINESHARE.open(c, s); return; }
       const v = e.target.closest("[data-cview]"); if (v) { store(viewKey, v.dataset.cview); return renderProg(c, root); }
+      const k = e.target.closest("[data-ckids]"); if (k) { store("leone.cineKids", k.checked ? "1" : "0"); return renderProg(c, root); }
+      const ic = e.target.closest("[data-cics]"); if (ic) { const s = all.find((x) => x.id === ic.dataset.cics); if (s) LEONE_CINEMINE.downloadIcs(c, s); return; }
       const d = e.target.closest("[data-pday]"); if (d) { planDay = d.dataset.pday; planSel = ""; return renderProg(c, root); }
       const t = e.target.closest("[data-psel]"); if (t) { planSel = planSel === t.dataset.psel ? "" : t.dataset.psel; return renderProg(c, root); }
       const u = e.target.closest("[data-unprog]");
@@ -116,9 +121,9 @@
           <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
           <div class="cine-chips"><span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}<span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span></div>
           <div class="cgr-times">${f.list.map((x) => {
-            const d = new Date(x.startsAt), live = d.getTime() <= ctx.now, b = ctx.books[x.id], cap = x.capacity || 0, taken = (b && b.taken) || 0;
+            const d = new Date(x.startsAt), live = d.getTime() <= ctx.now, b = ctx.books[x.id], taken = (b && b.taken) || 0;
             return `<button type="button" class="cgr-time ${x.id === planSel ? "is-on" : ""} ${live ? "is-live" : ""}" data-psel="${c.esc(x.id)}" aria-expanded="${x.id === planSel}">
-              <strong>${c.esc(hhmm(c, d))}</strong>${verBadge(c, x)}<small>${live ? "● " + c.esc(c.t("cine.now")) : cap ? c.esc(`${Math.max(0, cap - taken)} pl.`) : ""}${b && b.mine ? " ✓" : ""}</small></button>`;
+              <strong>${c.esc(hhmm(c, d))}</strong>${verBadge(c, x)}<small>${live ? "● " + c.esc(c.t("cine.now")) : taken ? c.esc(`👥 ${taken}`) : ""}${b && b.mine ? " ✓" : ""}</small></button>`;
           }).join("")}</div>
         </div>
         ${sel ? `<div class="cgr-detail">${detailHTML(c, ctx, sel)}</div>` : ""}
@@ -133,7 +138,7 @@
       ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
       ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
       ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)}</li>`).join("")}</ol>` : ""}
-      <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}</div>
+      <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
       ${Store.remote && !live ? CC.bookHTML(c, s, ctx.books[s.id]) : ""}`;
   }
   function postersHTML(c, ctx, all) {
@@ -161,7 +166,7 @@
               <div class="cine-chips">
                 <span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>
                 ${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}
-                <span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>
+                <span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>${LEONE_CINEMINE.isKids(s) ? `<span class="cine-chip cine-chip-kids">${c.esc(LEONE_CINEMINE.T(c).kids)}</span>` : ""}
                 ${C().platformBadge(s.platform)}
                 <span class="cine-chip cine-chip-info">🔊 ${c.esc(L[s.audio || "vf"])}</span>${s.edition ? `<span class="cine-chip cine-chip-info">${c.esc(s.edition)}</span>` : ""}
               </div>
@@ -170,7 +175,7 @@
               ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
               ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p, i, a) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)} <span class="card-meta">· ${c.esc(C().fmtDuration(p.duration))}</span></li>${i < a.length - 1 && s.breakMin ? `<li class="cine-break">☕ ${c.esc(c.t("cine.break", { n: s.breakMin }))}</li>` : ""}`).join("")}</ol>` : ""}
               <p class="card-meta">🎬 ${c.esc(c.t("cine.room"))} · ${c.esc(c.t("cine.ends", { x: hhmm(c, C().endOf(s)) }))}</p>
-              <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}</div>
+              <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
               ${Store.remote && !live ? CC.bookHTML(c, s, books[s.id]) : ""}
             </div>
           </article>`;
@@ -218,7 +223,7 @@
       genre: "Genre", age: "Âge conseillé", platform: "Plateforme", watch: "Lien du film sur la plateforme",
       watchHelp: { disney: "Sur disneyplus.com, ouvre la fiche du film et copie l'adresse (ex. https://www.disneyplus.com/browse/entity-…).", netflix: "Lien de lecture : https://www.netflix.com/watch/NUMÉRO (le numéro est dans l'adresse de la fiche du film).", prime: "Sur primevideo.com, ouvre la fiche du film et copie l'adresse.", youtube: "Lien de la vidéo YouTube (le film démarre tout seul).", other: "Lien https vers le film." },
       poster: "Affiche (lien https d'une image, facultatif)", posterHelp: "Sans affiche, une affiche est générée automatiquement.", trailer: "Bande-annonce (lien YouTube)",
-      syn: "Résumé", synEn: "Résumé en anglais (facultatif)", preshow: "Avant-séance (minutes avant le film)", save: "Enregistrer", cancel: "Annuler", saved: "Séance enregistrée ✓", status: "Statut", scheduled: "Programmée", cancelledOpt: "Annulée",
+      syn: "Résumé", synEn: "Résumé en anglais (facultatif)", preshow: "Avant-séance (minutes avant le film)", save: "Enregistrer", cancel: "Annuler", saved: "Séance enregistrée ✓", repeat: "🔁 Répéter", repNo: "Une seule fois", repW: "Chaque semaine", rep2W: "Toutes les 2 semaines", repN: "Combien de séances au total ?", repHelp: "Crée d'un coup les séances suivantes, même jour et même heure (le film reste modifiable séance par séance).", savedN: "{n} séances enregistrées ✓", conflict: "Attention, ça tombe en même temps que :\n{x}\n\nEnregistrer quand même ?", status: "Statut", scheduled: "Programmée", cancelledOpt: "Annulée",
       need: "Indique au moins le titre et la date.",
       showT: "Programme d'avant-séance (par défaut)", showHelp: "Ajoute des lignes dans l'ordre où elles passeront à l'écran : bandes-annonces, annonces, photos, vidéos. Pas de durée à régler : une annonce reste 10 s, une photo 8 s, une vidéo et une bande-annonce passent en entier. Une séance peut avoir son propre programme (dans sa fiche).",
       jingle: "Jingle LEONE au début (logo animé + son)", loop: "S'il reste du temps, recommencer la liste (sinon : compte à rebours)",
@@ -252,7 +257,7 @@
       genre: "Genre", age: "Age rating", platform: "Platform", watch: "Film link on the platform",
       watchHelp: { disney: "On disneyplus.com, open the film's page and copy the address (e.g. https://www.disneyplus.com/browse/entity-…).", netflix: "Playback link: https://www.netflix.com/watch/NUMBER (the number is in the film page's address).", prime: "On primevideo.com, open the film's page and copy the address.", youtube: "YouTube video link (the film starts by itself).", other: "https link to the film." },
       poster: "Poster (https image link, optional)", posterHelp: "Without a poster, one is generated automatically.", trailer: "Trailer (YouTube link)",
-      syn: "Synopsis", synEn: "English synopsis (optional)", preshow: "Pre-show (minutes before the film)", save: "Save", cancel: "Cancel", saved: "Screening saved ✓", status: "Status", scheduled: "Scheduled", cancelledOpt: "Cancelled",
+      syn: "Synopsis", synEn: "English synopsis (optional)", preshow: "Pre-show (minutes before the film)", save: "Save", cancel: "Cancel", saved: "Screening saved ✓", repeat: "🔁 Repeat", repNo: "Just once", repW: "Every week", rep2W: "Every 2 weeks", repN: "How many screenings in total?", repHelp: "Creates the next screenings in one go, same day and time (the film can still be changed screening by screening).", savedN: "{n} screenings saved ✓", conflict: "Careful, this clashes with:\n{x}\n\nSave anyway?", status: "Status", scheduled: "Scheduled", cancelledOpt: "Cancelled",
       need: "Enter at least the title and the date.",
       showT: "Pre-show programme (default)", showHelp: "Add rows in the order they will play on screen: trailers, announcements, photos, videos. No durations to set: an announcement stays 10 s, a photo 8 s, videos and trailers play in full. A screening can have its own programme (in its form).",
       jingle: "LEONE jingle at the start (animated logo + sound)", loop: "If time is left, play the list again (otherwise: countdown)",
@@ -348,7 +353,7 @@
   function bookList(c, s, bs) {
     const L = window.LEONE_CINECOM.T(c);
     const n = bs.reduce((a, b) => a + (b.seats || 1), 0);
-    return `<details class="cine-booklist"><summary>👥 ${c.esc(L.aBook)} : ${n}${s.capacity ? " / " + s.capacity : ""}</summary>
+    return `<details class="cine-booklist"><summary>👥 ${c.esc(L.aBook)} : ${n}</summary>
       ${bs.length ? `<ul>${bs.map((b) => `<li>${c.esc(b.name)} × ${b.seats}${b.snack ? ` · 🍿 ${c.esc(b.snack)}` : ""}</li>`).join("")}</ul>` : `<p class="card-meta">${c.esc(L.aBookNone)}</p>`}</details>`;
   }
 
@@ -389,7 +394,7 @@
       </fieldset>`}
       <div class="row-3"><div class="field"><label for="cf_audio">${c.esc(T.audio)}</label><select id="cf_audio">${opt("vf", "VF", s.audio || "vf")}${opt("vostfr", "VOSTFR", s.audio)}${opt("vo", "VO", s.audio)}</select></div>
         <div class="field"><label for="cf_edition">${c.esc(T.edition)}</label><input id="cf_edition" maxlength="40" list="cf_editions" value="${c.esc(s.edition || "")}" placeholder="${c.esc(T.editionPh)}"><datalist id="cf_editions"><option value="${c.esc(T.edLong)}"><option value="${c.esc(T.edCine)}"><option value="4K HDR"></datalist></div>
-        <div class="field"><label for="cf_cap">${c.esc(T.capacity)}</label><input type="number" id="cf_cap" min="0" max="200" value="${s.capacity != null ? s.capacity : 12}"><small>${c.esc(T.capHelp)}</small></div></div>
+</div>
       <div class="field"><label for="cf_msg">${c.esc(T.message)}</label><input id="cf_msg" maxlength="140" value="${c.esc(s.message || "")}" placeholder="${c.esc(T.messagePh)}"></div>
       <fieldset class="cf-prog"><legend>🎞️ ${c.esc(T.progT)}</legend>
         <label class="check"><input type="radio" name="cf_pmode" value="def" ${s.preshow ? "" : "checked"}><span>${c.esc(fill(T.progDef, { n: progCtx.def.length }))}</span></label>
@@ -400,6 +405,10 @@
       <div class="field"><label for="cf_poster">${c.esc(T.poster)}</label><input id="cf_poster" type="url" maxlength="500" value="${c.esc(s.posterUrl || "")}" placeholder="https://"><small>${c.esc(T.posterHelp)}</small></div>
       <div class="field"><label for="cf_syn">${c.esc(T.syn)}</label><textarea id="cf_syn" maxlength="1200" rows="3">${c.esc(s.synopsis || "")}</textarea></div>
       <div class="field"><label for="cf_synen">${c.esc(T.synEn)}</label><textarea id="cf_synen" maxlength="1200" rows="2">${c.esc(s.synopsis_en || "")}</textarea></div>
+      ${s.id ? "" : `<fieldset class="cf-repeat"><legend>${c.esc(T.repeat)}</legend><div class="row">
+        <div class="field"><select id="cf_rep" aria-label="${c.esc(T.repeat)}"><option value="0">${c.esc(T.repNo)}</option><option value="7">${c.esc(T.repW)}</option><option value="14">${c.esc(T.rep2W)}</option></select></div>
+        <div class="field"><label for="cf_repn">${c.esc(T.repN)}</label><input type="number" id="cf_repn" min="2" max="12" value="4"></div></div>
+        <small class="hint">${c.esc(T.repHelp)}</small></fieldset>`}
       <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(T.save)}</button><button class="btn" type="button" id="cfCancel">${c.esc(T.cancel)}</button></div>
     </form>`;
   }
@@ -427,7 +436,7 @@
       const o = { id: editing.id, kind: k, title: val("cf_title").trim(), startsAt: start ? new Date(start).toISOString() : editing.startsAt, year: val("cf_year") || null,
         age: val("cf_age"), genre: val("cf_genre").trim(), preshowMin: val("cf_pre"), platform: val("cf_plat"), status: val("cf_status"),
         trailer: C().ytId(val("cf_trailer")), posterUrl: val("cf_poster").trim(), synopsis: val("cf_syn").trim(), synopsis_en: val("cf_synen").trim(),
-        audio: val("cf_audio"), edition: val("cf_edition").trim(), capacity: val("cf_cap"), message: val("cf_msg").trim(),
+        audio: val("cf_audio"), edition: val("cf_edition").trim(), capacity: 0, message: val("cf_msg").trim(),
         preshow: (form.querySelector("input[name=cf_pmode]:checked") || {}).value === "own" ? LEONE_PROG.read(c.$("#pgOwn")) : null };
       if (val("cf_dur") !== undefined) o.durationMin = val("cf_dur");
       if (val("cf_watch") !== undefined) o.watchUrl = val("cf_watch").trim();
@@ -532,6 +541,23 @@
           if (!s.parts.length || s.parts.some((p) => !p.title || !(p.duration > 0))) { c.toast(T.needParts); return; }
         }
         const before = (progCtx.sessions.find((x) => x.id === s.id) || {}).preshow;
+        // 🔁 séances récurrentes (nouvelle séance seulement)
+        const step = Number(val("cf_rep") || 0), count = step ? Math.max(2, Math.min(12, Number(val("cf_repn")) || 2)) : 1;
+        const dates = Array.from({ length: count }, (_, i) => new Date(new Date(s.startsAt).getTime() + i * step * 864e5));
+        // ⚠️ conflits avec un événement de la résidence ou une autre séance
+        const dur = Number(s.durationMin) || (s.parts || []).reduce((n, p) => n + (Number(p.duration) || 0), 0) || 120;
+        const evs = await Store.listEvents().catch(() => []);
+        const clash = [];
+        dates.forEach((d0) => {
+          const a = d0.getTime() - 15 * 60e3, b = d0.getTime() + dur * 60e3;
+          evs.forEach((e) => { const es = new Date(e.start).getTime(), ee = e.end ? new Date(e.end).getTime() : es + 3 * 3600e3; if (es < b && ee > a) clash.push(`• ${e.emoji || "📅"} ${c.loc(e, "title")} (${new Date(es).toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})`); });
+          progCtx.sessions.forEach((x) => { if (x.id === s.id || x.status === "cancelled") return; const xs = new Date(x.startsAt).getTime(), xe = C().endOf(x).getTime(); if (xs < b && xe > a) clash.push(`• 🎬 ${x.title} (${new Date(xs).toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })})`); });
+        });
+        if (clash.length && !confirm(fill(T.conflict, { x: [...new Set(clash)].slice(0, 8).join("\n") }))) return;
+        if (count > 1) {
+          try { for (const d0 of dates) await Store.cinemaSave({ ...s, id: undefined, startsAt: d0.toISOString() }); editing = null; c.toast(fill(T.savedN, { n: count })); again(); } catch (err) { c.toast(c.errMsg(err)); }
+          return;
+        }
         try { await Store.cinemaSave(s); if (s.id) pruneMedia(LEONE_PROG.mediaUrls(before), s.preshow, s.id); if (s.fromSuggestion) await Store.cinemaSetSuggestion(s.fromSuggestion, "scheduled").catch(() => {}); editing = null; c.toast(T.saved); again(); } catch (err) { c.toast(c.errMsg(err)); }
       };
     }

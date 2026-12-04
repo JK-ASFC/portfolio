@@ -69,7 +69,7 @@
       const [dF, dE] = dayFr(cur.startsAt);
       const later = list.filter((x) => x !== cur).slice(0, 3);
       const bk = books[cur.id] || {}, taken = bk.taken || 0;
-      const seats = cur.capacity ? `${taken} / ${cur.capacity} places` : taken ? `${taken} inscrit${taken > 1 ? "s" : ""}` : "";
+      const seats = taken ? `${taken} ${taken > 1 ? "viennent" : "vient"}` : "";
       const info = [cur.audio === "vostfr" ? "VOSTFR" : cur.audio === "vo" ? "VO" : "VF", cur.edition].filter(Boolean);
       const keep = stage.querySelector(".cs-bgtrailer");
       stage.innerHTML = `

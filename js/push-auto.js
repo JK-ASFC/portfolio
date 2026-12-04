@@ -23,6 +23,8 @@
     ["events", "📅 Événements & Secret Santa", "📅 Events & Secret Santa"],
     ["infos", "📢 Infos importantes", "📢 Important news"],
     ["cinema", "🎬 Cinéma", "🎬 Cinema"],
+    ["cine18", "🕕 Rappel à 18 h le jour d'une séance où je viens", "🕕 6 pm reminder on the day of a screening I'm coming to"],
+    ["cine1h", "⏰ Rappel 1 h avant une séance où je viens", "⏰ Reminder 1 hour before a screening I'm coming to"],
     ["games", "🎯 Paris & jeux", "🎯 Bets & games"],
     ["polls", "📊 Sondages", "📊 Polls"],
     ["guide", "📖 Mode d'emploi", "📖 How-to guide"],

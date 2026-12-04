@@ -1675,6 +1675,9 @@ alter table public.cinema_sessions drop constraint if exists cinema_sessions_edi
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_message_check;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_preshow_check;
 alter table public.cinema_sessions add constraint cinema_sessions_capacity_check check (capacity between 0 and 200);
+-- Places illimitées : « Je viens » compte seulement qui vient (plus de nombre de places)
+alter table public.cinema_sessions alter column capacity set default 0;
+update public.cinema_sessions set capacity = 0 where capacity <> 0;
 alter table public.cinema_sessions add constraint cinema_sessions_audio_check check (audio in ('vf', 'vostfr', 'vo'));
 alter table public.cinema_sessions add constraint cinema_sessions_edition_check check (length(edition) <= 40);
 alter table public.cinema_sessions add constraint cinema_sessions_message_check check (length(message) <= 140);
@@ -1708,7 +1711,7 @@ begin
   if s.starts_at + make_interval(mins => s.duration_min) < now() then raise exception 'CLOSED'; end if;
   dev := public.leone_hash(p_device);
   select coalesce(sum(seats), 0) into taken from cinema_bookings where session_id = s.id and device_hash <> dev;
-  if s.capacity > 0 and taken + p_seats > s.capacity then raise exception 'FULL'; end if;
+  -- places illimitées : « Je viens » ne bloque jamais (plus de « complet »)
   if not exists (select 1 from cinema_bookings where session_id = s.id and device_hash = dev)
      and iph is not null and (select count(*) from cinema_bookings where ip_hash = iph and created_at > now() - interval '1 hour') >= 20 then
     raise exception 'RATE_LIMIT';
@@ -2038,7 +2041,7 @@ begin
           case when p_platform in ('disney', 'netflix', 'prime', 'youtube', 'other') then p_platform else 'other' end,
           p_start, 15, case when p_media = 'tv' then 'serie' else 'film' end,
           case when p_media = 'tv' then left(trim(coalesce(p_episode, '')), 80) else '' end, coalesce(p_audio, 'vf'),
-          left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40), 12)
+          left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40), 0)
   returning id into sid;
   insert into cinema_session_owners (session_id, device_hash, ip_hash) values (sid, dev, iph);
   -- le film était proposé : il passe en « programmé »
@@ -2461,7 +2464,11 @@ begin
   paths := paths || p;
   delete from ww_games where created_at < now() - interval '2 days';
   delete from cinema_commands where created_at < now() - interval '1 day';
-  delete from cinema_bookings b using cinema_sessions s where b.session_id = s.id and s.starts_at < now() - interval '30 days';
+  -- « Je viens » : après 30 jours on efface le prénom et la buvette, on garde seulement « cet appareil a vu ce film »
+  -- (pour « Mes films », la carte ciné et les stats), puis tout est effacé après 18 mois
+  update cinema_bookings b set name = '·', snack = '', ip_hash = null from cinema_sessions s
+   where b.session_id = s.id and s.starts_at < now() - interval '30 days' and b.name <> '·';
+  delete from cinema_bookings b using cinema_sessions s where b.session_id = s.id and s.starts_at < now() - interval '18 months';
   delete from cinema_suggestions where created_at < now() - interval '12 months';
   delete from cinema_room_requests where ends_at < now() - interval '60 days';
   delete from bets where coalesce(closes_at, created_at) < now() - interval '12 months';
@@ -3764,6 +3771,60 @@ revoke all on function public.admin_backup() from public, anon;
 revoke all on function public.admin_restore(jsonb) from public, anon;
 grant execute on function public.admin_backup() to authenticated;
 grant execute on function public.admin_restore(jsonb) to authenticated;
+
+-- =============================================================
+-- CINÉMA C1 : Mes films, rappel à 18 h le jour de la séance
+-- =============================================================
+alter table public.cinema_sessions add column if not exists reminded_day_at timestamptz;
+
+-- 🍿 Mes films : séances où je viens, films vus, mes notes, mes envies (propositions que j'ai aimées)
+create or replace function public.cinema_my_films(p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare dev text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  return jsonb_build_object(
+    'upcoming', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'title', s.title, 'starts_at', s.starts_at, 'poster', s.poster_url, 'seats', b.seats) order by s.starts_at), '[]'::jsonb)
+                 from cinema_bookings b join cinema_sessions s on s.id = b.session_id
+                 where b.device_hash = dev and s.status = 'scheduled' and s.starts_at + make_interval(mins => s.duration_min) > now()),
+    'seen', (select coalesce(jsonb_agg(x order by x->>'starts_at' desc), '[]'::jsonb) from (
+               select jsonb_build_object('id', s.id, 'title', s.title, 'year', s.year, 'genre', s.genre, 'starts_at', s.starts_at, 'poster', s.poster_url,
+                        'stars', (select r.stars from cinema_ratings r where r.session_id = s.id and r.device_hash = dev),
+                        'comment', (select r.comment from cinema_ratings r where r.session_id = s.id and r.device_hash = dev)) x
+               from cinema_sessions s
+               where s.status = 'scheduled' and s.starts_at < now()
+                 and (exists (select 1 from cinema_bookings b where b.session_id = s.id and b.device_hash = dev)
+                      or exists (select 1 from cinema_ratings r where r.session_id = s.id and r.device_hash = dev))) t),
+    'wish', (select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'year', g.year, 'poster', g.poster, 'status', g.status,
+                        'votes', (select count(*) from cinema_suggestion_votes v2 where v2.suggestion_id = g.id)) order by g.created_at desc), '[]'::jsonb)
+             from cinema_suggestions g
+             where g.status <> 'rejected' and (g.device_hash = dev or exists (select 1 from cinema_suggestion_votes v where v.suggestion_id = g.id and v.device_hash = dev))));
+end $$;
+grant execute on function public.cinema_my_films(text) to anon, authenticated;
+
+-- 🕕 Rappel à 18 h (heure de Paris) le jour d'une séance du soir, pour ceux qui ont cliqué « Je viens »
+create or replace function public.cinema_reminders_day(p_key text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare out jsonb; v_now timestamp := now() at time zone 'Europe/Paris';
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  if extract(hour from v_now) < 18 or extract(hour from v_now) >= 21 then return '[]'::jsonb; end if;
+  with due as (
+    update cinema_sessions set reminded_day_at = now()
+     where status = 'scheduled' and reminded_day_at is null
+       and (starts_at at time zone 'Europe/Paris')::date = v_now::date
+       and starts_at > now() + interval '75 minutes'
+    returning id, title, starts_at)
+  select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'title', d.title, 'starts_at', d.starts_at,
+           'devices', (select coalesce(jsonb_agg(b.device_hash), '[]'::jsonb) from cinema_bookings b where b.session_id = d.id))), '[]'::jsonb)
+    into out from due d;
+  return out;
+end $$;
+revoke all on function public.cinema_reminders_day(text) from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.cinema_reminders_day(text) to service_role; end if; end $$;
 
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).

@@ -14,7 +14,7 @@ window.LEONE_COMM = (function () {
   // "2026-11-12T20:15" (heure de Paris) -> "20261112T201500"
   const icsLocal = (s) => s.replace(/[-:]/g, "").slice(0, 13) + "00";
   const plusHours = (s, h) => new Date(new Date(s + ":00Z").getTime() + h * 3600e3).toISOString().slice(0, 16);
-  const eventUrl = (ev) => `${location.href.split("#")[0]}#/event/${encodeURIComponent(ev.id)}`;
+  const eventUrl = (ev) => ev.url || `${location.href.split("#")[0]}#/event/${encodeURIComponent(ev.id)}`;
 
   function buildIcs(c, ev) {
     const end = ev.end || plusHours(ev.start, 3);
@@ -824,7 +824,7 @@ window.LEONE_COMM = (function () {
   }
 
   return {
-    calendarHTML, bindCalendar, renderGallery, renderGalleryPage, renderAds, renderReports, renderPolls, initPwa, renderApp,
+    calendarHTML, bindCalendar, buildIcs, googleUrl, renderGallery, renderGalleryPage, renderAds, renderReports, renderPolls, initPwa, renderApp,
     renderAdminPhotos, renderAdminAds, renderAdminReports, renderAdminPolls, renderDashboard
   };
 })();

@@ -48,6 +48,23 @@
     }
   };
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+  // ✅ checklist d'avant-séance (cochée sur cet appareil, remise à zéro chaque jour)
+  const CHECK = {
+    fr: { t: "✅ Checklist d'avant-séance", done: "Tout est prêt, bonne séance ! 🍿", reset: "Tout décocher",
+      items: ["💡 Projecteur allumé, image nette", "🔊 Son testé (volume correct)", "📺 Compte de la plateforme connecté, film trouvé", "🌙 Lumières tamisées, rideaux fermés", "🍿 Buvette prête (gobelets, serviettes, poubelle)", "🪑 Chaises et coussins en place", "🧯 Sortie dégagée, rien sur les câbles", "🧹 Après la séance : rangement + projecteur en veille"] },
+    en: { t: "✅ Pre-screening checklist", done: "All set, enjoy the screening! 🍿", reset: "Untick all",
+      items: ["💡 Projector on, picture sharp", "🔊 Sound tested (right volume)", "📺 Streaming account signed in, film found", "🌙 Lights dimmed, curtains closed", "🍿 Snack bar ready (cups, napkins, bin)", "🪑 Chairs and cushions in place", "🧯 Exit clear, nothing on the cables", "🧹 After the screening: tidy up + projector to sleep"] }
+  };
+  const ckKey = () => "leone.rgCheck." + new Date().toLocaleDateString("sv-SE");
+  const ckGet = () => { try { return JSON.parse(localStorage.getItem(ckKey()) || "[]"); } catch (e) { return []; } };
+  const ckSet = (v) => { try { localStorage.setItem(ckKey(), JSON.stringify(v)); } catch (e) { /* ignore */ } };
+  function checkHTML(c) {
+    const K = CHECK[fr(c) ? "fr" : "en"], on = ckGet();
+    return `<section class="panel rg-check" id="rgCheck"><h3>${c.esc(K.t)}</h3>
+      <ul>${K.items.map((x, i) => `<li><label class="check"><input type="checkbox" data-ck="${i}" ${on.includes(i) ? "checked" : ""}><span>${c.esc(x)}</span></label></li>`).join("")}</ul>
+      ${on.length >= K.items.length - 1 ? `<p class="rg-check-ok">${c.esc(K.done)}</p>` : ""}
+      <button type="button" class="btn btn-sm" data-ckreset>${c.esc(K.reset)}</button></section>`;
+  }
   const ago = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`; };
   let timer = 0, newKey = "", kbOn = false, kbBound = false, ctxRef = null, lastVol = null;
 
@@ -129,6 +146,7 @@
         <section class="panel rg-head"><h2>🛰️ ${c.esc(L.title)}</h2><div id="rgStatus">${statusHTML(c, L, reg)}</div></section>
 
         <div class="rg-grid">
+          ${checkHTML(c)}
           <section class="panel">
             <h3>🎬 ${c.esc(L.show)}</h3>
             ${upcoming.length ? `<select id="rgWhich" class="rg-select">${upcoming.map((s) => `<option value="${c.esc(s.id)}">${c.esc(s.title)} · ${c.esc(new Date(s.startsAt).toLocaleString(c.locale(), { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</option>`).join("")}</select>
@@ -218,6 +236,16 @@
       send(c, "openurl", u); c.$("#rgUrl").value = "";
     };
     c.$("#rgKb").onchange = (e) => { kbOn = e.target.checked; };
+    const bindCheck = () => {
+      const box = c.$("#rgCheck"); if (!box) return;
+      const redraw = () => { box.outerHTML = checkHTML(c); bindCheck(); };
+      box.onchange = (e) => {
+        const i = Number(e.target.dataset.ck); if (Number.isNaN(i)) return;
+        const on = ckGet().filter((x) => x !== i); if (e.target.checked) on.push(i); ckSet(on); redraw();
+      };
+      box.querySelector("[data-ckreset]").onclick = (e) => { e.stopPropagation(); ckSet([]); redraw(); };
+    };
+    bindCheck();
     const showShot = (r) => {
       const box = c.$("#rgShot"); if (!box) return;
       if (r && r.img) box.innerHTML = `<img src="${c.esc(r.img)}" alt="${c.esc(L.shotT)}"><small class="card-meta">${c.esc(new Date(r.at).toLocaleTimeString(c.locale()))}</small>`;

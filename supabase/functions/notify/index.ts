@@ -84,15 +84,25 @@ Deno.serve(async (req) => {
     const { data: due, error: dueErr } = await admin.rpc("cinema_reminders_due", { p_key: clip(input.key, 200) });
     if (dueErr) return json(403, { error: "AUTH" });
     let total = { sent: 0, removed: 0, failed: 0 };
-    for (const d of (due ?? []) as { title: string; starts_at: string; devices: string[] }[]) {
-      if (!d.devices.length) continue;
-      const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang").in("device_hash", d.devices);
-      const t = new Date(d.starts_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-      const r = await sendTo(subs ?? [], (fr) => JSON.stringify(fr
-        ? { title: `🎬 ${clip(d.title, 60)} à ${t}`, body: "Ta séance commence dans 1 h, salle LEONE. Bon film !", url: "#/cinema" }
-        : { title: `🎬 ${clip(d.title, 60)} at ${t}`, body: "Your screening starts in 1 hour in the LEONE room. Enjoy!", url: "#/cinema" }));
-      total = { sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
-    }
+    type Due = { title: string; starts_at: string; devices: string[] };
+    // chaque abonné peut couper le rappel 1 h avant (prefs.cine1h = false) ou celui de 18 h (prefs.cine18 = false)
+    const remind = async (list: Due[], pref: string, txt: (fr: boolean, title: string, t: string) => { title: string; body: string }) => {
+      for (const d of list) {
+        if (!d.devices.length) continue;
+        const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang, prefs").in("device_hash", d.devices);
+        const ok = ((subs ?? []) as Sub[]).filter((s) => !s.prefs || s.prefs[pref] !== false);
+        const t = new Date(d.starts_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+        const r = await sendTo(ok, (fr) => JSON.stringify({ ...txt(fr, clip(d.title, 60), t), url: "#/cinema" }));
+        total = { sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
+      }
+    };
+    await remind((due ?? []) as Due[], "cine1h", (fr, title, t) => fr
+      ? { title: `🎬 ${title} à ${t}`, body: "Ta séance commence dans 1 h, salle LEONE. Bon film !" }
+      : { title: `🎬 ${title} at ${t}`, body: "Your screening starts in 1 hour in the LEONE room. Enjoy!" });
+    const { data: day } = await admin.rpc("cinema_reminders_day", { p_key: clip(input.key, 200) });
+    await remind((day ?? []) as Due[], "cine18", (fr, title, t) => fr
+      ? { title: `🍿 Ce soir : ${title} à ${t}`, body: "Tu as dit « Je viens » : rendez-vous salle LEONE. Pense à la buvette !" }
+      : { title: `🍿 Tonight: ${title} at ${t}`, body: "You said you're coming: see you in the LEONE room. Don't forget the snacks!" });
     const auto = await drainOutbox(); // la régie fait aussi partir les notifications automatiques
     return json(200, { sessions: (due ?? []).length, ...total, auto });
   }
