@@ -460,3 +460,21 @@ h1, h2, h3, p { margin: 0; }
 .tvq-board span { font-weight: 800; color: #ffd166; }
 .tvq-board strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tvq-board em { font-style: normal; font-weight: 800; }
+
+/* 🎵 blind-test : lecteur caché sous le quiz */
+.tv-blind { position: absolute; left: 60px; bottom: 90px; width: 320px; height: 180px; z-index: 20; overflow: hidden; opacity: .01; pointer-events: none; }
+.tv-blind iframe { width: 100%; height: 100%; border: 0; }
+.tvq-blind { font-size: 34px; font-weight: 800; color: #ffd166; margin: 0; } .tvq-blind span { opacity: .7; font-weight: 600; }
+/* 📺 mode soirée */
+.tv-live { z-index: 24; }
+.tv-live[hidden] { display: none; }
+.tvl-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tvl-board li { display: grid; grid-template-columns: 70px 1fr auto auto; align-items: center; gap: 18px; font-size: 38px; background: rgba(255,255,255,.08); border-radius: 18px; padding: 10px 22px; }
+.tvl-board li.r1 { background: rgba(255,209,102,.3); font-size: 44px; }
+.tvl-board span { font-weight: 800; color: #ffd166; } .tvl-board small { font-size: 26px; opacity: .7; } .tvl-board em { font-style: normal; font-weight: 800; }
+.tvl-steps { display: flex; align-items: flex-end; justify-content: center; gap: 28px; margin-top: 30px; }
+.tvl-step { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 300px; }
+.tvl-step b { font-size: 90px; } .tvl-step strong { font-size: 40px; } .tvl-step span { font-size: 30px; opacity: .85; }
+.tvl-step i { font-style: normal; display: grid; place-items: center; width: 100%; border-radius: 22px 22px 0 0; font-size: 80px; background: linear-gradient(180deg, #ffd166, #ff8c42); }
+.tvl-step.s1 i { height: 320px; } .tvl-step.s2 i { height: 230px; background: linear-gradient(180deg, #e0e0e0, #9aa0b5); } .tvl-step.s3 i { height: 170px; background: linear-gradient(180deg, #e0a36b, #a0522d); }
+.s-bday .bd-emoji { font-size: 120px; margin: 0 0 10px; text-align: center; } .s-bday .tv-panel { text-align: center; }

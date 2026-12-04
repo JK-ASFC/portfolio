@@ -88,16 +88,16 @@
 
   async function load() {
     const events = await Store.listEvents(); // échoue hors connexion : on garde les données précédentes
-    const [stats, infos, ideas, polls, ads, guide] = await Promise.all([
+    const [stats, infos, ideas, polls, ads, guide, bdays] = await Promise.all([
       safe(Store.stats(), {}), safe(Store.listAnnouncements(), []),
       safe(Store.listPublicProposals(), []), safe(Store.listPolls(), []), safe(Store.listClassifieds(), []),
-      safe(Store.listGuide(), [])
+      safe(Store.listGuide(), []), safe(Store.birthdays(), [])
     ]);
     showUrgent((infos || []).filter((a) => a.urgent));
     showWeather();
     data = {
       events: events.slice().sort((a, b) => toDate(a.start) - toDate(b.start)),
-      stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || []
+      stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || [], bdays: bdays || []
     };
   }
 
@@ -130,10 +130,15 @@
     quizAt = Date.now();
     let d; try { d = await Store.quizLive(); } catch (e) { return; }
     const z = d && d.quiz;
-    if (!z || z.status !== "live") { if (live) { el.hidden = true; el.innerHTML = ""; } return; }
+    if (!z || z.status !== "live") { if (live) { el.hidden = true; el.innerHTML = ""; } blind(""); return; }
+    $("#tvLive").hidden = true;
     if (typeof setDim === "function") setDim(false);
     el.hidden = false;
-    const board = (d.board || []).slice(0, 8).map((p) => `<li><span>${p.rank}</span><b>${esc(p.avatar || "")}</b><strong>${esc(clip(p.pseudo, 18))}</strong><em>${p.points}</em></li>`).join("");
+    const board = (z.team_board || []).length
+      ? z.team_board.slice(0, 8).map((t, i) => `<li><span>${i + 1}</span><b>👥</b><strong>${esc(clip(t.team, 18))}</strong><em>${t.avg}</em></li>`).join("")
+      : (d.board || []).slice(0, 8).map((p) => `<li><span>${p.rank}</span><b>${esc(p.avatar || "")}</b><strong>${esc(clip(p.pseudo, 18))}</strong><em>${p.points}</em></li>`).join("");
+    const q0 = z.question || {};
+    blind(z.phase === "question" && q0.yt ? `${z.id}:${z.current}:${q0.yt}:${q0.t || 0}` : (z.phase === "reveal" && q0.yt ? "keep" : ""));
     const qr = qrSvg(SITE + "#/jeux/quiz", "Quiz");
     const side = `<aside class="tvq-side"><div class="tvq-qr">${qr}<p>Scanne pour jouer<br><small>Scan to play</small></p></div>
       ${board ? `<ol class="tvq-board">${board}</ol>` : ""}</aside>`;
@@ -145,12 +150,67 @@
       const q = z.question || {}, rev = z.phase === "reveal";
       const sec = Math.max(0, Math.ceil(z.remaining_ms / 1000));
       main = `<div class="tvq-main"><p class="tvq-kicker">🧠 ${esc(clip(z.title, 50))} · Question ${z.current + 1} / ${z.n}</p>
+        ${q.yt ? `<p class="tvq-blind">🎵 Blind-test · écoutez bien ! <span>Listen carefully!</span></p>` : ""}
         <h1>${esc(clip(q.q, 160))}</h1>${q.q_en && q.q_en !== q.q ? `<p class="tvq-en">${esc(clip(q.q_en, 160))}</p>` : ""}
         <div class="tvq-opts">${(q.opts || []).map((o, i) => `<div class="tvq-opt q${i} ${rev ? (i === z.answer ? "is-right" : "is-dim") : ""}"><b>${QL[i]}</b><span>${esc(clip(o, 60))}</span>${rev && z.counts ? `<em>${z.counts[i] || 0}</em>` : ""}</div>`).join("")}</div>
         <p class="tvq-foot">${rev ? "✅ Bonne réponse : " + esc(QL[z.answer] || "") : `⏱️ <strong id="tvqSec">${sec}</strong> s`} · ${z.answered || 0} réponse(s)</p>
         ${rev ? "" : `<div class="tvq-bar"><i style="width:${Math.round((z.remaining_ms / (z.per_q * 1000)) * 100)}%"></i></div>`}</div>`;
     }
     el.innerHTML = main + side;
+  }
+
+  // 🎵 blind-test : lecteur YouTube caché sous le quiz (le son seulement), gardé tant que la question ne change pas
+  let blindKey = "";
+  function blind(key) {
+    const box = $("#tvBlind"); if (!box || key === "keep") return;
+    if (key === blindKey) return;
+    blindKey = key;
+    if (!key) { box.innerHTML = ""; return; }
+    const [, , id, t] = key.split(":");
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&start=${Number(t) || 0}&controls=0&rel=0&playsinline=1" allow="autoplay; encrypted-media" title="blind-test"></iframe>`;
+  }
+
+  /* ---------------- 📺 Mode soirée : classement des pronos ou podium en grand ---------------- */
+  let liveAt = 0, liveCfg = null;
+  async function liveTick() {
+    const el = $("#tvLive"); if (!el || !Store.remote) return;
+    if (!$("#tvQuiz").hidden) { el.hidden = true; return; } // le quiz passe avant
+    if (Date.now() - liveAt > 30e3) { liveAt = Date.now(); try { liveCfg = await Store.tvLive(); } catch (e) { /* on garde l'ancien */ } }
+    const cfg = liveCfg || {};
+    if (!cfg.mode || !cfg.until || new Date(cfg.until) < new Date()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; } return; }
+    if (typeof setDim === "function") setDim(false);
+    let html = "";
+    try {
+      if (cfg.mode === "bets") {
+        const d = await Store.betsPublic(cfg.league || "lg");
+        const b = (d && d.board) || [];
+        const name = cfg.league === "lg" ? "🐺 Loup Garou" : cfg.league === "leone" ? "🎯 LEONE" : "🎯 " + (cfg.league || "");
+        html = `<div class="tvq-main"><p class="tvq-kicker">🔴 EN DIRECT · Classement des pronos <span class="en">· Live prediction ranking</span></p><h1>${esc(name)}</h1>
+          ${b.length ? `<ol class="tvl-board">${b.slice(0, 10).map((p) => `<li class="r${p.rank}"><span>${p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : p.rank}</span><strong>${esc(clip(p.pseudo, 22))}</strong><small>${p.good || 0} ✓</small><em>${p.points} pts</em></li>`).join("")}</ol>`
+            : `<p class="tvq-big">${d && d.private ? "🔒 Partie privée" : "Pas encore de points… à vos pronos !"}</p>`}</div>`;
+      } else {
+        const month = cfg.mode === "podium_month" ? new Date().getMonth() + 1 : null;
+        const d = await Store.gamesBoard(null, month);
+        const top = (d.board || []).slice(0, 3), order = [top[1], top[0], top[2]].filter(Boolean);
+        const label = month ? new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : String(d.year);
+        html = `<div class="tvq-main tvq-center"><p class="tvq-kicker">🏆 PODIUM ${esc(label.toUpperCase())}</p>
+          <div class="tvl-steps">${order.map((p) => `<div class="tvl-step s${p.rank}"><b>${esc(p.avatar || "⭐")}</b><strong>${esc(clip(p.pseudo, 16))}</strong><span>${p.total} pts</span><i>${p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : "🥉"}</i></div>`).join("") || `<p class="tvq-big">Bientôt…</p>`}</div></div>`;
+      }
+    } catch (e) { return; }
+    const qr = qrSvg(SITE + (cfg.mode === "bets" ? "#/paris/" + (cfg.league || "lg") : "#/jeux"), "Jeux");
+    el.innerHTML = html + `<aside class="tvq-side"><div class="tvq-qr">${qr}<p>Scanne pour jouer<br><small>Scan to play</small></p></div></aside>`;
+    el.hidden = false;
+  }
+
+  /* ---------------- 🎂 Anniversaires du jour (seulement ceux qui ont coché « écran TV ») ---------------- */
+  function bdaySlide(list) {
+    const names = list.map((b) => esc(clip(b.name, 24)));
+    return {
+      chip: ["🎂", "Joyeux anniversaire", "Happy birthday"], dur: 15000, theme: "sunset",
+      html: `<div class="s-grid s-bday"><div class="s-main"><div class="tv-panel info">
+        <p class="bd-emoji">🎂🎉🎈</p><h1 class="s-title">Joyeux anniversaire ${names.join(", ")} !</h1>
+        <p class="s-sub">Happy birthday ${names.join(", ")}!</p><p class="s-body">Toute la résidence LEONE te souhaite une belle journée 🥳</p></div></div></div>`
+    };
   }
 
   /* ---------------- Diapositives ---------------- */
@@ -417,6 +477,8 @@
     const s = [];
     const add = (key, slide) => s.push(Object.assign(slide, { key }));
     const infos = data.infos.slice(0, 4);
+    const bd = (data.bdays || []).filter((b) => b.tv && b.day === now.getDate() && b.month === now.getMonth() + 1);
+    if (bd.length) add("bday", bdaySlide(bd));
     infos.filter((a) => a.important).forEach((a) => add(`info:${a.id}`, infoSlide(a)));
     data.events.filter((e) => evEnd(e) > now).slice(0, 3).forEach((e) => add(`ev:${e.id}`, eventSlide(e, data.stats[e.id])));
     infos.filter((a) => !a.important).forEach((a) => add(`info:${a.id}`, infoSlide(a)));
@@ -592,6 +654,7 @@
   go(0);
   setInterval(tick, 1000);
   setInterval(quizTick, 1500);
+  setInterval(liveTick, 10e3); setTimeout(liveTick, 3000);
   if (window.Store) refresh();
   else { online = false; status(); }
 })();

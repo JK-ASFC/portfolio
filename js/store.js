@@ -1485,9 +1485,9 @@
       if (!REMOTE) return local.read("leone.bdays", []).map((b) => ({ ...b, mine: b.mine === true }));
       return (await rpc("birthdays_public", { p_device: device() })) || [];
     },
-    async birthdaySet(name, day, month) {
-      if (!REMOTE) { const l = local.read("leone.bdays", []).filter((b) => !b.mine); l.push({ name, day, month, mine: true }); local.write("leone.bdays", l); return; }
-      await rpc("birthday_set", { p_device: device(), p_name: name, p_day: Number(day), p_month: Number(month) });
+    async birthdaySet(name, day, month, tv) {
+      if (!REMOTE) { const l = local.read("leone.bdays", []).filter((b) => !b.mine); l.push({ name, day, month, tv: Boolean(tv), mine: true }); local.write("leone.bdays", l); return; }
+      await rpc("birthday_set", { p_device: device(), p_name: name, p_day: Number(day), p_month: Number(month), p_tv: Boolean(tv) });
     },
     async birthdayRemove() {
       if (!REMOTE) { local.write("leone.bdays", local.read("leone.bdays", []).filter((b) => !b.mine)); return; }
@@ -1538,10 +1538,28 @@
     async playerSet(pseudo, avatar) { if (!REMOTE) throw fail("ONLINE"); return rpc("player_set", { p_device: device(), p_pseudo: pseudo, p_avatar: avatar || "" }); },
     async gamesYear(year) { if (!REMOTE) throw fail("ONLINE"); return rpc("games_year", { p_device: device(), p_year: year || null }); },
     async quizLive() { if (!REMOTE) throw fail("ONLINE"); return rpc("quiz_live", { p_device: device() }); },
-    async quizAnswer(id, q, choice) { return rpc("quiz_answer", { p_device: device(), p_quiz: id, p_q: q, p_choice: choice }); },
+    async quizAnswer(id, q, choice, team) { return rpc("quiz_answer", { p_device: device(), p_quiz: id, p_q: q, p_choice: choice, p_team: team || null }); },
+    async gamesBoard(year, month) { if (!REMOTE) throw fail("ONLINE"); return rpc("games_board", { p_device: device(), p_year: year || null, p_month: month || null }); },
+    async challengeCurrent() { if (!REMOTE) throw fail("ONLINE"); return rpc("challenge_current", { p_device: device() }); },
+    async challengeAnswer(id, choice) { return rpc("challenge_answer", { p_device: device(), p_id: id, p_choice: choice }); },
+    async challengeAdminList() { if (!REMOTE) return []; return sb("challenges?select=*&order=week_start.desc&limit=30", {}, true); },
+    async challengeSave(ch) {
+      const body = JSON.stringify({ week_start: ch.week_start, question: ch.question, question_en: ch.question_en || "", options: ch.options, answer: ch.answer, points: ch.points || 10 });
+      if (ch.id) return sb(`challenges?id=eq.${encodeURIComponent(ch.id)}`, { method: "PATCH", body }, true);
+      return sb("challenges", { method: "POST", body }, true);
+    },
+    async challengeDelete(id) { await sb(`challenges?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async tvLive() { if (!REMOTE) return {}; const r = await sb("settings?select=data&key=eq.tv_live"); return (r[0] && r[0].data) || {}; },
+    async tvLiveSet(d) {
+      const ok = ["", "bets", "podium", "podium_month"].includes(d.mode) ? d.mode : "";
+      const data = { mode: ok, league: /^[a-z0-9]{2,12}$/.test(d.league || "") ? d.league : "", until: ok ? new Date(Date.now() + Math.min(Math.max(Number(d.hours) || 3, 1), 12) * 3600e3).toISOString() : null };
+      await sb("settings?key=eq.tv_live", { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+      return data;
+    },
     async quizAdminList() { if (!REMOTE) return []; return sb("quizzes?select=*&order=created_at.desc&limit=50", {}, true); },
     async quizSave(z) {
-      const body = JSON.stringify({ title: String(z.title || "").trim().slice(0, 80), per_q: Math.max(5, Math.min(120, Number(z.per_q) || 20)), questions: z.questions });
+      const teams = (z.teams || []).map((t) => String(t).trim().slice(0, 30)).filter(Boolean).slice(0, 8);
+      const body = JSON.stringify({ title: String(z.title || "").trim().slice(0, 80), per_q: Math.max(5, Math.min(120, Number(z.per_q) || 20)), questions: z.questions, teams });
       if (z.id) return sb(`quizzes?id=eq.${encodeURIComponent(z.id)}`, { method: "PATCH", body }, true);
       return sb("quizzes", { method: "POST", body }, true);
     },

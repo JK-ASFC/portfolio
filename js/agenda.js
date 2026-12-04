@@ -9,7 +9,7 @@
       ev: "Événement", cine: "Cinéma", poll: "Fin du sondage", bday: "Anniversaire de {x}",
       bdT: "🎂 Ton anniversaire dans le calendrier", bdLead: "Facultatif : seulement ton prénom ou pseudo et le jour (pas l'année). Tu peux le retirer quand tu veux.",
       bdName: "Prénom ou pseudo", day: "Jour", mon: "Mois", bdSave: "Ajouter mon anniversaire", bdUpdate: "Mettre à jour", bdDel: "Retirer",
-      bdSaved: "Anniversaire ajouté 🎂", bdRemoved: "Anniversaire retiré", bdNeed: "Indique un prénom (2 lettres min.), un jour et un mois.",
+      bdTv: "Afficher « Joyeux anniversaire » sur l'écran TV de la salle commune le jour J", bdSaved: "Anniversaire ajouté 🎂", bdRemoved: "Anniversaire retiré", bdNeed: "Indique un prénom (2 lettres min.), un jour et un mois.",
       online: "Disponible quand le site est connecté à sa base partagée.", all: "Tout", filter: "Afficher"
     },
     en: {
@@ -19,7 +19,7 @@
       ev: "Event", cine: "Cinema", poll: "Poll closes", bday: "{x}'s birthday",
       bdT: "🎂 Your birthday in the calendar", bdLead: "Optional: just your first name or nickname and the day (no year). You can remove it anytime.",
       bdName: "First name or nickname", day: "Day", mon: "Month", bdSave: "Add my birthday", bdUpdate: "Update", bdDel: "Remove",
-      bdSaved: "Birthday added 🎂", bdRemoved: "Birthday removed", bdNeed: "Enter a name (2 letters min.), a day and a month.",
+      bdTv: "Show “Happy birthday” on the common-room TV on the day", bdSaved: "Birthday added 🎂", bdRemoved: "Birthday removed", bdNeed: "Enter a name (2 letters min.), a day and a month.",
       online: "Available when the site is connected to its shared database.", all: "All", filter: "Show"
     }
   };
@@ -113,6 +113,7 @@
         <div class="row"><div class="field"><label for="ag_bn">${c.esc(L.bdName)}</label><input id="ag_bn" name="name" maxlength="30" autocomplete="nickname" value="${c.esc(mine ? mine.name : "")}"></div>
           <div class="field"><label for="ag_bd">${c.esc(L.day)}</label><input id="ag_bd" name="day" type="number" min="1" max="31" inputmode="numeric" value="${mine ? mine.day : ""}"></div>
           <div class="field"><label for="ag_bm">${c.esc(L.mon)}</label><select id="ag_bm" name="month"><option value=""></option>${months.map((n, i) => `<option value="${i + 1}" ${mine && mine.month === i + 1 ? "selected" : ""}>${c.esc(n)}</option>`).join("")}</select></div></div>
+        <label class="check"><input type="checkbox" name="tv" ${mine && mine.tv ? "checked" : ""}><span>📺 ${c.esc(L.bdTv)}</span></label>
         <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(mine ? L.bdUpdate : L.bdSave)}</button>${mine ? `<button class="btn btn-danger" type="button" id="agBdDel">${c.esc(L.bdDel)}</button>` : ""}</div>
       </form></details>`;
   }
@@ -179,7 +180,7 @@
         const name = f.name.value.trim(), day = Number(f.day.value), month = Number(f.month.value);
         if (name.length < 2 || !day || !month) { c.toast(L.bdNeed); return; }
         if (c.sensitiveOk && !c.sensitiveOk(name)) return;
-        try { await Store.birthdaySet(name, day, month); c.toast(L.bdSaved); render(c); } catch (err) { c.toast(c.errMsg(err)); }
+        try { await Store.birthdaySet(name, day, month, f.tv.checked); c.toast(L.bdSaved); render(c); } catch (err) { c.toast(c.errMsg(err)); }
       };
       const del = c.$("#agBdDel");
       if (del) del.onclick = async () => { try { await Store.birthdayRemove(); c.toast(L.bdRemoved); render(c); } catch (err) { c.toast(c.errMsg(err)); } };

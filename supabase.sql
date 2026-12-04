@@ -2818,6 +2818,11 @@ create policy "quizzes gm" on public.quizzes for all using (public.is_game_maste
 drop policy if exists "quiz answers gm" on public.quiz_answers;
 create policy "quiz answers gm" on public.quiz_answers for select using (public.is_game_master());
 revoke all on public.quizzes, public.quiz_answers from anon;
+-- 👥 quiz en équipes (liste de noms d'équipes, ex. étages) et 🎵 blind-test (question avec un extrait YouTube : yt + t)
+alter table public.quizzes add column if not exists teams jsonb not null default '[]'::jsonb;
+alter table public.quizzes drop constraint if exists quizzes_teams_check;
+alter table public.quizzes add constraint quizzes_teams_check check (jsonb_typeof(teams) = 'array' and jsonb_array_length(teams) <= 8);
+alter table public.quiz_answers add column if not exists team text check (team is null or length(team) <= 30);
 
 -- classement d'un quiz
 create or replace function public.quiz_board(p_quiz uuid)
@@ -2845,13 +2850,18 @@ begin
   select jsonb_build_object('pseudo', pseudo, 'avatar', avatar) into me from bet_players where device_hash = dev;
   select coalesce(jsonb_agg(jsonb_build_object('pseudo', b.pseudo, 'avatar', b.avatar, 'points', b.points, 'good', b.good, 'rank', b.rank, 'me', b.device_hash = dev) order by b.rank, b.pseudo), '[]'::jsonb)
     into board from (select * from public.quiz_board(z.id) limit 20) b;
-  out := jsonb_build_object('id', z.id, 'title', z.title, 'status', z.status, 'n', jsonb_array_length(z.questions), 'current', z.current, 'per_q', z.per_q);
+  out := jsonb_build_object('id', z.id, 'title', z.title, 'status', z.status, 'n', jsonb_array_length(z.questions), 'current', z.current, 'per_q', z.per_q,
+    'teams', z.teams, 'my_team', (select a.team from quiz_answers a where a.quiz_id = z.id and a.device_hash = dev and a.team is not null limit 1),
+    'team_board', case when jsonb_array_length(z.teams) > 0 then (select coalesce(jsonb_agg(jsonb_build_object('team', t.team, 'points', t.pts, 'players', t.n, 'avg', t.av) order by t.av desc, t.pts desc), '[]'::jsonb)
+      from (select a.team, sum(a.points) pts, count(distinct a.device_hash) n, round(sum(a.points)::numeric / greatest(count(distinct a.device_hash), 1)) av
+              from quiz_answers a where a.quiz_id = z.id and a.team is not null group by a.team) t) end);
   if z.status = 'live' and z.current >= 0 and z.current < jsonb_array_length(z.questions) then
     qn := z.questions -> z.current;
     remain := greatest(0, z.per_q * 1000 - (extract(epoch from now() - z.q_started_at) * 1000)::int);
     phase := case when remain > 0 then 'question' else 'reveal' end;
     out := out || jsonb_build_object('phase', phase, 'remaining_ms', remain,
-      'question', jsonb_build_object('q', qn->>'q', 'q_en', coalesce(qn->>'q_en', ''), 'opts', qn->'opts', 'photo', coalesce(qn->>'photo', '')),
+      'question', jsonb_build_object('q', qn->>'q', 'q_en', coalesce(qn->>'q_en', ''), 'opts', qn->'opts', 'photo', coalesce(qn->>'photo', ''),
+        'yt', case when coalesce(qn->>'yt', '') ~ '^[A-Za-z0-9_-]{11}$' then qn->>'yt' else '' end, 't', coalesce((qn->>'t')::int, 0)),
       'mine', (select jsonb_build_object('choice', choice, 'ok', case when phase = 'reveal' then ok end, 'points', case when phase = 'reveal' then points end)
                  from quiz_answers where quiz_id = z.id and q = z.current and device_hash = dev),
       'answered', (select count(*) from quiz_answers where quiz_id = z.id and q = z.current));
@@ -2868,27 +2878,36 @@ end $$;
 grant execute on function public.quiz_live(text) to anon, authenticated;
 
 -- répondre : une seule fois par question, pendant le chrono ; points = 500 + bonus de rapidité (jusqu'à 500)
-create or replace function public.quiz_answer(p_device text, p_quiz uuid, p_q int, p_choice int)
+drop function if exists public.quiz_answer(text, uuid, int, int);
+create or replace function public.quiz_answer(p_device text, p_quiz uuid, p_q int, p_choice int, p_team text default null)
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
-declare dev text; z quizzes; qn jsonb; v_ms int; v_ok boolean; v_pts int;
+declare dev text; z quizzes; qn jsonb; v_ms int; v_ok boolean; v_pts int; v_team text;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
   dev := public.leone_hash(p_device);
   if not exists (select 1 from bet_players where device_hash = dev) then raise exception 'BET_JOIN'; end if;
   select * into z from quizzes where id = p_quiz for share;
   if z.id is null or z.status <> 'live' or z.current <> p_q then raise exception 'CLOSED'; end if;
-  v_ms := (extract(epoch from now() - z.q_started_at) * 1000)::int;
+  v_ms := greatest((extract(epoch from now() - z.q_started_at) * 1000)::int, 0);
   if v_ms > z.per_q * 1000 then raise exception 'CLOSED'; end if; -- après le chrono : la réponse est affichée
   qn := z.questions -> p_q;
   if p_choice < 0 or p_choice >= jsonb_array_length(qn->'opts') then raise exception 'INVALID'; end if;
   v_ok := p_choice = (qn->>'a')::int;
+  if jsonb_array_length(z.teams) > 0 then
+    -- l'équipe est choisie à la première réponse, puis gardée pour tout le quiz
+    select team into v_team from quiz_answers where quiz_id = z.id and device_hash = dev and team is not null limit 1;
+    if v_team is null then
+      if p_team is null or not (z.teams ? p_team) then raise exception 'TEAM'; end if;
+      v_team := p_team;
+    end if;
+  end if;
   v_pts := case when v_ok then 500 + greatest(0, round(500 * (1 - least(v_ms, z.per_q * 1000)::numeric / (z.per_q * 1000))))::int else 0 end;
-  insert into quiz_answers (quiz_id, q, device_hash, choice, ms, ok, points) values (z.id, p_q, dev, p_choice, greatest(v_ms, 0), v_ok, v_pts)
+  insert into quiz_answers (quiz_id, q, device_hash, choice, ms, ok, points, team) values (z.id, p_q, dev, p_choice, greatest(v_ms, 0), v_ok, v_pts, v_team)
     on conflict do nothing;
   if not found then raise exception 'ALREADY_ANSWERED'; end if;
   return jsonb_build_object('ok', true);
 end $$;
-grant execute on function public.quiz_answer(text, uuid, int, int) to anon, authenticated;
+grant execute on function public.quiz_answer(text, uuid, int, int, text) to anon, authenticated;
 
 -- maître du jeu : lancer, question suivante, montrer la réponse, terminer, remettre à zéro
 create or replace function public.quiz_control(p_quiz uuid, p_action text)
@@ -3051,24 +3070,93 @@ grant execute on function public.tournament_report(text, uuid, int, int, int, in
 -- ---------- Classement de l'année (tous les jeux) ----------
 --  paris : points gagnés dans toutes les ligues · quiz : 1ᵉʳ 30, 2ᵉ 20, 3ᵉ 10, participation 3
 --  tournois : vainqueur 30, finaliste 15, demi-finaliste 8, participation 3
-create or replace function public.games_points(p_year int)
-returns table (device_hash text, bets bigint, quiz bigint, tourn bigint, total bigint)
+-- ---------- 📆 Défi de la semaine : une question par semaine (lundi → dimanche), points au classement ----------
+create table if not exists public.challenges (
+  id          uuid primary key default gen_random_uuid(),
+  week_start  date not null unique check (extract(isodow from week_start) = 1),
+  question    text not null check (length(question) between 3 and 200),
+  question_en text not null default '' check (length(question_en) <= 200),
+  options     jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) between 2 and 4),
+  answer      int  not null check (answer between 0 and 3),
+  points      int  not null default 10 check (points between 1 and 50),
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.challenge_answers (
+  challenge_id uuid not null references public.challenges(id) on delete cascade,
+  device_hash  text not null,
+  choice       int  not null check (choice between 0 and 3),
+  created_at   timestamptz not null default now(),
+  primary key (challenge_id, device_hash)
+);
+alter table public.challenges enable row level security;
+alter table public.challenge_answers enable row level security;
+drop policy if exists "challenges gm" on public.challenges;
+create policy "challenges gm" on public.challenges for all using (public.is_game_master()) with check (public.is_game_master());
+drop policy if exists "challenge answers gm" on public.challenge_answers;
+create policy "challenge answers gm" on public.challenge_answers for select using (public.is_game_master());
+revoke all on public.challenges, public.challenge_answers from anon;
+
+-- semaine en cours (heure de Paris) ; la bonne réponse n'est envoyée qu'une fois la semaine finie
+create or replace function public.challenge_current(p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
+        today date := (now() at time zone 'Europe/Paris')::date; cur challenges; prev challenges; out jsonb := '{}'::jsonb;
+begin
+  select * into cur from challenges where week_start <= today and week_start + 7 > today;
+  select * into prev from challenges where week_start + 7 <= today and week_start + 21 > today order by week_start desc limit 1;
+  if cur.id is not null then
+    out := out || jsonb_build_object('current', jsonb_build_object('id', cur.id, 'q', cur.question, 'q_en', cur.question_en, 'opts', cur.options, 'points', cur.points,
+      'closes', (cur.week_start + 7)::timestamp at time zone 'Europe/Paris',
+      'mine', (select choice from challenge_answers where challenge_id = cur.id and device_hash = dev),
+      'count', (select count(*) from challenge_answers where challenge_id = cur.id)));
+  end if;
+  if prev.id is not null then
+    out := out || jsonb_build_object('last', jsonb_build_object('id', prev.id, 'q', prev.question, 'q_en', prev.question_en, 'opts', prev.options, 'points', prev.points, 'answer', prev.answer,
+      'mine', (select choice from challenge_answers where challenge_id = prev.id and device_hash = dev),
+      'counts', (select coalesce(jsonb_object_agg(choice, n), '{}'::jsonb) from (select choice, count(*) n from challenge_answers where challenge_id = prev.id group by choice) x)));
+  end if;
+  return out;
+end $$;
+grant execute on function public.challenge_current(text) to anon, authenticated;
+
+-- répondre (modifiable jusqu'à la fin de la semaine) ; il faut un profil de joueur
+create or replace function public.challenge_answer(p_device text, p_id uuid, p_choice int)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare dev text; ch challenges; today date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if not exists (select 1 from bet_players where device_hash = dev) then raise exception 'BET_JOIN'; end if;
+  select * into ch from challenges where id = p_id;
+  if ch.id is null then raise exception 'NOT_FOUND'; end if;
+  if not (ch.week_start <= today and ch.week_start + 7 > today) then raise exception 'CLOSED'; end if;
+  if p_choice < 0 or p_choice >= jsonb_array_length(ch.options) then raise exception 'INVALID'; end if;
+  insert into challenge_answers (challenge_id, device_hash, choice) values (ch.id, dev, p_choice)
+    on conflict (challenge_id, device_hash) do update set choice = excluded.choice, created_at = now();
+  return true;
+end $$;
+grant execute on function public.challenge_answer(text, uuid, int) to anon, authenticated;
+
+-- points de tous les jeux sur une période [p_from, p_to[ (classement de l'année et du mois)
+drop function if exists public.games_points_range(timestamptz, timestamptz);
+create function public.games_points_range(p_from timestamptz, p_to timestamptz)
+returns table (device_hash text, bets bigint, quiz bigint, tourn bigint, defi bigint, total bigint)
 language sql stable security definer set search_path = public as $$
   with b as (
     select s.device_hash, sum(s.base + s.rare + s.streak + s.early) pts
       from (select distinct league from bets) lg, lateral public.bets_scores(lg.league) s
       join bets x on x.id = s.bet_id
-     where extract(year from coalesce(x.revealed_at, x.closes_at, x.created_at) at time zone 'Europe/Paris') = p_year
+     where coalesce(x.revealed_at, x.closes_at, x.created_at) >= p_from and coalesce(x.revealed_at, x.closes_at, x.created_at) < p_to
      group by s.device_hash),
   q as (
     select qb.device_hash, sum(case qb.rank when 1 then 30 when 2 then 20 when 3 then 10 else 3 end) pts
       from quizzes z, lateral public.quiz_board(z.id) qb
-     where z.status = 'done' and extract(year from z.finished_at at time zone 'Europe/Paris') = p_year
+     where z.status = 'done' and z.finished_at >= p_from and z.finished_at < p_to
      group by qb.device_hash),
   tp as (
     select p.device_hash, t.bracket, p.id::text pid, jsonb_array_length(t.bracket) nr
       from tournaments t join tournament_players p on p.tid = t.id
-     where t.status = 'done' and p.device_hash is not null and extract(year from t.finished_at at time zone 'Europe/Paris') = p_year),
+     where t.status = 'done' and p.device_hash is not null and t.finished_at >= p_from and t.finished_at < p_to),
   t as (
     select tp.device_hash, sum(case
         when tp.bracket -> (tp.nr - 1) -> 0 ->> 'w' = tp.pid then 30
@@ -3076,27 +3164,53 @@ language sql stable security definer set search_path = public as $$
         when tp.nr >= 2 and exists (select 1 from jsonb_array_elements(tp.bracket -> (tp.nr - 2)) e where tp.pid in (e->>'a', e->>'b')) then 8
         else 3 end) pts
       from tp group by tp.device_hash),
-  allp as (select device_hash from b union select device_hash from q union select device_hash from t)
-  select a.device_hash, coalesce(b.pts, 0)::bigint, coalesce(q.pts, 0)::bigint, coalesce(t.pts, 0)::bigint,
-         (coalesce(b.pts, 0) + coalesce(q.pts, 0) + coalesce(t.pts, 0))::bigint
-    from allp a left join b on b.device_hash = a.device_hash left join q on q.device_hash = a.device_hash left join t on t.device_hash = a.device_hash;
+  d as (
+    select a.device_hash, sum(c.points) pts
+      from challenges c join challenge_answers a on a.challenge_id = c.id and a.choice = c.answer
+     where (c.week_start + 7) <= (now() at time zone 'Europe/Paris')::date
+       and (c.week_start + 7)::timestamp at time zone 'Europe/Paris' >= p_from and (c.week_start + 7)::timestamp at time zone 'Europe/Paris' < p_to
+     group by a.device_hash),
+  allp as (select device_hash from b union select device_hash from q union select device_hash from t union select device_hash from d)
+  select a.device_hash, coalesce(b.pts, 0)::bigint, coalesce(q.pts, 0)::bigint, coalesce(t.pts, 0)::bigint, coalesce(d.pts, 0)::bigint,
+         (coalesce(b.pts, 0) + coalesce(q.pts, 0) + coalesce(t.pts, 0) + coalesce(d.pts, 0))::bigint
+    from allp a left join b on b.device_hash = a.device_hash left join q on q.device_hash = a.device_hash
+    left join t on t.device_hash = a.device_hash left join d on d.device_hash = a.device_hash;
+$$;
+revoke all on function public.games_points_range(timestamptz, timestamptz) from public, anon, authenticated;
+
+create or replace function public.games_points(p_year int)
+returns table (device_hash text, bets bigint, quiz bigint, tourn bigint, total bigint)
+language sql stable security definer set search_path = public as $$
+  select g.device_hash, g.bets, g.quiz + g.defi, g.tourn, g.total
+    from public.games_points_range(make_date(p_year, 1, 1)::timestamp at time zone 'Europe/Paris', make_date(p_year + 1, 1, 1)::timestamp at time zone 'Europe/Paris') g;
 $$;
 revoke all on function public.games_points(int) from public, anon, authenticated;
 
-create or replace function public.games_year(p_device text, p_year int default null)
+-- classement de l'année (p_month nul) ou d'un mois (1 à 12) : paris, quiz, tournois, défis
+create or replace function public.games_board(p_device text, p_year int default null, p_month int default null)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
-        y int := coalesce(p_year, extract(year from now() at time zone 'Europe/Paris')::int); board jsonb;
+        y int := coalesce(p_year, extract(year from now() at time zone 'Europe/Paris')::int); board jsonb; f timestamptz; t timestamptz;
 begin
-  if y not between 2024 and 2100 then raise exception 'INVALID'; end if;
+  if y not between 2024 and 2100 or (p_month is not null and p_month not between 1 and 12) then raise exception 'INVALID'; end if;
+  f := make_date(y, coalesce(p_month, 1), 1)::timestamp at time zone 'Europe/Paris';
+  t := (make_date(y, coalesce(p_month, 1), 1) + case when p_month is null then interval '1 year' else interval '1 month' end)::timestamp at time zone 'Europe/Paris';
   with g as (
     select gp.*, pl.pseudo, pl.avatar, rank() over (order by gp.total desc) rk
-      from public.games_points(y) gp join bet_players pl on pl.device_hash = gp.device_hash where gp.total > 0)
-  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'avatar', avatar, 'bets', bets, 'quiz', quiz, 'tourn', tourn, 'total', total, 'rank', rk, 'me', device_hash = dev) order by rk, pseudo), '[]'::jsonb)
+      from public.games_points_range(f, t) gp join bet_players pl on pl.device_hash = gp.device_hash where gp.total > 0)
+  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'avatar', avatar, 'bets', bets, 'quiz', quiz, 'tourn', tourn, 'defi', defi, 'total', total, 'rank', rk, 'me', device_hash = dev) order by rk, pseudo), '[]'::jsonb)
     into board from (select * from g order by rk, pseudo limit 100) x;
-  return jsonb_build_object('year', y, 'board', board);
+  return jsonb_build_object('year', y, 'month', p_month, 'board', board);
 end $$;
+grant execute on function public.games_board(text, int, int) to anon, authenticated;
+create or replace function public.games_year(p_device text, p_year int default null)
+returns jsonb language sql stable security definer set search_path = public as $$ select public.games_board(p_device, p_year, null); $$;
 grant execute on function public.games_year(text, int) to anon, authenticated;
+
+-- 📺 Mode soirée : l'écran TV affiche en grand le classement des pronos d'une ligue ou le podium, pendant une durée choisie
+insert into public.settings (key, data) values ('tv_live', '{"mode": "", "league": "", "until": null}'::jsonb) on conflict (key) do nothing;
+drop policy if exists "settings tv games" on public.settings;
+create policy "settings tv games" on public.settings for all using (key = 'tv_live' and public.is_game_master()) with check (key = 'tv_live' and public.is_game_master());
 
 -- profil : chiffres utilisés pour les badges
 create or replace function public.player_profile(p_device text)
@@ -3141,14 +3255,17 @@ alter table public.birthdays enable row level security;
 drop policy if exists "birthdays admin" on public.birthdays;
 create policy "birthdays admin" on public.birthdays for all using (public.is_admin()) with check (public.is_admin());
 revoke all on public.birthdays from anon;
+-- 📺 « Joyeux anniversaire » sur l'écran TV le jour J, seulement si la personne l'a coché
+alter table public.birthdays add column if not exists tv boolean not null default false;
 
 create or replace function public.birthdays_public(p_device text)
 returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('name', name, 'day', day, 'month', month,
+  select coalesce(jsonb_agg(jsonb_build_object('name', name, 'day', day, 'month', month, 'tv', tv,
            'mine', device_hash = public.leone_hash(coalesce(p_device, ''))) order by month, day, name), '[]'::jsonb)
     from birthdays;
 $$;
-create or replace function public.birthday_set(p_device text, p_name text, p_day int, p_month int)
+drop function if exists public.birthday_set(text, text, int, int);
+create or replace function public.birthday_set(p_device text, p_name text, p_day int, p_month int, p_tv boolean default false)
 returns boolean language plpgsql volatile security definer set search_path = public as $$
 declare dev text := public.leone_hash(coalesce(p_device, '')); ip text := public.leone_client_ip_hash();
 begin
@@ -3160,8 +3277,8 @@ begin
   if ip is not null and (select count(*) from birthdays where ip_hash = ip and device_hash <> dev and created_at > now() - interval '1 day') >= 5 then
     raise exception 'RATE_LIMIT';
   end if;
-  insert into birthdays (device_hash, name, day, month, ip_hash) values (dev, trim(p_name), p_day, p_month, ip)
-    on conflict (device_hash) do update set name = excluded.name, day = excluded.day, month = excluded.month;
+  insert into birthdays (device_hash, name, day, month, ip_hash, tv) values (dev, trim(p_name), p_day, p_month, ip, coalesce(p_tv, false))
+    on conflict (device_hash) do update set name = excluded.name, day = excluded.day, month = excluded.month, tv = excluded.tv;
   return true;
 end $$;
 create or replace function public.birthday_remove(p_device text)
@@ -3169,7 +3286,7 @@ returns boolean language sql volatile security definer set search_path = public 
   delete from birthdays where device_hash = public.leone_hash(coalesce(p_device, '')) returning true;
 $$;
 grant execute on function public.birthdays_public(text) to anon, authenticated;
-grant execute on function public.birthday_set(text, text, int, int) to anon, authenticated;
+grant execute on function public.birthday_set(text, text, int, int, boolean) to anon, authenticated;
 grant execute on function public.birthday_remove(text) to anon, authenticated;
 
 -- =====================================================================
