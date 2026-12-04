@@ -39,6 +39,7 @@
         <div class="more-menu" id="moreMenu" hidden>
           <div class="more-group">
             <p class="more-title" aria-hidden="true">🎮 <span data-i18n="nav.catGames"></span></p>
+            <a href="#/jeux" data-nav="games"><span aria-hidden="true">🏆</span><span data-i18n="nav.games"></span></a>
             <a href="#/paris" data-nav="bets"><span aria-hidden="true">🎯</span><span data-i18n="nav.bets"></span></a>
             <a href="#/loup-garou" data-nav="werewolf"><span aria-hidden="true">🃏</span><span data-i18n="nav.wwcards"></span></a>
             <a href="https://jk-asfc.github.io/loup-garou/" target="_blank" rel="noopener"><span aria-hidden="true">🐺</span><span data-i18n="nav.werewolf"></span> <span aria-hidden="true">↗</span></a>
@@ -205,6 +206,12 @@
       <div class="block narrow" id="betsRoot"></div>
     </section>
 
+    <!-- ============ JEUX : profil, classement, quiz, tournois ============ -->
+    <section class="view" data-view="games" hidden>
+      <div class="page-head"><h1>🏆 <span data-i18n="nav.games"></span></h1><p class="lead" data-i18n="games.lead"></p></div>
+      <div class="block narrow" id="gamesRoot"></div>
+    </section>
+
     <!-- ============ SECRET SANTA ============ -->
     <section class="view" data-view="santa" hidden>
       <div class="page-head"><h1>🎅 <span data-i18n="nav.santa"></span></h1><p class="lead" data-i18n="santa.lead"></p></div>
@@ -263,6 +270,8 @@
   <script src="js/push-auto.js"></script>
   <script src="js/agenda.js"></script>
   <script src="js/life.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/games-admin.js"></script>
   <script src="js/cinema-core.js"></script>
   <script src="js/cinema-program.js"></script>
   <script src="js/tmdb.js"></script>

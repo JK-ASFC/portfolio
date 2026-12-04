@@ -67,6 +67,9 @@
       rolesT: "Rôle(s)", outOn: "{f} · {r}",
       err: { BET_PSEUDO: "Ce pseudo est déjà pris : choisis-en un autre.", BET_JOIN: "Rejoins d'abord la partie.", BET_CODE: "Code de partie incorrect.", CLOSED: "Trop tard : les pronostics sont bloqués.", NOT_STARTED: "Ce pronostic n'est pas encore ouvert." },
       // organisateur
+      aNewLg: "＋ Nouvelle ligue", aLgHelp: "Une ligue de pronos pour une autre émission ou un événement : Koh-Lanta, Star Academy, matchs de foot, Eurovision… Elle a son propre classement et compte dans le classement de l'année.",
+      aLgEmoji: "Emoji", aLgName: "Nom", aLgNamePh: "ex. Koh-Lanta", aLgLead: "Phrase d'accroche (facultatif)", aLgCreate: "Créer la ligue", aLgCreated: "Ligue créée ✓",
+      aLgDel: "🗑️ Retirer cette ligue du site", aLgDelConfirm: "Retirer cette ligue ? Les paris restent enregistrés mais ne sont plus affichés.", aLgDeleted: "Ligue retirée",
       aLiveT: "🎬 Pendant l'émission", aLiveHelp: "① Ouvre les pronostics → ② 🔒 bloque-les dès la révélation à l'écran → ③ coche la bonne réponse → les points tombent → ④ ouvre la manche suivante.",
       aOpenNow: "▶️ Ouvrir", aLock: "🔒 Bloquer", aLockRound: "🔒 Bloquer tout « {r} »", aOpenRound: "▶️ Ouvrir tout « {r} »", aLocked: "Pronostics bloqués 🔒", aOpened: "Pronostics ouverts ▶️", aLockConfirm: "Bloquer ? Plus personne ne pourra changer son pronostic.",
       aCodeT: "🔒 Partie privée", aCodeHelp: "Avec un code, seuls ceux qui ont le code (ou le lien d'invitation) voient et rejoignent la partie. Vide = ouvert à tous les résidents. Les joueurs déjà inscrits restent.", aCodeSave: "Enregistrer le code", aCodeSaved: "Code enregistré ✓", aCodeLink: "Lien d'invitation", aCopy: "Copier", aCopied: "Lien copié ✓",
@@ -147,6 +150,9 @@
       statRoles: "roles found", statEarly: "early calls", bestT: "💡 My best calls", bestLine: "only {p}% got it", noBest: "Your strokes of genius will show here.",
       rolesT: "Role(s)", outOn: "{f} · {r}",
       err: { BET_PSEUDO: "This nickname is taken: pick another one.", BET_JOIN: "Join the game first.", BET_CODE: "Wrong game code.", CLOSED: "Too late: predictions are locked.", NOT_STARTED: "This prediction isn't open yet." },
+      aNewLg: "＋ New league", aLgHelp: "A predictions league for another show or event: Survivor, Star Academy, football matches, Eurovision… It has its own leaderboard and counts in the yearly ranking.",
+      aLgEmoji: "Emoji", aLgName: "Name", aLgNamePh: "e.g. Survivor", aLgLead: "Tagline (optional)", aLgCreate: "Create the league", aLgCreated: "League created ✓",
+      aLgDel: "🗑️ Remove this league from the site", aLgDelConfirm: "Remove this league? Bets stay saved but are no longer shown.", aLgDeleted: "League removed",
       aLiveT: "🎬 During the show", aLiveHelp: "① Open predictions → ② 🔒 lock them as soon as it's revealed on screen → ③ tick the right answer → points are added → ④ open the next round.",
       aOpenNow: "▶️ Open", aLock: "🔒 Lock", aLockRound: "🔒 Lock all “{r}”", aOpenRound: "▶️ Open all “{r}”", aLocked: "Predictions locked 🔒", aOpened: "Predictions open ▶️", aLockConfirm: "Lock? Nobody will be able to change their prediction.",
       aCodeT: "🔒 Private game", aCodeHelp: "With a code, only people with the code (or invitation link) can see and join. Empty = open to all residents. Existing players stay.", aCodeSave: "Save code", aCodeSaved: "Code saved ✓", aCodeLink: "Invitation link", aCopy: "Copy", aCopied: "Link copied ✓",
@@ -199,20 +205,29 @@
   const gainOf = (b) => (b.gain ? b.gain.base + b.gain.rare + b.gain.streak + (b.gain.early || 0) : 0);
   const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true });
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* ignore */ } return null; };
-  let league = store("leone.betsLeague") === "leone" ? "leone" : "lg";
+  // ligues : « lg » (Loup Garou), « leone » et les ligues libres créées dans Organiser (Koh-Lanta, Star Ac, matchs…)
+  let extraLeagues = [];
+  const LG_RE = /^[a-z0-9]{2,12}$/;
+  const leagueIds = () => ["lg", "leone", ...extraLeagues.map((x) => x.id)];
+  const lgName = (L, k) => { const x = extraLeagues.find((y) => y.id === k); return x ? `${x.emoji || "🎯"} ${x.name}` : L.leagues[k] || k; };
+  const lgLead = (L, k) => { const x = extraLeagues.find((y) => y.id === k); return x ? x.lead || L.leads.leone : L.leads[k] || ""; };
+  let league = LG_RE.test(store("leone.betsLeague") || "") ? store("leone.betsLeague") : "lg";
   let view = ["pronos", "cast", "board", "me"].includes(store("leone.betsView")) ? store("leone.betsView") : "pronos";
   let boardRound = "";
-  const setLeague = (l) => { league = l === "leone" ? "leone" : "lg"; store("leone.betsLeague", league); };
+  const setLeague = (l) => { league = LG_RE.test(l || "") ? l : "lg"; store("leone.betsLeague", league); };
+  const lgTabsHTML = (c, L, attr) => `<nav class="cine-tabs" role="tablist">${leagueIds().map((k) => `<button type="button" role="tab" class="cine-tab ${league === k ? "is-on" : ""}" aria-selected="${league === k}" ${attr}="${k}">${c.esc(lgName(L, k))}</button>`).join("")}`;
   const setView = (v) => { view = v; store("leone.betsView", v); };
   let liveTimer = 0;
 
   /* ================= Page résidents ================= */
   async function render(c, sub, extra) {
-    if (sub === "lg" || sub === "leone") setLeague(sub);
+    if (sub && sub !== "rejoindre" && LG_RE.test(sub)) setLeague(sub);
     // lien d'invitation : #/paris/rejoindre/CODE
     if (sub === "rejoindre" && extra) { try { sessionStorage.setItem("leone.betsCode", String(extra).toUpperCase()); } catch (e) { /* ignore */ } setLeague("lg"); history.replaceState(null, "", "#/paris/lg"); }
     const L = T(c), root = c.$("#betsRoot");
-    const lgTabs = `<nav class="cine-tabs" role="tablist">${["lg", "leone"].map((k) => `<button type="button" role="tab" class="cine-tab ${league === k ? "is-on" : ""}" aria-selected="${league === k}" data-league="${k}">${c.esc(L.leagues[k])}</button>`).join("")}</nav>`;
+    if (Store.remote) { const s0 = await Store.betsSettings().catch(() => ({})); extraLeagues = s0.leagues || []; }
+    if (!leagueIds().includes(league)) setLeague("lg");
+    const lgTabs = lgTabsHTML(c, L, "data-league") + `</nav>`;
     if (!Store.remote) { root.innerHTML = lgTabs + `<p class="notice">${c.esc(L.online)}</p>`; bindTabs(c, root); return; }
     let d, set;
     try { [d, set] = await Promise.all([Store.betsPublic(league), Store.betsSettings().catch(() => ({ lgPlayers: [] }))]); }
@@ -230,7 +245,7 @@
     const views = ["pronos", ...(league === "lg" ? ["cast"] : []), "board", "me"];
     const nOpen = bets.filter((b) => b.status === "open").length;
     root.innerHTML = `${lgTabs}
-      <p class="lead-sm">${c.esc(L.leads[league])}${league === "lg" && set.season ? ` <strong>${c.esc(set.season)}</strong>` : ""}</p>
+      <p class="lead-sm">${c.esc(lgLead(L, league))}${league === "lg" && set.season ? ` <strong>${c.esc(set.season)}</strong>` : ""}</p>
       ${head}
       ${d.private ? "" : `<nav class="bt-views" role="tablist">${views.map((v) => `<button type="button" role="tab" class="bt-view ${view === v ? "is-on" : ""}" aria-selected="${view === v}" data-view="${v}">${c.esc(L.views[v])}${v === "pronos" && nOpen ? ` <span class="bt-count">${nOpen}</span>` : ""}</button>`).join("")}</nav>
       <div class="bt-pane">${view === "cast" ? castView(c, L, bets, set)
@@ -441,13 +456,23 @@
     customCats = set.cats || [];
     castByName = new Map((set.lgPlayers || []).map((p) => [norm(p.name), p]));
     const e = editing && editing.league === league ? editing : null;
-    const tpls = L.tpl[league];
+    extraLeagues = set.leagues || [];
+    if (!leagueIds().includes(league)) setLeague("lg");
+    const tpls = L.tpl[league] || L.tpl.leone;
+    const isExtra = extraLeagues.some((x) => x.id === league);
     const link = code ? `${location.origin}${location.pathname}#/paris/rejoindre/${code}` : "";
     const tplPick = (filter, name) => tpls.filter(filter).map((t) => `<label class="check"><input type="checkbox" data-${name}="${t.k}" ${["wolf", "vote", "eaten", "camp", "winner", "last"].includes(t.k) ? "checked" : ""}><span>${c.esc(t.label)} · ${c.esc(ptsTxt(L, t.points))}</span></label>`).join("");
     root.innerHTML = `${tabs}
       <div class="bt-admin">
-        <nav class="cine-tabs">${["lg", "leone"].map((k) => `<button type="button" class="cine-tab ${league === k ? "is-on" : ""}" data-aleague="${k}">${c.esc(L.leagues[k])}</button>`).join("")}
+        ${lgTabsHTML(c, L, "data-aleague")}
+          <button type="button" class="btn btn-sm" id="btNewLg">${c.esc(L.aNewLg)}</button>
           <a class="btn btn-sm" href="#/paris/${league}" target="_blank" rel="noopener">👁️ ${isFr(c) ? "Voir la page" : "View page"}</a></nav>
+        <form class="panel form bt-newlg" id="btLgForm" hidden novalidate><h2>${c.esc(L.aNewLg)}</h2><p class="card-meta">${c.esc(L.aLgHelp)}</p>
+          <div class="row"><div class="field"><label for="lg_emoji">${c.esc(L.aLgEmoji)}</label><input id="lg_emoji" maxlength="4" value="🏝️"></div>
+            <div class="field"><label for="lg_name">${c.esc(L.aLgName)}</label><input id="lg_name" maxlength="30" placeholder="${c.esc(L.aLgNamePh)}"></div></div>
+          <div class="field"><label for="lg_lead">${c.esc(L.aLgLead)}</label><input id="lg_lead" maxlength="160"></div>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.aLgCreate)}</button></div></form>
+        ${isExtra ? `<p class="card-meta bt-lgdel"><button type="button" class="linkish" id="btDelLg">${c.esc(L.aLgDel)}</button></p>` : ""}
 
         <section class="panel bt-live-panel"><h2>${c.esc(L.aLiveT)}</h2><p class="card-meta">${c.esc(L.aLiveHelp)}</p>
           ${groups.closed.length ? `<h3>${c.esc(L.aToJudge)} <span class="bt-count">${groups.closed.length}</span></h3><p class="card-meta">${c.esc(L.aJudgeHelp)}</p>${groups.closed.map((b) => adminRow(c, L, b, counts[b.id], "judge")).join("")}` : ""}
@@ -555,6 +580,18 @@
   function bindAdmin(c, L, tabs, list, set, tpls, groups, st) {
     const root = c.$("#adminRoot");
     const again = () => renderAdmin(c, tabs);
+    const lgf = c.$("#btLgForm");
+    if (lgf) lgf.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const name = c.$("#lg_name").value.trim(); if (name.length < 2) { c.$("#lg_name").focus(); return; }
+      let id = norm(name).replace(/[^a-z0-9]/g, "").slice(0, 10) || "ligue";
+      if (id.length < 2) id += "xx";
+      while (leagueIds().includes(id)) id = id.slice(0, 9) + Math.floor(Math.random() * 10);
+      try {
+        await saveSet({ leagues: [...extraLeagues, { id, emoji: c.$("#lg_emoji").value.trim() || "🎯", name, lead: c.$("#lg_lead").value.trim() }] });
+        setLeague(id); c.toast(L.aLgCreated); again();
+      } catch (err) { c.toast(errTxt(c, err)); }
+    };
     const cast = set.lgPlayers || [];
     const find = (el) => list.find((b) => b.id === el.closest("[data-bid]").dataset.bid);
     // candidats tels qu'à l'écran, en gardant rôles et destin déjà enregistrés
@@ -603,6 +640,11 @@
       const t = ev.target;
       const lg = t.closest("[data-aleague]");
       if (lg) { setLeague(lg.dataset.aleague); editing = null; return again(); }
+      if (t.closest("#btNewLg")) { const f = c.$("#btLgForm"); f.hidden = !f.hidden; if (!f.hidden) c.$("#lg_name").focus(); return; }
+      if (t.closest("#btDelLg")) {
+        if (!confirm(L.aLgDelConfirm)) return;
+        try { await saveSet({ leagues: extraLeagues.filter((x) => x.id !== league) }); setLeague("leone"); c.toast(L.aLgDeleted); return again(); } catch (err) { return c.toast(errTxt(c, err)); }
+      }
       const tp = t.closest("[data-tpl]");
       if (tp) {
         const x = tpls.find((k) => k.k === tp.dataset.tpl);

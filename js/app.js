@@ -457,7 +457,7 @@
     $("#adminRoot").onchange = null;
     if (!(await Store.isAdmin())) return renderAdminLock();
     // maître du jeu : seulement Paris & pronos (ligues Loup Garou et LEONE)
-    if (Store.adminRole === "games" && sub !== "paris") {
+    if (Store.adminRole === "games" && !["paris", "quiz", "tournois"].includes(sub)) {
       if (location.hash === "#/admin/paris") return renderAdmin("paris");
       location.replace("#/admin/paris"); return;
     }
@@ -473,6 +473,8 @@
     if (sub === "polls") return LEONE_COMM.renderAdminPolls(ctx, await adminTabs("polls"));
     if (sub === "santa") return LEONE_SANTA.renderAdmin(ctx, await adminTabs("santa"));
     if (sub === "paris") return LEONE_BETS.renderAdmin(ctx, await adminTabs("bets"));
+    if (sub === "quiz") return LEONE_GAMES_ADMIN.renderQuiz(ctx, await adminTabs("quiz"));
+    if (sub === "tournois") return LEONE_GAMES_ADMIN.renderTourn(ctx, await adminTabs("tournois"));
     if (sub === "cinema") return LEONE_CINEMA.renderAdmin(ctx, await adminTabs("cinema"));
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (sub === "place") return LEONE_LIFE.renderAdmin(ctx, await adminTabs("place"));
@@ -1009,9 +1011,10 @@
     if (Store.adminRole === "games") {
       const FRG = lang === "fr" || String(lang).startsWith("gcf");
       setTimeout(() => { const b = $("#gmLogout"); if (b) b.onclick = async () => { await Store.logout(); location.hash = "#/admin"; renderAdminLock(); }; }, 0);
-      return `<nav class="admin-tabs" aria-label="${esc(t("nav.admin"))}"><a class="chip is-active" href="#/admin/paris" aria-current="page">🎯 ${esc(FRG ? "Paris & pronos · Loup Garou" : "Bets · Werewolf")}</a>
+      const gt = (key, href, label) => `<a class="chip ${active === key ? "is-active" : ""}" href="${href}" ${active === key ? 'aria-current="page"' : ""}>${esc(label)}</a>`;
+      return `<nav class="admin-tabs" aria-label="${esc(t("nav.admin"))}">${gt("bets", "#/admin/paris", FRG ? "🎯 Paris & pronos · Loup Garou" : "🎯 Bets · Werewolf")}${gt("quiz", "#/admin/quiz", "🧠 Quiz")}${gt("tournois", "#/admin/tournois", FRG ? "🥊 Tournois" : "🥊 Tournaments")}
         <button class="btn btn-sm" type="button" id="gmLogout">${esc(t("adm.logout"))}</button></nav>
-        <p class="notice admin-public">🎮 ${esc(FRG ? "Compte maître du jeu : accès limité aux Paris & pronos." : "Game master account: access limited to bets.")}</p>`;
+        <p class="notice admin-public">🎮 ${esc(FRG ? "Compte maître du jeu : accès limité aux jeux (paris, quiz, tournois)." : "Game master account: access limited to games (bets, quiz, tournaments).")}</p>`;
     }
     const count = (p, f) => p.then((l) => l.filter(f).length, () => 0);
     const [n, nPhotos] = await Promise.all([
@@ -1038,6 +1041,8 @@
         ${tab("pot", "#/admin/pot", t("adm.tabPot"))}`)}
       ${group(FRL ? "🎮 Jeux" : "🎮 Games", `
         ${tab("bets", "#/admin/paris", FRL ? "🎯 Paris & pronos" : "🎯 Bets")}
+        ${tab("quiz", "#/admin/quiz", "🧠 Quiz")}
+        ${tab("tournois", "#/admin/tournois", FRL ? "🥊 Tournois" : "🥊 Tournaments")}
         ${tab("santa", "#/admin/santa", "🎅 Secret Santa")}`)}
       ${group(FRL ? "🎬 Cinéma" : "🎬 Cinema", `
         ${tab("cinema", "#/admin/cinema", "🍿 " + (FRL ? "Séances & avant-séance" : "Screenings & pre-show"))}
@@ -1221,7 +1226,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets"];
+  const MORE_VIEWS = ["agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1238,7 +1243,8 @@
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
     if (name === "loup-garou") parts[0] = "werewolf";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda"].includes(parts[0]) ? parts[0] : "home";
+    if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
     const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
@@ -1273,6 +1279,7 @@
       if (v === "bets") await LEONE_BETS.render(ctx, sub, id);
       if (v === "werewolf") await LEONE_WW.render(ctx, sub);
       if (v === "agenda") await LEONE_AGENDA.render(ctx);
+      if (v === "games") await LEONE_GAMES.render(ctx, parts[1]);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

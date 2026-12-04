@@ -312,7 +312,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -1082,7 +1082,9 @@
       const clean = { season: str(d.season, 60),
         lgPlayers: (d.lgPlayers || []).map((x) => ({ name: str(x.name, 40), job: str(x.job, 60), photo: /^(https:\/\/|data:image\/jpeg;base64,)/.test(x.photo || "") && String(x.photo).length <= 200000 ? String(x.photo) : "", out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(0, 30),
         cats: (d.cats || []).map((x) => ({ k: str(x.k, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""), emoji: str(x.emoji, 8), label: str(x.label, 40) })).filter((x) => x.k && x.label).slice(0, 20),
-        lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29) };
+        lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29),
+        leagues: (d.leagues || []).map((x) => ({ id: str(x.id, 12).toLowerCase().replace(/[^a-z0-9]/g, ""), emoji: str(x.emoji, 8), name: str(x.name, 30), lead: str(x.lead, 160) }))
+          .filter((x) => /^[a-z0-9]{2,12}$/.test(x.id) && !["lg", "leone"].includes(x.id) && x.name).slice(0, 12) };
       if (!REMOTE) throw fail("ONLINE");
       await sb("settings?key=eq.bets", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
@@ -1485,6 +1487,34 @@
       const j = await res.json();
       return (j.results || []).map((r) => ({ name: r.name, admin: [r.admin1, r.country].filter(Boolean).join(", "), lat: r.latitude, lon: r.longitude }));
     },
+
+    /* ----- Jeux : profil commun, classement de l'année, quiz, tournois ----- */
+    async playerProfile() { if (!REMOTE) throw fail("ONLINE"); return rpc("player_profile", { p_device: device() }); },
+    async playerSet(pseudo, avatar) { if (!REMOTE) throw fail("ONLINE"); return rpc("player_set", { p_device: device(), p_pseudo: pseudo, p_avatar: avatar || "" }); },
+    async gamesYear(year) { if (!REMOTE) throw fail("ONLINE"); return rpc("games_year", { p_device: device(), p_year: year || null }); },
+    async quizLive() { if (!REMOTE) throw fail("ONLINE"); return rpc("quiz_live", { p_device: device() }); },
+    async quizAnswer(id, q, choice) { return rpc("quiz_answer", { p_device: device(), p_quiz: id, p_q: q, p_choice: choice }); },
+    async quizAdminList() { if (!REMOTE) return []; return sb("quizzes?select=*&order=created_at.desc&limit=50", {}, true); },
+    async quizSave(z) {
+      const body = JSON.stringify({ title: String(z.title || "").trim().slice(0, 80), per_q: Math.max(5, Math.min(120, Number(z.per_q) || 20)), questions: z.questions });
+      if (z.id) return sb(`quizzes?id=eq.${encodeURIComponent(z.id)}`, { method: "PATCH", body }, true);
+      return sb("quizzes", { method: "POST", body }, true);
+    },
+    async quizDelete(id) { await sb(`quizzes?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async quizControl(id, action) { return rpc("quiz_control", { p_quiz: id, p_action: action }, true); },
+    async tournamentsPublic() { if (!REMOTE) throw fail("ONLINE"); return (await rpc("tournaments_public", { p_device: device() })) || []; },
+    async tournamentJoin(id, join) { return rpc("tournament_join", { p_device: device(), p_tid: id, p_join: join !== false }); },
+    async tournamentReport(id, r, m, sa, sb2, asAdmin) { return rpc("tournament_report", { p_device: asAdmin ? null : device(), p_tid: id, p_r: r, p_m: m, p_sa: Number(sa), p_sb: Number(sb2) }, !!asAdmin); },
+    async tournAdminList() { if (!REMOTE) return []; return sb("tournaments?select=*,tournament_players(id,pseudo,device_hash)&order=created_at.desc&limit=50", {}, true); },
+    async tournSave(t) {
+      const body = JSON.stringify({ title: String(t.title || "").trim().slice(0, 80), game: String(t.game || "").trim().slice(0, 60), emoji: String(t.emoji || "🏆").slice(0, 8), max_players: Math.max(2, Math.min(64, Number(t.max) || 16)) });
+      if (t.id) return sb(`tournaments?id=eq.${encodeURIComponent(t.id)}`, { method: "PATCH", body }, true);
+      return sb("tournaments", { method: "POST", body }, true);
+    },
+    async tournDelete(id) { await sb(`tournaments?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async tournAddGuest(tid, pseudo) { await sb("tournament_players", { method: "POST", body: JSON.stringify({ tid, pseudo: String(pseudo).trim().slice(0, 30) }) }, true); },
+    async tournRemovePlayer(id) { await sb(`tournament_players?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async tournStart(id) { return rpc("tournament_start", { p_tid: id }, true); },
 
     // Notifications automatiques (Organiser) et préférences de l'abonné
     async pushAutoGet() {
