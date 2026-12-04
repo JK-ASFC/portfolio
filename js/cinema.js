@@ -35,15 +35,15 @@
   /* ---------------- Onglet public ---------------- */
   let tab = "prog";
   async function render(c, sub) {
-    if (sub && ["prog", "propose", "votes", "room"].includes(sub)) tab = sub;
+    if (sub === "propose" || sub === "room") sub = "plan"; // anciens liens
+    tab = ["prog", "plan", "votes"].includes(sub) ? sub : "prog";
     const root = c.$("#cinemaRoot");
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
-    root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; history.replaceState(null, "", tab === "prog" ? "#/cinema" : "#/cinema/" + tab); render(c); } };
+    root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; history.replaceState(null, "", tab === "prog" ? "#/cinema" : "#/cinema/" + tab); render(c, tab); } };
     const body = c.$("#cineBody");
-    if (tab === "propose") return CC.renderPropose(c, body);
+    if (tab === "plan") return CC.renderPropose(c, body);
     if (tab === "votes") return CC.renderVotes(c, body);
-    if (tab === "room") return CC.renderRoom(c, body);
     return renderProg(c, body);
   }
   // Programme : planning façon CGR (jours → films → horaires avec la version) ou affiches
@@ -55,14 +55,13 @@
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     let list;
     try { list = await Store.cinemaList(); } catch (err) { root.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
-    const [books, room, mine] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaRoom().catch(() => ({ busy: [] })), Store.cinemaMine().catch(() => [])]);
+    const [books, mine] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaMine().catch(() => [])]);
     const now = Date.now();
     list = list.filter((s) => C().endOf(s).getTime() > now);
-    const priv = (room.busy || []).filter((b) => new Date(b.end).getTime() > now).map((b) => ({ private: true, startsAt: b.start, end: b.end }));
-    const all = [...list, ...priv].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const all = [...list].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     const view = store(viewKey) === "posters" ? "posters" : "plan";
     const bar = `<div class="cine-progbar"><div class="cine-viewsw" role="tablist">${["plan", "posters"].map((v) => `<button type="button" role="tab" class="cine-tab ${view === v ? "is-on" : ""}" aria-selected="${view === v}" data-cview="${v}">${c.esc(L[v])}</button>`).join("")}</div>
-      ${Store.remote ? `<a class="btn btn-primary btn-sm" href="#/cinema/propose">${c.esc(L.addBtn)}</a>` : ""}</div>`;
+      ${Store.remote ? `<a class="btn btn-primary btn-sm" href="#/cinema/plan">${c.esc(L.addBtn)}</a>` : ""}</div>`;
     const ctx = { CC, L, books, mine: new Set(mine), now };
     root.innerHTML = bar + (view === "plan" ? planHTML(c, ctx, all) : !all.length ? `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>` : postersHTML(c, ctx, all));
     C().bindPosters(root);
@@ -121,7 +120,7 @@
         </div>
         ${sel ? `<div class="cgr-detail">${detailHTML(c, ctx, sel)}</div>` : ""}
       </article>`;
-    }).join("") : `<div class="empty cgr-empty">🎬 ${c.esc(L.noDay)}${Store.remote ? `<p><a class="btn btn-primary btn-sm" href="#/cinema/propose">${c.esc(L.addBtn)}</a></p>` : ""}</div>`;
+    }).join("") : `<div class="empty cgr-empty">🎬 ${c.esc(L.noDay)}${Store.remote ? `<p><a class="btn btn-primary btn-sm" href="#/cinema/plan">${c.esc(L.addBtn)}</a></p>` : ""}</div>`;
     return strip + `<section class="cgr-list">${body}</section>`;
   }
   function detailHTML(c, ctx, s) {

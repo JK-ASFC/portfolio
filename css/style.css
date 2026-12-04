@@ -1428,3 +1428,17 @@ img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line);
 .cine-orprop { margin-top: 6px; }
 .cine-orprop summary { cursor: pointer; font-weight: 700; }
 @media (max-width: 560px) { .cgr-film { grid-template-columns: 70px 1fr; gap: 10px; } .cgr-poster { width: 70px; font-size: 7px; } .cgr-time { min-width: 68px; } }
+
+/* Organiser → Équipe */
+.team-form { border: 1px solid var(--line, #e5e0d8); border-radius: 12px; padding: 14px; margin: 12px 0 20px; }
+.team-roles { border: 0; padding: 0; display: grid; gap: 8px; }
+.team-role { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line, #e5e0d8); border-radius: 10px; cursor: pointer; }
+.team-role span { display: grid; gap: 2px; }
+.team-role small { opacity: .75; }
+.team-share { margin-top: 12px; word-break: break-word; }
+.team-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.team-member { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--line, #e5e0d8); border-radius: 12px; }
+.cine-sugg-item.is-hot { outline: 2px solid #f0a23b; }
+.cine-hot { font-weight: 600; color: #b45309; margin-top: 4px; }
+.cine-wish-acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.team-form .rg-open { flex-wrap: wrap; } .team-form .rg-open input { flex: 1 1 100%; min-width: 0; }

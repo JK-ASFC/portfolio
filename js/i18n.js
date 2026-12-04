@@ -5,7 +5,7 @@
  */
 window.I18N = {
   fr: {
-    "nav.catGames": "Jeux", "nav.catCinema": "Cinéma", "nav.catLife": "Vie de la résidence", "nav.catApp": "Appli & organisation", "nav.bets": "Paris & pronos", "nav.cineSuggest": "Proposer un film", "nav.cineRoom": "Réserver la salle",
+    "nav.catGames": "Jeux", "nav.catCinema": "Cinéma", "nav.catLife": "Vie de la résidence", "nav.catApp": "Appli & organisation", "nav.bets": "Paris & pronos", "nav.cineSuggest": "Planifier un film", "nav.cineRoom": "Réserver la salle",
     "meta.title": "LEONE · Événements",
     "skip": "Aller au contenu",
     "nav.admin": "Organiser",
@@ -554,7 +554,7 @@ window.I18N = {
     "load.error": "Impossible de charger les données.",
 
     "lock.title": "Accès organisateur",
-    "lock.email": "Email",
+    "lock.email": "Identifiant ou email",
     "lock.password": "Mot de passe",
     "lock.code": "Code (démo)",
     "lock.enter": "Se connecter",
@@ -649,7 +649,7 @@ window.I18N = {
   },
 
   en: {
-    "nav.catGames": "Games", "nav.catCinema": "Cinema", "nav.catLife": "Residence life", "nav.catApp": "App & organisers", "nav.bets": "Bets & predictions", "nav.cineSuggest": "Suggest a film", "nav.cineRoom": "Book the room",
+    "nav.catGames": "Games", "nav.catCinema": "Cinema", "nav.catLife": "Residence life", "nav.catApp": "App & organisers", "nav.bets": "Bets & predictions", "nav.cineSuggest": "Schedule a film", "nav.cineRoom": "Book the room",
     "meta.title": "LEONE · Events",
     "skip": "Skip to content",
     "nav.admin": "Organize",
@@ -1198,7 +1198,7 @@ window.I18N = {
     "load.error": "Couldn't load the data.",
 
     "lock.title": "Organizer access",
-    "lock.email": "Email",
+    "lock.email": "Login or email",
     "lock.password": "Password",
     "lock.code": "Code (demo)",
     "lock.enter": "Log in",
