@@ -1007,7 +1007,19 @@
     },
     /* ----- Cinéma : places, propositions, votes, salle (base partagée uniquement) ----- */
     async cinemaBookings() { if (!REMOTE) return {}; return (await rpc("cinema_public_bookings", { p_device: device() })) || {}; },
-    async cinemaBook(sid, name, seats, snack) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_book", { p_session: sid, p_device: device(), p_name: name, p_seats: Number(seats) || 1, p_snack: snack || "" }); },
+    async cinemaBook(sid, name, seats, snack) {
+      if (!REMOTE) throw fail("ONLINE");
+      const lang = String(document.documentElement.lang || "").toLowerCase().slice(0, 3).replace(/[^a-z]/g, ""); // langue du site (choix VF / VOSTFR)
+      return rpc("cinema_book", { p_session: sid, p_device: device(), p_name: name, p_seats: Number(seats) || 1, p_snack: snack || "", p_lang: lang });
+    },
+    /* 🍿 buvette et réactions en direct */
+    async cinemaOrder(sid, name, items) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_order", { p_session: sid, p_device: device(), p_name: name || "", p_items: items }); },
+    async cinemaOrderCancel(id) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_order_cancel", { p_id: id, p_device: device() }); },
+    async cinemaMyOrders(sid) { if (!REMOTE) return []; return (await rpc("cinema_my_orders", { p_session: sid, p_device: device() })) || []; },
+    async cinemaOrdersAdmin(sid) { if (!REMOTE) return []; return (await rpc("cinema_orders_admin", { p_session: sid }, true)) || []; },
+    async cinemaOrderSet(id, status) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_order_set", { p_id: id, p_status: status }, true); },
+    async cinemaReact(sid, emoji) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_react", { p_session: sid, p_device: device(), p_emoji: emoji }); },
+    async cinemaReactionsSince(sid, after) { if (!REMOTE) return { last: 0, list: [], counts: {}, on: false }; return rpc("cinema_reactions_since", { p_session: sid, p_after: Number(after) || 0 }); },
     async cinemaUnbook(sid) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_unbook", { p_session: sid, p_device: device() }); },
     async cinemaAdminBookings() { if (!REMOTE) return []; return sb("cinema_bookings?select=session_id,name,seats,snack,created_at&order=created_at", {}, true); },
     async cinemaSuggestions() { if (!REMOTE) return []; return (await rpc("cinema_suggestions_public", { p_device: device() })) || []; },
@@ -1063,6 +1075,7 @@
         ...(Array.isArray(d.program) && window.LEONE_CINE ? { program: window.LEONE_CINE.cleanProgram(d.program) } : {}),
         loop: d.loop !== false,
         jingle: d.jingle !== false,
+        reactions: d.reactions !== false, // 👏 réactions des spectateurs sur l'écran
         order: ["mix", "ads", "trailers"].includes(d.order) ? d.order : "mix"
       };
       if (!REMOTE) { local.write(LS_CINEMA_SET, clean); return clean; }

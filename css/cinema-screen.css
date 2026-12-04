@@ -181,3 +181,31 @@ img.cs-media { animation: cs-kb 12s ease-out both; }
 .cs-qr.cs-come { grid-template-columns: auto auto; align-items: center; justify-items: start; text-align: left; gap: 18px; }
 .cs-come span { min-width: 200px; }
 .cs-special .cs-en { font-size: 40px; opacity: .8; }
+
+/* ---------- 🧠 quiz ciné ---------- */
+.cs-quiz { display: grid; place-content: center; padding: 80px 120px; text-align: center;
+  background: radial-gradient(1100px 650px at 50% 40%, rgba(255, 201, 60, .22), transparent 65%), #050003; }
+.cs-quiz > .cs-logo { position: absolute; left: 70px; top: 50px; }
+.cs-quiz-in { display: grid; justify-items: center; gap: 22px; max-width: 1560px; }
+.cs-quiz-in h1 { font-family: var(--f-display); font-size: 70px; line-height: 1.15; }
+.cs-quiz-in .cs-en { font-size: 36px; }
+.cs-quiz-opts { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 22px 30px; width: 1400px; }
+.cs-quiz-opts li { display: flex; align-items: center; gap: 22px; padding: 22px 30px; border: 3px solid rgba(246, 238, 220, .35); border-radius: 22px; font-size: 40px; text-align: left;
+  background: rgba(255, 255, 255, .05); transition: background .6s, border-color .6s, opacity .6s, transform .6s; }
+.cs-quiz-opts b { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--cream); color: var(--ink); font-family: var(--f-display); font-size: 32px; }
+.cs-quiz.is-reveal .cs-quiz-opts li { opacity: .35; }
+.cs-quiz.is-reveal .cs-quiz-opts li.is-ok { opacity: 1; background: rgba(40, 180, 90, .35); border-color: #3fd27a; transform: scale(1.04); }
+.cs-quiz.is-reveal .cs-quiz-opts li.is-ok b { background: #3fd27a; }
+.cs-quiz-bar { width: 1400px; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-top: 10px; }
+.cs-quiz-bar i { display: block; height: 100%; background: var(--gold); transform-origin: left; animation: cs-quizbar 8s linear both; }
+@keyframes cs-quizbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------- 👏 réactions qui s'envolent ---------- */
+.cs-react { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.cs-react span { position: absolute; bottom: -12vh; line-height: 1; filter: drop-shadow(0 .4vw .6vw rgba(0, 0, 0, .5)); animation: cs-fly 4.5s ease-out forwards; }
+@keyframes cs-fly {
+  0% { transform: translate(0, 0) scale(.4); opacity: 0; }
+  12% { opacity: 1; transform: translate(0, -12vh) scale(1.1); }
+  100% { transform: translate(var(--dx, 0), -105vh) scale(.9) rotate(12deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cs-quiz-bar i { animation: none; } .cs-react span { animation-duration: 2s; } }

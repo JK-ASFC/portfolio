@@ -38,6 +38,75 @@
   async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch (e) { /* ignore */ } }
   document.addEventListener("visibilitychange", () => { if (!document.hidden) keepAwake(); });
 
+  /* ================= 🧠 Quiz ciné (avant-séance) ================= */
+  // [question FR, question EN, réponses, index de la bonne réponse]
+  const QUIZ = [
+    ["Quel film a remporté l'Oscar du meilleur film en 2020 ?", "Which film won the Oscar for Best Picture in 2020?", ["Parasite", "1917", "Joker", "Once Upon a Time… in Hollywood"], 0],
+    ["Dans « Le Roi Lion » (1994), comment s'appelle le père de Simba ?", "In “The Lion King” (1994), what is Simba's father called?", ["Scar", "Mufasa", "Rafiki", "Zazu"], 1],
+    ["Qui a réalisé « Jurassic Park » ?", "Who directed “Jurassic Park”?", ["James Cameron", "George Lucas", "Steven Spielberg", "Ridley Scott"], 2],
+    ["Combien de films compte la saga « Harry Potter » ?", "How many films are there in the “Harry Potter” saga?", ["6", "7", "8", "9"], 2],
+    ["Dans « Titanic », qui joue Jack ?", "In “Titanic”, who plays Jack?", ["Brad Pitt", "Leonardo DiCaprio", "Matt Damon", "Johnny Depp"], 1],
+    ["Quel est le tout premier long métrage de Pixar ?", "What is Pixar's very first feature film?", ["Toy Story", "1001 pattes · A Bug's Life", "Monstres & Cie · Monsters, Inc.", "Le Monde de Nemo · Finding Nemo"], 0],
+    ["« Non, je suis ton père » : dans quel épisode de Star Wars ?", "“No, I am your father”: which Star Wars episode?", ["Un nouvel espoir · A New Hope", "L'Empire contre-attaque · The Empire Strikes Back", "Le Retour du Jedi · Return of the Jedi", "La Menace fantôme · The Phantom Menace"], 1],
+    ["Quel film français a dépassé 20 millions d'entrées en France en 2008 ?", "Which French film sold over 20 million tickets in France in 2008?", ["Intouchables", "Le Dîner de cons", "Bienvenue chez les Ch'tis", "Astérix : Mission Cléopâtre"], 2],
+    ["Dans quelle ville se passe « Ratatouille » ?", "In which city is “Ratatouille” set?", ["Lyon", "Paris", "Rome", "Marseille"], 1],
+    ["Qui a composé la musique de « Star Wars » ?", "Who composed the music for “Star Wars”?", ["Hans Zimmer", "Ennio Morricone", "Howard Shore", "John Williams"], 3],
+    ["Comment s'appelle le bonhomme de neige de « La Reine des neiges » ?", "What is the snowman called in “Frozen”?", ["Olaf", "Sven", "Kristoff", "Hans"], 0],
+    ["En quelle année les frères Lumière ont-ils fait la première projection payante ?", "In which year did the Lumière brothers hold the first paid screening?", ["1885", "1895", "1905", "1915"], 1],
+    ["Dans « Le Seigneur des anneaux », qui porte l'Anneau jusqu'à la Montagne du Destin ?", "In “The Lord of the Rings”, who carries the Ring to Mount Doom?", ["Aragorn", "Gandalf", "Frodon · Frodo", "Legolas"], 2],
+    ["Quel festival remet la Palme d'or ?", "Which festival awards the Palme d'Or?", ["Venise · Venice", "Berlin", "Cannes", "Deauville"], 2],
+    ["Comment s'appelle le petit poisson-clown que son père cherche partout ?", "What is the little clownfish his father searches for called?", ["Dory", "Nemo", "Bruce", "Crush"], 1],
+    ["Dans « Retour vers le futur », à quelle vitesse la DeLorean voyage-t-elle dans le temps ?", "In “Back to the Future”, at what speed does the DeLorean travel in time?", ["88 miles/h", "100 miles/h", "66 miles/h", "121 miles/h"], 0]
+  ];
+  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  /** 3 questions : l'année de sortie du film de la séance (si connue) + des questions de culture ciné. */
+  function quizFor(s) {
+    const out = [];
+    const y = Number(s.year);
+    if (y > 1890) {
+      const opts = shuffle([y, ...shuffle([-7, -4, -2, 2, 3, 5, 8]).slice(0, 3).map((d) => y + d)].filter((v) => v <= new Date().getFullYear() + 1));
+      if (opts.length === 4) out.push([`En quelle année est sorti « ${s.title} » ?`, `When was “${s.title}” released?`, opts.map(String), opts.indexOf(y)]);
+    }
+    shuffle(QUIZ).slice(0, 3 - out.length).forEach((q) => {
+      const order = shuffle([0, 1, 2, 3]);
+      out.push([q[0], q[1], order.map((i) => q[2][i]), order.indexOf(q[3])]);
+    });
+    return out;
+  }
+  const quizSlide = (q, n, total, corner) => `<div class="cs-pre cs-quiz">${logo(false)}${corner}
+      <div class="cs-quiz-in"><p class="cs-kicker">🧠 QUIZ CINÉ · ${n}/${total}</p><h1>${esc(q[0])}</h1><p class="cs-en">${esc(q[1])}</p>
+        <ol class="cs-quiz-opts">${q[2].map((o, i) => `<li class="${i === q[3] ? "is-ok" : ""}"><b>${"ABCD"[i]}</b><span>${esc(o)}</span></li>`).join("")}</ol>
+        <div class="cs-quiz-bar" aria-hidden="true"><i></i></div></div></div>`;
+
+  /* ================= 👏 Réactions en direct (envoyées depuis les téléphones) ================= */
+  let reactSid = null, reactAfter = null, reactTimer = 0;
+  function reactions(sid) {
+    if (!Store.remote || !sid || sid === reactSid) return;
+    reactSid = sid; reactAfter = null;
+    let layer = document.getElementById("csReact");
+    if (!layer) { layer = document.createElement("div"); layer.id = "csReact"; layer.className = "cs-react"; layer.setAttribute("aria-hidden", "true"); document.body.appendChild(layer); }
+    clearInterval(reactTimer);
+    const tick = async () => {
+      let r = null;
+      try { r = await Store.cinemaReactionsSince(reactSid, reactAfter == null ? 1e15 : reactAfter); } catch (e) { return; }
+      if (!r) return;
+      if (reactAfter != null && r.on) (r.list || []).slice(-25).forEach((e, i) => setTimeout(() => fly(layer, e), i * 180));
+      reactAfter = Math.max(reactAfter || 0, Number(r.last) || 0);
+    };
+    tick(); reactTimer = setInterval(tick, 3000);
+  }
+  function fly(layer, e) {
+    if (layer.childElementCount > 60) return;
+    const el = document.createElement("span");
+    el.textContent = e;
+    el.style.left = (6 + Math.random() * 88) + "%";
+    el.style.fontSize = (4 + Math.random() * 3.5).toFixed(1) + "vw";
+    el.style.animationDuration = (3.6 + Math.random() * 2).toFixed(2) + "s";
+    el.style.setProperty("--dx", ((Math.random() - 0.5) * 16).toFixed(1) + "vw");
+    el.addEventListener("animationend", () => el.remove());
+    layer.appendChild(el);
+  }
+
   /* ================= Écran d'entrée « Prochaine séance » ================= */
   let lobbyList = [], lobbyTick = 0;
   async function lobby() {
@@ -63,6 +132,7 @@
         return;
       }
       const live = new Date(cur.startsAt).getTime() <= now;
+      if (new Date(cur.startsAt).getTime() - now < 3600e3) reactions(cur.id);
       const plan = C.planOf(cur), multi = cur.kind !== "film" && plan.length > 1;
       const curPart = plan.find((p) => p.start.getTime() <= now && p.end.getTime() > now);
       const kindTag = cur.kind !== "film" ? `${C.KINDS[cur.kind].emoji} ${C.KINDS[cur.kind].fr.toUpperCase()} · ` : "";
@@ -163,6 +233,7 @@
     let s;
     try { s = await Store.cinemaGet(id); } catch (e) { s = null; }
     if (!s) { stage.innerHTML = `<div class="cs-lobby cs-empty">${logo(true)}<h1>Séance introuvable</h1><p>Screening not found</p></div>`; return; }
+    if (!test) reactions(s.id);
     const [set, all, events] = await Promise.all([
       Store.cinemaSettings().catch(() => ({})),
       Store.cinemaList().catch(() => []),
@@ -184,6 +255,7 @@
       else if (x.k === "media") queue.push({ media: x });
       else if (x.k === "coming") others.filter((o) => o.trailer).forEach((o) => queue.push({ yt: o.trailer, title: o.title, kicker: `Prochainement · Coming soon — ${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)}` }));
       else if (x.k === "event" && nextEvent) queue.push({ ad: { emoji: nextEvent.emoji || "🎉", title: `À ne pas manquer : ${nextEvent.title}`, text: `${new Date(nextEvent.start).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${hhmm(nextEvent.start)} — réponds sur le site LEONE`, en: "Don't miss our next residence event!", qr: SITE + "#/event/" + encodeURIComponent(nextEvent.id) } });
+      else if (x.k === "quiz") { const qs = quizFor(s); qs.forEach((q, i) => queue.push({ quiz: q, n: i + 1, total: qs.length })); }
       else if (x.k === "sessions" && others.length) queue.push({ ad: { emoji: "🎬", title: "Prochaines séances", text: others.slice(0, 3).map((o) => `${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)} · ${o.title}`).join("\n"), en: "Upcoming screenings", qr: SITE + "#/cinema" } });
     });
     const loop = set.loop !== false;
@@ -250,6 +322,13 @@
         show(`<div class="cs-pre cs-trailer"><iframe src="${esc(C.ytEmbed(item.yt, { autoplay: true, api: true }))}" title="${esc(item.title)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
           <div class="cs-trailer-tag"><span>${esc(item.kicker)}</span>${item.title ? `<strong>${esc(item.title)}</strong>` : ""}</div>${corner()}</div>`, Math.min(ytMax, avail));
         watchYt(stage.querySelector("iframe"));
+        return;
+      }
+      if (item.quiz) {
+        if (avail < 12e3) { lastKind = "wait"; return show(`<div class="cs-pre cs-intro">${logo(true)}<p class="cs-kicker">LE FILM COMMENCE DANS · STARTS IN</p><h1 class="cs-big" id="csLeft">${countdown(left)}</h1></div>`, avail); }
+        lastKind = "quiz";
+        show(quizSlide(item.quiz, item.n, item.total, corner()), 13e3);
+        const box = stage.querySelector(".cs-quiz"); setTimeout(() => { if (box) box.classList.add("is-reveal"); }, 8e3);
         return;
       }
       lastKind = "ad";

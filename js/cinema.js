@@ -85,6 +85,7 @@
       if (u) { if (!confirm(L.unprogConfirm)) return; try { await Store.cinemaUnprogram(u.dataset.unprog); c.toast(L.unprogDone); renderProg(c, root); } catch (err) { c.toast(CC.errTxt(c, err)); } }
     };
     CC.bindBooking(c, root, () => renderProg(c, root));
+    if (window.LEONE_CINELIVE) LEONE_CINELIVE.bind(c, root);
   }
   const shareBtn = (c, s) => `<button type="button" class="btn btn-sm" data-cshare="${c.esc(s.id)}">${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}</button>`;
   const verBadge = (c, s) => `<span class="cgr-v is-${c.esc(s.audio || "vf")}">${c.esc((s.audio || "vf").toUpperCase())}</span>`;
@@ -143,7 +144,7 @@
       ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
       ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)}</li>`).join("")}</ol>` : ""}
       <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
-      ${Store.remote && !live ? CC.bookHTML(c, s, ctx.books[s.id]) : ""}`;
+      ${Store.remote && !live ? CC.bookHTML(c, s, ctx.books[s.id]) : ""}${window.LEONE_CINELIVE ? LEONE_CINELIVE.html(c, s) : ""}`;
   }
   function postersHTML(c, ctx, all) {
     const { CC, L, books, now } = ctx;
@@ -181,7 +182,7 @@
               <p class="card-meta">🎬 ${c.esc(c.t("cine.room"))} · ${c.esc(c.t("cine.ends", { x: hhmm(c, C().endOf(s)) }))}</p>
               <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
               ${Store.remote && !live ? CC.bookHTML(c, s, books[s.id]) : ""}
-            </div>
+            </div>${window.LEONE_CINELIVE ? LEONE_CINELIVE.html(c, s) : ""}
           </article>`;
         }).join("")}
       </section>`).join("");
@@ -230,6 +231,7 @@
       syn: "Résumé", synEn: "Résumé en anglais (facultatif)", preshow: "Avant-séance (minutes avant le film)", save: "Enregistrer", cancel: "Annuler", saved: "Séance enregistrée ✓", repeat: "🔁 Répéter", repNo: "Une seule fois", repW: "Chaque semaine", rep2W: "Toutes les 2 semaines", repN: "Combien de séances au total ?", repHelp: "Crée d'un coup les séances suivantes, même jour et même heure (le film reste modifiable séance par séance).", savedN: "{n} séances enregistrées ✓", conflict: "Attention, ça tombe en même temps que :\n{x}\n\nEnregistrer quand même ?", status: "Statut", scheduled: "Programmée", cancelledOpt: "Annulée",
       need: "Indique au moins le titre et la date.",
       showT: "Programme d'avant-séance (par défaut)", showHelp: "Ajoute des lignes dans l'ordre où elles passeront à l'écran : bandes-annonces, annonces, photos, vidéos. Pas de durée à régler : une annonce reste 10 s, une photo 8 s, une vidéo et une bande-annonce passent en entier. Une séance peut avoir son propre programme (dans sa fiche).",
+      reactions: "👏 Réactions en direct : les spectateurs envoient des émojis depuis leur téléphone, ils s'envolent sur l'écran de la salle (avant le film et à l'entracte)",
       jingle: "Jingle LEONE au début (logo animé + son)", loop: "S'il reste du temps, recommencer la liste (sinon : compte à rebours)",
       progT: "Avant-séance de cette séance", progDef: "Programme par défaut ({n} lignes)", progOwn: "Programme spécial pour cette séance",
       saveShow: "Enregistrer le programme", savedShow: "Programme enregistré ✓",
@@ -264,6 +266,7 @@
       syn: "Synopsis", synEn: "English synopsis (optional)", preshow: "Pre-show (minutes before the film)", save: "Save", cancel: "Cancel", saved: "Screening saved ✓", repeat: "🔁 Repeat", repNo: "Just once", repW: "Every week", rep2W: "Every 2 weeks", repN: "How many screenings in total?", repHelp: "Creates the next screenings in one go, same day and time (the film can still be changed screening by screening).", savedN: "{n} screenings saved ✓", conflict: "Careful, this clashes with:\n{x}\n\nSave anyway?", status: "Status", scheduled: "Scheduled", cancelledOpt: "Cancelled",
       need: "Enter at least the title and the date.",
       showT: "Pre-show programme (default)", showHelp: "Add rows in the order they will play on screen: trailers, announcements, photos, videos. No durations to set: an announcement stays 10 s, a photo 8 s, videos and trailers play in full. A screening can have its own programme (in its form).",
+      reactions: "👏 Live reactions: viewers send emojis from their phone, they fly across the room screen (before the film and during intermissions)",
       jingle: "LEONE jingle at the start (animated logo + sound)", loop: "If time is left, play the list again (otherwise: countdown)",
       progT: "Pre-show for this screening", progDef: "Default programme ({n} rows)", progOwn: "Special programme for this screening",
       saveShow: "Save the programme", savedShow: "Programme saved ✓",
@@ -339,6 +342,7 @@
             ${LEONE_PROG.html(c, progCtx.def, { id: "pgDef" })}
             <label class="check"><input type="checkbox" id="cn_jingle" ${set.jingle !== false ? "checked" : ""}><span>${c.esc(T.jingle)}</span></label>
             <label class="check"><input type="checkbox" id="cn_loop" ${set.loop !== false ? "checked" : ""}><span>${c.esc(T.loop)}</span></label>
+            <label class="check"><input type="checkbox" id="cn_react" ${set.reactions !== false ? "checked" : ""}><span>${c.esc(T.reactions)}</span></label>
             <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(T.saveShow)}</button>
               ${next ? `<a class="btn" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener">👁️ ${c.esc(T.preview)}</a>` : ""}</div>
           </form>
@@ -584,7 +588,7 @@
       const program = LEONE_PROG.read(pgDef);
       try {
         const cur = await Store.cinemaSettings();
-        await Store.cinemaSaveSettings({ ...cur, program, jingle: c.$("#cn_jingle").checked, loop: c.$("#cn_loop").checked, trailers: [], ads: [], media: [] });
+        await Store.cinemaSaveSettings({ ...cur, program, jingle: c.$("#cn_jingle").checked, loop: c.$("#cn_loop").checked, reactions: c.$("#cn_react").checked, trailers: [], ads: [], media: [] });
         pruneMedia(LEONE_PROG.mediaUrls(progCtx.def), program, null);
         progCtx.def = program; c.toast(T.savedShow);
       } catch (err) { c.toast(c.errMsg(err)); }

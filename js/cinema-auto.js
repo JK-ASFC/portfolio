@@ -10,6 +10,7 @@
       voteOn: "🏆 Vote du film du mois : chaque mois, ouvrir un vote pour le mois suivant avec les films les plus aimés de la liste « à voir »",
       nth: "Quel jour ?", nths: ["1er", "2e", "3e", "4e", "dernier"], days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], at: "à", cands: "Films en compétition", fromDay: "Ouvrir le vote à partir du",
       themesOn: "🎉 Soirées à thème : ouvrir un vote 30 jours avant avec une sélection prête", themes: { halloween: "🎃 Halloween (31 oct.)", noel: "🎄 Noël (20 déc.)", valentin: "💘 Saint-Valentin (14 févr.)", musique: "🎶 Fête de la musique (21 juin)" },
+      voOn: "🔊 VF ou VOSTFR automatique : 3 h avant la séance, passer en VOSTFR si au moins 1 spectateur sur 4 utilise le site dans une autre langue que le français (les séances en VO ne changent pas)",
       save: "Enregistrer", saved: "Pilote automatique enregistré ✓", run: "▶ Lancer maintenant", ran: "{n} vote(s) créé(s) ✓", ranNone: "Rien à créer pour l'instant (pas assez de films aimés dans la liste « à voir », ou votes déjà ouverts).",
       cyT: "🎞️ Cycles & festivals", cyLead: "Regroupe des séances (« Mois Pixar », « Marvel dans l'ordre »…) : elles s'affichent ensemble dans le programme, et ceux qui voient tout le cycle gagnent un badge. Choisis le cycle dans la fiche de chaque séance.",
       cyTitle: "Nom du cycle", cyEmoji: "Emoji", cyDesc: "Présentation (facultatif)", cyAdd: "＋ Créer le cycle", cyNone: "Aucun cycle.", cyDel: "Supprimer", cyDelAsk: "Supprimer ce cycle ? Les séances restent, sans cycle.", cySaved: "Cycle enregistré ✓",
@@ -24,6 +25,7 @@
       voteOn: "🏆 Film of the month vote: every month, open a vote for next month with the most liked films from the “to watch” list",
       nth: "Which day?", nths: ["1st", "2nd", "3rd", "4th", "last"], days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], at: "at", cands: "Films competing", fromDay: "Open the vote from day",
       themesOn: "🎉 Themed nights: open a vote 30 days before with a ready-made selection", themes: { halloween: "🎃 Halloween (31 Oct)", noel: "🎄 Christmas (20 Dec)", valentin: "💘 Valentine's Day (14 Feb)", musique: "🎶 Music Day (21 June)" },
+      voOn: "🔊 Automatic dubbed or subtitled: 3 h before the screening, switch to VOSTFR (original + French subtitles) if at least 1 viewer in 4 uses the site in another language than French (original-version screenings don't change)",
       save: "Save", saved: "Autopilot saved ✓", run: "▶ Run now", ran: "{n} vote(s) created ✓", ranNone: "Nothing to create for now (not enough liked films in the “to watch” list, or votes already open).",
       cyT: "🎞️ Cycles & festivals", cyLead: "Group screenings (“Pixar month”, “Marvel in order”…): they show together in the programme, and those who see the whole cycle earn a badge. Pick the cycle in each screening's form.",
       cyTitle: "Cycle name", cyEmoji: "Emoji", cyDesc: "Description (optional)", cyAdd: "＋ Create the cycle", cyNone: "No cycle.", cyDel: "Delete", cyDelAsk: "Delete this cycle? Screenings stay, without a cycle.", cySaved: "Cycle saved ✓",
@@ -43,7 +45,7 @@
   async function adminHTML(c) {
     const L = T(c);
     const [cfg, cycles] = await Promise.all([Store.cinemaAuto().catch(() => null), Store.cinemaCycles().catch(() => [])]);
-    const v = (cfg && cfg.vote) || {}, th = (cfg && cfg.themes) || {};
+    const v = (cfg && cfg.vote) || {}, th = (cfg && cfg.themes) || {}, vo = (cfg && cfg.vo) || {};
     return `<div id="caAdmin">
       <section class="panel"><h2>${c.esc(L.autoT)}</h2><p class="lead-sm">${c.esc(L.autoLead)}</p>
         <form class="form" id="caForm" novalidate>
@@ -57,6 +59,7 @@
           <div class="field"><label for="ca_from">${c.esc(L.fromDay)}</label><input type="number" id="ca_from" min="1" max="25" value="${Number(v.from_day) || 10}"></div>
           <label class="check"><input type="checkbox" id="ca_themes" ${th.on ? "checked" : ""}><span>${c.esc(L.themesOn)}</span></label>
           <div class="ca-themes">${Object.entries(L.themes).map(([k, label]) => `<label class="check"><input type="checkbox" data-cath="${k}" ${th[k] === false ? "" : "checked"}><span>${c.esc(label)}</span></label>`).join("")}</div>
+          <label class="check"><input type="checkbox" id="ca_vo" ${vo.on ? "checked" : ""}><span>${c.esc(L.voOn)}</span></label>
           <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.save)}</button><button class="btn" type="button" id="caRun">${c.esc(L.run)}</button></div>
         </form>
       </section>
@@ -78,7 +81,7 @@
       const themes = { on: c.$("#ca_themes", root).checked };
       root.querySelectorAll("[data-cath]").forEach((i) => { themes[i.dataset.cath] = i.checked; });
       const data = { vote: { on: c.$("#ca_vote", root).checked, nth: Number(c.$("#ca_nth", root).value), weekday: Number(c.$("#ca_wd", root).value), time: c.$("#ca_time", root).value || "20:30",
-        cands: Number(c.$("#ca_cands", root).value), from_day: Math.max(1, Math.min(25, Number(c.$("#ca_from", root).value) || 10)) }, themes };
+        cands: Number(c.$("#ca_cands", root).value), from_day: Math.max(1, Math.min(25, Number(c.$("#ca_from", root).value) || 10)) }, themes, vo: { on: c.$("#ca_vo", root).checked } };
       try { await Store.cinemaAutoSave(data); c.toast(L.saved); } catch (err) { c.toast(c.errMsg(err)); }
     };
     c.$("#caRun", root).onclick = async () => {

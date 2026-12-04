@@ -1700,11 +1700,17 @@ alter table public.cinema_bookings enable row level security;
 drop policy if exists "cinema bookings admin" on public.cinema_bookings;
 create policy "cinema bookings admin" on public.cinema_bookings for all using (public.is_admin()) with check (public.is_admin());
 revoke all on public.cinema_bookings from anon;
+-- langue du site de chaque spectateur (pour choisir VF ou VOSTFR) : aucune donnée personnelle
+alter table public.cinema_bookings add column if not exists lang text not null default '';
+alter table public.cinema_bookings drop constraint if exists cinema_bookings_lang_check;
+alter table public.cinema_bookings add constraint cinema_bookings_lang_check check (lang ~ '^[a-z]{0,3}$');
 
--- Erreurs : INVALID, NOT_FOUND, CLOSED, FULL, RATE_LIMIT
-create or replace function public.cinema_book(p_session uuid, p_device text, p_name text, p_seats int, p_snack text)
+-- Erreurs : INVALID, NOT_FOUND, CLOSED, RATE_LIMIT
+drop function if exists public.cinema_book(uuid, text, text, int, text);
+create or replace function public.cinema_book(p_session uuid, p_device text, p_name text, p_seats int, p_snack text, p_lang text default '')
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare s cinema_sessions; dev text; taken int; nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'); iph text := public.leone_client_ip_hash();
+  lg text := case when lower(coalesce(p_lang, '')) ~ '^[a-z]{2,3}$' then lower(p_lang) else '' end;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(nm) not between 1 and 40 or coalesce(p_seats, 0) not between 1 and 6 then raise exception 'INVALID'; end if;
   select * into s from cinema_sessions where id = p_session and status = 'scheduled' for update;
@@ -1717,9 +1723,9 @@ begin
      and iph is not null and (select count(*) from cinema_bookings where ip_hash = iph and created_at > now() - interval '1 hour') >= 20 then
     raise exception 'RATE_LIMIT';
   end if;
-  insert into cinema_bookings (session_id, device_hash, name, seats, snack, ip_hash)
-  values (s.id, dev, nm, p_seats, left(trim(coalesce(p_snack, '')), 60), iph)
-  on conflict (session_id, device_hash) do update set name = excluded.name, seats = excluded.seats, snack = excluded.snack;
+  insert into cinema_bookings (session_id, device_hash, name, seats, snack, ip_hash, lang)
+  values (s.id, dev, nm, p_seats, left(trim(coalesce(p_snack, '')), 60), iph, lg)
+  on conflict (session_id, device_hash) do update set name = excluded.name, seats = excluded.seats, snack = excluded.snack, lang = excluded.lang;
   return jsonb_build_object('taken', taken + p_seats, 'capacity', s.capacity);
 end;
 $$;
@@ -1737,6 +1743,7 @@ returns jsonb language sql stable security definer set search_path = public as $
   select coalesce(jsonb_object_agg(s.id, jsonb_build_object(
     'taken', coalesce((select sum(b.seats) from cinema_bookings b where b.session_id = s.id), 0),
     'snacks', coalesce((select jsonb_agg(b.snack order by b.created_at) from cinema_bookings b where b.session_id = s.id and b.snack <> ''), '[]'::jsonb),
+    'langs', coalesce((select jsonb_object_agg(l.lang, l.n) from (select b.lang, sum(b.seats) n from cinema_bookings b where b.session_id = s.id and b.lang <> '' group by b.lang) l), '{}'::jsonb),
     'mine', (select jsonb_build_object('name', b.name, 'seats', b.seats, 'snack', b.snack) from cinema_bookings b
               where b.session_id = s.id and p_device ~ '^[0-9a-f]{32,128}$' and b.device_hash = public.leone_hash(p_device)))), '{}'::jsonb)
   from cinema_sessions s
@@ -1984,7 +1991,7 @@ $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['cinema_book(uuid, text, text, int, text)', 'cinema_unbook(uuid, text)', 'cinema_public_bookings(text)',
+  foreach f in array array['cinema_book(uuid, text, text, int, text, text)', 'cinema_unbook(uuid, text)', 'cinema_public_bookings(text)',
     'cinema_suggest(text, text, int, text, int, text, text, int, date, text, text)', 'cinema_suggest_vote(uuid, text)', 'cinema_suggestions_public(text)',
     'cinema_polls_close()', 'cinema_poll_vote(uuid, text, int)', 'cinema_polls_public(text)',
     'cinema_room_request(text, timestamptz, timestamptz, text, text, int)', 'cinema_room_public(text)'] loop
@@ -3932,7 +3939,7 @@ end $$;
 -- Sans risque : appelé souvent (visites, régie, tâche minute), il ne crée jamais deux fois la même chose.
 create or replace function public.cinema_auto_tick(p_force boolean default false)
 returns int language plpgsql volatile security definer set search_path = public as $$
-declare cfg jsonb; v jsonb; th jsonb; k text; t jsonb; n int := 0; v_now timestamp := now() at time zone 'Europe/Paris';
+declare cfg jsonb; v jsonb; th jsonb; k text; t jsonb; n int := 0; rc int; v_now timestamp := now() at time zone 'Europe/Paris';
   m date; slot timestamptz; cands jsonb; akey text; months text[] := array['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   d date; hh int; mm int;
 begin
@@ -3978,6 +3985,16 @@ begin
       n := n + 1;
     end loop;
   end if;
+  -- 🔊 VF ou VOSTFR selon les langues des spectateurs (dans les 3 h avant la séance) : VOSTFR dès qu'1 spectateur sur 4 ne parle pas français
+  if coalesce((cfg->'vo'->>'on')::boolean, false) then
+    with x as (select b.session_id, sum(b.seats) tot, coalesce(sum(b.seats) filter (where b.lang not in ('fr', 'gcf')), 0) other
+               from cinema_bookings b where b.lang <> '' group by b.session_id)
+    update cinema_sessions s set audio = case when x.other * 4 >= x.tot then 'vostfr' else 'vf' end
+    from x where x.session_id = s.id and s.status = 'scheduled' and s.audio <> 'vo' and x.tot > 0
+      and s.starts_at between now() and now() + interval '3 hours'
+      and s.audio <> case when x.other * 4 >= x.tot then 'vostfr' else 'vf' end;
+    get diagnostics rc = row_count; n := n + rc;
+  end if;
   return n;
 end $$;
 revoke all on function public.cinema_auto_tick(boolean) from public, anon, authenticated;
@@ -3991,6 +4008,125 @@ begin
 end $$;
 revoke all on function public.cinema_auto_run() from public, anon;
 grant execute on function public.cinema_auto_run() to authenticated;
+
+-- =============================================================
+-- 🍿 CINÉMA EN DIRECT : commandes à la buvette et réactions à l'écran
+-- =============================================================
+-- Buvette : pendant la séance (30 min avant → fin), un spectateur commande depuis son téléphone ;
+-- la régie (Organiser → Régie) voit la commande et la marque « servie ». Gratuit, entre voisins.
+create table if not exists public.cinema_orders (
+  id          uuid primary key default gen_random_uuid(),
+  session_id  uuid not null references public.cinema_sessions(id) on delete cascade,
+  device_hash text not null,
+  name        text not null default '' check (length(name) <= 40),
+  items       text not null check (length(items) between 1 and 120),
+  status      text not null default 'new' check (status in ('new', 'done', 'cancelled')),
+  created_at  timestamptz not null default now(),
+  done_at     timestamptz
+);
+create index if not exists cinema_orders_session on public.cinema_orders (session_id, created_at);
+alter table public.cinema_orders enable row level security;
+drop policy if exists "cinema orders admin" on public.cinema_orders;
+create policy "cinema orders admin" on public.cinema_orders for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.cinema_orders from anon;
+
+-- Erreurs : INVALID, NOT_FOUND, CLOSED, RATE_LIMIT
+create or replace function public.cinema_order(p_session uuid, p_device text, p_name text, p_items text)
+returns uuid language plpgsql volatile security definer set search_path = public as $$
+declare s cinema_sessions; dev text; it text := regexp_replace(trim(coalesce(p_items, '')), '\s+', ' ', 'g'); nm text := left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40); rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(it) not between 1 and 120 then raise exception 'INVALID'; end if;
+  select * into s from cinema_sessions where id = p_session and status = 'scheduled';
+  if s.id is null then raise exception 'NOT_FOUND'; end if;
+  if now() < s.starts_at - interval '30 minutes' or now() > s.starts_at + make_interval(mins => s.duration_min) then raise exception 'CLOSED'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from cinema_orders where session_id = s.id and device_hash = dev and status = 'new') >= 3
+     or (select count(*) from cinema_orders where device_hash = dev and created_at > now() - interval '1 hour') >= 10 then raise exception 'RATE_LIMIT'; end if;
+  insert into cinema_orders (session_id, device_hash, name, items) values (s.id, dev, nm, it) returning id into rid;
+  delete from cinema_orders where created_at < now() - interval '30 days';
+  return rid;
+end $$;
+create or replace function public.cinema_order_cancel(p_id uuid, p_device text)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  update cinema_orders set status = 'cancelled' where id = p_id and device_hash = public.leone_hash(p_device) and status = 'new';
+  return found;
+end $$;
+-- mes commandes d'une séance (et leur état)
+create or replace function public.cinema_my_orders(p_session uuid, p_device text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'items', o.items, 'status', o.status, 'at', o.created_at) order by o.created_at), '[]'::jsonb)
+  from cinema_orders o where o.session_id = p_session and p_device ~ '^[0-9a-f]{32,128}$' and o.device_hash = public.leone_hash(p_device) and o.status <> 'cancelled';
+$$;
+-- régie : les commandes de la séance + la marquer servie
+create or replace function public.cinema_orders_admin(p_session uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name, 'items', o.items, 'status', o.status, 'at', o.created_at) order by o.status = 'done', o.created_at)
+    from cinema_orders o where o.session_id = p_session and o.status <> 'cancelled'), '[]'::jsonb);
+end $$;
+create or replace function public.cinema_order_set(p_id uuid, p_status text)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if p_status not in ('new', 'done', 'cancelled') then raise exception 'INVALID'; end if;
+  update cinema_orders set status = p_status, done_at = case when p_status = 'done' then now() end where id = p_id;
+  return found;
+end $$;
+
+-- Réactions : des émojis envoyés depuis les téléphones s'envolent sur l'écran de la salle
+-- (1 h avant → 15 min après la séance). Désactivables : Organiser → Cinéma → Avant-séance.
+create table if not exists public.cinema_reactions (
+  id          bigserial primary key,
+  session_id  uuid not null references public.cinema_sessions(id) on delete cascade,
+  emoji       text not null,
+  device_hash text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists cinema_reactions_session on public.cinema_reactions (session_id, id);
+alter table public.cinema_reactions enable row level security;
+revoke all on public.cinema_reactions from anon;
+
+create or replace function public.cinema_react(p_session uuid, p_device text, p_emoji text)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare s cinema_sessions; dev text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_emoji is null or p_emoji not in ('👏', '😂', '😱', '❤️', '🔥', '🍿', '😢', '🤯') then raise exception 'INVALID'; end if;
+  if (select st.data->>'reactions' from settings st where st.key = 'cinema') = 'false' then raise exception 'CLOSED'; end if;
+  select * into s from cinema_sessions where id = p_session and status = 'scheduled';
+  if s.id is null then raise exception 'NOT_FOUND'; end if;
+  if now() < s.starts_at - interval '1 hour' or now() > s.starts_at + make_interval(mins => s.duration_min) + interval '15 minutes' then raise exception 'CLOSED'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from cinema_reactions where device_hash = dev and created_at > now() - interval '10 seconds') >= 4 then raise exception 'RATE_LIMIT'; end if;
+  insert into cinema_reactions (session_id, emoji, device_hash) values (s.id, p_emoji, dev);
+  if random() < 0.05 then delete from cinema_reactions where created_at < now() - interval '1 day'; end if;
+  return true;
+end $$;
+-- l'écran demande les réactions arrivées depuis la dernière fois (et le total par émoji)
+create or replace function public.cinema_reactions_since(p_session uuid, p_after bigint default 0)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'last', coalesce((select max(id) from cinema_reactions where session_id = p_session), 0),
+    'list', coalesce((select jsonb_agg(z.emoji order by z.id) from (select id, emoji from cinema_reactions where session_id = p_session and id > coalesce(p_after, 0) order by id desc limit 40) z), '[]'::jsonb),
+    'counts', coalesce((select jsonb_object_agg(c.emoji, c.n) from (select emoji, count(*) n from cinema_reactions where session_id = p_session group by emoji) c), '{}'::jsonb),
+    'on', coalesce((select st.data->>'reactions' from settings st where st.key = 'cinema'), 'true') <> 'false');
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['cinema_order(uuid, text, text, text)', 'cinema_order_cancel(uuid, text)', 'cinema_my_orders(uuid, text)',
+    'cinema_react(uuid, text, text)', 'cinema_reactions_since(uuid, bigint)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+  foreach f in array array['cinema_orders_admin(uuid)', 'cinema_order_set(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
 
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).

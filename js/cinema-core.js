@@ -66,8 +66,9 @@
      text   : annonce { emoji, title, text }           → 10 s
      media  : photo / vidéo { url, type, title, dur }  → photo 8 s, vidéo en entier
      coming : bandes-annonces des prochaines séances (auto)
-     event  : prochain événement LEONE (auto) · sessions : prochaines séances (auto) */
-  const PROG_KINDS = ["yt", "text", "media", "coming", "event", "sessions"];
+     event  : prochain événement LEONE (auto) · sessions : prochaines séances (auto)
+     quiz   : 🧠 quiz ciné (auto) : 3 questions, dont une sur le film de la séance */
+  const PROG_KINDS = ["yt", "text", "media", "coming", "event", "sessions", "quiz"];
   const okUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(u || "") || /^data:image\/jpeg;base64,/.test(u || "")) && String(u).length < 2e6;
   function cleanProgram(list) {
     return (Array.isArray(list) ? list : []).slice(0, 40).map((x) => {
@@ -91,7 +92,7 @@
     if (set.order === "ads") mid = [...ads, ...tr];
     else if (set.order === "trailers") mid = [...tr, ...ads];
     else { mid = []; for (let i = 0; i < Math.max(tr.length, ads.length); i++) { if (ads[i]) mid.push(ads[i]); if (tr[i]) mid.push(tr[i]); } }
-    return cleanProgram([welcome, ...mid, clean]);
+    return cleanProgram([welcome, { k: "quiz" }, ...mid, clean]);
   }
   /** Durée estimée d'une ligne, en secondes (une bande-annonce YouTube ≈ 2 min 30). */
   const YT_EST = 150;
@@ -99,6 +100,7 @@
     if (x.k === "yt") return YT_EST;
     if (x.k === "media") return x.type === "video" ? x.dur || 30 : 8;
     if (x.k === "coming") return (nComing || 0) * YT_EST;
+    if (x.k === "quiz") return 36;
     return 10;
   }
   window.LEONE_CINE = { cleanProgram, programOf, itemSec, PROG_KINDS, PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS };
