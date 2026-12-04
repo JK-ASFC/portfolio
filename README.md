@@ -24,12 +24,19 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - générer la clé de la régie ;
   - **télécommande à distance** : avant-séance, test, film, lecture/pause, accueil, volume, allumer, veille, écran d'accueil.
 - **Côté résidents** (onglets de la page Cinéma, avec la base partagée) :
-  - **🙋 Je viens** : réserver ses places (jauge réglable par séance), dire ce qu'on apporte à la buvette, modifier ou annuler. L'organisateur voit la liste des prénoms ;
+  - **🙋 Je viens** : places illimitées, on dit combien on sera et ce qu'on apporte à la buvette, on modifie ou on annule. L'organisateur voit la liste des prénoms. Bouton **📅 Agenda** (Google Agenda ou fichier .ics) et filtre **👶 Séances enfants** ;
+  - **🍿 Mes films** : les séances où je viens, mes films vus et mes notes, mes envies, ma **🎟️ carte ciné** (un tampon par film, badges à 5, 10 et 25 films), mes chiffres et **🎁 Mon année ciné** (image à partager), plus **📊 la salle LEONE en chiffres** ;
+  - **🎞️ Cycles / festivals** (Organiser → Cinéma) : un bandeau sur le programme et un badge pour qui a tout vu ; **🎲 Film surprise** dans l'onglet Votes ;
+  - **📱 En direct pendant la séance** (sur la carte de la séance) : **👏 réactions** qui s'envolent sur l'écran de la salle (désactivables dans Organiser → Cinéma → Avant-séance) et **🍿 commande à la buvette** (30 min avant → fin), suivie et marquée « servie » dans **Organiser → Régie** ;
+  - **🖼️ Affiche du mois** (bouton sur le programme) et **✍️ critique de la semaine** (accueil, historique, TV) ;
   - **📅 Planifier un film** : recherche TMDB, la fiche se remplit toute seule ; on choisit jour, heure et VF / VOSTFR / VO et la séance apparaît tout de suite au planning si le créneau est libre. Sans date : « ❤️ Ajouter à mes envies ». Dès 3 ❤️, le film est mis en avant avec un bouton « Le programmer » ;
   - **🗳️ Votes** : l'organisateur met 2 à 4 films en compétition ; à la fin du vote, le gagnant est programmé automatiquement au créneau prévu ;
   - **⭐ Historique & notes** : les séances passées (18 derniers mois) avec leur affiche, le nombre de places réservées et la **note moyenne**. Chacun note de 1 à 5 ⭐ (une note par appareil, modifiable), avec un petit avis et un pseudo facultatifs, pendant 30 jours après le début de la séance. Tri « Les mieux notées ».
   - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
-  - **🔔 Rappel 1 h avant** pour ceux qui ont réservé et activé les notifications (envoyé par la régie via la fonction `notify`).
+  - **🔔 Rappels** pour ceux qui viennent et ont activé les notifications : à 18 h le jour J et 1 h avant, puis **⭐ « Tu as aimé le film ? »** le lendemain (envoyés par la régie via la fonction `notify`). Annonces automatiques pour tous : **J-7**, **le jour J à 10 h** et **le programme du mois le 1er** (réglables dans Organiser → Notifications).
+- **🤖 Pilote automatique** (Organiser → Cinéma) : vote du **film du mois** ouvert tout seul avec les films les plus aimés, **soirées à thème** (Halloween, Noël, Saint-Valentin, Fête de la musique), **VF ou VOSTFR** choisie 3 h avant selon les langues des spectateurs, vérification que les films sont toujours sur la plateforme (avec des films de secours). Les séances peuvent être **récurrentes** (chaque semaine / 15 jours) et une alerte prévient en cas de **conflit** avec un événement ou une autre séance.
+- **Régie** : checklist d'avant-séance (ambiance comprise), **déroulé automatique** de la séance, **buvette en direct** (son à chaque commande) et **langues des spectateurs** avec le conseil VF / VOSTFR.
+- **🧠 Quiz ciné** : ligne automatique de l'avant-séance (3 questions, dont l'année de sortie du film du soir). **Pronos ciné** : modèles Oscars, César, note du film et nombre de spectateurs dans Organiser → Paris & pronos. **📺 TV** : diapo cinéma (prochaines séances, mieux notés, critique de la semaine), en premier quand une séance approche.
 - **Programme d'avant-séance en lignes** (Organiser → Cinéma) : on ajoute des lignes dans l'ordre de passage, **sans durée à régler** : 🎞️ bande-annonce YouTube (passe jusqu'au bout), 📝 annonce (emoji, titre, texte : 10 s), 🖼️ photo (8 s) ou vidéo MP4 (en entier) envoyée depuis le téléphone (stockage `cinema`, 50 Mo max), et des lignes ✨ automatiques (bandes-annonces des prochaines séances, prochain événement LEONE, prochaines séances). Boutons ↑ ↓ ✕ pour l'ordre, durée totale estimée et alerte si ça dépasse. S'il reste du temps, la liste recommence (ou compte à rebours, au choix).
   - Toujours au début : **jingle LEONE** (option), titre du film, **message spécial** de la séance. Toujours à la fin : « Éteignez vos téléphones » puis « Bonne séance ».
   - **Programme spécial par séance** : dans la fiche d'une séance, « Programme spécial pour cette séance » part d'une copie du programme par défaut (colonne `cinema_sessions.preshow`). Les anciens réglages (bandes-annonces / pubs / ordre) sont convertis automatiquement en lignes.
@@ -46,7 +53,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   Avec `/test`, elle est raccourcie à 90 secondes.
 - **La régie** (`tools/cinema-regie/`, voir son LISEZMOI) : un script Windows qui pilote le projecteur JMGO par ADB. Il ouvre l'avant-séance à l'heure prévue, puis lance le film dans Disney+, Netflix, Prime Video ou YouTube. Il exécute aussi la télécommande du site.
 
-Il faut relancer `supabase.sql` pour activer le cinéma. Une séance de test, « Cars » sur Disney+, est créée pour le lendemain à 20h30.
+Il faut relancer `supabase.sql` pour activer le cinéma.
 
 ## Loup Garou : cartes & voix
 

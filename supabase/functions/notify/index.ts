@@ -3,7 +3,7 @@
 // Mode « auto » : envoie la file des notifications automatiques (nouvel événement, film programmé,
 // pari ouvert, info, mode d'emploi mis à jour…). Appelée chaque minute par la base (pg_cron),
 // par la régie et par le site lui-même : sans risque, elle n'envoie que ce qui est en attente.
-// Mode « cinema » : appelée chaque minute par la régie (avec sa clé) pour le rappel 1 h avant une séance,
+// Mode « cinema » : appelée chaque minute par la régie (avec sa clé) pour le rappel 1 h avant une séance, le sondage du lendemain,
 // envoyé seulement aux appareils qui ont réservé une place.
 //
 // Secrets à définir dans Supabase (Edge Functions → Secrets) :
@@ -84,15 +84,30 @@ Deno.serve(async (req) => {
     const { data: due, error: dueErr } = await admin.rpc("cinema_reminders_due", { p_key: clip(input.key, 200) });
     if (dueErr) return json(403, { error: "AUTH" });
     let total = { sent: 0, removed: 0, failed: 0 };
-    for (const d of (due ?? []) as { title: string; starts_at: string; devices: string[] }[]) {
-      if (!d.devices.length) continue;
-      const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang").in("device_hash", d.devices);
-      const t = new Date(d.starts_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
-      const r = await sendTo(subs ?? [], (fr) => JSON.stringify(fr
-        ? { title: `🎬 ${clip(d.title, 60)} à ${t}`, body: "Ta séance commence dans 1 h, salle LEONE. Bon film !", url: "#/cinema" }
-        : { title: `🎬 ${clip(d.title, 60)} at ${t}`, body: "Your screening starts in 1 hour in the LEONE room. Enjoy!", url: "#/cinema" }));
-      total = { sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
-    }
+    type Due = { title: string; starts_at: string; devices: string[] };
+    // chaque abonné peut couper le rappel 1 h avant (prefs.cine1h = false) ou celui de 18 h (prefs.cine18 = false)
+    const remind = async (list: Due[], pref: string, txt: (fr: boolean, title: string, t: string) => { title: string; body: string }, link = "#/cinema") => {
+      for (const d of list) {
+        if (!d.devices.length) continue;
+        const { data: subs } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang, prefs").in("device_hash", d.devices);
+        const ok = ((subs ?? []) as Sub[]).filter((s) => !s.prefs || s.prefs[pref] !== false);
+        const t = new Date(d.starts_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
+        const r = await sendTo(ok, (fr) => JSON.stringify({ ...txt(fr, clip(d.title, 60), t), url: link }));
+        total = { sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
+      }
+    };
+    await remind((due ?? []) as Due[], "cine1h", (fr, title, t) => fr
+      ? { title: `🎬 ${title} à ${t}`, body: "Ta séance commence dans 1 h, salle LEONE. Bon film !" }
+      : { title: `🎬 ${title} at ${t}`, body: "Your screening starts in 1 hour in the LEONE room. Enjoy!" });
+    const { data: day } = await admin.rpc("cinema_reminders_day", { p_key: clip(input.key, 200) });
+    await remind((day ?? []) as Due[], "cine18", (fr, title, t) => fr
+      ? { title: `🍿 Ce soir : ${title} à ${t}`, body: "Tu as dit « Je viens » : rendez-vous salle LEONE. Pense à la buvette !" }
+      : { title: `🍿 Tonight: ${title} at ${t}`, body: "You said you're coming: see you in the LEONE room. Don't forget the snacks!" });
+    // ⭐ sondage du lendemain : « Tu as aimé ? Note le film » (seulement ceux qui ne l'ont pas encore noté)
+    const { data: survey } = await admin.rpc("cinema_survey_due", { p_key: clip(input.key, 200) });
+    await remind((survey ?? []) as Due[], "cinesurvey", (fr, title) => fr
+      ? { title: `⭐ Tu as aimé « ${title} » ?`, body: "Donne ta note en 2 secondes : elle aide à choisir les prochains films." }
+      : { title: `⭐ Did you like “${title}”?`, body: "Rate it in 2 seconds: it helps choose the next films." }, "#/cinema/hist");
     const auto = await drainOutbox(); // la régie fait aussi partir les notifications automatiques
     return json(200, { sessions: (due ?? []).length, ...total, auto });
   }

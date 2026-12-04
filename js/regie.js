@@ -48,8 +48,70 @@
     }
   };
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+  // ✅ checklist d'avant-séance (cochée sur cet appareil, remise à zéro chaque jour)
+  const CHECK = {
+    fr: { t: "✅ Checklist d'avant-séance", done: "Tout est prêt, bonne séance ! 🍿", reset: "Tout décocher",
+      items: ["💡 Projecteur allumé, image nette", "🔊 Son testé (volume correct)", "📺 Compte de la plateforme connecté, film trouvé", "🌙 Lumières tamisées, rideaux fermés", "🎶 Ambiance : musique douce d'accueil, plaids et coussins sortis", "🍿 Buvette prête (gobelets, serviettes, poubelle)", "🪑 Chaises en place", "🧯 Sortie dégagée, rien sur les câbles", "🧹 Après la séance : rangement + projecteur en veille"] },
+    en: { t: "✅ Pre-screening checklist", done: "All set, enjoy the screening! 🍿", reset: "Untick all",
+      items: ["💡 Projector on, picture sharp", "🔊 Sound tested (right volume)", "📺 Streaming account signed in, film found", "🌙 Lights dimmed, curtains closed", "🎶 Mood: soft welcome music, blankets and cushions out", "🍿 Snack bar ready (cups, napkins, bin)", "🪑 Chairs in place", "🧯 Exit clear, nothing on the cables", "🧹 After the screening: tidy up + projector to sleep"] }
+  };
+  const ckKey = () => "leone.rgCheck." + new Date().toLocaleDateString("sv-SE");
+  const ckGet = () => { try { return JSON.parse(localStorage.getItem(ckKey()) || "[]"); } catch (e) { return []; } };
+  const ckSet = (v) => { try { localStorage.setItem(ckKey(), JSON.stringify(v)); } catch (e) { /* ignore */ } };
+  function checkHTML(c) {
+    const K = CHECK[fr(c) ? "fr" : "en"], on = ckGet();
+    return `<section class="panel rg-check" id="rgCheck"><h3>${c.esc(K.t)}</h3>
+      <ul>${K.items.map((x, i) => `<li><label class="check"><input type="checkbox" data-ck="${i}" ${on.includes(i) ? "checked" : ""}><span>${c.esc(x)}</span></label></li>`).join("")}</ul>
+      ${on.length >= K.items.length - 1 ? `<p class="rg-check-ok">${c.esc(K.done)}</p>` : ""}
+      <button type="button" class="btn btn-sm" data-ckreset>${c.esc(K.reset)}</button></section>`;
+  }
   const ago = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 90 ? `${s} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.round(s / 3600)} h`; };
   let timer = 0, newKey = "", kbOn = false, kbBound = false, ctxRef = null, lastVol = null;
+  /* ---------- 🍿 buvette en direct + 🌍 langues des spectateurs + 🤖 déroulé automatique ---------- */
+  const LV = {
+    fr: { buvT: "🍿 Buvette en direct", none: "Aucune commande pour l'instant. Les spectateurs commandent depuis la carte de la séance (30 min avant → fin).", served: "✓ Servie", undo: "↩", come: "{n} spectateur(s)",
+      langs: "Langues des spectateurs", tipVost: "Conseil : VOSTFR (plus d'1 spectateur sur 4 ne parle pas français)", tipVf: "Conseil : VF", noLang: "Langues inconnues pour l'instant.", brought: "Ils apportent", autoT: "🤖 Déroulé automatique",
+      steps: ["💡 Projecteur allumé + avant-séance", "🎬 Lancement du film", "🎉 Écran de fin", "🌙 Veille du projecteur"], noPre: "pas d'avant-séance", newOrder: "Nouvelle commande à la buvette" },
+    en: { buvT: "🍿 Live snack bar", none: "No order yet. Viewers order from the screening card (30 min before → end).", served: "✓ Served", undo: "↩", come: "{n} viewer(s)",
+      langs: "Viewers' languages", tipVost: "Tip: VOSTFR (more than 1 viewer in 4 doesn't speak French)", tipVf: "Tip: VF (French)", noLang: "Languages unknown for now.", brought: "They bring", autoT: "🤖 Automatic run",
+      steps: ["💡 Projector on + pre-show", "🎬 Film starts", "🎉 End screen", "🌙 Projector to sleep"], noPre: "no pre-show", newOrder: "New snack bar order" }
+  };
+  const FLAG = { fr: "🇫🇷", en: "🇬🇧", es: "🇪🇸", pt: "🇵🇹", it: "🇮🇹", de: "🇩🇪", pl: "🇵🇱", ru: "🇷🇺", uk: "🇺🇦", tr: "🇹🇷", ar: "🇸🇦", hi: "🇮🇳", vi: "🇻🇳", ms: "🇲🇾", zh: "🇨🇳", ja: "🇯🇵", ko: "🇰🇷", ln: "🇨🇩", gcf: "🇬🇵" };
+  let seenOrders = null, buvTick = 0;
+  function ding() {
+    try {
+      const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime;
+      [880, 1320].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.15); g.gain.exponentialRampToValueAtTime(0.2, t + i * 0.15 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.15 + 0.4); o.connect(g).connect(a.destination); o.start(t + i * 0.15); o.stop(t + i * 0.15 + 0.5); });
+      setTimeout(() => a.close(), 1500);
+    } catch (e) { /* pas de son */ }
+  }
+  const hm = (c, d) => new Date(d).toLocaleTimeString(c.locale(), { hour: "2-digit", minute: "2-digit" });
+  function autoHTML(c, s) {
+    const L = LV[fr(c) ? "fr" : "en"];
+    if (!s) return "";
+    const st = new Date(s.startsAt).getTime(), end = C().endOf(s).getTime(), pre = Number(s.preshowMin) || 0;
+    const rows = [[pre ? st - pre * 60e3 : null, L.steps[0] + (pre ? "" : ` (${L.noPre})`)], [st, L.steps[1]], [end, L.steps[2]], [end + 10 * 60e3, L.steps[3]]];
+    return `<div class="rg-auto"><strong>${c.esc(L.autoT)}</strong><ol>${rows.map(([t, x]) => `<li class="${t && t < Date.now() ? "is-past" : ""}"><b>${t ? c.esc(hm(c, t)) : "—"}</b> ${c.esc(x)}</li>`).join("")}</ol></div>`;
+  }
+  async function refreshBuv(c, list) {
+    const box = document.getElementById("rgBuv"); if (!box) return;
+    const L = LV[fr(c) ? "fr" : "en"];
+    const w = document.getElementById("rgWhich"), sid = w ? w.value : "";
+    const autoBox = document.getElementById("rgAuto");
+    if (autoBox) autoBox.innerHTML = autoHTML(c, (list || []).find((x) => x.id === sid));
+    if (!sid) { box.innerHTML = `<p class="card-meta">${c.esc(L.none)}</p>`; return; }
+    const [orders, books] = await Promise.all([Store.cinemaOrdersAdmin(sid).catch(() => []), Store.cinemaBookings().catch(() => ({}))]);
+    const b = books[sid] || {}, langs = Object.entries(b.langs || {}).sort((x, y) => y[1] - x[1]);
+    const tot = langs.reduce((n, x) => n + x[1], 0), other = langs.filter(([k]) => !["fr", "gcf"].includes(k)).reduce((n, x) => n + x[1], 0);
+    const fresh = orders.filter((o) => o.status === "new").map((o) => o.id);
+    if (seenOrders && fresh.some((id) => !seenOrders.has(id))) { ding(); c.toast("🍿 " + L.newOrder); }
+    seenOrders = new Set(fresh);
+    box.innerHTML = `<p class="card-meta">👥 ${c.esc(L.come.replace("{n}", b.taken || 0))}${(b.snacks || []).length ? ` · ${c.esc(L.brought)} : ${c.esc(b.snacks.join(", "))}` : ""}</p>
+      <p class="rg-langs"><strong>🌍 ${c.esc(L.langs)}</strong> ${tot ? langs.map(([k, n]) => `<span class="chip">${FLAG[k] || "🏳️"} ${c.esc(k)} · ${n}</span>`).join(" ") + `<br><em>${c.esc(other * 4 >= tot ? L.tipVost : L.tipVf)}</em>` : c.esc(L.noLang)}</p>
+      ${orders.length ? `<ul class="rg-orders">${orders.map((o) => `<li class="is-${c.esc(o.status)}"><span class="rg-o-t">${c.esc(hm(c, o.at))}</span><span class="rg-o-i"><strong>${c.esc(o.items)}</strong>${o.name ? ` <small>· ${c.esc(o.name)}</small>` : ""}</span>
+        <button type="button" class="btn btn-sm ${o.status === "new" ? "btn-primary" : ""}" data-rgorder="${c.esc(o.id)}" data-st="${o.status === "new" ? "done" : "new"}">${c.esc(o.status === "new" ? L.served : L.undo)}</button></li>`).join("")}</ul>`
+        : `<p class="card-meta">${c.esc(L.none)}</p>`}`;
+  }
 
   function parseStatus(reg) {
     if (!reg || !reg.status) return null;
@@ -129,11 +191,14 @@
         <section class="panel rg-head"><h2>🛰️ ${c.esc(L.title)}</h2><div id="rgStatus">${statusHTML(c, L, reg)}</div></section>
 
         <div class="rg-grid">
+          ${checkHTML(c)}
+          <section class="panel"><h3>${c.esc(LV[fr(c) ? "fr" : "en"].buvT)}</h3><div id="rgBuv"></div></section>
           <section class="panel">
             <h3>🎬 ${c.esc(L.show)}</h3>
             ${upcoming.length ? `<select id="rgWhich" class="rg-select">${upcoming.map((s) => `<option value="${c.esc(s.id)}">${c.esc(s.title)} · ${c.esc(new Date(s.startsAt).toLocaleString(c.locale(), { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</option>`).join("")}</select>
             <div class="rg-row">${key("preshow", L.preshow)}${key("test", L.test)}${key("film", L.film, "btn-primary")}${key("next", L.nextPart)}</div>` : `<p class="card-meta">${c.esc(L.none)}</p>`}
             <div class="rg-row">${key("lobby", L.lobby)}${key("endscreen", L.endBtn)}</div>
+            <div id="rgAuto"></div>
           </section>
 
           <section class="panel">
@@ -199,7 +264,9 @@
       </div>`;
 
     // boutons (délégation)
-    root.onclick = (e) => {
+    root.onclick = async (e) => {
+      const o = e.target.closest("[data-rgorder]");
+      if (o) { try { await Store.cinemaOrderSet(o.dataset.rgorder, o.dataset.st); refreshBuv(c, upcoming); } catch (err) { c.toast(c.errMsg(err)); } return; }
       const b = e.target.closest("[data-rg]");
       if (!b) return;
       const cmd = b.dataset.rg;
@@ -208,6 +275,8 @@
       b.classList.add("is-sent"); setTimeout(() => b.classList.remove("is-sent"), 400);
       send(c, cmd, arg);
     };
+    seenOrders = null; refreshBuv(c, upcoming);
+    const which = c.$("#rgWhich"); if (which) which.onchange = () => { seenOrders = null; refreshBuv(c, upcoming); };
     const vol = c.$("#rgVol");
     vol.oninput = () => { c.$("#rgVolOut").textContent = `${vol.value} / ${vol.max}`; };
     vol.onchange = () => send(c, "volset", String(vol.value));
@@ -218,6 +287,16 @@
       send(c, "openurl", u); c.$("#rgUrl").value = "";
     };
     c.$("#rgKb").onchange = (e) => { kbOn = e.target.checked; };
+    const bindCheck = () => {
+      const box = c.$("#rgCheck"); if (!box) return;
+      const redraw = () => { box.outerHTML = checkHTML(c); bindCheck(); };
+      box.onchange = (e) => {
+        const i = Number(e.target.dataset.ck); if (Number.isNaN(i)) return;
+        const on = ckGet().filter((x) => x !== i); if (e.target.checked) on.push(i); ckSet(on); redraw();
+      };
+      box.querySelector("[data-ckreset]").onclick = (e) => { e.stopPropagation(); ckSet([]); redraw(); };
+    };
+    bindCheck();
     const showShot = (r) => {
       const box = c.$("#rgShot"); if (!box) return;
       if (r && r.img) box.innerHTML = `<img src="${c.esc(r.img)}" alt="${c.esc(L.shotT)}"><small class="card-meta">${c.esc(new Date(r.at).toLocaleTimeString(c.locale()))}</small>`;
@@ -257,6 +336,7 @@
     timer = setInterval(() => {
       if (!/^#\/admin\/regie/.test(location.hash)) { clearInterval(timer); return; }
       if (!document.hidden) refresh(c);
+      if (!document.hidden && ++buvTick % 5 === 0) refreshBuv(c, upcoming); // buvette : toutes les 10 s
     }, 2000);
   }
 

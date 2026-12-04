@@ -478,3 +478,21 @@ h1, h2, h3, p { margin: 0; }
 .tvl-step i { font-style: normal; display: grid; place-items: center; width: 100%; border-radius: 22px 22px 0 0; font-size: 80px; background: linear-gradient(180deg, #ffd166, #ff8c42); }
 .tvl-step.s1 i { height: 320px; } .tvl-step.s2 i { height: 230px; background: linear-gradient(180deg, #e0e0e0, #9aa0b5); } .tvl-step.s3 i { height: 170px; background: linear-gradient(180deg, #e0a36b, #a0522d); }
 .s-bday .bd-emoji { font-size: 120px; margin: 0 0 10px; text-align: center; } .s-bday .tv-panel { text-align: center; }
+
+/* ---------- 🎬 cinéma ---------- */
+.s-cine .s-main { display: grid; gap: 34px; align-content: center; }
+.cine-kick { font-family: var(--f-display); font-size: 44px; color: var(--paper); text-shadow: 3px 3px 0 var(--ink); margin: 0; }
+.cine-row { display: flex; gap: 40px; align-items: flex-start; }
+.cine-it { display: grid; gap: 10px; width: 300px; color: var(--paper); }
+.cine-it img, .cine-noimg { width: 300px; height: 450px; object-fit: cover; border-radius: 22px; border: 3px solid var(--ink); box-shadow: 8px 8px 0 var(--t1, var(--orange)); background: var(--ink); }
+.cine-noimg { display: grid; place-items: center; font-size: 110px; }
+.cine-it strong { font-size: 34px; line-height: 1.15; }
+.cine-it span { font-size: 26px; opacity: .85; }
+.cine-top { padding: 26px 34px; }
+.cine-top h3 { margin: 0 0 10px; font-size: 34px; }
+.cine-top p { margin: 6px 0; font-size: 30px; }
+.cine-st { color: #e0a100; letter-spacing: 2px; }
+.cine-top small { opacity: .7; }
+.s-cine:has(.cine-review) .cine-it img, .s-cine:has(.cine-review) .cine-noimg { width: 220px; height: 330px; }
+.s-cine:has(.cine-review) .cine-it { width: 220px; }
+.cine-review p { font-size: 28px; line-height: 1.35; }

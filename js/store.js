@@ -55,8 +55,9 @@
     platform: r.platform || "disney", watchUrl: r.watch_url || "", startsAt: new Date(r.starts_at).toISOString(),
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
-    capacity: r.capacity != null ? r.capacity : 12, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
-    preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || ""
+    capacity: 0, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
+    preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || "",
+    tmdbId: r.tmdb_id || null, media: r.media || "movie", cycleId: r.cycle_id || null
   });
   const cinemaToRow = (s) => {
     const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
@@ -74,7 +75,9 @@
       watch_url: parts.length ? (parts[0].url || "") : /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
       preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
       kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
-      capacity: Math.max(0, Math.min(200, Number(s.capacity) >= 0 ? Math.round(Number(s.capacity)) : 12)), audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
+      capacity: 0, audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf", // places illimitées
+      tmdb_id: Number(s.tmdbId || (s.tmdb && s.tmdb.tmdbId)) || null, media: (s.media || (s.tmdb && s.tmdb.type)) === "tv" ? "tv" : "movie",
+      cycle_id: /^[0-9a-f-]{36}$/.test(s.cycleId || "") ? s.cycleId : null,
       edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140),
       // programme d'avant-séance propre à la séance (null = programme par défaut)
       preshow: Array.isArray(s.preshow) && window.LEONE_CINE ? window.LEONE_CINE.cleanProgram(s.preshow) : null
@@ -84,12 +87,7 @@
     let v = null;
     try { v = JSON.parse(localStorage.getItem(LS_CINEMA) || "null"); } catch (e) { v = null; }
     if (Array.isArray(v)) return v;
-    const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 30, 0, 0);
-    return [cinemaFromRow({ id: "c4a5e000-0000-4000-8000-00000000ca25", title: "Cars", year: 2006, duration_min: 117, genre: "Animation · Famille", age: "tp",
-      synopsis: "Flash McQueen, jeune voiture de course ambitieuse, se retrouve coincé à Radiator Springs, petite ville oubliée de la Route 66. Il y découvre que la vie ne se résume pas à gagner des trophées.",
-      synopsis_en: "Lightning McQueen, a hot-shot race car, gets stranded in Radiator Springs, a forgotten town on Route 66, where he learns there is more to life than winning trophies.",
-      trailer: "SbXIj2T-_uk", platform: "disney", watch_url: "https://www.disneyplus.com/browse/entity-9c1b0ec2-2e4e-4717-89fb-bdf3a45523df",
-      starts_at: d.toISOString(), preshow_min: 15, status: "scheduled", poster_url: "" })];
+    return []; // plus de séance de démonstration
   }
   // Secret Santa en mode démo
   function santaLocal() {
@@ -960,6 +958,32 @@
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
       return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
     },
+    // 🤖 pilote automatique + 🎞️ cycles
+    async cinemaAuto() {
+      const def = { vote: { on: false, nth: 1, weekday: 5, time: "20:30", cands: 4, from_day: 10 }, themes: { on: false, halloween: true, noel: true, valentin: true, musique: true } };
+      if (!REMOTE) return local.read("leone.cineAuto", def);
+      const r = await sb("settings?select=data&key=eq.cinema_auto"); return (r[0] && r[0].data) || def;
+    },
+    async cinemaAutoSave(data) {
+      if (!REMOTE) { local.write("leone.cineAuto", data); return; }
+      await sb("settings?key=eq.cinema_auto", { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+    },
+    async cinemaAutoRun() { if (!REMOTE) return 0; return rpc("cinema_auto_run", {}, true); },
+    async cinemaCyclesPublic() { if (!REMOTE) return []; return (await rpc("cinema_cycles_public", { p_device: device() })) || []; },
+    async cinemaCycles() { if (!REMOTE) return local.read("leone.cineCycles", []); return (await sb("cinema_cycles?select=*&order=created_at.desc", {}, true)) || []; },
+    async cinemaCycleSave(cy) {
+      const row = { title: String(cy.title || "").trim().slice(0, 80), emoji: String(cy.emoji || "🎞️").slice(0, 16), description: String(cy.description || "").trim().slice(0, 400) };
+      if (!REMOTE) { const all = local.read("leone.cineCycles", []); if (cy.id) Object.assign(all.find((x) => x.id === cy.id) || {}, row); else all.unshift({ id: uid(), ...row }); local.write("leone.cineCycles", all); return; }
+      if (cy.id) await sb(`cinema_cycles?id=eq.${encodeURIComponent(cy.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
+      else await sb("cinema_cycles", { method: "POST", body: JSON.stringify(row) }, true);
+    },
+    async cinemaCycleDelete(id) {
+      if (!REMOTE) { local.write("leone.cineCycles", local.read("leone.cineCycles", []).filter((x) => x.id !== id)); return; }
+      await sb(`cinema_cycles?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
+    },
+    async cinemaStatsPublic() { if (!REMOTE) return null; return rpc("cinema_stats_public", {}); },
+    async cinemaReviewWeek() { if (!REMOTE) return null; return rpc("cinema_review_week", {}); },
+    async cinemaMyFilms() { if (!REMOTE) return { upcoming: [], seen: [], wish: [] }; return rpc("cinema_my_films", { p_device: device() }); },
     async cinemaHistory() { if (!REMOTE) return []; return rpc("cinema_history", { p_device: device() }); },
     async cinemaRate(id, stars, comment, name) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_rate", { p_session: id, p_device: device(), p_stars: Number(stars) || 0, p_comment: comment || "", p_name: name || "" }); },
     async cinemaGet(id) {
@@ -985,7 +1009,19 @@
     },
     /* ----- Cinéma : places, propositions, votes, salle (base partagée uniquement) ----- */
     async cinemaBookings() { if (!REMOTE) return {}; return (await rpc("cinema_public_bookings", { p_device: device() })) || {}; },
-    async cinemaBook(sid, name, seats, snack) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_book", { p_session: sid, p_device: device(), p_name: name, p_seats: Number(seats) || 1, p_snack: snack || "" }); },
+    async cinemaBook(sid, name, seats, snack) {
+      if (!REMOTE) throw fail("ONLINE");
+      const lang = String(document.documentElement.lang || "").toLowerCase().slice(0, 3).replace(/[^a-z]/g, ""); // langue du site (choix VF / VOSTFR)
+      return rpc("cinema_book", { p_session: sid, p_device: device(), p_name: name, p_seats: Number(seats) || 1, p_snack: snack || "", p_lang: lang });
+    },
+    /* 🍿 buvette et réactions en direct */
+    async cinemaOrder(sid, name, items) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_order", { p_session: sid, p_device: device(), p_name: name || "", p_items: items }); },
+    async cinemaOrderCancel(id) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_order_cancel", { p_id: id, p_device: device() }); },
+    async cinemaMyOrders(sid) { if (!REMOTE) return []; return (await rpc("cinema_my_orders", { p_session: sid, p_device: device() })) || []; },
+    async cinemaOrdersAdmin(sid) { if (!REMOTE) return []; return (await rpc("cinema_orders_admin", { p_session: sid }, true)) || []; },
+    async cinemaOrderSet(id, status) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_order_set", { p_id: id, p_status: status }, true); },
+    async cinemaReact(sid, emoji) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_react", { p_session: sid, p_device: device(), p_emoji: emoji }); },
+    async cinemaReactionsSince(sid, after) { if (!REMOTE) return { last: 0, list: [], counts: {}, on: false }; return rpc("cinema_reactions_since", { p_session: sid, p_after: Number(after) || 0 }); },
     async cinemaUnbook(sid) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_unbook", { p_session: sid, p_device: device() }); },
     async cinemaAdminBookings() { if (!REMOTE) return []; return sb("cinema_bookings?select=session_id,name,seats,snack,created_at&order=created_at", {}, true); },
     async cinemaSuggestions() { if (!REMOTE) return []; return (await rpc("cinema_suggestions_public", { p_device: device() })) || []; },
@@ -1041,6 +1077,7 @@
         ...(Array.isArray(d.program) && window.LEONE_CINE ? { program: window.LEONE_CINE.cleanProgram(d.program) } : {}),
         loop: d.loop !== false,
         jingle: d.jingle !== false,
+        reactions: d.reactions !== false, // 👏 réactions des spectateurs sur l'écran
         order: ["mix", "ads", "trailers"].includes(d.order) ? d.order : "mix"
       };
       if (!REMOTE) { local.write(LS_CINEMA_SET, clean); return clean; }

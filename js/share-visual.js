@@ -241,5 +241,6 @@
   }
   const btn = (c, kind) => TX[c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "fr" : "en"][kind === "board" ? "btnBoard" : "btnEv"];
 
-  window.LEONE_SHAREVIS = { openEvent, openBoard, makeEvent, makeBoard, btn };
+  // open / kit : réutilisés par les visuels du cinéma (affiche du mois, récap « Mon année ciné »)
+  window.LEONE_SHAREVIS = { openEvent, openBoard, makeEvent, makeBoard, btn, open, kit: { W, H, rr, lines, fonts, logo, qrFooter, toBlob, slug, site } };
 })();
