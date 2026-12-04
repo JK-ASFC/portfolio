@@ -975,10 +975,6 @@
     async cinemaCreatePoll(p) { if (!REMOTE) throw fail("ONLINE"); return sb("cinema_polls", { method: "POST", body: JSON.stringify({ title: p.title, slot: p.slot, closes_at: p.closesAt, candidates: p.candidates }) }, true); },
     async cinemaClosePoll(id) { await sb(`cinema_polls?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ closes_at: new Date(Date.now() - 1000).toISOString() }) }, true); await rpc("cinema_polls_close", {}); },
     async cinemaDeletePoll(id) { await sb(`cinema_polls?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
-    async cinemaRoom() { if (!REMOTE) return { busy: [], mine: [] }; return (await rpc("cinema_room_public", { p_device: device() })) || { busy: [], mine: [] }; },
-    async cinemaRoomRequest(r) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_room_request", { p_device: device(), p_start: r.start, p_end: r.end, p_name: r.name, p_reason: r.reason || "", p_people: Number(r.people) || 2 }); },
-    async cinemaAdminRoom() { if (!REMOTE) return []; return sb("cinema_room_requests?select=id,starts_at,ends_at,name,reason,people,status,admin_note,created_at&order=starts_at&ends_at=gte." + encodeURIComponent(new Date(Date.now() - 864e5).toISOString()), {}, true); },
-    async cinemaSetRoom(id, status, note) { await sb(`cinema_room_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status, admin_note: String(note || "").slice(0, 200) }) }, true); },
     async tmdbKey() {
       let k = "";
       if (!REMOTE) k = (local.read("leone.tmdb.v1", {}) || {}).key || "";

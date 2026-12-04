@@ -1234,7 +1234,7 @@
     if (name === "loup-garou") parts[0] = "werewolf";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets"].includes(parts[0]) ? parts[0] : "home";
-    const navKey = v === "event" ? "home" : v === "cinema" && (sub === "propose" || sub === "room") ? "cinema-" + sub : v;
+    const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
     setMore(false);
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
