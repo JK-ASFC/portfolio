@@ -2337,6 +2337,23 @@ begin
 end $$;
 revoke all on function public.bets_reorder(text, uuid[]) from public;
 grant execute on function public.bets_reorder(text, uuid[]) to authenticated;
+-- remise à zéro d'une ligue : on garde les questions, on efface les pronostics des joueurs
+-- et les bonnes réponses, et les pronos bloqués sont rouverts (fermeture à la main)
+create or replace function public.bets_reset(p_league text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare n_picks int; n_bets int;
+begin
+  if not public.is_game_master() then raise exception 'AUTH'; end if;
+  delete from bet_picks where bet_id in (select id from bets where league = p_league);
+  get diagnostics n_picks = row_count;
+  update bets set answers = null, cancelled = false,
+         closes_at = case when closes_at is not null and closes_at <= now() then null else closes_at end
+   where league = p_league;
+  get diagnostics n_bets = row_count;
+  return jsonb_build_object('bets', n_bets, 'picks', n_picks);
+end $$;
+revoke all on function public.bets_reset(text) from public;
+grant execute on function public.bets_reset(text) to authenticated;
 
 create or replace function public.bets_admin_counts()
 returns jsonb language plpgsql security definer set search_path = public as $$
