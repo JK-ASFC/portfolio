@@ -46,7 +46,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   Avec `/test`, elle est raccourcie à 90 secondes.
 - **La régie** (`tools/cinema-regie/`, voir son LISEZMOI) : un script Windows qui pilote le projecteur JMGO par ADB. Il ouvre l'avant-séance à l'heure prévue, puis lance le film dans Disney+, Netflix, Prime Video ou YouTube. Il exécute aussi la télécommande du site.
 
-Il faut relancer `supabase.sql` pour activer le cinéma. Une séance de test, « Cars » sur Disney+, est créée pour le lendemain à 20h30.
+Il faut relancer `supabase.sql` pour activer le cinéma.
 
 ## Loup Garou : cartes & voix
 

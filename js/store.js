@@ -84,12 +84,7 @@
     let v = null;
     try { v = JSON.parse(localStorage.getItem(LS_CINEMA) || "null"); } catch (e) { v = null; }
     if (Array.isArray(v)) return v;
-    const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 30, 0, 0);
-    return [cinemaFromRow({ id: "c4a5e000-0000-4000-8000-00000000ca25", title: "Cars", year: 2006, duration_min: 117, genre: "Animation · Famille", age: "tp",
-      synopsis: "Flash McQueen, jeune voiture de course ambitieuse, se retrouve coincé à Radiator Springs, petite ville oubliée de la Route 66. Il y découvre que la vie ne se résume pas à gagner des trophées.",
-      synopsis_en: "Lightning McQueen, a hot-shot race car, gets stranded in Radiator Springs, a forgotten town on Route 66, where he learns there is more to life than winning trophies.",
-      trailer: "SbXIj2T-_uk", platform: "disney", watch_url: "https://www.disneyplus.com/browse/entity-9c1b0ec2-2e4e-4717-89fb-bdf3a45523df",
-      starts_at: d.toISOString(), preshow_min: 15, status: "scheduled", poster_url: "" })];
+    return []; // plus de séance de démonstration
   }
   // Secret Santa en mode démo
   function santaLocal() {

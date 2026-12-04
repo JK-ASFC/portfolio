@@ -1658,14 +1658,8 @@ begin
   execute 'grant execute on function public.cinema_regie_poll(text, text, jsonb) to anon, authenticated';
 end $$;
 
--- Séance de test : Cars sur Disney+ (créée une seule fois, modifiable dans Organiser → Cinéma)
-insert into public.cinema_sessions (id, title, year, duration_min, genre, age, synopsis, synopsis_en, trailer, platform, watch_url, starts_at, preshow_min)
-values ('c4a5e000-0000-4000-8000-00000000ca25', 'Cars', 2006, 117, 'Animation · Famille', 'tp',
-  'Flash McQueen, jeune voiture de course ambitieuse, se retrouve coincé à Radiator Springs, petite ville oubliée de la Route 66. Il y découvre que la vie ne se résume pas à gagner des trophées.',
-  'Lightning McQueen, a hot-shot race car, gets stranded in Radiator Springs, a forgotten town on Route 66, where he learns there is more to life than winning trophies.',
-  'SbXIj2T-_uk', 'disney', 'https://www.disneyplus.com/browse/entity-9c1b0ec2-2e4e-4717-89fb-bdf3a45523df',
-  date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris' + interval '1 day 20 hours 30 minutes', 15)
-on conflict (id) do nothing;
+-- Ancienne séance de test « Cars » : supprimée (et retirée si elle existe encore)
+delete from public.cinema_sessions where id = 'c4a5e000-0000-4000-8000-00000000ca25';
 
 -- =============================================================
 -- CINÉMA (v4) : places, buvette, VF/VO, propositions de films, votes, réservation de la salle
