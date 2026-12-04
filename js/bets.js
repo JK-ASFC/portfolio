@@ -104,6 +104,12 @@
       aBets: "{n} pronostic(s)", aAnswer: "Réponse : {x}", aManual: "fermeture manuelle",
       aCatT: "🏷️ Catégories & listes", aCatHelp: "Crée tes propres catégories (emoji + nom) pour suivre les rebondissements : elles apparaissent dans « Nouveau pronostic ». Les rôles et les destins servent aux fiches pronos et aux boutons 🎭 Révéler / 🪦 Éliminer.",
       aCatEmoji: "Emoji", aCatLabel: "Nom de la catégorie", aAddCat: "＋ Catégorie", aRoles: "Rôles révélables (un par ligne)", aFates: "Façons de quitter le jeu (une par ligne)", aSaveCats: "Enregistrer", aCatsSaved: "Catégories et listes enregistrées ✓",
+      aZeroT: "🔄 Remise à zéro de la ligue", aZero: "🔄 Remise à 0 des paris",
+      aZeroHelp: "Nouvelle partie : les questions sont gardées, mais tous les pronostics des joueurs, les bonnes réponses et le classement repartent de zéro. Les pronos bloqués sont rouverts.",
+      aZeroHelpLg: "Nouvelle partie : les questions et les personnages sont gardés, mais tous les pronostics des joueurs, les bonnes réponses, le classement et les rôles / destins / éliminations des personnages repartent de zéro. Les pronos bloqués sont rouverts.",
+      aZeroAsk: "Remettre la ligue à zéro ? Tous les pronostics des joueurs et les bonnes réponses seront effacés (les questions restent). C'est définitif.",
+      aZeroAskLg: "Remettre la ligue à zéro ? Tous les pronostics des joueurs, les bonnes réponses et les rôles identifiés des personnages seront effacés (questions et personnages restent). C'est définitif.",
+      aZeroType: "Pour confirmer, écris ZERO en majuscules :", aZeroNo: "Remise à zéro annulée.", aZeroDone: "Remise à zéro faite ✓ {n} prono(s) réinitialisé(s), {p} pronostic(s) effacé(s).",
       aReset: "↺ Remise à 0", aResetHelp: "Effacer les rôles révélés, le destin et l'élimination de ce candidat", aResetAsk: "Remettre {p} à zéro ? Ses rôles révélés, son destin et son élimination seront effacés (les points déjà donnés aux pronos ne changent pas).",
       aResetDone: "{p} remis(e) à zéro ✓", aResetAll: "↺ Tout remettre à 0", aResetAllAsk: "Remettre TOUS les candidats à zéro (nouvelle partie) ? Rôles révélés, destins et éliminations seront effacés — les points déjà donnés aux pronos ne changent pas.", aResetAllDone: "Révélations remises à zéro ✓",
       aReveal: "🎭 Révéler", aEliminate: "🪦 Éliminer", aRevealRole: "Rôle révélé", aFate: "Comment ?", aOutRound: "Épisode", aNoRole: "— rôle pas révélé", aConfirm: "✅ Valider et distribuer les points", aActDone: "{p} : {n} pronostic(s) tranché(s), points distribués ✓",
@@ -207,6 +213,12 @@
       aBets: "{n} prediction(s)", aAnswer: "Answer: {x}", aManual: "manual lock",
       aCatT: "🏷️ Categories & lists", aCatHelp: "Create your own categories (emoji + name) to follow the twists: they show up in “New prediction”. Roles and fates feed the character cards and the 🎭 Reveal / 🪦 Eliminate buttons.",
       aCatEmoji: "Emoji", aCatLabel: "Category name", aAddCat: "＋ Category", aRoles: "Roles that can be revealed (one per line)", aFates: "Ways to leave the game (one per line)", aSaveCats: "Save", aCatsSaved: "Categories and lists saved ✓",
+      aZeroT: "🔄 Reset the league", aZero: "🔄 Reset the bets",
+      aZeroHelp: "New game: questions are kept, but all players' predictions, right answers and the leaderboard start from zero. Locked predictions reopen.",
+      aZeroHelpLg: "New game: questions and characters are kept, but all players' predictions, right answers, the leaderboard and characters' roles / fates / eliminations start from zero. Locked predictions reopen.",
+      aZeroAsk: "Reset the league? All players' predictions and right answers will be erased (questions stay). This can't be undone.",
+      aZeroAskLg: "Reset the league? All players' predictions, right answers and identified character roles will be erased (questions and characters stay). This can't be undone.",
+      aZeroType: "To confirm, type ZERO in capitals:", aZeroNo: "Reset cancelled.", aZeroDone: "Reset done ✓ {n} prediction(s) reset, {p} pick(s) erased.",
       aReset: "↺ Reset", aResetHelp: "Clear this contestant's revealed roles, fate and elimination", aResetAsk: "Reset {p}? Revealed roles, fate and elimination will be cleared (points already given to predictions don't change).",
       aResetDone: "{p} reset ✓", aResetAll: "↺ Reset everyone", aResetAllAsk: "Reset ALL contestants (new game)? Revealed roles, fates and eliminations will be cleared — points already given to predictions don't change.", aResetAllDone: "Reveals reset ✓",
       aReveal: "🎭 Reveal", aEliminate: "🪦 Eliminate", aRevealRole: "Revealed role", aFate: "How?", aOutRound: "Episode", aNoRole: "— role not revealed", aConfirm: "✅ Confirm and award points", aActDone: "{p}: {n} prediction(s) settled, points awarded ✓",
@@ -533,6 +545,8 @@
           ${roundsOf(groups.upcoming).length ? `<div class="btn-row">${roundsOf(groups.upcoming).map((r) => `<button class="btn btn-sm" data-openround="${c.esc(r)}">${c.esc(fill(L.aOpenRound, { r }))}</button>`).join("")}</div>` : ""}
           ${groups.upcoming.length ? groups.upcoming.map((b) => adminRow(c, L, b, counts[b.id], "upcoming")).join("") : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
           <details><summary><h3 class="bt-inline">${c.esc(L.aDone)} (${groups.done.length})</h3></summary>${groups.done.map((b) => adminRow(c, L, b, counts[b.id], "done")).join("")}</details>
+          ${list.length ? `<div class="bt-reset"><h3>${c.esc(L.aZeroT)}</h3><p class="card-meta">${c.esc(league === "lg" ? L.aZeroHelpLg : L.aZeroHelp)}</p>
+            <button class="btn btn-danger btn-sm" type="button" id="btZero">${c.esc(L.aZero)}</button></div>` : ""}
         </section>
 
         <section class="panel"><details class="bt-orderbox" id="btOrderBox"><summary><h2 class="bt-inline">${c.esc(L.aOrderT)}</h2></summary>
@@ -877,6 +891,15 @@
           const cats = [...document.querySelectorAll(".bt-catrow")].map((r) => ({ k: r.dataset.k || "c" + Math.random().toString(36).slice(2, 8), emoji: r.querySelector(".bt-cemoji").value.trim(), label: r.querySelector(".bt-clabel").value.trim() })).filter((x) => x.label);
           await saveSet({ cats, ...(c.$("#bt_roles") ? { lgRoles: lines("#bt_roles"), lgFates: lines("#bt_fates") } : {}) });
           c.toast(L.aCatsSaved); return again();
+        }
+        // remise à zéro de la ligue : questions et personnages gardés, pronostics et réponses effacés
+        if (t.closest("#btZero")) {
+          if (!confirm(league === "lg" ? L.aZeroAskLg : L.aZeroAsk)) return;
+          if (prompt(L.aZeroType) !== "ZERO") { c.toast(L.aZeroNo); return; }
+          await addModels(list.filter((b) => !b.cancelled)).catch(() => 0); // les questions restent aussi dans les modèles
+          const r = await Store.betsReset(league);
+          if (league === "lg" && curCast().length) await saveSet({ lgPlayers: curCast().map((x) => ({ ...x, roles: [], fate: "", outRound: "", out: false })) });
+          c.toast(fill(L.aZeroDone, { n: (r && r.bets) || 0, p: (r && r.picks) || 0 })); return again();
         }
         // remise à zéro des révélations (rôles, destin, élimination) : un candidat ou tous
         const rz = t.closest("[data-creset]"), rzAll = t.closest("#btResetAll");
