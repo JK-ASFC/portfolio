@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
   <title>LEONE · TV</title>
@@ -27,8 +27,9 @@
     <header class="tv-top">
       <div class="tv-logo"><span class="tv-logo-sun" aria-hidden="true"></span><span class="tv-logo-word">LEONE</span></div>
       <div class="tv-chip" id="tvChip"></div>
-      <div class="tv-clock"><strong id="tvTime">--:--</strong><span id="tvDate"></span></div>
+      <div class="tv-clock"><strong id="tvTime">--:--</strong><span id="tvDate"></span><span class="tv-wx" id="tvWx"></span></div>
     </header>
+    <div class="tv-urgent" id="tvUrgent" role="alert" hidden></div>
 
     <main class="tv-slides" id="slides"></main>
 
@@ -45,6 +46,7 @@
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>
   <script src="js/qr.js"></script>
+  <script src="js/life.js"></script>
   <script src="js/tv.js"></script>
   <script src="js/xmas.js"></script>
 </body>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://*.supabase.co https://api.themoviedb.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.themoviedb.org; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>LEONE</title>
   <meta name="description" content="Événements de la résidence LEONE · LEONE residence events">
@@ -51,6 +51,7 @@
           </div>
           <div class="more-group">
             <p class="more-title" aria-hidden="true">🏠 <span data-i18n="nav.catLife"></span></p>
+            <a href="#/agenda" data-nav="agenda"><span aria-hidden="true">📆</span><span data-i18n="nav.agenda"></span></a>
             <a href="#/polls" data-nav="polls"><span aria-hidden="true">🗳️</span><span data-i18n="nav.polls"></span></a>
             <a href="#/report" data-nav="report"><span aria-hidden="true">🛠️</span><span data-i18n="nav.report"></span></a>
             <a href="#/guide" data-nav="guide"><span aria-hidden="true">📖</span><span data-i18n="nav.guide"></span></a>
@@ -72,6 +73,7 @@
       </label>
     </div>
   </header>
+  <div class="urgent-bar" id="urgentBar" role="alert" hidden></div>
 
   <div class="demo-banner" id="demoBanner" hidden>
     <span data-i18n-html="demo.banner"></span>
@@ -98,6 +100,7 @@
 
       <section class="block">
         <div id="homeNotices"></div>
+        <div id="homeWeather"></div>
         <div id="homeCinema"></div>
         <div id="homeSanta"></div>
         <div id="homePolls"></div>
@@ -213,6 +216,12 @@
       <div class="block" id="pollsRoot"></div>
     </section>
 
+    <!-- ============ AGENDA ============ -->
+    <section class="view" data-view="agenda" hidden>
+      <div class="page-head"><h1>📆 <span data-i18n="nav.agenda"></span></h1><p class="lead" data-i18n="agenda.lead"></p></div>
+      <div class="block" id="agendaRoot"></div>
+    </section>
+
     <!-- ============ APPLI & NOTIFICATIONS ============ -->
     <section class="view" data-view="app" hidden>
       <div class="page-head"><h1 data-i18n="app.title"></h1><p class="lead" data-i18n="app.lead"></p></div>
@@ -252,6 +261,8 @@
   <script src="js/santa.js"></script>
   <script src="js/team.js"></script>
   <script src="js/push-auto.js"></script>
+  <script src="js/agenda.js"></script>
+  <script src="js/life.js"></script>
   <script src="js/cinema-core.js"></script>
   <script src="js/cinema-program.js"></script>
   <script src="js/tmdb.js"></script>

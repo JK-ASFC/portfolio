@@ -93,10 +93,31 @@
       safe(Store.listPublicProposals(), []), safe(Store.listPolls(), []), safe(Store.listClassifieds(), []),
       safe(Store.listGuide(), [])
     ]);
+    showUrgent((infos || []).filter((a) => a.urgent));
+    showWeather();
     data = {
       events: events.slice().sort((a, b) => toDate(a.start) - toDate(b.start)),
       stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || []
     };
+  }
+
+  /* ---------------- Alerte urgente et météo ---------------- */
+  function showUrgent(list) {
+    const el = $("#tvUrgent"); if (!el) return;
+    el.hidden = !list.length;
+    el.innerHTML = list.slice(0, 2).map((a) => `<div><strong>🚨 ALERTE · ${esc(clip(a.title || "", 80))}</strong>${a.body ? `<span>${esc(clip(a.body, 160))}</span>` : ""}</div>`).join("");
+    if (list.length && typeof setDim === "function") setDim(false);
+  }
+  let wxAt = 0;
+  async function showWeather() {
+    if (Date.now() - wxAt < 20 * 60e3) return;
+    wxAt = Date.now();
+    try {
+      const p = await Store.placeGet(); if (!p || p.lat == null) return;
+      const w = await Store.weather(p.lat, p.lon), cur = (w && w.current) || {};
+      const x = window.LEONE_WMO ? LEONE_WMO(cur.weather_code, true) : { ico: "🌡️" };
+      $("#tvWx").textContent = `${x.ico} ${Math.round(cur.temperature_2m)}°C`;
+    } catch (e) { wxAt = 0; }
   }
 
   /* ---------------- Diapositives ---------------- */

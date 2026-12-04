@@ -153,6 +153,7 @@
   let currentFilter = "upcoming";
   async function renderHome() {
     LEONE_EXT.renderHomeNotices(ctx);
+    LEONE_LIFE.renderHome(ctx, "#homeWeather");
     LEONE_COMM.renderPolls(ctx, "#homePolls", true, 2);
     LEONE_SANTA.renderHome(ctx, "#homeSanta");
     LEONE_CINEMA.renderHome(ctx, "#homeCinema");
@@ -474,6 +475,7 @@
     if (sub === "paris") return LEONE_BETS.renderAdmin(ctx, await adminTabs("bets"));
     if (sub === "cinema") return LEONE_CINEMA.renderAdmin(ctx, await adminTabs("cinema"));
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
+    if (sub === "place") return LEONE_LIFE.renderAdmin(ctx, await adminTabs("place"));
     if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
@@ -1031,6 +1033,7 @@
         ${tab("ads", "#/admin/ads", t("adm.tabAds"))}
         ${tab("infos", "#/admin/infos", t("adm.tabInfos"))}
         ${tab("guide", "#/admin/guide", t("adm.tabGuide"))}
+        ${tab("place", "#/admin/place", FRL ? "🌤️ Météo & transports" : "🌤️ Weather & transport")}
         ${tab("inventory", "#/inventory", t("adm.tabInventory"))}
         ${tab("pot", "#/admin/pot", t("adm.tabPot"))}`)}
       ${group(FRL ? "🎮 Jeux" : "🎮 Games", `
@@ -1218,7 +1221,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets"];
+  const MORE_VIEWS = ["agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1235,7 +1238,8 @@
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
     if (name === "loup-garou") parts[0] = "werewolf";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda"].includes(parts[0]) ? parts[0] : "home";
+    LEONE_LIFE.urgent(ctx);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
     const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
     setMore(false);
@@ -1268,6 +1272,7 @@
       if (v === "cinema") await LEONE_CINEMA.render(ctx, sub);
       if (v === "bets") await LEONE_BETS.render(ctx, sub, id);
       if (v === "werewolf") await LEONE_WW.render(ctx, sub);
+      if (v === "agenda") await LEONE_AGENDA.render(ctx);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

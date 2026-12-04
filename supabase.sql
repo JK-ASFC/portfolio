@@ -2664,6 +2664,62 @@ grant execute on function public.team_set_role(uuid, text) to authenticated;
 grant execute on function public.team_remove(uuid) to authenticated;
 
 -- =====================================================================
+-- Calendrier commun : anniversaires (facultatif, pseudo + jour/mois seulement, pas d'année)
+-- =====================================================================
+create table if not exists public.birthdays (
+  device_hash text primary key,
+  name        text not null check (length(name) between 2 and 30),
+  day         int  not null check (day between 1 and 31),
+  month       int  not null check (month between 1 and 12),
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+alter table public.birthdays enable row level security;
+drop policy if exists "birthdays admin" on public.birthdays;
+create policy "birthdays admin" on public.birthdays for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.birthdays from anon;
+
+create or replace function public.birthdays_public(p_device text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', name, 'day', day, 'month', month,
+           'mine', device_hash = public.leone_hash(coalesce(p_device, ''))) order by month, day, name), '[]'::jsonb)
+    from birthdays;
+$$;
+create or replace function public.birthday_set(p_device text, p_name text, p_day int, p_month int)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare dev text := public.leone_hash(coalesce(p_device, '')); ip text := public.leone_client_ip_hash();
+begin
+  if length(coalesce(p_device, '')) < 32 or length(trim(coalesce(p_name, ''))) not between 2 and 30
+     or p_month not between 1 and 12 or p_day not between 1 and 31
+     or make_date(2000, p_month, 1) + (p_day - 1) * interval '1 day' >= make_date(2000, p_month, 1) + interval '1 month' then
+    raise exception 'INVALID';
+  end if;
+  if ip is not null and (select count(*) from birthdays where ip_hash = ip and device_hash <> dev and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  insert into birthdays (device_hash, name, day, month, ip_hash) values (dev, trim(p_name), p_day, p_month, ip)
+    on conflict (device_hash) do update set name = excluded.name, day = excluded.day, month = excluded.month;
+  return true;
+end $$;
+create or replace function public.birthday_remove(p_device text)
+returns boolean language sql volatile security definer set search_path = public as $$
+  delete from birthdays where device_hash = public.leone_hash(coalesce(p_device, '')) returning true;
+$$;
+grant execute on function public.birthdays_public(text) to anon, authenticated;
+grant execute on function public.birthday_set(text, text, int, int) to anon, authenticated;
+grant execute on function public.birthday_remove(text) to anon, authenticated;
+
+-- =====================================================================
+-- Alertes urgentes : bandeau rouge sur tout le site + écran TV + notification immédiate
+-- =====================================================================
+alter table public.announcements add column if not exists urgent boolean not null default false;
+
+-- =====================================================================
+-- Météo & transports : ville (coordonnées arrondies, pas d'adresse) et lignes utiles
+-- =====================================================================
+insert into public.settings (key, data) values ('place', '{"city": "", "lat": null, "lon": null, "transport": []}'::jsonb) on conflict (key) do nothing;
+
+-- =====================================================================
 -- Notifications automatiques : tout ce qui est publié, commence ou se termine
 -- part tout seul vers les abonnés (fonction « notify », mode « auto »).
 -- Réglages : Organiser → Tableau de bord → 🔔 Notifications automatiques.
@@ -2709,7 +2765,7 @@ insert into public.settings (key, data) values ('push_auto', '{"on": false, "kin
 
 create or replace function public.push_kind_on(p_kind text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select (data->>'on')::boolean and coalesce((data->'kinds'->>p_kind)::boolean, true) from settings where key = 'push_auto'), false);
+  select p_kind = 'urgent' or coalesce((select (data->>'on')::boolean and coalesce((data->'kinds'->>p_kind)::boolean, true) from settings where key = 'push_auto'), false);
 $$;
 
 -- Ajoute une notification si au moins une des clés est nouvelle ; plusieurs éléments → message groupé
@@ -2752,9 +2808,15 @@ declare v_since timestamptz; v_n int := 0; k text[]; t text[]; u text;
 begin
   select greatest(since, now() - interval '3 hours') into v_since from push_auto_cfg;
   if v_since is null then v_since := now() - interval '3 hours'; end if;
-  if not coalesce((select (data->>'on')::boolean from settings where key = 'push_auto'), false) then return 0; end if;
   -- on ne traite qu'un appel à la fois
   if not pg_try_advisory_xact_lock(424242) then return 0; end if;
+  -- 🚨 alerte urgente (toujours envoyée, même si l'abonné a coupé les infos)
+  select array_agg('urgent:' || id), array_agg(title || coalesce(nullif(' — ' || left(body, 140), ' — '), ''))
+    into k, t from announcements where urgent and starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
+  v_n := v_n + push_queue('urgent', 'urgent', k, t, '🚨 ALERTE', '{t}', '🚨 ALERT', '{t}',
+    '🚨 {n} alertes', '🚨 {n} alerts', '#/infos', '#/infos', 21600);
+
+  if not coalesce((select (data->>'on')::boolean from settings where key = 'push_auto'), false) then return v_n; end if;
 
   -- 📅 nouvel événement
   select array_agg('ev_new:' || id), array_agg(coalesce(nullif(data->>'emoji', '') || ' ', '') || (data->>'title')), min('#/event/' || id)
@@ -2778,7 +2840,7 @@ begin
 
   -- 📢 message / info (au moment où il devient visible)
   select array_agg('info:' || id), array_agg(case when important then '⚠️ ' else '' end || title)
-    into k, t from announcements where starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
+    into k, t from announcements where not urgent and starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
   v_n := v_n + push_queue('infos', 'infos', k, t, '📢 Info résidence', '{t}', '📢 Residence news', '{t}',
     '📢 {n} nouvelles infos', '📢 {n} new announcements', '#/infos', '#/infos');
 

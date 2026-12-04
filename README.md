@@ -276,6 +276,12 @@ Les organisateurs créent un sondage dans **Organiser → Sondages** :
 - une seule voix par appareil, modifiable ;
 - le sondage en cours s'affiche aussi sur l'accueil.
 
+## 📆 Agenda, 🚨 alertes urgentes, 🌤️ météo & transports
+- **Agenda** (Plus → Vie de la résidence → 📆 Agenda) : vue **mois** ou **à venir**, avec les événements, séances ciné, fins de sondage et anniversaires (filtres par type). Bouton **📥 Tout ajouter à mon agenda (.ics)** : le fichier ajoute tout d'un coup à Google, Apple ou Outlook (anniversaires répétés chaque année).
+- **Anniversaires** : chacun peut ajouter le sien (prénom ou pseudo + jour et mois, **sans l'année**) et le retirer quand il veut.
+- **🚨 Alerte urgente** : dans Organiser → Infos, case « Alerte urgente ». Bandeau rouge en haut de **toutes les pages** et sur l'**écran TV**, et **notification immédiate** à tous les abonnés (même s'ils ont coupé les infos, et même si les notifications automatiques sont désactivées). Elle disparaît à sa date de fin ou quand on la supprime.
+- **🌤️ Météo & transports** (Organiser → Résidence → Météo & transports) : la **ville** seulement (pas d'adresse), météo du moment et des 4 jours (Open-Meteo, gratuit, sans compte), sur l'accueil et l'écran TV. **Lignes utiles** (icône, nom, lien vers les horaires en temps réel du réseau). Les horaires en direct eux-mêmes demandent une clé d'API propre à chaque réseau : le site renvoie vers la page officielle.
+
 ## Appli (Android et iPhone) et notifications
 
 Le site s'installe comme une application : la page **Plus → Appli & notifications** donne les étapes pour iPhone (Safari) et pour Android (Chrome).

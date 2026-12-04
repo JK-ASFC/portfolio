@@ -208,6 +208,7 @@ window.LEONE_EXT = (function () {
             <small>${c.esc(c.t("ainf.kindHint"))}</small>
           </div>
           <label class="check"><input type="checkbox" name="important" ${edit && edit.important ? "checked" : ""}><span>${c.esc(c.t("ainf.important"))}</span></label>
+          <label class="check check-urgent"><input type="checkbox" name="urgent" ${edit && edit.urgent ? "checked" : ""}><span>🚨 ${c.esc(c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "Alerte urgente : bandeau rouge sur tout le site et l'écran TV + notification immédiate (fuite, panne, sécurité…)" : "Urgent alert: red banner on the whole site and the TV screen + instant notification (leak, outage, safety…)")}</span></label>
           <div class="field"><label for="an_title">${c.esc(c.t("ainf.title"))}</label><input type="text" id="an_title" name="title" maxlength="100" required value="${c.esc(edit ? edit.title : "")}"></div>
           <div class="field"><label for="an_body">${c.esc(c.t("ainf.body"))}</label><textarea id="an_body" name="body" maxlength="2000">${c.esc(edit ? edit.body : "")}</textarea></div>
           <details class="fieldset" ${edit && (edit.title_en || edit.body_en) ? "open" : ""}>
@@ -231,7 +232,7 @@ window.LEONE_EXT = (function () {
           ${all.length ? `<ul class="ann-list">${all.map((a) => `
             <li class="ann-row ${a.important ? "is-important" : ""}">
               <div>
-                <div class="ann-title">${a.kind === "popup" ? "💬" : "📌"} ${c.esc(a.title)}</div>
+                <div class="ann-title">${a.urgent ? "🚨" : a.kind === "popup" ? "💬" : "📌"} ${c.esc(a.title)}</div>
                 <div class="ann-sub">
                   <span class="tag tag-${state(a)}">${c.esc(c.t(`ainf.${state(a)}`))}</span>
                   ${c.esc(fmtDateTime(c, a.startsAt))}${a.endsAt ? ` → ${c.esc(fmtDateTime(c, a.endsAt))}` : ""}${a.title_en ? " · EN ✓" : ""}
@@ -255,10 +256,12 @@ window.LEONE_EXT = (function () {
       if (endsAt && new Date(endsAt) <= new Date(startsAt)) { c.toast(c.t("ainf.badDates")); return; }
       try {
         await Store.saveAnnouncement({
-          id: edit && edit.id, kind: form.kind.value, important: form.important.checked,
+          id: edit && edit.id, kind: form.kind.value, important: form.important.checked, urgent: form.urgent.checked,
           title: form.title.value, title_en: form.title_en.value, body: form.body.value, body_en: form.body_en.value, startsAt, endsAt
         });
         c.toast(c.t(edit ? "ed.savedMsg" : "ainf.published"));
+        if (window.LEONE_LIFE) LEONE_LIFE.urgent(c, true);
+        Store.pushPoke(true); // alerte / info : notification envoyée tout de suite
         renderAdminInfos(c, tabsHTML);
       } catch (err) { if (!err.code) console.error(err); c.toast(c.errMsg(err)); }
     };
@@ -266,7 +269,7 @@ window.LEONE_EXT = (function () {
       const ed = e.target.closest("[data-annedit]"), del = e.target.closest("[data-anndel]");
       if (ed) { await renderAdminInfos(c, tabsHTML, ed.dataset.annedit); window.scrollTo(0, 0); }
       if (del && confirm(c.t("ainf.delConfirm"))) {
-        try { await Store.deleteAnnouncement(del.dataset.anndel); renderAdminInfos(c, tabsHTML); } catch (err) { c.toast(c.errMsg(err)); }
+        try { await Store.deleteAnnouncement(del.dataset.anndel); if (window.LEONE_LIFE) LEONE_LIFE.urgent(c, true); renderAdminInfos(c, tabsHTML); } catch (err) { c.toast(c.errMsg(err)); }
       }
     };
   }
