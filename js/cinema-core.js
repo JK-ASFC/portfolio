@@ -33,7 +33,12 @@
         <span class="cine-poster-gen-title">${esc(s.title)}</span>
         <span class="cine-poster-gen-year">${s.year ? esc(s.year) : ""}</span>
         ${s.platform === "none" ? "" : `<span class="cine-poster-gen-plat">${esc(p.name)}</span>`}</div>`;
-    if (s.posterUrl) return `<div class="cine-poster ${cls}"><img src="${esc(s.posterUrl)}" alt="${esc(s.title)}" loading="lazy" referrerpolicy="no-referrer">${gen}</div>`;
+    if (s.posterUrl) {
+      // affiche TMDB : taille adaptée à l'écran (w342 suffit sur téléphone) → pages plus légères
+      const m = /^(https:\/\/image\.tmdb\.org\/t\/p\/)w\d+(\/[^\s"']+)$/.exec(s.posterUrl);
+      const set = m ? ` srcset="${esc(m[1] + "w342" + m[2])} 342w, ${esc(m[1] + "w500" + m[2])} 500w" sizes="(max-width: 700px) 45vw, 300px"` : "";
+      return `<div class="cine-poster ${cls}"><img src="${esc(s.posterUrl)}"${set} alt="${esc(s.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer">${gen}</div>`;
+    }
     if (s.trailer) return `<div class="cine-poster ${cls}"><img class="cine-poster-yt" src="${esc(ytThumb(s.trailer))}" alt="" loading="lazy" referrerpolicy="no-referrer">${gen}</div>`;
     return `<div class="cine-poster ${cls}">${gen}</div>`;
   }

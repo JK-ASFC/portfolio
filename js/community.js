@@ -536,7 +536,7 @@ window.LEONE_COMM = (function () {
           <div>
             <h3>${c.esc(c.t(`rep.c.${r.category}`))}${r.location ? ` · ${c.esc(r.location)}` : ""}</h3>
             <p class="notice-body">${c.esc(r.body)}</p>
-            ${r.photoPath && Store.uploadUrl(r.photoPath) ? `<button type="button" class="rep-photo" data-zoom="${c.esc(Store.uploadUrl(r.photoPath))}"><img src="${c.esc(Store.uploadUrl(r.photoPath))}" alt=""></button>` : ""}
+            ${r.photoPath && Store.uploadUrl(r.photoPath) ? `<button type="button" class="rep-photo" data-zoom="${c.esc(Store.uploadUrl(r.photoPath))}"><img src="${c.esc(Store.uploadUrl(r.photoPath))}" alt="" loading="lazy" decoding="async"></button>` : ""}
             <div class="meta">${c.esc(fmtDay(c, r.createdAt))}${r.name ? ` · ${c.esc(c.t("ap.by", { x: r.name }))}` : ""}${r.hidden ? ` · ${c.esc(c.t("ag.hidden"))}` : ""}</div>
             <div class="rep-controls">
               <select data-status aria-label="${c.esc(c.t("amod.status"))}">${["new", "forwarded", "fixed"].map((s) => `<option value="${s}" ${r.status === s ? "selected" : ""}>${REP_STATUS_EMOJI[s]} ${c.esc(c.t(`rep.s.${s}`))}</option>`).join("")}</select>
@@ -628,6 +628,28 @@ window.LEONE_COMM = (function () {
     return { publicKey: toB64Url(pub), privateKey: jwk.d };
   }
 
+  // 👀 visites anonymes des 30 derniers jours (une série → une couleur ; valeur au survol + vue tableau)
+  function visitsHTML(c, v) {
+    const days = v.days || [], secs = (v.sections || []).slice(0, 8);
+    if (!days.length) return "";
+    const total = days.reduce((n, d) => n + d.n, 0), max = Math.max(1, ...days.map((d) => d.n));
+    const week = days.slice(-7).reduce((n, d) => n + d.n, 0);
+    const dl = (d, o) => new Date(d + "T12:00").toLocaleDateString(c.locale(), o);
+    const smax = Math.max(1, ...secs.map((s) => s.n));
+    const sname = (s) => c.t("visit.s." + s) !== "visit.s." + s ? c.t("visit.s." + s) : s;
+    return `<section class="panel dash-wide">
+        <h2>👀 ${c.esc(c.t("visit.title"))}</h2>
+        <p class="card-meta">${c.esc(c.t("visit.lead", { w: week, m: total }))}</p>
+        <div class="vbar-chart" role="img" aria-label="${c.esc(c.t("visit.title"))}">${days.map((d) => `<div class="vbar" tabindex="0" title="${c.esc(dl(d.day, { weekday: "short", day: "numeric", month: "short" }))} — ${d.n}"><i style="height:${Math.max(d.n ? 3 : 0, (d.n / max) * 100)}%"></i></div>`).join("")}</div>
+        <div class="vbar-axis card-meta"><span>${c.esc(dl(days[0].day, { day: "numeric", month: "short" }))}</span><span>${c.esc(c.t("visit.max", { n: max }))}</span><span>${c.esc(dl(days[days.length - 1].day, { day: "numeric", month: "short" }))}</span></div>
+        ${secs.length ? `<h3>${c.esc(c.t("visit.sections"))}</h3><div class="hbar-chart">${secs.map((s) => `<div class="hbar-row" tabindex="0"><span class="hbar-label">${c.esc(sname(s.section))}</span><span class="hbar-track"><i class="hbar-fill" style="width:${(s.n / smax) * 100}%"></i></span><span class="hbar-value">${s.n}</span></div>`).join("")}</div>` : ""}
+        <details class="dash-table"><summary>${c.esc(c.t("dash.tableView"))}</summary>
+          <table><thead><tr><th>${c.esc(c.t("col.date"))}</th><th>${c.esc(c.t("visit.col"))}</th></tr></thead>
+          <tbody>${days.slice().reverse().map((d) => `<tr><td>${c.esc(dl(d.day, { weekday: "short", day: "numeric", month: "short" }))}</td><td>${d.n}</td></tr>`).join("")}</tbody></table></details>
+        <p class="card-meta">${c.esc(c.t("visit.privacy"))}</p>
+      </section>`;
+  }
+
   async function renderDashboard(c, tabs) {
     const root = c.$("#adminRoot");
     root.innerHTML = `${tabs}<p class="card-meta">…</p>`;
@@ -641,6 +663,7 @@ window.LEONE_COMM = (function () {
       safe(Store.getInventory(), { groups: [], items: [] }), safe(Store.adminListPolls(), []), safe(Store.adminListPhotos(), []),
       Promise.resolve([]), safe(Store.listClassifieds(), []), safe(Store.getPushKey(), ""), safe(Store.pushCount(), 0)
     ]);
+    const visits = await safe(Store.adminVisits(30), { days: [], sections: [] });
     const now = new Date();
     const endOf = (e) => (e.end ? new Date(e.end) : new Date(new Date(e.start).getTime() + 3 * 3600e3));
     const upcoming = events.filter((e) => endOf(e) >= now).sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -735,6 +758,8 @@ window.LEONE_COMM = (function () {
           }).join("") : `<p class="card-meta">${c.esc(c.t("poll.none"))}</p>`}
           <a class="link" href="#/admin/polls">${c.esc(c.t("apoll.new"))} →</a>
         </section>
+
+        ${visitsHTML(c, visits)}
 
         <section class="panel dash-wide" id="pushPanel">
           <h2>🔔 ${c.esc(c.t("apush.title"))}</h2>

@@ -1687,3 +1687,17 @@ html[data-text="xl"] body { zoom: 1.3; }
 .ch-rate { display: grid; gap: 6px; } .ch-rate input[type=text] { font: inherit; font-size: .9rem; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--line); background: var(--cream); color: var(--ink); min-width: 0; }
 .ch-pick { display: flex; gap: 2px; } .ch-star { font-size: 1.6rem; line-height: 1; padding: 2px; border: 0; background: none; cursor: pointer; color: var(--line); } .ch-star.is-on { color: #e0a100; }
 .ch-reviews summary { cursor: pointer; font-weight: 700; } .ch-reviews blockquote { margin: 8px 0 0; padding: 6px 10px; border-left: 3px solid var(--sun); font-size: .92rem; } .ch-reviews footer { font-size: .8rem; color: var(--muted); }
+
+/* 📋 modèles d'événements */
+.tpl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; padding: 12px 16px; }
+.tpl-bar select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); max-width: 100%; }
+
+/* 👀 visites (tableau de bord) */
+.vbar-chart { display: flex; align-items: flex-end; gap: 2px; height: 120px; margin: 10px 0 4px; border-bottom: 1px solid var(--line, rgba(0,0,0,.15)); }
+.vbar { flex: 1; height: 100%; display: flex; align-items: flex-end; border-radius: 4px 4px 0 0; }
+.vbar:hover, .vbar:focus-visible { background: var(--cream); outline: none; }
+.vbar i { display: block; width: 100%; background: var(--orange); border-radius: 4px 4px 0 0; }
+.vbar-axis { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; }
+.admin-log { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: .9rem; }
+.admin-log li { padding: 6px 0; border-bottom: 1px dashed var(--line, rgba(0,0,0,.12)); overflow-wrap: anywhere; }
+.ev-share { margin: 10px 0 0; }

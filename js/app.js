@@ -253,6 +253,7 @@
           </div>
           ${loc(ev, "description") ? `<p class="desc">${esc(loc(ev, "description"))}</p>` : ""}
           ${past ? "" : LEONE_COMM.calendarHTML(ctx, ev)}
+          ${past ? "" : `<p class="ev-share"><button type="button" class="btn btn-sm" id="evShare">${esc(LEONE_SHAREVIS.btn(ctx, "event"))}</button></p>`}
         </div>
       </div>
 
@@ -272,6 +273,7 @@
     requestAnimationFrame(() => setTimeout(() => $$(".bar i", root).forEach((b) => (b.style.width = b.dataset.w + "%")), 150));
     if (funded.length) bindReceipts(root, funded, [ev]);
     LEONE_COMM.bindCalendar(ctx, root, ev);
+    if ($("#evShare")) $("#evShare").onclick = () => LEONE_SHAREVIS.openEvent(ctx, ev);
     LEONE_COMM.renderGallery(ctx, ev, $("#galleryBox"));
 
     const panel = $("#rsvpPanel");
@@ -564,12 +566,30 @@
     </div>`;
   }
 
+  // 📋 modèles d'événements : intégrés (raclette, ciné, tournoi) + enregistrés par les organisateurs
+  const BUILTIN_TPL = () => [
+    { name: t("tpl.raclette"), data: { emoji: "🧀", title: "Soirée raclette", title_en: "Raclette night", theme: "sunset", allowGuests: true, category: "Repas", category_en: "Dinner",
+      description: "Raclette géante dans la salle commune ! Chacun apporte un petit quelque chose.", description_en: "Giant raclette in the common room! Everyone brings a little something.",
+      items: [["🧀", "Fromage à raclette (400 g)", "Raclette cheese (400 g)", 6], ["🥔", "Pommes de terre (1 kg)", "Potatoes (1 kg)", 4], ["🥓", "Charcuterie", "Cold cuts", 4], ["🥒", "Cornichons", "Gherkins", 2], ["🍷", "Boissons", "Drinks", 4]].map(([emoji, label, label_en, needed]) => ({ emoji, label, label_en, needed })), questions: [] } },
+    { name: t("tpl.cine"), data: { emoji: "🎬", title: "Soirée ciné", title_en: "Movie night", theme: "neon", allowGuests: true, category: "Cinéma", category_en: "Cinema",
+      description: "Film sur grand écran dans la salle commune. Pop-corn offert !", description_en: "Film on the big screen in the common room. Free popcorn!",
+      items: [["🍿", "Pop-corn", "Popcorn", 3], ["🥤", "Boissons", "Drinks", 4], ["🍫", "Bonbons / chocolat", "Sweets / chocolate", 3]].map(([emoji, label, label_en, needed]) => ({ emoji, label, label_en, needed })), questions: [] } },
+    { name: t("tpl.tourn"), data: { emoji: "🏆", title: "Tournoi", title_en: "Tournament", theme: "ocean", allowGuests: false, category: "Jeux", category_en: "Games",
+      description: "Tournoi dans la salle commune : inscris-toi et viens jouer !", description_en: "Tournament in the common room: sign up and come play!",
+      items: [["🥤", "Boissons", "Drinks", 3], ["🍪", "Snacks", "Snacks", 3]].map(([emoji, label, label_en, needed]) => ({ emoji, label, label_en, needed })),
+      questions: [{ label: "Niveau", label_en: "Level", type: "choice", options: ["Débutant", "Moyen", "Pro"], options_en: ["Beginner", "Average", "Pro"] }] } }
+  ];
   function renderEditor(ev) {
     const isNew = !ev;
     ev = ev || { theme: "sunset", allowGuests: true, items: [], questions: [], emoji: "🎉", ...(pendingDraft || {}) };
     pendingDraft = null;
     $("#adminRoot").innerHTML = `
       <div class="admin-bar"><h2>${esc(t(isNew ? "ed.newT" : "ed.editT"))}</h2><a class="btn btn-sm" href="#/admin/events">${esc(t("ed.back"))}</a></div>
+      <div class="panel tpl-bar" id="tplBar">
+        ${isNew ? `<label for="tplPick">📋 ${esc(t("tpl.from"))}</label><select id="tplPick"><option value="">—</option></select>` : ""}
+        <button type="button" class="btn btn-sm" id="tplSave">💾 ${esc(t("tpl.save"))}</button>
+        <button type="button" class="btn btn-sm" id="tplDel" hidden>🗑️ ${esc(t("tpl.del"))}</button>
+      </div>
       <form class="form panel" id="evForm">
         <div class="row-3">
           <div class="field"><label for="e_emoji">${esc(t("ed.emoji"))}</label><input type="text" id="e_emoji" name="emoji" value="${esc(ev.emoji)}" maxlength="4"></div>
@@ -642,9 +662,38 @@
 
     const splitOpts = (s) => s.split("|").map((x) => x.trim()).filter(Boolean);
     const slug = () => Store.uid().replace(/-/g, "").slice(0, 8);
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!form.title.value.trim() || !form.start.value) { toast(t("ed.required")); return; }
+    let tpls = [];
+    const pick = $("#tplPick");
+    Store.eventTemplates().catch(() => []).then((saved) => {
+      tpls = [...BUILTIN_TPL().map((x) => ({ ...x, builtin: true })), ...saved];
+      if (pick) pick.innerHTML = `<option value="">—</option>` + tpls.map((x, i) => `<option value="${i}">${x.builtin ? "⭐ " : "💾 "}${esc(x.name)}</option>`).join("");
+    });
+    if (pick) pick.onchange = () => {
+      const x = tpls[Number(pick.value)]; if (!x || pick.value === "") { $("#tplDel").hidden = true; return; }
+      if (form.title.value.trim() && !confirm(t("tpl.replace"))) { pick.value = ""; return; }
+      pendingDraft = JSON.parse(JSON.stringify(x.data)); const idx = pick.value;
+      renderEditor(null);
+      const p2 = $("#tplPick"); const wait = setInterval(() => { if (p2.options.length > 1) { clearInterval(wait); p2.value = idx; $("#tplDel").hidden = Boolean(tpls[idx] && tpls[idx].builtin); } }, 100);
+      setTimeout(() => clearInterval(wait), 4000);
+      toast(t("tpl.applied"));
+    };
+    $("#tplSave").onclick = async () => {
+      const d = collect(); if (!d.title) { toast(t("ed.required")); return; }
+      const name = prompt(t("tpl.name"), d.title); if (!name || !name.trim()) return;
+      ["start", "end", "id", "createdAt", "updatedAt"].forEach((k) => delete d[k]);
+      d.items = d.items.map(({ emoji, label, label_en, needed }) => ({ emoji, label, label_en, needed }));
+      d.questions = d.questions.map(({ label, label_en, type, options, options_en }) => ({ label, label_en, type, options, options_en }));
+      try {
+        const saved = (await Store.eventTemplates().catch(() => [])).filter((x) => x.name !== name.trim());
+        saved.push({ name: name.trim().slice(0, 60), data: d });
+        await Store.eventTemplatesSave(saved.slice(-30)); toast(t("tpl.saved"));
+      } catch (err) { toast(errMsg(err)); }
+    };
+    $("#tplDel").onclick = async () => {
+      const x = tpls[Number(pick.value)]; if (!x || x.builtin || !confirm(t("tpl.delAsk"))) return;
+      try { await Store.eventTemplatesSave((await Store.eventTemplates()).filter((y) => y.name !== x.name)); toast(t("tpl.deleted")); renderEditor(null); } catch (err) { toast(errMsg(err)); }
+    };
+    function collect() {
       const items = $$("[data-row=item]", iB).map((r) => ({
         id: $("[name=i_id]", r).value || slug(),
         emoji: $("[name=i_emoji]", r).value.trim(),
@@ -673,6 +722,12 @@
         allowGuests: form.allowGuests.checked,
         items, questions
       };
+      return data;
+    }
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!form.title.value.trim() || !form.start.value) { toast(t("ed.required")); return; }
+      const data = collect();
       try {
         const saved = await Store.saveEvent(data);
         toast(t(isNew ? "ed.published" : "ed.savedMsg"));
@@ -1255,6 +1310,7 @@
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
     const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
+    if (v !== "admin" && v !== "legal") Store.visitHit(["report"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
     const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
     setMore(false);

@@ -10,6 +10,8 @@
   const cfg = window.LEONE_CONFIG || {};
   const REMOTE = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const BASE = REMOTE ? cfg.supabaseUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/, "") : "";
+  // vitesse : ouvre la connexion à la base pendant que le reste de la page se charge
+  if (REMOTE && /^https:\/\//.test(BASE)) { try { const l = document.createElement("link"); l.rel = "preconnect"; l.href = BASE; l.crossOrigin = ""; document.head.appendChild(l); } catch (e) { /* sans effet */ } }
   const LS_EVENTS = "leone.events.v3";
   const LS_RESP = "leone.responses.v3";
   const LS_DEVICE = "leone.device";
@@ -427,6 +429,22 @@
 
     isOwner: false,
     // Équipe (propriétaire seulement)
+    // 👀 visites anonymes : une par rubrique, par jour et par appareil (rien de personnel n'est envoyé)
+    visitHit(section) {
+      if (!REMOTE) return;
+      try {
+        const day = new Date().toLocaleDateString("sv-SE"), k = "leone.visits", seen = JSON.parse(localStorage.getItem(k) || "{}");
+        const list = seen.day === day ? seen.list : [];
+        const todo = [section, "total"].filter((s) => !list.includes(s));
+        if (!todo.length) return;
+        localStorage.setItem(k, JSON.stringify({ day, list: [...list, ...todo] }));
+        todo.forEach((s) => rpc("visit_hit", { p_section: s }).catch(() => {}));
+      } catch (e) { /* stockage bloqué : on ne compte pas */ }
+    },
+    async adminVisits(days) { if (!REMOTE) return { days: [], sections: [] }; return (await rpc("admin_visits", { p_days: days || 30 }, true)) || { days: [], sections: [] }; },
+    async adminLog(limit) { if (!REMOTE) return []; return (await rpc("admin_log_list", { p_limit: limit || 200 }, true)) || []; },
+    async adminBackup() { return rpc("admin_backup", {}, true); },
+    async adminRestore(data) { return rpc("admin_restore", { p_data: data }, true); },
     async teamList() { if (!REMOTE) return []; return (await rpc("team_list", {}, true)) || []; },
     async teamCreate(login, password, role) { return rpc("team_create", { p_login: login, p_password: password, p_role: role }, true); },
     async teamSetPassword(id, password) { return rpc("team_set_password", { p_user: id, p_password: password }, true); },
@@ -1481,6 +1499,15 @@
       return rows.length;
     },
     /* ----- Calendrier commun : anniversaires ----- */
+    async eventTemplates() {
+      if (!REMOTE) return local.read("leone.evTpl", []);
+      const r = await sb("settings?select=data&key=eq.event_templates"); return ((r[0] && r[0].data && r[0].data.list) || []).filter((x) => x && x.name && x.data);
+    },
+    async eventTemplatesSave(list) {
+      const clean = (list || []).slice(-30).map((x) => ({ name: String(x.name).slice(0, 60), data: x.data }));
+      if (!REMOTE) { local.write("leone.evTpl", clean); return; }
+      await sb("settings?key=eq.event_templates", { method: "PATCH", body: JSON.stringify({ data: { list: clean }, updated_at: new Date().toISOString() }) }, true);
+    },
     async birthdays() {
       if (!REMOTE) return local.read("leone.bdays", []).map((b) => ({ ...b, mine: b.mine === true }));
       return (await rpc("birthdays_public", { p_device: device() })) || [];

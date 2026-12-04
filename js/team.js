@@ -23,6 +23,12 @@
       changePw: "🔑 Nouveau mot de passe", newPwAsk: "Nouveau mot de passe (8 caractères minimum) :", pwDone: "Mot de passe changé ✓",
       setRole: "Changer de rôle", roleDone: "Rôle changé ✓",
       remove: "🗑️ Retirer", removeConfirm: "Retirer l'accès de « {l} » ? Son compte sera supprimé.", removed: "Accès retiré ✓",
+      logT: "📜 Journal des actions", logLead: "Qui a ajouté, modifié ou supprimé quoi dans Organiser, ces 180 derniers jours.", logNone: "Rien pour l'instant.", logMore: "Voir plus",
+      ops: { insert: "➕ ajout", update: "✏️ modif.", delete: "🗑️ suppr." },
+      tbls: { events: "Événement", announcements: "Info", guide_articles: "Mode d'emploi", pot_entries: "Cagnotte", inventory_groups: "Inventaire (groupe)", inventory_items: "Inventaire", polls: "Sondage", settings: "Réglage", cinema_sessions: "Séance ciné", bets: "Prono", quizzes: "Quiz", tournaments: "Tournoi", challenges: "Défi", event_photos: "Photo", admins: "Équipe (admin)", game_masters: "Équipe (maître du jeu)" },
+      bkT: "💾 Sauvegarde complète", bkLead: "Télécharge un fichier avec tout le contenu du site (événements, réponses, infos, mode d'emploi, cagnotte, inventaire, sondages, idées, séances, pronos, quiz, tournois, défis). Les clés secrètes et les abonnements aux notifications n'y sont jamais. Garde ce fichier en lieu sûr : il contient les prénoms des réponses.",
+      bkDl: "⬇️ Télécharger la sauvegarde", bkDone: "Sauvegarde téléchargée ✓", bkRestT: "Restaurer", bkRestLead: "Remet ce qui manque (par exemple après une suppression par erreur), sans rien écraser ni dupliquer.",
+      bkPick: "📂 Choisir un fichier de sauvegarde", bkBad: "Ce fichier n'est pas une sauvegarde LEONE.", bkAsk: "Restaurer la sauvegarde du {d} ? Tape RESTAURER pour confirmer.", bkWord: "RESTAURER", bkRestored: "Restauration terminée : {n} élément(s) remis.",
       errs: { TEAM_LOGIN: "Identifiant invalide : 3 à 40 caractères (lettres, chiffres, point, tiret).", TEAM_PASSWORD: "Mot de passe trop court (8 caractères minimum).", TEAM_TAKEN: "Cet identifiant existe déjà.", FORBIDDEN: "Réservé au propriétaire du site.", DB_OUTDATED: "Relance supabase.sql dans Supabase pour activer l'équipe." }
     },
     en: {
@@ -46,6 +52,12 @@
       changePw: "🔑 New password", newPwAsk: "New password (at least 8 characters):", pwDone: "Password changed ✓",
       setRole: "Change role", roleDone: "Role changed ✓",
       remove: "🗑️ Remove", removeConfirm: "Remove access for “{l}”? Their account will be deleted.", removed: "Access removed ✓",
+      logT: "📜 Activity log", logLead: "Who added, changed or deleted what in Organiser, over the last 180 days.", logNone: "Nothing yet.", logMore: "Show more",
+      ops: { insert: "➕ added", update: "✏️ edited", delete: "🗑️ deleted" },
+      tbls: { events: "Event", announcements: "News", guide_articles: "Guide", pot_entries: "Kitty", inventory_groups: "Inventory (group)", inventory_items: "Inventory", polls: "Poll", settings: "Setting", cinema_sessions: "Screening", bets: "Prediction", quizzes: "Quiz", tournaments: "Tournament", challenges: "Challenge", event_photos: "Photo", admins: "Team (admin)", game_masters: "Team (game master)" },
+      bkT: "💾 Full backup", bkLead: "Download one file with all the site's content (events, replies, news, guide, kitty, inventory, polls, ideas, screenings, predictions, quizzes, tournaments, challenges). Secret keys and notification subscriptions are never included. Keep this file safe: it contains the first names from replies.",
+      bkDl: "⬇️ Download the backup", bkDone: "Backup downloaded ✓", bkRestT: "Restore", bkRestLead: "Puts back what's missing (e.g. after a mistaken deletion), without overwriting or duplicating anything.",
+      bkPick: "📂 Choose a backup file", bkBad: "This file isn't a LEONE backup.", bkAsk: "Restore the backup from {d}? Type RESTORE to confirm.", bkWord: "RESTORE", bkRestored: "Restore finished: {n} item(s) put back.",
       errs: { TEAM_LOGIN: "Invalid login: 3 to 40 characters (letters, digits, dot, dash).", TEAM_PASSWORD: "Password too short (at least 8 characters).", TEAM_TAKEN: "This login already exists.", FORBIDDEN: "Owner only.", DB_OUTDATED: "Re-run supabase.sql in Supabase to enable the team." }
     }
   };
@@ -54,7 +66,7 @@
   const errTxt = (c, err) => {
     const L = T(c), code = err && err.code;
     if (code && L.errs[code]) return L.errs[code];
-    if (/team_|is_owner/.test(String(err && err.message))) return L.errs.DB_OUTDATED;
+    if (/team_|is_owner|admin_log|admin_backup|admin_restore/.test(String(err && err.message))) return L.errs.DB_OUTDATED;
     return c.errMsg(err);
   };
   // mot de passe lisible : 3 mots courts + 2 chiffres (sans caractères ambigus)
@@ -103,7 +115,54 @@
               <button class="btn btn-sm btn-danger" type="button" data-tdel="${c.esc(m.user_id)}" data-login="${c.esc(m.login)}">${c.esc(L.remove)}</button></div>`}
           </li>`).join("")}</ul>
         ${list.filter((m) => !m.owner).length ? "" : `<p class="card-meta">${c.esc(L.none)}</p>`}
+      </div>
+      <div class="panel team-admin">
+        <h2>${c.esc(L.logT)}</h2><p class="lead-sm">${c.esc(L.logLead)}</p>
+        <div id="tmLog"><p class="card-meta">…</p></div>
+      </div>
+      <div class="panel team-admin">
+        <h2>${c.esc(L.bkT)}</h2><p class="lead-sm">${c.esc(L.bkLead)}</p>
+        <div class="btn-row"><button class="btn btn-primary" type="button" id="bkDl">${c.esc(L.bkDl)}</button></div>
+        <h3>${c.esc(L.bkRestT)}</h3><p class="card-meta">${c.esc(L.bkRestLead)}</p>
+        <label class="btn btn-sm" for="bkFile">${c.esc(L.bkPick)}</label><input type="file" id="bkFile" accept="application/json,.json" hidden>
       </div>`;
+    // journal
+    let logN = 50;
+    const paintLog = async () => {
+      const box = c.$("#tmLog"); if (!box) return;
+      let rows = [];
+      try { rows = await Store.adminLog(logN + 1); } catch (err) { box.innerHTML = `<p class="notice">${c.esc(errTxt(c, err))}</p>`; return; }
+      const more = rows.length > logN; rows = rows.slice(0, logN);
+      box.innerHTML = rows.length ? `<ul class="admin-log">${rows.map((r) => `<li><span class="card-meta">${c.esc(when(r.at))}</span> <strong>${c.esc(r.actor || "?")}</strong> ${c.esc(L.ops[r.op] || r.op)} · ${c.esc(L.tbls[r.tbl] || r.tbl)}${r.label ? ` « ${c.esc(r.label)} »` : ""}</li>`).join("")}</ul>
+        ${more ? `<button class="btn btn-sm" type="button" id="logMore">${c.esc(L.logMore)}</button>` : ""}` : `<p class="card-meta">${c.esc(L.logNone)}</p>`;
+      const m = c.$("#logMore"); if (m) m.onclick = () => { logN += 100; paintLog(); };
+    };
+    paintLog();
+    // sauvegarde / restauration
+    c.$("#bkDl").onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        const data = await Store.adminBackup();
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+        const a = document.createElement("a"); a.href = url; a.download = `leone-sauvegarde-${new Date().toLocaleDateString("sv-SE")}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        c.toast(L.bkDone);
+      } catch (err) { c.toast(errTxt(c, err)); } finally { b.disabled = false; }
+    };
+    c.$("#bkFile").onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+      let data;
+      try { data = JSON.parse(await file.text()); } catch (err) { data = null; }
+      if (!data || data.app !== "leone") { c.toast(L.bkBad); return; }
+      const d = data.at ? new Date(data.at).toLocaleString(c.locale(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "?";
+      const typed = prompt(fill(L.bkAsk, { d }));
+      if (!typed || typed.trim().toUpperCase() !== L.bkWord) return;
+      try {
+        const r = await Store.adminRestore(data);
+        c.toast(fill(L.bkRestored, { n: Object.values(r || {}).reduce((n, x) => n + (Number(x) || 0), 0) }));
+        paintLog();
+      } catch (err) { c.toast(errTxt(c, err)); }
+    };
     const f = c.$("#tmForm");
     c.$("#tmGen").onclick = () => { f.pw.value = genPw(); f.pw.type = "text"; };
     c.$("#tmShow").onclick = () => { f.pw.type = f.pw.type === "password" ? "text" : "password"; };

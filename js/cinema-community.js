@@ -278,7 +278,7 @@
         else if (go) {
           const q = c.$("#ap_q").value.trim(), box = c.$("#ap_res"); if (q.length < 2) return;
           const r = await LEONE_TMDB.search(q, fr(c) ? "fr-FR" : "en-US");
-          box.innerHTML = r.map((x) => `<button type="button" class="cf-res" data-apadd="${x.type}:${x.id}">${x.poster ? `<img src="${c.esc(x.poster)}" alt="">` : `<span class="cf-res-noimg">🎬</span>`}<span><strong>${c.esc(x.title)}</strong> ${x.year ? `<small>(${x.year})</small>` : ""}</span></button>`).join("") || `<p class="card-meta">${c.esc(T(c).none)}</p>`;
+          box.innerHTML = r.map((x) => `<button type="button" class="cf-res" data-apadd="${x.type}:${x.id}">${x.poster ? `<img src="${c.esc(x.poster)}" alt="" loading="lazy" decoding="async">` : `<span class="cf-res-noimg">🎬</span>`}<span><strong>${c.esc(x.title)}</strong> ${x.year ? `<small>(${x.year})</small>` : ""}</span></button>`).join("") || `<p class="card-meta">${c.esc(T(c).none)}</p>`;
         } else if (ar) {
           const [type, id] = ar.dataset.apadd.split(":");
           const d = await LEONE_TMDB.details(type, id);

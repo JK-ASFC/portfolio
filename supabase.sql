@@ -2472,6 +2472,7 @@ begin
   delete from cinema_room_requests where ends_at < now() - interval '60 days';
   delete from bets where coalesce(closes_at, created_at) < now() - interval '12 months';
   delete from bet_players where last_seen < now() - interval '12 months';
+  if to_regclass('public.visits') is not null then execute 'delete from public.visits where day < current_date - 400'; end if;
   if (select drawn_at from santa_state) < now() - interval '60 days' then
     update santa_participants set target_id = null where target_id is not null;
     delete from santa_participants where true;
@@ -3627,6 +3628,148 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 grant execute on function public.cinema_rate(uuid, text, int, text, text) to anon, authenticated;
 grant execute on function public.cinema_history(text) to anon, authenticated;
+
+-- =============================================================
+-- Lot 5 : outils d'organisation
+-- =============================================================
+-- 📋 Modèles d'événements (Organiser → Nouvel événement → « Partir d'un modèle »)
+insert into public.settings (key, data) values ('event_templates', '{"list": []}'::jsonb) on conflict (key) do nothing;
+
+-- 👀 Visites anonymes : un compteur par jour et par rubrique, sans aucune donnée personnelle
+-- (ni adresse IP, ni identifiant d'appareil). Le site ne compte qu'une visite par rubrique et par jour et par appareil.
+create table if not exists public.visits (
+  day date not null default (now() at time zone 'Europe/Paris')::date,
+  section text not null check (section ~ '^[a-z_]{1,20}$'),
+  n int not null default 0,
+  primary key (day, section)
+);
+alter table public.visits enable row level security;
+drop policy if exists "visits admin" on public.visits;
+create policy "visits admin" on public.visits for select using (public.is_admin());
+
+create or replace function public.visit_hit(p_section text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare v_s text := lower(coalesce(p_section, ''));
+begin
+  if v_s not in ('home', 'event', 'agenda', 'cinema', 'games', 'bets', 'infos', 'pot', 'inventory', 'gallery', 'ads', 'polls', 'guide', 'santa', 'werewolf', 'search', 'app', 'other', 'total') then v_s := 'other'; end if;
+  insert into visits (section, n) values (v_s, 1)
+    on conflict (day, section) do update set n = least(visits.n + 1, 100000);
+end $$;
+grant execute on function public.visit_hit(text) to anon, authenticated;
+
+create or replace function public.admin_visits(p_days int default 30)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_days int := greatest(7, least(coalesce(p_days, 30), 366)); v_from date := (now() at time zone 'Europe/Paris')::date - (greatest(7, least(coalesce(p_days, 30), 366)) - 1);
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return jsonb_build_object(
+    'days', (select coalesce(jsonb_agg(jsonb_build_object('day', d::date, 'n', coalesce(v.n, 0)) order by d), '[]'::jsonb)
+             from generate_series(v_from, v_from + (v_days - 1), interval '1 day') d
+             left join visits v on v.day = d::date and v.section = 'total'),
+    'sections', (select coalesce(jsonb_agg(jsonb_build_object('section', section, 'n', n) order by n desc), '[]'::jsonb)
+                 from (select section, sum(n)::int n from visits where day >= v_from and section <> 'total' group by section) x));
+end $$;
+revoke all on function public.admin_visits(int) from public, anon;
+grant execute on function public.admin_visits(int) to authenticated;
+
+-- 📜 Journal des actions de l'équipe : qui (identifiant d'équipe), quoi, quand. Visible par le propriétaire seulement.
+-- Seules les actions faites avec un compte d'équipe connecté sont notées (pas celles des résidents). Gardé 180 jours.
+create table if not exists public.admin_log (
+  id bigserial primary key,
+  at timestamptz not null default now(),
+  actor text not null default '',
+  op text not null,
+  tbl text not null,
+  label text not null default ''
+);
+create index if not exists admin_log_at on public.admin_log (at desc);
+alter table public.admin_log enable row level security; -- aucune lecture directe : passer par admin_log_list()
+
+create or replace function public.admin_log_trg()
+returns trigger language plpgsql security definer set search_path = public, auth as $$
+declare r jsonb; v_lbl text; v_actor text;
+begin
+  if auth.uid() is null then return null; end if;
+  r := to_jsonb(coalesce(new, old));
+  v_lbl := coalesce(nullif(r->>'title', ''), nullif(r->'data'->>'title', ''), nullif(r->>'name', ''), nullif(r->>'label', ''),
+                    nullif(r->>'question', ''), nullif(r->>'key', ''), r->>'id', '');
+  if tg_table_name = 'settings' then v_lbl := r->>'key'; end if; -- jamais le contenu des réglages (clés)
+  select regexp_replace(coalesce(email::text, ''), '@leone\.local$', '') into v_actor from auth.users where id = auth.uid();
+  insert into admin_log (actor, op, tbl, label) values (coalesce(v_actor, '?'), lower(tg_op), tg_table_name, left(v_lbl, 120));
+  if random() < 0.02 then delete from admin_log where at < now() - interval '180 days'; end if;
+  return null;
+end $$;
+revoke all on function public.admin_log_trg() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['events', 'announcements', 'guide_articles', 'pot_entries', 'inventory_groups', 'inventory_items', 'polls',
+                           'settings', 'cinema_sessions', 'bets', 'quizzes', 'tournaments', 'challenges', 'event_photos', 'admins', 'game_masters'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop trigger if exists zz_admin_log on public.%I', t);
+      execute format('create trigger zz_admin_log after insert or update or delete on public.%I for each row execute function public.admin_log_trg()', t);
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.admin_log_list(p_limit int default 200)
+returns setof public.admin_log language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  return query select * from admin_log order by at desc, id desc limit greatest(1, least(coalesce(p_limit, 200), 1000));
+end $$;
+revoke all on function public.admin_log_list(int) from public, anon;
+grant execute on function public.admin_log_list(int) to authenticated;
+
+-- 💾 Sauvegarde complète (propriétaire) : un fichier avec tout le contenu du site
+-- (événements, réponses, infos, mode d'emploi, cagnotte, inventaire, sondages, idées, séances, pronos, quiz, tournois, défis).
+-- Jamais : clés et mots de passe (réglages tmdb, régie), abonnements aux notifications, comptes.
+-- Restauration : remet ce qui manque, sans rien écraser ni dupliquer.
+create or replace function public.backup_tables() returns text[] language sql immutable as $$
+  select array['events', 'responses', 'proposals', 'announcements', 'guide_articles', 'pot_entries', 'inventory_groups', 'inventory_items',
+               'polls', 'cinema_sessions', 'bet_config', 'bets', 'quizzes', 'tournaments', 'challenges', 'settings'];
+$$;
+
+create or replace function public.admin_backup()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare t text; v jsonb; out jsonb := jsonb_build_object('app', 'leone', 'version', 1, 'at', now());
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  foreach t in array public.backup_tables() loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    if t = 'settings' then
+      select coalesce(jsonb_agg(to_jsonb(x)), '[]'::jsonb) into v from settings x where x.key not in ('tmdb', 'push');
+    else
+      execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', t) into v;
+    end if;
+    out := out || jsonb_build_object(t, v);
+  end loop;
+  return out;
+end $$;
+
+create or replace function public.admin_restore(p_data jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare t text; n int; res jsonb := '{}'::jsonb;
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if coalesce(p_data->>'app', '') <> 'leone' then raise exception 'INVALID'; end if;
+  foreach t in array public.backup_tables() loop  -- ordre : parents avant enfants
+    if to_regclass('public.' || t) is null or jsonb_typeof(p_data->t) <> 'array' then continue; end if;
+    if t = 'settings' then
+      insert into settings select * from jsonb_populate_recordset(null::settings, p_data->t) x where x.key not in ('tmdb', 'push') on conflict do nothing;
+    else
+      execute format('insert into public.%I select * from jsonb_populate_recordset(null::public.%I, $1) on conflict do nothing', t, t) using p_data->t;
+    end if;
+    get diagnostics n = row_count;
+    res := res || jsonb_build_object(t, n);
+  end loop;
+  return res;
+end $$;
+revoke all on function public.admin_backup() from public, anon;
+revoke all on function public.admin_restore(jsonb) from public, anon;
+grant execute on function public.admin_backup() to authenticated;
+grant execute on function public.admin_restore(jsonb) to authenticated;
 
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).

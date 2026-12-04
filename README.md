@@ -359,6 +359,22 @@ Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** so
 - la participation par événement (graphique et tableau) ;
 - les idées les plus aimées, le pot, les articles en rupture, les sondages ouverts ;
 - l'envoi de notifications.
+- 👀 les **visites des 30 derniers jours** (graphique, rubriques les plus vues, tableau) : comptage anonyme, une visite par appareil, par rubrique et par jour ; ni adresse IP, ni identifiant, ni cookie. Effacé après 400 jours.
+
+### 📋 Modèles d'événements
+Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre FR/EN, description, couleur, liste « À ramener », questions) : 3 modèles intégrés (raclette, ciné, tournoi) + ceux que l'équipe enregistre avec « 💾 Enregistrer comme modèle » (30 max, sans date). Il reste à choisir la date.
+
+### 🖼️ Visuels à partager
+- Page d'un événement à venir → « 🖼️ Visuel à partager » : image 1080×1350 (titre, date, heure, lieu, besoins, QR code vers la page), en français ou en anglais, avec le message à coller.
+- Paris & pronos → 🏆 Classement → « 🖼️ Image du classement » : podium + suite du classement (pseudos uniquement).
+
+### 📜 Journal des actions et 💾 sauvegarde complète (propriétaire, onglet 👥 Équipe)
+- **Journal** : qui (identifiant d'équipe) a ajouté / modifié / supprimé quoi (événement, info, mode d'emploi, pot, inventaire, sondage, séance, prono, quiz, tournoi, défi, photo, réglage, équipe), gardé 180 jours. Le contenu des réglages (clés) n'est jamais noté, seulement leur nom.
+- **Sauvegarde** : un fichier JSON avec tout le contenu du site (y compris les prénoms des réponses : à garder en lieu sûr). Jamais les clés TMDB / régie, ni les abonnements aux notifications, ni les comptes.
+- **Restauration** : remet ce qui manque, sans rien écraser ni dupliquer (confirmation en tapant RESTAURER).
+
+### ⚡ Vitesse
+Polices préchargées et servies depuis la copie locale de l'appli, connexion à la base ouverte dès le début, affiches TMDB à la taille de l'écran (w342 sur téléphone), images chargées seulement quand elles apparaissent.
 
 ## Écran TV (salle commune)
 
