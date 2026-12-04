@@ -73,8 +73,11 @@
       aLiveT: "🎬 Pendant l'émission", aLiveHelp: "① Ouvre les pronostics → ② 🔒 bloque-les dès la révélation à l'écran → ③ coche la bonne réponse → les points tombent → ④ ouvre la manche suivante.",
       aOpenNow: "▶️ Ouvrir", aLock: "🔒 Bloquer", aLockRound: "🔒 Bloquer tout « {r} »", aOpenRound: "▶️ Ouvrir tout « {r} »", aLocked: "Pronostics bloqués 🔒", aOpened: "Pronostics ouverts ▶️", aLockConfirm: "Bloquer ? Plus personne ne pourra changer son pronostic.",
       aCodeT: "🔒 Partie privée", aCodeHelp: "Avec un code, seuls ceux qui ont le code (ou le lien d'invitation) voient et rejoignent la partie. Vide = ouvert à tous les résidents. Les joueurs déjà inscrits restent.", aCodeSave: "Enregistrer le code", aCodeSaved: "Code enregistré ✓", aCodeLink: "Lien d'invitation", aCopy: "Copier", aCopied: "Lien copié ✓",
-      aCastT: "🐺 Candidats de l'émission", aCastHelp: "Ils servent de réponses aux pronostics. Coche « éliminé » au fil des épisodes : ils restent visibles mais barrés.", aSeason: "Saison", aSeasonPh: "ex. Saison 3", aAddPlayer: "＋ Candidat", aOut: "Éliminé", aName: "Prénom", aJob: "Métier",
+      aCastT: "🐺 Candidats de l'émission", aCastHelp: "Ils servent de réponses aux pronostics. Coche « éliminé » au fil des épisodes : ils restent visibles mais barrés. ▲ ▼ : change l'ordre d'affichage (puis « Enregistrer les candidats »).", aSeason: "Saison", aSeasonPh: "ex. Saison 3", aAddPlayer: "＋ Candidat", aOut: "Éliminé", aName: "Prénom", aJob: "Métier",
       aPhoto: "Ajouter une photo", aPhotoUrl: "Photo depuis une adresse web", aPhotoDel: "Retirer la photo", aPhotoUrlAsk: "Adresse de l'image (clic droit sur la photo → « Copier l'adresse de l'image »)", aPhotoBad: "Il faut une adresse qui commence par https://", aPhotoSending: "Envoi de la photo…", aPhotoSaved: "Photo enregistrée ✓", aPhotoGone: "Photo retirée ✓",
+      aOrderT: "↕️ Ordre d'affichage des pronos", aOrderHelp: "Monte ou descends les pronos avec ▲ ▼, puis enregistre : les joueurs les verront dans cet ordre (dans chaque rubrique). Les nouveaux pronos se placent à la fin tant que tu ne les ranges pas.",
+      aOrderSave: "Enregistrer l'ordre", aOrderAuto: "↺ Ordre automatique", aOrderAutoAsk: "Revenir à l'ordre automatique (par date) pour cette ligue ?", aOrderSaved: "Ordre enregistré ✓",
+      aOrdOpen: "ouvert", aOrdClosed: "à trancher", aOrdSoon: "à venir", aOrdDone: "passé", aUp: "Monter", aDown: "Descendre",
       aS3: "📥 Casting saison 3 (Canal+)", aS3Done: "{n} candidat(s) ajouté(s) : vérifie, complète (photos, 3 joueurs manquants) puis enregistre.", aSaveCast: "Enregistrer les candidats", aCastSaved: "Candidats enregistrés ✓",
       aNewT: "➕ Nouveau pronostic", aEditT: "✏️ Modifier le pronostic", aTpl: "Modèles", aRound: "Épisode / manche", aRoundPh: "ex. Épisode 3", aTitle: "Question", aDetail: "Précision (facultatif)", aOptions: "Réponses possibles (une par ligne)", aFillCast: "👥 Mettre les candidats encore en jeu",
       aCat: "Catégorie", aPoints: "Points", aBonus: "⭐ Pari bonus (facultatif, plus difficile)", aOpens: "Ouverture", aCloses: "Fermeture automatique (facultatif)", aClosesHelp: "Vide = tu le bloques toi-même avec 🔒 au moment de la révélation.", aSave: "Enregistrer", aCancelEdit: "Annuler", aSaved: "Pronostic enregistré ✓", aNeed: "Il faut une question, au moins 2 réponses (et une fermeture après l'ouverture).",
@@ -156,8 +159,11 @@
       aLiveT: "🎬 During the show", aLiveHelp: "① Open predictions → ② 🔒 lock them as soon as it's revealed on screen → ③ tick the right answer → points are added → ④ open the next round.",
       aOpenNow: "▶️ Open", aLock: "🔒 Lock", aLockRound: "🔒 Lock all “{r}”", aOpenRound: "▶️ Open all “{r}”", aLocked: "Predictions locked 🔒", aOpened: "Predictions open ▶️", aLockConfirm: "Lock? Nobody will be able to change their prediction.",
       aCodeT: "🔒 Private game", aCodeHelp: "With a code, only people with the code (or invitation link) can see and join. Empty = open to all residents. Existing players stay.", aCodeSave: "Save code", aCodeSaved: "Code saved ✓", aCodeLink: "Invitation link", aCopy: "Copy", aCopied: "Link copied ✓",
-      aCastT: "🐺 Contestants of the show", aCastHelp: "They're the answers of predictions. Tick “eliminated” as episodes go: they stay visible but crossed out.", aSeason: "Season", aSeasonPh: "e.g. Season 3", aAddPlayer: "＋ Contestant", aOut: "Eliminated", aName: "First name", aJob: "Job",
+      aCastT: "🐺 Contestants of the show", aCastHelp: "They're the answers of predictions. Tick “eliminated” as episodes go: they stay visible but crossed out. ▲ ▼: change the display order (then “Save contestants”).", aSeason: "Season", aSeasonPh: "e.g. Season 3", aAddPlayer: "＋ Contestant", aOut: "Eliminated", aName: "First name", aJob: "Job",
       aPhoto: "Add a photo", aPhotoUrl: "Photo from a web address", aPhotoDel: "Remove the photo", aPhotoUrlAsk: "Image address (right-click the photo → “Copy image address”)", aPhotoBad: "The address must start with https://", aPhotoSending: "Uploading the photo…", aPhotoSaved: "Photo saved ✓", aPhotoGone: "Photo removed ✓",
+      aOrderT: "↕️ Display order of predictions", aOrderHelp: "Move predictions up or down with ▲ ▼, then save: players will see them in this order (within each section). New predictions go to the end until you place them.",
+      aOrderSave: "Save order", aOrderAuto: "↺ Automatic order", aOrderAutoAsk: "Go back to the automatic order (by date) for this league?", aOrderSaved: "Order saved ✓",
+      aOrdOpen: "open", aOrdClosed: "to judge", aOrdSoon: "upcoming", aOrdDone: "past", aUp: "Move up", aDown: "Move down",
       aS3: "📥 Season 3 cast (Canal+)", aS3Done: "{n} contestant(s) added: check, complete (photos, 3 missing players) then save.", aSaveCast: "Save contestants", aCastSaved: "Contestants saved ✓",
       aNewT: "➕ New prediction", aEditT: "✏️ Edit prediction", aTpl: "Templates", aRound: "Episode / round", aRoundPh: "e.g. Episode 3", aTitle: "Question", aDetail: "Details (optional)", aOptions: "Possible answers (one per line)", aFillCast: "👥 Use contestants still in the game",
       aCat: "Category", aPoints: "Points", aBonus: "⭐ Bonus bet (optional, harder)", aOpens: "Opens", aCloses: "Automatic close (optional)", aClosesHelp: "Empty = you lock it yourself with 🔒 at the reveal.", aSave: "Save", aCancelEdit: "Cancel", aSaved: "Prediction saved ✓", aNeed: "A question, at least 2 answers (and a close after the opening) are needed.",
@@ -310,16 +316,18 @@
     const f = foldGet(), open = key in f ? f[key] : defOpen;
     return `<details class="bt-sec" data-sec="${key}" ${open ? "open" : ""}><summary><h2 class="bt-h">${c.esc(title)}${count ? ` <span class="bt-count">${count}</span>` : ""}</h2></summary>${body}</details>`;
   }
+  // ordre choisi par l'organisateur (les pronos sans ordre gardent l'ordre automatique, après les autres)
+  const manual = (a, b) => (a.sort == null ? 1e9 : a.sort) - (b.sort == null ? 1e9 : b.sort);
   function pronosView(c, L, bets, set) {
     const outSet = new Set((set.lgPlayers || []).filter((p) => p.out).map((p) => p.name.toLowerCase()));
     const cards = (l) => `<div class="bt-list">${l.map((b) => card(c, L, b, outSet)).join("")}</div>`;
     const isSeason = (b) => SEASON.includes(b.round);
     const running = (b) => ["open", "closed", "upcoming"].includes(b.status);
     const order = { open: 0, closed: 1, upcoming: 2 };
-    const sortRun = (l) => l.sort((a, b) => order[a.status] - order[b.status] || (a.status === "upcoming" ? a.opens_at.localeCompare(b.opens_at) : closeKey(a).localeCompare(closeKey(b))));
+    const sortRun = (l) => l.sort((a, b) => manual(a, b) || order[a.status] - order[b.status] || (a.status === "upcoming" ? a.opens_at.localeCompare(b.opens_at) : closeKey(a).localeCompare(closeKey(b))));
     const live = sortRun(bets.filter((b) => running(b) && !isSeason(b)));
     const season = sortRun(bets.filter((b) => running(b) && isSeason(b)));
-    const past = bets.filter((b) => b.status === "resolved" || b.status === "cancelled");
+    const past = bets.filter((b) => b.status === "resolved" || b.status === "cancelled").sort(manual);
     // en cours : par catégorie, les fiches personnages à part
     const groups = [...catKeys().map((k) => [catName(L, k), live.filter((b) => !isFiche(b) && (b.cat || "") === k)]), [L.fiches, live.filter(isFiche)]].filter(([, l]) => l.length);
     const nLive = live.filter((b) => b.status === "open").length, nSeason = season.filter((b) => b.status === "open").length;
@@ -452,6 +460,9 @@
     list.forEach((b) => { const s = st(b); (s === "resolved" || s === "cancelled" ? groups.done : groups[s]).push(b); });
     groups.open.sort((a, b) => closeKey(a).localeCompare(closeKey(b))); groups.upcoming.sort((a, b) => a.opens_at.localeCompare(b.opens_at));
     const roundsOf = (l) => [...new Set(l.map((b) => b.round).filter(Boolean))];
+    // pronos affichés (en cours, à venir, puis passés) dans l'ordre vu par les joueurs
+    const stOrd = { open: 0, closed: 1, upcoming: 2, resolved: 3, cancelled: 3 };
+    const ordList = list.slice().sort((a, b) => (stOrd[st(a)] === 3) - (stOrd[st(b)] === 3) || manual(a, b) || stOrd[st(a)] - stOrd[st(b)] || closeKey(a).localeCompare(closeKey(b)));
     const cast = set.lgPlayers || [];
     customCats = set.cats || [];
     castByName = new Map((set.lgPlayers || []).map((p) => [norm(p.name), p]));
@@ -484,6 +495,12 @@
           ${groups.upcoming.length ? groups.upcoming.map((b) => adminRow(c, L, b, counts[b.id], "upcoming")).join("") : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
           <details><summary><h3 class="bt-inline">${c.esc(L.aDone)} (${groups.done.length})</h3></summary>${groups.done.map((b) => adminRow(c, L, b, counts[b.id], "done")).join("")}</details>
         </section>
+
+        <section class="panel"><details class="bt-orderbox" id="btOrderBox"><summary><h2 class="bt-inline">${c.esc(L.aOrderT)}</h2></summary>
+          <p class="card-meta">${c.esc(L.aOrderHelp)}</p>
+          ${ordList.length ? `<ol class="bt-order" id="btOrder">${ordList.map((b) => orderRow(c, L, b, st(b))).join("")}</ol>
+          <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btSaveOrder">${c.esc(L.aOrderSave)}</button><button class="btn btn-sm" type="button" id="btAutoOrder">${c.esc(L.aOrderAuto)}</button></div>` : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
+        </details></section>
 
         ${league === "lg" ? `<section class="panel"><h2>${c.esc(L.aEpT)}</h2><p class="card-meta">${c.esc(L.aEpHelp)}</p>
           <form class="form" id="btEp" novalidate>
@@ -541,9 +558,14 @@
       </div>`;
     bindAdmin(c, L, tabs, list, set, tpls, groups, st);
   }
+  function orderRow(c, L, b, s) {
+    const lab = { open: L.aOrdOpen, closed: L.aOrdClosed, upcoming: L.aOrdSoon, resolved: L.aOrdDone, cancelled: L.aOrdDone }[s];
+    return `<li class="bt-ordrow ${s === "resolved" || s === "cancelled" ? "is-dim" : ""}" data-oid="${c.esc(b.id)}"><span class="bt-ordtxt"><strong>${b.bonus ? "⭐ " : ""}${c.esc(b.title)}</strong> <small>${c.esc(lab)}${b.round ? " · " + c.esc(b.round) : ""}</small></span>
+      <span class="bt-move"><button type="button" class="btn btn-sm" data-mv="-1" aria-label="${c.esc(L.aUp)}">▲</button><button type="button" class="btn btn-sm" data-mv="1" aria-label="${c.esc(L.aDown)}">▼</button></span></li>`;
+  }
   function castRow(c, L, p, i) {
     const facts = [...(p.roles || []).map((r) => "🎭 " + r), p.fate ? (p.outRound ? fill(L.outOn, { f: p.fate, r: p.outRound }) : p.fate) : ""].filter(Boolean);
-    return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""} data-photo="${c.esc(p.photo || "")}">${avatar(c, p)}
+    return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""} data-photo="${c.esc(p.photo || "")}"><span class="bt-move"><button type="button" class="btn btn-sm" data-cmv="-1" aria-label="${c.esc(L.aUp)}">▲</button><button type="button" class="btn btn-sm" data-cmv="1" aria-label="${c.esc(L.aDown)}">▼</button></span>${avatar(c, p)}
       <label class="btn btn-sm bt-cpick" title="${c.esc(L.aPhoto)}">📷<input type="file" accept="image/*" class="bt-cfile" hidden></label><button type="button" class="btn btn-sm" data-curl title="${c.esc(L.aPhotoUrl)}">🔗</button>${p.photo ? `<button type="button" class="btn btn-sm" data-cnophoto title="${c.esc(L.aPhotoDel)}">🚫</button>` : ""}
       <input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom" placeholder="${c.esc(L.aName)}"><input type="text" class="bt-cjob" maxlength="60" value="${c.esc(p.job || "")}" aria-label="${c.esc(L.aJob)}" placeholder="${c.esc(L.aJob)}"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label>
       ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}` : ""}
@@ -658,6 +680,21 @@
       if (t.closest("#bfCancel")) { editing = null; return again(); }
       if (t.closest("#btAddP")) { c.$("#btCast").insertAdjacentHTML("beforeend", castRow(c, L, { name: "", out: false })); c.$("#btCast .bt-castrow:last-child .bt-cname").focus(); return; }
       if (t.closest("[data-cdel]")) { t.closest(".bt-castrow").remove(); return; }
+      const mv = t.closest("[data-mv], [data-cmv]");
+      if (mv) {
+        const cls = mv.dataset.mv ? ".bt-ordrow" : ".bt-castrow", row = mv.closest(cls), up = Number(mv.dataset.mv || mv.dataset.cmv) < 0;
+        const box = row.nextElementSibling && row.nextElementSibling.classList.contains("bt-act") ? row.nextElementSibling : null;
+        if (box) box.remove();
+        let sib = up ? row.previousElementSibling : row.nextElementSibling;
+        while (sib && !sib.matches(cls)) sib = up ? sib.previousElementSibling : sib.nextElementSibling;
+        if (!sib) return;
+        if (up) sib.before(row); else sib.after(row);
+        row.classList.add("is-moved"); setTimeout(() => row.classList.remove("is-moved"), 600);
+        mv.focus();
+        const hint = mv.dataset.cmv ? c.$("#btSaveCast") : c.$("#btSaveOrder");
+        if (hint) hint.classList.add("is-pending");
+        return;
+      }
       if (t.closest("#btS3")) {
         const have = new Set(curCast().map((p) => norm(p.name)));
         const add = S3_CAST.filter(([n]) => !have.has(norm(n)));
@@ -685,6 +722,11 @@
           return setPhoto(row, u);
         }
         if (t.closest("[data-cnophoto]")) return setPhoto(t.closest(".bt-castrow"), "");
+        if (t.closest("#btSaveOrder")) {
+          await Store.betsReorder(league, [...document.querySelectorAll(".bt-ordrow")].map((r) => r.dataset.oid));
+          c.toast(L.aOrderSaved); return again();
+        }
+        if (t.closest("#btAutoOrder")) { if (!confirm(L.aOrderAutoAsk)) return; await Store.betsReorder(league, []); c.toast(L.aOrderSaved); return again(); }
         if (t.closest("#btSaveCast")) { await saveSet({ season: c.$("#bt_season").value }); c.toast(L.aCastSaved); return again(); }
         if (t.closest("#btSaveCats")) {
           const cats = [...document.querySelectorAll(".bt-catrow")].map((r) => ({ k: r.dataset.k || "c" + Math.random().toString(36).slice(2, 8), emoji: r.querySelector(".bt-cemoji").value.trim(), label: r.querySelector(".bt-clabel").value.trim() })).filter((x) => x.label);

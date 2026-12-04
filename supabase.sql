@@ -2097,6 +2097,8 @@ create table if not exists public.bets (
   check (closes_at > opens_at)
 );
 create index if not exists bets_league_idx on public.bets (league, opens_at);
+-- ordre d'affichage choisi par l'organisateur (null = ordre automatique)
+alter table public.bets add column if not exists sort int;
 -- ligues libres (Koh-Lanta, Star Ac, matchs, Eurovision…) en plus de « lg » et « leone »
 alter table public.bets drop constraint if exists bets_league_check;
 alter table public.bets add constraint bets_league_check check (league ~ '^[a-z0-9]{2,12}$');
@@ -2286,7 +2288,7 @@ begin
     into my from public.bets_scores(p_league) s where s.device_hash = dev;
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', b.id, 'round', b.round, 'cat', b.cat, 'topic', b.topic, 'title', b.title, 'detail', b.detail, 'points', b.points, 'bonus', b.bonus,
-      'opens_at', b.opens_at, 'closes_at', b.closes_at,
+      'opens_at', b.opens_at, 'closes_at', b.closes_at, 'sort', b.sort,
       'status', case when b.cancelled then 'cancelled' when b.answers is not null then 'resolved' when now() < b.opens_at then 'upcoming'
                      when b.closes_at is not null and now() >= b.closes_at then 'closed' else 'open' end,
       'options', case when now() < b.opens_at then null else b.options end,
@@ -2321,6 +2323,21 @@ begin
 end $$;
 
 -- organisateur : nombre de paris par pari (même avant la clôture)
+-- ordre d'affichage des pronos : la liste d'identifiants dans l'ordre voulu (vide = ordre automatique)
+create or replace function public.bets_reorder(p_league text, p_ids uuid[])
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_game_master() then raise exception 'AUTH'; end if;
+  if coalesce(array_length(p_ids, 1), 0) > 300 then raise exception 'INVALID'; end if;
+  update bets set sort = null where league = p_league;
+  update bets b set sort = x.i from unnest(p_ids) with ordinality as x(id, i) where b.id = x.id and b.league = p_league;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.bets_reorder(text, uuid[]) from public;
+grant execute on function public.bets_reorder(text, uuid[]) to authenticated;
+
 create or replace function public.bets_admin_counts()
 returns jsonb language plpgsql security definer set search_path = public as $$
 begin

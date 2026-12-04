@@ -1028,6 +1028,7 @@
     async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },
     async betsLeave() { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_leave", { p_device: device() }); },
     async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc.nullsfirst&limit=300`, {}, true); },
+    async betsReorder(league, ids) { return rpc("bets_reorder", { p_league: league, p_ids: ids }, true); },
     async betsAdminCounts() { if (!REMOTE) return {}; return (await rpc("bets_admin_counts", {}, true)) || {}; },
     async betsSave(b) {
       if (!REMOTE) throw fail("ONLINE");
