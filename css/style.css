@@ -1597,3 +1597,16 @@ img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line);
 .btn.is-pending { animation: btPend 1s ease-in-out infinite alternate; }
 @keyframes btPend { to { box-shadow: 0 0 0 4px var(--sun); } }
 @media (prefers-reduced-motion: reduce) { .btn.is-pending { animation: none; box-shadow: 0 0 0 4px var(--sun); } }
+/* Cinéma : visuel à partager */
+.cine-share .cine-dialog-box { max-width: 620px; }
+.cine-share .cs-langs { display: flex; gap: 8px; margin: 12px 0; }
+.cine-share .cs-prev { display: grid; place-items: center; min-height: 200px; background: #000; border-radius: 14px; padding: 10px; }
+.cine-share .cs-prev img { width: 100%; max-width: 420px; height: auto; border-radius: 8px; }
+.cine-share .cs-prev .card-meta { color: #f6eedc; }
+.cine-share .cs-acts { margin: 12px 0; }
+.cine-share .cs-cap { display: grid; gap: 6px; margin: 8px 0; font-weight: 700; }
+.cine-share .cs-cap textarea { width: 100%; font: inherit; font-weight: 400; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); resize: vertical; }
+.cine-dialog.cine-share { background: var(--paper); max-height: 94vh; overflow: auto; }
+.cine-share .cine-dialog-box { padding: 4px 16px 16px; }
+.cine-share .cine-dialog-box h2 { color: var(--ink); padding: 12px 44px 4px 0; }
+.cine-share .cine-dialog-close { color: var(--ink); }

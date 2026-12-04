@@ -67,6 +67,7 @@
     C().bindPosters(root);
     root.onclick = async (e) => {
       const b = e.target.closest("[data-trailer]"); if (b) return trailerDialog(c, b.dataset.trailer, b.dataset.title);
+      const sh = e.target.closest("[data-cshare]"); if (sh) { const s = all.find((x) => x.id === sh.dataset.cshare); if (s) window.LEONE_CINESHARE.open(c, s); return; }
       const v = e.target.closest("[data-cview]"); if (v) { store(viewKey, v.dataset.cview); return renderProg(c, root); }
       const d = e.target.closest("[data-pday]"); if (d) { planDay = d.dataset.pday; planSel = ""; return renderProg(c, root); }
       const t = e.target.closest("[data-psel]"); if (t) { planSel = planSel === t.dataset.psel ? "" : t.dataset.psel; return renderProg(c, root); }
@@ -75,6 +76,7 @@
     };
     CC.bindBooking(c, root, () => renderProg(c, root));
   }
+  const shareBtn = (c, s) => `<button type="button" class="btn btn-sm" data-cshare="${c.esc(s.id)}">${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}</button>`;
   const verBadge = (c, s) => `<span class="cgr-v is-${c.esc(s.audio || "vf")}">${c.esc((s.audio || "vf").toUpperCase())}</span>`;
   const hostLine = (c, ctx, s) => (ctx.mine.has(s.id) ? `<p class="card-meta cine-host">${c.esc(ctx.L.byYou)} · <button type="button" class="linkish" data-unprog="${c.esc(s.id)}">${c.esc(ctx.L.unprog)}</button></p>`
     : s.hostName ? `<p class="card-meta cine-host">${c.esc(fillTx(ctx.L.by, { x: s.hostName }))}</p>` : "");
@@ -130,7 +132,7 @@
       ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
       ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
       ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)}</li>`).join("")}</ol>` : ""}
-      ${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}
+      <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}</div>
       ${Store.remote && !live ? CC.bookHTML(c, s, ctx.books[s.id]) : ""}`;
   }
   function postersHTML(c, ctx, all) {
@@ -167,7 +169,7 @@
               ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
               ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p, i, a) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)} <span class="card-meta">· ${c.esc(C().fmtDuration(p.duration))}</span></li>${i < a.length - 1 && s.breakMin ? `<li class="cine-break">☕ ${c.esc(c.t("cine.break", { n: s.breakMin }))}</li>` : ""}`).join("")}</ol>` : ""}
               <p class="card-meta">🎬 ${c.esc(c.t("cine.room"))} · ${c.esc(c.t("cine.ends", { x: hhmm(c, C().endOf(s)) }))}</p>
-              ${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}
+              <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}</div>
               ${Store.remote && !live ? CC.bookHTML(c, s, books[s.id]) : ""}
             </div>
           </article>`;
@@ -304,7 +306,7 @@
               <div><h3>${s.kind !== "film" ? C().KINDS[s.kind].emoji + " " : ""}${c.esc(s.title)}${s.parts && s.parts.length > 1 ? ` <small>(${s.parts.length})</small>` : ""} ${C().platformBadge(s.platform)}</h3>
                 <div class="meta">${c.esc(d.toLocaleString(c.locale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${c.esc(C().fmtDuration(s.durationMin))}${s.status === "cancelled" ? ` · ${c.esc(T.cancelled)}` : past ? ` · ${c.esc(T.past)}` : ""}</div>
                 ${remote && !past ? bookList(c, s, bySession[s.id] || []) : ""}</div>
-              <div class="admin-actions"><button class="btn btn-sm" data-cnedit="${c.esc(s.id)}">${c.esc(T.edit)}</button><button class="btn btn-sm btn-danger" data-cndel="${c.esc(s.id)}" data-title="${c.esc(s.title)}">${c.esc(T.del)}</button></div></div>`;
+              <div class="admin-actions">${!past && s.status !== "cancelled" ? `<button class="btn btn-sm btn-primary" data-cnshare="${c.esc(s.id)}">${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}</button>` : ""}<button class="btn btn-sm" data-cnedit="${c.esc(s.id)}">${c.esc(T.edit)}</button><button class="btn btn-sm btn-danger" data-cndel="${c.esc(s.id)}" data-title="${c.esc(s.title)}">${c.esc(T.del)}</button></div></div>`;
           }).join("") : `<div class="empty">${c.esc(c.t("cine.none"))}</div>`}</div>
         </section>
 
@@ -406,6 +408,8 @@
     c.$("#cnAdd").onclick = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 30, 0, 0); editing = { startsAt: d.toISOString(), platform: "disney", preshowMin: 15, durationMin: 120, age: "tp" }; again(); };
     const root = c.$("#adminRoot");
     root.onclick = async (ev) => {
+      const shr = ev.target.closest("[data-cnshare]");
+      if (shr) { const s = upcoming.find((x) => x.id === shr.dataset.cnshare); if (s) window.LEONE_CINESHARE.open(c, s); return; }
       const ed = ev.target.closest("[data-cnedit]"), del = ev.target.closest("[data-cndel]"), cmd = ev.target.closest("[data-cncmd]");
       try {
         if (ed) { editing = await Store.cinemaGet(ed.dataset.cnedit) || (await Store.cinemaList({ all: true })).find((s) => s.id === ed.dataset.cnedit); again(); window.scrollTo(0, 0); }

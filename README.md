@@ -33,6 +33,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - Toujours au début : **jingle LEONE** (option), titre du film, **message spécial** de la séance. Toujours à la fin : « Éteignez vos téléphones » puis « Bonne séance ».
   - **Programme spécial par séance** : dans la fiche d'une séance, « Programme spécial pour cette séance » part d'une copie du programme par défaut (colonne `cinema_sessions.preshow`). Les anciens réglages (bandes-annonces / pubs / ordre) sont convertis automatiquement en lignes.
 - **Écran d'entrée animé** : les 3 prochaines séances défilent toutes les 20 s, la bande-annonce passe en fond (sans le son), et le QR code « 🙋 Je viens » affiche les places prises.
+- **🖼️ Visuel WhatsApp** : sur chaque séance programmée (onglet Cinéma et Organiser → Cinéma), un bouton génère l'image d'annonce au style de l'écran `cinema.html` (affiche, titre, date et heure, version, infos, résumé ou épisodes, QR vers le programme), en **français ou en anglais**. On la télécharge en PNG (1080×1350) ou on la partage directement depuis le téléphone, avec un message prêt à coller.
 - **`cinema.html`** : l'écran d'entrée « Prochaine séance », façon CGR ou Mégarama. Il affiche l'affiche, l'horaire, le compte à rebours, les infos du film, les séances suivantes et un QR code vers le programme.
 - **`cinema.html#preshow/<id>`** : l'avant-séance sur le projecteur, qui se cale sur l'heure du film :
   1. une introduction ;
