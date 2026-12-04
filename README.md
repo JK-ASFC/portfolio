@@ -292,6 +292,7 @@ Menu **Plus → Jeux & classement** (`#/jeux`).
 - **🧠 Quiz du vendredi** : Organiser → 🧠 Quiz. Prépare les questions (2 à 4 réponses, coche la bonne), puis **Lancer le quiz** et pilote le direct : *Montrer la réponse*, *Question suivante*, *Terminer*. Les voisins répondent sur leur téléphone (`#/jeux/quiz`) ; plus on répond vite, plus on marque (500 + bonus jusqu'à 500). L'**écran TV** bascule tout seul sur le quiz (question, chrono, réponses, classement et QR pour jouer) tant qu'il est en cours.
 - **🥊 Tournois** : Organiser → 🥊 Tournois. Crée le tournoi (inscriptions ouvertes), ajoute des joueurs à la main si besoin, puis **Tirer au sort et lancer** : le tableau est généré (qualifiés d'office si le nombre n'est pas une puissance de 2). Chaque joueur saisit le score de son match depuis son téléphone ; l'organisateur peut corriger tant que le match suivant n'est pas joué.
 - **Ligues de pronos personnalisées** (Paris & pronos → ＋ Nouvelle ligue) : Star Academy, Koh-Lanta, foot… en plus de Loup Garou et LEONE.
+- **💾 Sauvegarde & modèles** (Paris & pronos) : enregistre les questions comme modèles pour les remettre en un clic ; un prono supprimé reste gardé dans les modèles. **Exporter** télécharge un fichier avec tous les pronos de toutes les ligues (sans les votes des joueurs) ; **Importer** remet ce qui manque, sans doublon.
 - Les comptes **maître du jeu** ont accès aux Paris, au Quiz et aux Tournois.
 - Notifications automatiques : début d'un quiz, ouverture et début d'un tournoi (catégorie « Paris & jeux »).
 
