@@ -104,6 +104,9 @@
       aBets: "{n} pronostic(s)", aAnswer: "Réponse : {x}", aManual: "fermeture manuelle",
       aCatT: "🏷️ Catégories & listes", aCatHelp: "Crée tes propres catégories (emoji + nom) pour suivre les rebondissements : elles apparaissent dans « Nouveau pronostic ». Les rôles et les destins servent aux fiches pronos et aux boutons 🎭 Révéler / 🪦 Éliminer.",
       aCatEmoji: "Emoji", aCatLabel: "Nom de la catégorie", aAddCat: "＋ Catégorie", aRoles: "Rôles révélables (un par ligne)", aFates: "Façons de quitter le jeu (une par ligne)", aSaveCats: "Enregistrer", aCatsSaved: "Catégories et listes enregistrées ✓",
+      aDelDone: "🗑️ Supprimer les {n} pronos passés et résolus", aDelDoneHelp: "Ils disparaissent de la page des joueurs (avec leurs points). Les questions sont gardées dans les modèles.",
+      aDelDoneAsk: "Supprimer les {n} pronos passés et résolus ? Les points gagnés dessus seront retirés du classement. Les questions restent dans les modèles.", aDelDoneOk: "{n} prono(s) passé(s) supprimé(s) ✓ (gardés dans les modèles)",
+      aZeroDel: "Supprimer aussi les {n} pronos passés et résolus (gardés dans les modèles)",
       aZeroT: "🔄 Remise à zéro de la ligue", aZero: "🔄 Remise à 0 des paris",
       aZeroHelp: "Nouvelle partie : les questions sont gardées, mais tous les pronostics des joueurs, les bonnes réponses et le classement repartent de zéro. Les pronos bloqués sont rouverts.",
       aZeroHelpLg: "Nouvelle partie : les questions et les personnages sont gardés, mais tous les pronostics des joueurs, les bonnes réponses, le classement et les rôles / destins / éliminations des personnages repartent de zéro. Les pronos bloqués sont rouverts.",
@@ -213,6 +216,9 @@
       aBets: "{n} prediction(s)", aAnswer: "Answer: {x}", aManual: "manual lock",
       aCatT: "🏷️ Categories & lists", aCatHelp: "Create your own categories (emoji + name) to follow the twists: they show up in “New prediction”. Roles and fates feed the character cards and the 🎭 Reveal / 🪦 Eliminate buttons.",
       aCatEmoji: "Emoji", aCatLabel: "Category name", aAddCat: "＋ Category", aRoles: "Roles that can be revealed (one per line)", aFates: "Ways to leave the game (one per line)", aSaveCats: "Save", aCatsSaved: "Categories and lists saved ✓",
+      aDelDone: "🗑️ Delete the {n} past and resolved predictions", aDelDoneHelp: "They disappear from the players' page (with their points). Questions are kept in the templates.",
+      aDelDoneAsk: "Delete the {n} past and resolved predictions? Points earned on them will be removed from the leaderboard. Questions stay in the templates.", aDelDoneOk: "{n} past prediction(s) deleted ✓ (kept in the templates)",
+      aZeroDel: "Also delete the {n} past and resolved predictions (kept in the templates)",
       aZeroT: "🔄 Reset the league", aZero: "🔄 Reset the bets",
       aZeroHelp: "New game: questions are kept, but all players' predictions, right answers and the leaderboard start from zero. Locked predictions reopen.",
       aZeroHelpLg: "New game: questions and characters are kept, but all players' predictions, right answers, the leaderboard and characters' roles / fates / eliminations start from zero. Locked predictions reopen.",
@@ -544,8 +550,11 @@
           <h3>${c.esc(L.aSched)}</h3>
           ${roundsOf(groups.upcoming).length ? `<div class="btn-row">${roundsOf(groups.upcoming).map((r) => `<button class="btn btn-sm" data-openround="${c.esc(r)}">${c.esc(fill(L.aOpenRound, { r }))}</button>`).join("")}</div>` : ""}
           ${groups.upcoming.length ? groups.upcoming.map((b) => adminRow(c, L, b, counts[b.id], "upcoming")).join("") : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
-          <details><summary><h3 class="bt-inline">${c.esc(L.aDone)} (${groups.done.length})</h3></summary>${groups.done.map((b) => adminRow(c, L, b, counts[b.id], "done")).join("")}</details>
+          <details><summary><h3 class="bt-inline">${c.esc(L.aDone)} (${groups.done.length})</h3></summary>
+            ${groups.done.length ? `<div class="btn-row"><button class="btn btn-danger btn-sm" type="button" id="btDelDone">${c.esc(fill(L.aDelDone, { n: groups.done.length }))}</button></div><p class="card-meta">${c.esc(L.aDelDoneHelp)}</p>` : ""}
+            ${groups.done.map((b) => adminRow(c, L, b, counts[b.id], "done")).join("")}</details>
           ${list.length ? `<div class="bt-reset"><h3>${c.esc(L.aZeroT)}</h3><p class="card-meta">${c.esc(league === "lg" ? L.aZeroHelpLg : L.aZeroHelp)}</p>
+            ${groups.done.length ? `<label class="check"><input type="checkbox" id="btZeroDone" checked><span>${c.esc(fill(L.aZeroDel, { n: groups.done.length }))}</span></label>` : ""}
             <button class="btn btn-danger btn-sm" type="button" id="btZero">${c.esc(L.aZero)}</button></div>` : ""}
         </section>
 
@@ -893,10 +902,18 @@
           c.toast(L.aCatsSaved); return again();
         }
         // remise à zéro de la ligue : questions et personnages gardés, pronostics et réponses effacés
+        if (t.closest("#btDelDone")) {
+          if (!confirm(fill(L.aDelDoneAsk, { n: groups.done.length }))) return;
+          await addModels(groups.done.filter((b) => !b.cancelled)).catch(() => 0);
+          await Store.betsDeleteMany(groups.done.map((b) => b.id));
+          c.toast(fill(L.aDelDoneOk, { n: groups.done.length })); return again();
+        }
         if (t.closest("#btZero")) {
           if (!confirm(league === "lg" ? L.aZeroAskLg : L.aZeroAsk)) return;
           if (prompt(L.aZeroType) !== "ZERO") { c.toast(L.aZeroNo); return; }
           await addModels(list.filter((b) => !b.cancelled)).catch(() => 0); // les questions restent aussi dans les modèles
+          const delDone = c.$("#btZeroDone") && c.$("#btZeroDone").checked ? groups.done.map((b) => b.id) : [];
+          if (delDone.length) await Store.betsDeleteMany(delDone);
           const r = await Store.betsReset(league);
           if (league === "lg" && curCast().length) await saveSet({ lgPlayers: curCast().map((x) => ({ ...x, roles: [], fate: "", outRound: "", out: false })) });
           c.toast(fill(L.aZeroDone, { n: (r && r.bets) || 0, p: (r && r.picks) || 0 })); return again();

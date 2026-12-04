@@ -1067,6 +1067,7 @@
       const c = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
       await sb("bet_config?id=eq.true", { method: "PATCH", body: JSON.stringify({ code: c }) }, true); return c;
     },
+    async betsDeleteMany(ids) { for (let i = 0; i < ids.length; i += 50) await sb(`bets?id=in.(${ids.slice(i, i + 50).map(encodeURIComponent).join(",")})`, { method: "DELETE" }, true); },
     async betsDelete(id) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
     async betsSettings() {
       const def = { season: "", lgPlayers: [] };
