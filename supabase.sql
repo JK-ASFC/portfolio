@@ -336,6 +336,9 @@ create table if not exists public.proposals (
   created_at   timestamptz not null default now()
 );
 create index if not exists proposals_device_idx on public.proposals(device_hash, created_at);
+-- 💬 Boîte à idées : réponse des organisateurs, visible par tous
+alter table public.proposals add column if not exists reply text check (reply is null or length(reply) <= 400);
+alter table public.proposals add column if not exists replied_at timestamptz;
 alter table public.proposals enable row level security;
 drop policy if exists "proposals admin" on public.proposals;
 create policy "proposals admin" on public.proposals for all using (public.is_admin()) with check (public.is_admin());
@@ -394,15 +397,17 @@ revoke all on public.proposal_votes from anon;
 -- Liste publique des idées déjà proposées (sans prénom ni besoins), avec les votes.
 -- Les propositions refusées ou supprimées par un organisateur disparaissent.
 drop function if exists public.public_proposals();
-create or replace function public.public_proposals(p_device text default null)
+drop function if exists public.public_proposals(text);
+create function public.public_proposals(p_device text default null)
 returns table (id uuid, title text, description text, status text, created_at timestamptz,
-               likes int, dislikes int, my_vote int)
+               likes int, dislikes int, my_vote int, reply text, replied_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select p.id, p.title, left(p.description, 200), p.status, p.created_at,
     (select count(*) from proposal_votes v where v.proposal_id = p.id and v.value = 1)::int,
     (select count(*) from proposal_votes v where v.proposal_id = p.id and v.value = -1)::int,
     coalesce((select v.value from proposal_votes v where v.proposal_id = p.id
-              and p_device ~ '^[0-9a-f]{32,128}$' and v.device_hash = public.leone_hash(p_device)), 0)::int
+              and p_device ~ '^[0-9a-f]{32,128}$' and v.device_hash = public.leone_hash(p_device)), 0)::int,
+    p.reply, p.replied_at
   from proposals p
   where p.status in ('new', 'accepted')
   order by (p.status = 'accepted') desc,
@@ -3442,6 +3447,69 @@ returns boolean language sql volatile security definer set search_path = public 
   returning true;
 $$;
 grant execute on function public.push_set_prefs(text, jsonb) to anon, authenticated;
+
+
+-- =============================================================
+-- 🎬 Cinéma : notes & avis des séances passées + historique
+-- Une note (1 à 5 ⭐) par appareil et par séance, avec un petit avis facultatif et un pseudo facultatif.
+-- Possible à partir du début de la séance et pendant 30 jours.
+-- =============================================================
+create table if not exists public.cinema_ratings (
+  session_id  uuid not null references public.cinema_sessions(id) on delete cascade,
+  device_hash text not null,
+  stars       int  not null check (stars between 1 and 5),
+  comment     text not null default '' check (length(comment) <= 280),
+  name        text not null default '' check (length(name) <= 40),
+  hidden      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  primary key (session_id, device_hash)
+);
+alter table public.cinema_ratings enable row level security;
+drop policy if exists "cinema ratings admin" on public.cinema_ratings;
+create policy "cinema ratings admin" on public.cinema_ratings for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.cinema_ratings from anon;
+
+create or replace function public.cinema_rate(p_session uuid, p_device text, p_stars int, p_comment text, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; v_start timestamptz;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  select starts_at into v_start from cinema_sessions where id = p_session and status = 'scheduled';
+  if v_start is null then raise exception 'NOT_FOUND'; end if;
+  if v_start > now() then raise exception 'NOT_STARTED'; end if;
+  if v_start < now() - interval '30 days' then raise exception 'CLOSED'; end if;
+  dev := public.leone_hash(p_device);
+  if p_stars is null or p_stars = 0 then
+    delete from cinema_ratings where session_id = p_session and device_hash = dev;
+  else
+    if p_stars not between 1 and 5 then raise exception 'INVALID'; end if;
+    insert into cinema_ratings (session_id, device_hash, stars, comment, name)
+    values (p_session, dev, p_stars, left(trim(coalesce(p_comment, '')), 280), left(trim(coalesce(p_name, '')), 40))
+    on conflict (session_id, device_hash) do update set stars = excluded.stars, comment = excluded.comment, name = excluded.name, updated_at = now();
+  end if;
+  return (select jsonb_build_object('avg', round(avg(stars)::numeric, 1), 'count', count(*)) from cinema_ratings where session_id = p_session and not hidden);
+end;
+$$;
+
+create or replace function public.cinema_history(p_device text default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'starts_at' desc), '[]'::jsonb) from (
+    select jsonb_build_object('id', s.id, 'title', s.title, 'year', s.year, 'poster', s.poster_url, 'genre', s.genre, 'kind', s.kind,
+      'starts_at', s.starts_at, 'can_rate', s.starts_at > now() - interval '30 days',
+      'avg', (select round(avg(r.stars)::numeric, 1) from cinema_ratings r where r.session_id = s.id and not r.hidden),
+      'count', (select count(*) from cinema_ratings r where r.session_id = s.id and not r.hidden),
+      'seats', (select coalesce(sum(b.seats), 0) from cinema_bookings b where b.session_id = s.id),
+      'mine', (select jsonb_build_object('stars', r.stars, 'comment', r.comment, 'name', r.name) from cinema_ratings r
+               where r.session_id = s.id and coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and r.device_hash = public.leone_hash(p_device)),
+      'reviews', (select coalesce(jsonb_agg(jsonb_build_object('stars', r.stars, 'comment', r.comment, 'name', r.name) order by r.updated_at desc), '[]'::jsonb)
+                  from (select * from cinema_ratings r where r.session_id = s.id and not r.hidden and r.comment <> '' order by r.updated_at desc limit 20) r)) x
+    from cinema_sessions s
+    where s.status = 'scheduled' and s.starts_at < now() and s.starts_at > now() - interval '18 months'
+    order by s.starts_at desc limit 150) t;
+$$;
+grant execute on function public.cinema_rate(uuid, text, int, text, text) to anon, authenticated;
+grant execute on function public.cinema_history(text) to anon, authenticated;
 
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).

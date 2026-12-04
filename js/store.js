@@ -527,7 +527,7 @@
           });
       }
       const rows = await rpc("public_proposals", { p_device: device() });
-      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, status: r.status, createdAt: r.created_at, likes: r.likes, dislikes: r.dislikes, myVote: r.my_vote }));
+      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, status: r.status, createdAt: r.created_at, likes: r.likes, dislikes: r.dislikes, myVote: r.my_vote, reply: r.reply || "", repliedAt: r.replied_at || null }));
     },
 
     /** Vote 👍 (1) / 👎 (-1) / retrait (0). Renvoie { likes, dislikes, myVote }. */
@@ -556,11 +556,11 @@
         return local.read(LS_PROPOSALS, []).map((p) => ({ ...p, likes: count(votes, p.id, 1), dislikes: count(votes, p.id, -1) }));
       }
       const [rows, votesRaw] = await Promise.all([
-        sb("proposals?select=id,title,description,when_text,needs,name,lang,status,created_at&order=created_at.desc", {}, true),
+        sb("proposals?select=id,title,description,when_text,needs,name,lang,status,created_at,reply&order=created_at.desc", {}, true),
         sb("proposal_votes?select=proposal_id,value", {}, true).catch(() => [])
       ]);
       const votes = votesRaw.map((v) => ({ proposalId: v.proposal_id, value: v.value }));
-      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, whenText: r.when_text, needs: r.needs, name: r.name, lang: r.lang, status: r.status, createdAt: r.created_at,
+      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, whenText: r.when_text, needs: r.needs, name: r.name, lang: r.lang, status: r.status, createdAt: r.created_at, reply: r.reply || "",
         likes: count(votes, r.id, 1), dislikes: count(votes, r.id, -1) }));
     },
 
@@ -574,6 +574,11 @@
       await sb(`proposals?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }, true);
     },
 
+    async setProposalReply(id, reply) {
+      const v = String(reply || "").trim().slice(0, 400);
+      if (!REMOTE) { const all = local.read(LS_PROPOSALS, []); const x = all.find((y) => y.id === id); if (x) { x.reply = v; local.write(LS_PROPOSALS, all); } return; }
+      await sb(`proposals?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ reply: v || null, replied_at: v ? new Date().toISOString() : null }) }, true);
+    },
     async deleteProposal(id) {
       if (!REMOTE) { local.write(LS_PROPOSALS, local.read(LS_PROPOSALS, []).filter((x) => x.id !== id)); return; }
       await sb(`proposals?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
@@ -937,6 +942,8 @@
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
       return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
     },
+    async cinemaHistory() { if (!REMOTE) return []; return rpc("cinema_history", { p_device: device() }); },
+    async cinemaRate(id, stars, comment, name) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_rate", { p_session: id, p_device: device(), p_stars: Number(stars) || 0, p_comment: comment || "", p_name: name || "" }); },
     async cinemaGet(id) {
       if (!REMOTE) return cinemaLocal().find((s) => s.id === id) || null;
       const r = await sb(`cinema_sessions?select=*&id=eq.${encodeURIComponent(id)}`);

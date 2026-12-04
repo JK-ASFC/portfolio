@@ -904,6 +904,7 @@
             <span class="tag tag-${esc(p.status)}">${esc(t(p.status === "accepted" ? "prop.stAccepted" : "prop.stPending"))}</span>
           </div>
           ${p.description ? `<p>${esc(p.description)}${p.description.length >= 200 ? "…" : ""}</p>` : ""}
+          ${p.reply ? `<p class="idea-reply">💬 <strong>${esc(t("prop.reply"))}</strong> ${esc(p.reply)}</p>` : ""}
           <div class="idea-foot">
             <span class="idea-date">${esc(new Date(p.createdAt).toLocaleDateString(locale(), { day: "numeric", month: "short" }))}</span>
             <span class="idea-votes" role="group" aria-label="${esc(t("prop.votes"))}">${voteButtons(p)}</span>
@@ -1072,6 +1073,8 @@
               ${esc(t("ap.by", { x: p.name || t("ap.anon") }))} · ${esc(new Date(p.createdAt).toLocaleDateString(locale()))}${p.lang === "en" ? " · EN" : ""}
               · <strong>👍 ${p.likes || 0} · 👎 ${p.dislikes || 0}</strong>
             </p>
+            ${p.status !== "rejected" ? `<form class="ap-reply" data-preply="${esc(p.id)}"><label>💬 ${esc(t("ap.reply"))}<textarea name="reply" maxlength="400" rows="2" placeholder="${esc(t("ap.replyPh"))}">${esc(p.reply || "")}</textarea></label>
+              <button class="btn btn-sm" type="submit">${esc(t("ap.replySave"))}</button></form>` : ""}
             <div class="admin-actions">
               ${p.status !== "accepted" ? `<button class="btn btn-sm btn-primary" data-pcreate="${esc(p.id)}">${esc(t("ap.create"))}</button>` : ""}
               ${p.status === "new" ? `<button class="btn btn-sm" data-pstatus="rejected" data-pid="${esc(p.id)}">${esc(t("ap.reject"))}</button>`
@@ -1080,6 +1083,12 @@
             </div>
           </article>`).join("") : `<div class="empty">${esc(t("ap.none"))}</div>`}
       </div>`;
+    $("#adminRoot").onsubmit = async (e) => {
+      const f = e.target.closest("[data-preply]"); if (!f) return;
+      e.preventDefault();
+      if (!sensitiveOk(f.reply.value)) return;
+      try { await Store.setProposalReply(f.dataset.preply, f.reply.value); toast(t("ap.replied")); } catch (err) { toast(errMsg(err)); }
+    };
     $("#adminRoot").onclick = async (e) => {
       const c = e.target.closest("[data-pcreate]"), st = e.target.closest("[data-pstatus]"), d = e.target.closest("[data-pdel]");
       try {

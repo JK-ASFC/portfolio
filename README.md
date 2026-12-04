@@ -27,6 +27,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - **🙋 Je viens** : réserver ses places (jauge réglable par séance), dire ce qu'on apporte à la buvette, modifier ou annuler. L'organisateur voit la liste des prénoms ;
   - **📅 Planifier un film** : recherche TMDB, la fiche se remplit toute seule ; on choisit jour, heure et VF / VOSTFR / VO et la séance apparaît tout de suite au planning si le créneau est libre. Sans date : « ❤️ Ajouter à mes envies ». Dès 3 ❤️, le film est mis en avant avec un bouton « Le programmer » ;
   - **🗳️ Votes** : l'organisateur met 2 à 4 films en compétition ; à la fin du vote, le gagnant est programmé automatiquement au créneau prévu ;
+  - **⭐ Historique & notes** : les séances passées (18 derniers mois) avec leur affiche, le nombre de places réservées et la **note moyenne**. Chacun note de 1 à 5 ⭐ (une note par appareil, modifiable), avec un petit avis et un pseudo facultatifs, pendant 30 jours après le début de la séance. Tri « Les mieux notées ».
   - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
   - **🔔 Rappel 1 h avant** pour ceux qui ont réservé et activé les notifications (envoyé par la régie via la fonction `notify`).
 - **Programme d'avant-séance en lignes** (Organiser → Cinéma) : on ajoute des lignes dans l'ordre de passage, **sans durée à régler** : 🎞️ bande-annonce YouTube (passe jusqu'au bout), 📝 annonce (emoji, titre, texte : 10 s), 🖼️ photo (8 s) ou vidéo MP4 (en entier) envoyée depuis le téléphone (stockage `cinema`, 50 Mo max), et des lignes ✨ automatiques (bandes-annonces des prochaines séances, prochain événement LEONE, prochaines séances). Boutons ↑ ↓ ✕ pour l'ordre, durée totale estimée et alerte si ça dépasse. S'il reste du temps, la liste recommence (ou compte à rebours, au choix).
@@ -184,6 +185,8 @@ idée (vérifié par la base, comme les réponses) ; recliquer retire le vote, o
 Les idées les plus appréciées remontent en tête de liste (les idées acceptées restent en premier).
 Le détail de qui a voté quoi n'est jamais public ; les organisateurs voient les totaux dans
 Organiser → Propositions. Limite : 120 votes / 10 min par connexion.
+
+**💬 Réponse des organisateurs** : dans Organiser → Propositions, chaque idée a un champ « Réponse publique ». La réponse s'affiche sous l'idée, sur l'accueil, pour tout le monde.
 
 ## Pot commun
 
