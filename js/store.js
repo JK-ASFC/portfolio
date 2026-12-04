@@ -1103,6 +1103,8 @@
         lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29),
         leagues: (d.leagues || []).map((x) => ({ id: str(x.id, 12).toLowerCase().replace(/[^a-z0-9]/g, ""), emoji: str(x.emoji, 8), name: str(x.name, 30), lead: str(x.lead, 160) }))
           .filter((x) => /^[a-z0-9]{2,12}$/.test(x.id) && !["lg", "leone"].includes(x.id) && x.name).slice(0, 12),
+        // personnages gardés de côté (candidats retirés ou sauvegardés)
+        castModels: (d.castModels || []).map((x) => ({ name: str(x.name, 40), job: str(x.job, 60), photo: /^https:\/\//.test(x.photo || "") && String(x.photo).length <= 500 ? String(x.photo) : "", out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(-80),
         // modèles de pronos : questions gardées de côté pour les remettre plus tard
         models: (d.models || []).map((x) => ({ league: /^[a-z0-9]{2,12}$/.test(x.league || "") ? x.league : "lg", round: str(x.round, 60), title: str(x.title, 140), detail: str(x.detail, 400),
           options: (Array.isArray(x.options) ? x.options : []).map((o) => str(o, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(x.points) || 1))), bonus: !!x.bonus,

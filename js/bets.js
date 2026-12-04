@@ -75,6 +75,13 @@
       aCodeT: "🔒 Partie privée", aCodeHelp: "Avec un code, seuls ceux qui ont le code (ou le lien d'invitation) voient et rejoignent la partie. Vide = ouvert à tous les résidents. Les joueurs déjà inscrits restent.", aCodeSave: "Enregistrer le code", aCodeSaved: "Code enregistré ✓", aCodeLink: "Lien d'invitation", aCopy: "Copier", aCopied: "Lien copié ✓",
       aCastT: "🐺 Candidats de l'émission", aCastHelp: "Ils servent de réponses aux pronostics. Coche « éliminé » au fil des épisodes : ils restent visibles mais barrés. ▲ ▼ : change l'ordre d'affichage (puis « Enregistrer les candidats »).", aSeason: "Saison", aSeasonPh: "ex. Saison 3", aAddPlayer: "＋ Candidat", aOut: "Éliminé", aName: "Prénom", aJob: "Métier",
       aPhoto: "Ajouter une photo", aPhotoUrl: "Photo depuis une adresse web", aPhotoDel: "Retirer la photo", aPhotoUrlAsk: "Adresse de l'image (clic droit sur la photo → « Copier l'adresse de l'image »)", aPhotoBad: "Il faut une adresse qui commence par https://", aPhotoSending: "Envoi de la photo…", aPhotoSaved: "Photo enregistrée ✓", aPhotoGone: "Photo retirée ✓",
+      cBkT: "💾 Sauvegarde des personnages", cBkHelp: "Garde tes candidats de côté (photo, métier, rôles, destin) pour ne jamais les perdre et les remettre en un clic. Un candidat retiré de la liste est automatiquement gardé ici quand tu enregistres.",
+      cBkAll: "💾 Enregistrer tous les personnages comme modèles", cBkModels: "Personnages gardés ({n})", cBkIn: "dans la liste", cBkPut: "↩️ Remettre les cochés dans la liste",
+      cBkPutAsk: "Remettre {n} personnage(s) dans la liste des candidats ?", cBkPut1: "{n} personnage(s) remis ✓", cBkAlready: "Ces personnages sont déjà dans la liste.",
+      cBkSavedN: "{n} personnage(s) gardé(s) ✓", cBkKept: "Candidats enregistrés ✓ ({n} retiré(s), gardé(s) dans la sauvegarde)",
+      cBkFileHelp: "Exporter : un fichier avec les candidats (photo, métier, rôles, destin), les personnages gardés, la saison, les rôles et destins. Importer : ajoute les personnages qui manquent, sans doublon.",
+      cBkExported: "Sauvegarde téléchargée : {n} personnage(s) ✓", cBkBadFile: "Ce fichier n'est pas une sauvegarde des personnages LEONE.",
+      cBkImpAsk: "Ajouter {n} candidat(s) à la liste et {m} personnage(s) gardé(s) ?", cBkImported: "Importé : {n} candidat(s) et {m} personnage(s) gardé(s) ✓",
       aBkT: "💾 Sauvegarde & modèles", aBkHelp: "Garde tes questions de côté pour ne jamais les perdre : enregistre-les comme modèles (pour les remettre en un clic) ou exporte un fichier de sauvegarde. Un prono supprimé est automatiquement gardé dans les modèles.",
       aBkAll: "💾 Enregistrer tous les pronos de cette ligue comme modèles", aBkModels: "Modèles de cette ligue ({n})", aBkNone: "Aucun modèle pour l'instant.", aBkTick: "Tout cocher",
       aBkPut: "↩️ Remettre les pronos cochés", aBkDel: "🗑️ Retirer des modèles", aBkPick: "Coche au moins un modèle.", aBkPutAsk: "Remettre {n} prono(s) ? Ils seront ouverts tout de suite (à bloquer toi-même).",
@@ -97,6 +104,8 @@
       aBets: "{n} pronostic(s)", aAnswer: "Réponse : {x}", aManual: "fermeture manuelle",
       aCatT: "🏷️ Catégories & listes", aCatHelp: "Crée tes propres catégories (emoji + nom) pour suivre les rebondissements : elles apparaissent dans « Nouveau pronostic ». Les rôles et les destins servent aux fiches pronos et aux boutons 🎭 Révéler / 🪦 Éliminer.",
       aCatEmoji: "Emoji", aCatLabel: "Nom de la catégorie", aAddCat: "＋ Catégorie", aRoles: "Rôles révélables (un par ligne)", aFates: "Façons de quitter le jeu (une par ligne)", aSaveCats: "Enregistrer", aCatsSaved: "Catégories et listes enregistrées ✓",
+      aReset: "↺ Remise à 0", aResetHelp: "Effacer les rôles révélés, le destin et l'élimination de ce candidat", aResetAsk: "Remettre {p} à zéro ? Ses rôles révélés, son destin et son élimination seront effacés (les points déjà donnés aux pronos ne changent pas).",
+      aResetDone: "{p} remis(e) à zéro ✓", aResetAll: "↺ Tout remettre à 0", aResetAllAsk: "Remettre TOUS les candidats à zéro (nouvelle partie) ? Rôles révélés, destins et éliminations seront effacés — les points déjà donnés aux pronos ne changent pas.", aResetAllDone: "Révélations remises à zéro ✓",
       aReveal: "🎭 Révéler", aEliminate: "🪦 Éliminer", aRevealRole: "Rôle révélé", aFate: "Comment ?", aOutRound: "Épisode", aNoRole: "— rôle pas révélé", aConfirm: "✅ Valider et distribuer les points", aActDone: "{p} : {n} pronostic(s) tranché(s), points distribués ✓",
       aCastActHelp: "🎭 Révéler / 🪦 Éliminer : tranche automatiquement les pronostics liés (Qui est Loup ?, fiches, éliminé au vote / dévoré de l'épisode…), bloque ceux encore ouverts et distribue les points, bonus d'anticipation compris. Un éliminé n'est plus proposé dans les nouveaux pronostics mais reste dans les anciens.",
       aFichesGo: "🃏 Créer les fiches pronos des candidats en jeu", aFichesHelp: "Pour chaque candidat en jeu : « quel rôle ? » (15 pts + anticipation) et « quel destin ? » (10 pts). Elles restent ouvertes jusqu'à la révélation : idéal pour les pronostics de moyen terme.", aFichesDone: "{n} fiches créées ✓", aFicheRole: "🎭 {p} : quel rôle ?", aFicheFate: "🪦 {p} : quel destin ?",
@@ -169,6 +178,13 @@
       aCodeT: "🔒 Private game", aCodeHelp: "With a code, only people with the code (or invitation link) can see and join. Empty = open to all residents. Existing players stay.", aCodeSave: "Save code", aCodeSaved: "Code saved ✓", aCodeLink: "Invitation link", aCopy: "Copy", aCopied: "Link copied ✓",
       aCastT: "🐺 Contestants of the show", aCastHelp: "They're the answers of predictions. Tick “eliminated” as episodes go: they stay visible but crossed out. ▲ ▼: change the display order (then “Save contestants”).", aSeason: "Season", aSeasonPh: "e.g. Season 3", aAddPlayer: "＋ Contestant", aOut: "Eliminated", aName: "First name", aJob: "Job",
       aPhoto: "Add a photo", aPhotoUrl: "Photo from a web address", aPhotoDel: "Remove the photo", aPhotoUrlAsk: "Image address (right-click the photo → “Copy image address”)", aPhotoBad: "The address must start with https://", aPhotoSending: "Uploading the photo…", aPhotoSaved: "Photo saved ✓", aPhotoGone: "Photo removed ✓",
+      cBkT: "💾 Characters backup", cBkHelp: "Keep your contestants safe (photo, job, roles, fate) so you never lose them and can put them back in one click. A contestant removed from the list is automatically kept here when you save.",
+      cBkAll: "💾 Save all characters as templates", cBkModels: "Kept characters ({n})", cBkIn: "in the list", cBkPut: "↩️ Put the ticked ones back in the list",
+      cBkPutAsk: "Put {n} character(s) back in the contestants list?", cBkPut1: "{n} character(s) back ✓", cBkAlready: "These characters are already in the list.",
+      cBkSavedN: "{n} character(s) kept ✓", cBkKept: "Contestants saved ✓ ({n} removed, kept in the backup)",
+      cBkFileHelp: "Export: one file with the contestants (photo, job, roles, fate), the kept characters, the season, roles and fates. Import: adds the missing characters, without duplicates.",
+      cBkExported: "Backup downloaded: {n} character(s) ✓", cBkBadFile: "This file is not a LEONE characters backup.",
+      cBkImpAsk: "Add {n} contestant(s) to the list and {m} kept character(s)?", cBkImported: "Imported: {n} contestant(s) and {m} kept character(s) ✓",
       aBkT: "💾 Backup & templates", aBkHelp: "Keep your questions safe: save them as templates (to put them back in one click) or export a backup file. A deleted prediction is automatically kept in the templates.",
       aBkAll: "💾 Save all predictions of this league as templates", aBkModels: "Templates of this league ({n})", aBkNone: "No template yet.", aBkTick: "Tick all",
       aBkPut: "↩️ Put the ticked predictions back", aBkDel: "🗑️ Remove from templates", aBkPick: "Tick at least one template.", aBkPutAsk: "Put {n} prediction(s) back? They will open right away (lock them yourself).",
@@ -191,6 +207,8 @@
       aBets: "{n} prediction(s)", aAnswer: "Answer: {x}", aManual: "manual lock",
       aCatT: "🏷️ Categories & lists", aCatHelp: "Create your own categories (emoji + name) to follow the twists: they show up in “New prediction”. Roles and fates feed the character cards and the 🎭 Reveal / 🪦 Eliminate buttons.",
       aCatEmoji: "Emoji", aCatLabel: "Category name", aAddCat: "＋ Category", aRoles: "Roles that can be revealed (one per line)", aFates: "Ways to leave the game (one per line)", aSaveCats: "Save", aCatsSaved: "Categories and lists saved ✓",
+      aReset: "↺ Reset", aResetHelp: "Clear this contestant's revealed roles, fate and elimination", aResetAsk: "Reset {p}? Revealed roles, fate and elimination will be cleared (points already given to predictions don't change).",
+      aResetDone: "{p} reset ✓", aResetAll: "↺ Reset everyone", aResetAllAsk: "Reset ALL contestants (new game)? Revealed roles, fates and eliminations will be cleared — points already given to predictions don't change.", aResetAllDone: "Reveals reset ✓",
       aReveal: "🎭 Reveal", aEliminate: "🪦 Eliminate", aRevealRole: "Revealed role", aFate: "How?", aOutRound: "Episode", aNoRole: "— role not revealed", aConfirm: "✅ Confirm and award points", aActDone: "{p}: {n} prediction(s) settled, points awarded ✓",
       aCastActHelp: "🎭 Reveal / 🪦 Eliminate settle the related predictions automatically (Who's a Werewolf?, character cards, voted out / devoured in the episode…), lock those still open and award the points, early-call bonus included. Eliminated contestants are no longer offered in new predictions but stay in past ones.",
       aFichesGo: "🃏 Create character cards for contestants in the game", aFichesHelp: "For each contestant in the game: “which role?” (15 pts + early call) and “which fate?” (10 pts). They stay open until the reveal: perfect for mid-term predictions.", aFichesDone: "{n} cards created ✓", aFicheRole: "🎭 {p}: which role?", aFicheFate: "🪦 {p}: which fate?",
@@ -476,6 +494,9 @@
     list.forEach((b) => { const s = st(b); (s === "resolved" || s === "cancelled" ? groups.done : groups[s]).push(b); });
     groups.open.sort((a, b) => closeKey(a).localeCompare(closeKey(b))); groups.upcoming.sort((a, b) => a.opens_at.localeCompare(b.opens_at));
     const roundsOf = (l) => [...new Set(l.map((b) => b.round).filter(Boolean))];
+    // personnages gardés de côté (modèles), et ceux déjà dans le casting
+    const castModels = set.castModels || [];
+    const inCastNow = new Set((set.lgPlayers || []).map((p) => norm(p.name)));
     // modèles de cette ligue (avec leur position dans la liste complète)
     const models = (set.models || []).map((m, i) => ({ ...m, i })).filter((m) => m.league === league);
     // pronos affichés (en cours, à venir, puis passés) dans l'ordre vu par les joueurs
@@ -548,7 +569,18 @@
           <div class="field"><label for="bt_season">${c.esc(L.aSeason)}</label><input type="text" id="bt_season" maxlength="60" value="${c.esc(set.season || "")}" placeholder="${c.esc(L.aSeasonPh)}"></div>
           <p class="card-meta">${c.esc(L.aCastActHelp)}</p>
           <div class="bt-cast" id="btCast">${cast.map((p, i) => castRow(c, L, p, i)).join("")}</div>
-          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm" type="button" id="btS3">${c.esc(L.aS3)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button></div>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm" type="button" id="btS3">${c.esc(L.aS3)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button>${cast.some((p) => p.out || (p.roles || []).length || p.fate) ? `<button class="btn btn-sm" type="button" id="btResetAll">${c.esc(L.aResetAll)}</button>` : ""}</div>
+          <details class="bt-backup" id="btCastBk"><summary><h3 class="bt-inline">${c.esc(L.cBkT)}</h3></summary>
+            <p class="card-meta">${c.esc(L.cBkHelp)}</p>
+            <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btCastToModels">${c.esc(L.cBkAll)}</button></div>
+            <h4>${c.esc(fill(L.cBkModels, { n: castModels.length }))}</h4>
+            ${castModels.length ? `<ul class="bt-models" id="btCModels">${castModels.map((p, i) => `<li><label class="check"><input type="checkbox" data-cmi="${i}"><span class="bt-cmodel">${avatar(c, p)}<span><strong>${c.esc(p.name)}</strong>${p.job ? ` <small class="card-meta">${c.esc(p.job)}</small>` : ""}${inCastNow.has(norm(p.name)) ? ` <span class="bt-round">${c.esc(L.cBkIn)}</span>` : ""}${p.out ? " 🪦" : ""}${(p.roles || []).length ? ` <small class="card-meta">🎭 ${c.esc(p.roles.join(", "))}</small>` : ""}</span></span></label></li>`).join("")}</ul>
+              <div class="btn-row"><button class="btn btn-sm" type="button" id="btCMAll">${c.esc(L.aBkTick)}</button><button class="btn btn-sm btn-primary" type="button" id="btCMPut">${c.esc(L.cBkPut)}</button><button class="btn btn-sm btn-danger" type="button" id="btCMDel">${c.esc(L.aBkDel)}</button></div>`
+            : `<p class="card-meta">${c.esc(L.aBkNone)}</p>`}
+            <h4>${c.esc(L.aBkFileT)}</h4><p class="card-meta">${c.esc(L.cBkFileHelp)}</p>
+            <div class="btn-row"><button class="btn btn-sm" type="button" id="btCastExport">${c.esc(L.aBkExport)}</button>
+              <label class="btn btn-sm">${c.esc(L.aBkImport)}<input type="file" accept="application/json,.json" id="btCastImport" hidden></label></div>
+          </details>
           <h3>${c.esc(L.fiches)}</h3><p class="card-meta">${c.esc(L.aFichesHelp)}</p>
           <div class="btn-row"><button class="btn" type="button" id="btFiches">${c.esc(L.aFichesGo)}</button></div>
         </section>` : ""}
@@ -598,7 +630,7 @@
     return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""} data-photo="${c.esc(p.photo || "")}"><span class="bt-move"><button type="button" class="btn btn-sm" data-cmv="-1" aria-label="${c.esc(L.aUp)}">▲</button><button type="button" class="btn btn-sm" data-cmv="1" aria-label="${c.esc(L.aDown)}">▼</button></span>${avatar(c, p)}
       <label class="btn btn-sm bt-cpick" title="${c.esc(L.aPhoto)}">📷<input type="file" accept="image/*" class="bt-cfile" hidden></label><button type="button" class="btn btn-sm" data-curl title="${c.esc(L.aPhotoUrl)}">🔗</button>${p.photo ? `<button type="button" class="btn btn-sm" data-cnophoto title="${c.esc(L.aPhotoDel)}">🚫</button>` : ""}
       <input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom" placeholder="${c.esc(L.aName)}"><input type="text" class="bt-cjob" maxlength="60" value="${c.esc(p.job || "")}" aria-label="${c.esc(L.aJob)}" placeholder="${c.esc(L.aJob)}"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label>
-      ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}` : ""}
+      ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}${facts.length || p.out ? `<button type="button" class="btn btn-sm" data-creset title="${c.esc(L.aResetHelp)}">${c.esc(L.aReset)}</button>` : ""}` : ""}
       <button type="button" class="btn btn-sm btn-danger" data-cdel>✕</button>
       ${facts.length ? `<small class="bt-cfacts">${c.esc(facts.join(" · "))}</small>` : ""}</div>`;
   }
@@ -675,6 +707,36 @@
       if (add.length) { const r = await saveSet({ models: [...(set.models || []), ...add] }); set.models = r.models; }
       return add.length;
     }
+    // personnages : gardés de côté (sans doublon de prénom) ; renvoie le nombre ajouté ou mis à jour
+    async function addCastModels(players) {
+      const list = [...(set.castModels || [])];
+      let n = 0;
+      players.filter((p) => p && p.name).forEach((p) => {
+        const i = list.findIndex((x) => norm(x.name) === norm(p.name));
+        const m = { name: p.name, job: p.job || "", photo: p.photo || "", out: !!p.out, roles: p.roles || [], fate: p.fate || "", outRound: p.outRound || "" };
+        if (i < 0) { list.push(m); n++; } else if (JSON.stringify(list[i]) !== JSON.stringify(m)) { list[i] = m; n++; }
+      });
+      if (n) { const r = await saveSet({ castModels: list }); set.castModels = r.castModels; }
+      return n;
+    }
+    const cimp = c.$("#btCastImport");
+    if (cimp) cimp.onchange = async () => {
+      const f = cimp.files[0]; cimp.value = ""; if (!f) return;
+      let d; try { d = JSON.parse(await f.text()); } catch (e) { c.toast(L.cBkBadFile); return; }
+      // accepte aussi la sauvegarde complète des Paris si elle contient des personnages
+      if (!d || !["leone-personnages", "leone-paris"].includes(d.app) || !(Array.isArray(d.players) || Array.isArray(d.castModels))) { c.toast(L.cBkBadFile); return; }
+      try {
+        const have = new Set(curCast().map((p) => norm(p.name)));
+        const fresh = (d.players || []).filter((p) => p && p.name && !have.has(norm(p.name)));
+        const mHave = new Set((set.castModels || []).map((p) => norm(p.name)));
+        const mNew = (d.castModels || []).filter((p) => p && p.name && !mHave.has(norm(p.name)));
+        if (!fresh.length && !mNew.length) { c.toast(L.aBkNothing); return; }
+        if (!confirm(fill(L.cBkImpAsk, { n: fresh.length, m: mNew.length }))) return;
+        const r = await saveSet({ lgPlayers: [...curCast(), ...fresh], castModels: [...(set.castModels || []), ...mNew], ...(!set.season && d.season ? { season: d.season } : {}) });
+        set.castModels = r.castModels;
+        c.toast(fill(L.cBkImported, { n: fresh.length, m: mNew.length })); again();
+      } catch (err) { c.toast(errTxt(c, err)); }
+    };
     // import d'un fichier de sauvegarde
     const imp = c.$("#btImport");
     if (imp) imp.onchange = async () => {
@@ -784,11 +846,46 @@
           c.toast(L.aOrderSaved); return again();
         }
         if (t.closest("#btAutoOrder")) { if (!confirm(L.aOrderAutoAsk)) return; await Store.betsReorder(league, []); c.toast(L.aOrderSaved); return again(); }
-        if (t.closest("#btSaveCast")) { await saveSet({ season: c.$("#bt_season").value }); c.toast(L.aCastSaved); return again(); }
+        if (t.closest("#btSaveCast")) {
+          const now = new Set(curCast().map((p) => norm(p.name))), gone = cast.filter((p) => !now.has(norm(p.name)));
+          if (gone.length) await addCastModels(gone);
+          await saveSet({ season: c.$("#bt_season").value }); c.toast(gone.length ? fill(L.cBkKept, { n: gone.length }) : L.aCastSaved); return again();
+        }
+        if (t.closest("#btCastToModels")) { const n = await addCastModels(curCast()); c.toast(fill(L.cBkSavedN, { n })); return again(); }
+        if (t.closest("#btCMAll")) { const bx = [...root.querySelectorAll("[data-cmi]")], on = !bx.every((x) => x.checked); bx.forEach((x) => { x.checked = on; }); return; }
+        if (t.closest("#btCMPut") || t.closest("#btCMDel")) {
+          const idx = [...root.querySelectorAll("[data-cmi]:checked")].map((x) => Number(x.dataset.cmi));
+          if (!idx.length) { c.toast(L.aBkPick); return; }
+          if (t.closest("#btCMDel")) {
+            if (!confirm(fill(L.aBkDelAsk, { n: idx.length }))) return;
+            await saveSet({ castModels: (set.castModels || []).filter((p, i) => !idx.includes(i)) }); return again();
+          }
+          const have = new Set(curCast().map((p) => norm(p.name)));
+          const add = idx.map((i) => set.castModels[i]).filter((p) => p && !have.has(norm(p.name)));
+          if (!add.length) { c.toast(L.cBkAlready); return; }
+          if (!confirm(fill(L.cBkPutAsk, { n: add.length }))) return;
+          await saveSet({ lgPlayers: [...curCast(), ...add] }); c.toast(fill(L.cBkPut1, { n: add.length })); return again();
+        }
+        if (t.closest("#btCastExport")) {
+          const data = { app: "leone-personnages", version: 1, exportedAt: new Date().toISOString(), season: c.$("#bt_season") ? c.$("#bt_season").value : set.season || "", players: curCast(), castModels: set.castModels || [], roles: rolesOf(set), fates: fatesOf(set) };
+          const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+          const a = document.createElement("a"); a.href = url; a.download = `leone-personnages-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+          c.toast(fill(L.cBkExported, { n: data.players.length })); return;
+        }
         if (t.closest("#btSaveCats")) {
           const cats = [...document.querySelectorAll(".bt-catrow")].map((r) => ({ k: r.dataset.k || "c" + Math.random().toString(36).slice(2, 8), emoji: r.querySelector(".bt-cemoji").value.trim(), label: r.querySelector(".bt-clabel").value.trim() })).filter((x) => x.label);
           await saveSet({ cats, ...(c.$("#bt_roles") ? { lgRoles: lines("#bt_roles"), lgFates: lines("#bt_fates") } : {}) });
           c.toast(L.aCatsSaved); return again();
+        }
+        // remise à zéro des révélations (rôles, destin, élimination) : un candidat ou tous
+        const rz = t.closest("[data-creset]"), rzAll = t.closest("#btResetAll");
+        if (rz || rzAll) {
+          const row = rz && rz.closest(".bt-castrow"), who = row ? row.querySelector(".bt-cname").value.trim() : "";
+          if (!confirm(rz ? fill(L.aResetAsk, { p: who }) : L.aResetAllAsk)) return;
+          const next = curCast().map((x) => (rzAll || norm(x.name) === norm(who) ? { ...x, roles: [], fate: "", outRound: "", out: false } : x));
+          await saveSet({ lgPlayers: next, season: c.$("#bt_season") ? c.$("#bt_season").value : set.season });
+          c.toast(rz ? fill(L.aResetDone, { p: who }) : L.aResetAllDone); return again();
         }
         const go = t.closest("[data-cgo]");
         if (go) {
@@ -848,7 +945,7 @@
         }
         if (t.closest("#btExport")) {
           const all = await Store.betsAdminAll();
-          const data = { app: "leone-paris", version: 1, exportedAt: new Date().toISOString(), bets: all, models: set.models || [], leagues: extraLeagues, cats: set.cats || [] };
+          const data = { app: "leone-paris", version: 1, exportedAt: new Date().toISOString(), bets: all, models: set.models || [], leagues: extraLeagues, cats: set.cats || [], season: set.season || "", players: set.lgPlayers || [], castModels: set.castModels || [] };
           const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
           const a = document.createElement("a"); a.href = url; a.download = `leone-paris-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
           document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
