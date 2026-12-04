@@ -259,7 +259,14 @@ Une fois l'événement commencé, chacun peut ajouter ses photos sur la page de 
 Onglet **Annonces** : Je prête, Je donne, Je cherche, Un coup de main.
 - Une annonce a un titre, des détails, un moyen de contact (l'avertissement « pas de téléphone ni d'appartement » est affiché), un prénom facultatif et une photo.
 - Elle expire au bout de 30 jours.
+- **🔁 Prêt d'objets suivi** : sur une annonce « Je prête », l'auteur clique « 📤 Je l'ai prêté » (prénom ou pseudo de l'emprunteur), puis « ✅ C'est rendu ». Tout le monde voit « ✅ Disponible » ou « 📤 Prêté à… ».
+- **🚗 Trajet / courses groupées** : date et heure facultatives, bouton **🙋 Je viens** (un par appareil) avec le nombre de participants. L'annonce disparaît le lendemain du trajet.
+- **📦 Colis gardé** : prévenir qu'on a récupéré un colis pour un voisin (prénom ou pseudo écrit dessus, jamais l'appartement). L'annonce dure 7 jours.
 - L'auteur peut la retirer depuis son appareil. L'organisateur peut retirer n'importe quelle annonce (**Organiser → Annonces**).
+
+## 🔍 Recherche globale
+
+La loupe en haut de chaque page (`#/search`) cherche en même temps dans les événements, les séances ciné, les pronos (Loup Garou et LEONE), les infos, les petites annonces, les sondages, le mode d'emploi et l'inventaire. La recherche ignore les accents et les majuscules. Chaque résultat ouvre la bonne page.
 
 ## Un problème dans le logement → support Colonies
 

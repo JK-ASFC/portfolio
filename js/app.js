@@ -1244,7 +1244,7 @@
     if (name === "loup-garou") parts[0] = "werewolf";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
     const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
@@ -1280,6 +1280,7 @@
       if (v === "werewolf") await LEONE_WW.render(ctx, sub);
       if (v === "agenda") await LEONE_AGENDA.render(ctx);
       if (v === "games") await LEONE_GAMES.render(ctx, parts[1]);
+      if (v === "search") await LEONE_SEARCH.render(ctx);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

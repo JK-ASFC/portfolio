@@ -68,6 +68,7 @@
       </div>
     </nav>
     <div class="top-actions">
+      <a class="search-btn" href="#/search" data-nav="search" data-i18n-aria="search.label">🔍</a>
       <label class="lang">
         <span class="lang-ico" aria-hidden="true">🌐</span>
         <span class="sr-only" data-i18n="lang.label"></span>
@@ -231,6 +232,11 @@
     </section>
 
     <!-- ============ APPLI & NOTIFICATIONS ============ -->
+    <section class="view" data-view="search" hidden>
+      <div class="page-head"><h1 data-i18n="search.title"></h1></div>
+      <div class="block" id="searchRoot"></div>
+    </section>
+
     <section class="view" data-view="app" hidden>
       <div class="page-head"><h1 data-i18n="app.title"></h1><p class="lead" data-i18n="app.lead"></p></div>
       <div class="block" id="appRoot"></div>
@@ -272,6 +278,7 @@
   <script src="js/agenda.js"></script>
   <script src="js/life.js"></script>
   <script src="js/games.js"></script>
+  <script src="js/search.js"></script>
   <script src="js/games-admin.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/cinema-core.js"></script>

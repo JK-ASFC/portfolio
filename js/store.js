@@ -1290,11 +1290,13 @@
       }
       return (await rpc("public_classifieds", { p_device: device() })).map((a) => ({
         id: a.id, kind: a.kind, title: a.title, body: a.body, contact: a.contact, name: a.name, photoPath: a.photo_path,
-        createdAt: a.created_at, expiresAt: a.expires_at, isMine: a.is_mine }));
+        createdAt: a.created_at, expiresAt: a.expires_at, isMine: a.is_mine,
+        whenAt: a.when_at || null, lentTo: a.lent_to || "", lentAt: a.lent_at || null, joins: a.joins || 0, joined: Boolean(a.joined) }));
     },
     async postClassified(a, photoFile) {
       const title = String(a.title || "").replace(/\s+/g, " ").trim();
-      if (!["lend", "give", "seek", "help"].includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
+      if (!["lend", "give", "seek", "help", "ride", "parcel"].includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
+      const whenAt = a.kind === "ride" && a.whenAt ? new Date(a.whenAt).toISOString() : null;
       if (!REMOTE) {
         const all = local.read(LS_ADS, []);
         const dev = hashLocal(device());
@@ -1302,13 +1304,22 @@
         const photoPath = photoFile ? await this.uploadPublic(photoFile, "ads") : null;
         const now = new Date();
         all.push({ id: uid(), kind: a.kind, title, body: String(a.body || "").trim().slice(0, 600), contact: String(a.contact || "").trim().slice(0, 80),
-          name: String(a.name || "").trim().slice(0, 40), photoPath, device: dev, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + 30 * 864e5).toISOString() });
+          name: String(a.name || "").trim().slice(0, 40), photoPath, device: dev, createdAt: now.toISOString(), whenAt, joins: 0, lentTo: "",
+          expiresAt: new Date(now.getTime() + (a.kind === "parcel" ? 7 : 30) * 864e5).toISOString() });
         local.write(LS_ADS, all);
         if (local.read(LS_ADS, []).length !== all.length) throw fail("STORAGE");
         return;
       }
       const photoPath = photoFile ? await this.uploadPublic(photoFile, "ads") : null;
-      await rpc("post_classified", { p_device: device(), p_kind: a.kind, p_title: title, p_body: a.body, p_contact: a.contact, p_name: a.name, p_photo: photoPath });
+      await rpc("post_classified", { p_device: device(), p_kind: a.kind, p_title: title, p_body: a.body, p_contact: a.contact, p_name: a.name, p_photo: photoPath, p_when: whenAt });
+    },
+    async lendClassified(id, to) {
+      if (!REMOTE) { const all = local.read(LS_ADS, []); const x = all.find((y) => y.id === id); if (x) { x.lentTo = String(to || "").trim().slice(0, 40); x.lentAt = x.lentTo ? new Date().toISOString() : null; } local.write(LS_ADS, all); return; }
+      await rpc("classified_lend", { p_id: id, p_device: device(), p_to: to || "" });
+    },
+    async joinClassified(id) {
+      if (!REMOTE) { const all = local.read(LS_ADS, []); const x = all.find((y) => y.id === id); if (x) { x.joined = !x.joined; x.joins = (x.joins || 0) + (x.joined ? 1 : -1); } local.write(LS_ADS, all); return x; }
+      return rpc("classified_join", { p_id: id, p_device: device() });
     },
     async removeClassified(ad) {
       if (!REMOTE) { local.write(LS_ADS, local.read(LS_ADS, []).filter((x) => x.id !== ad.id)); return; }

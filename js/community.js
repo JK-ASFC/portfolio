@@ -191,8 +191,18 @@ window.LEONE_COMM = (function () {
   }
 
   /* ================= 3. PETITES ANNONCES ================= */
-  const AD_KINDS = ["lend", "give", "seek", "help"];
-  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝" };
+  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel"];
+  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦" };
+  const fmtWhen = (c, iso) => new Date(iso).toLocaleString(c.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  function adExtra(c, a) {
+    if (a.kind === "lend") return `<p class="ad-status ${a.lentTo ? "is-lent" : "is-free"}">${a.lentTo ? `📤 ${c.esc(c.t("ads.lentTo", { x: a.lentTo, d: fmtDay(c, a.lentAt) }))}` : `✅ ${c.esc(c.t("ads.free"))}`}</p>
+      ${a.isMine ? `<div class="btn-row">${a.lentTo ? `<button type="button" class="btn btn-sm" data-adback="${c.esc(a.id)}">✅ ${c.esc(c.t("ads.back"))}</button>` : `<button type="button" class="btn btn-sm" data-adlend="${c.esc(a.id)}">📤 ${c.esc(c.t("ads.lend"))}</button>`}</div>` : ""}`;
+    if (a.kind === "ride") return `${a.whenAt ? `<p class="ad-when">🗓️ ${c.esc(fmtWhen(c, a.whenAt))}</p>` : ""}
+      <div class="btn-row"><button type="button" class="btn btn-sm ${a.joined ? "btn-primary" : ""}" data-adjoin="${c.esc(a.id)}" aria-pressed="${a.joined}">🙋 ${c.esc(c.t(a.joined ? "ads.joined" : "ads.join"))}</button>
+      <span class="card-meta">${c.esc(c.t(a.joins === 1 ? "ads.joins_sg" : "ads.joins_pl", { n: a.joins || 0 }))}</span></div>`;
+    if (a.kind === "parcel") return `<p class="card-meta">ℹ️ ${c.esc(c.t("ads.parcelHint"))}</p>`;
+    return "";
+  }
   let adFilter = "all";
   async function renderAds(c) {
     const root = c.$("#adsRoot");
@@ -207,8 +217,10 @@ window.LEONE_COMM = (function () {
       </div>
       <form class="form panel" id="adForm" hidden novalidate autocomplete="off">
         <div class="field"><span class="label">${c.esc(c.t("ads.kind"))}</span>
-          <div class="seg seg-4">${AD_KINDS.map((k, i) => `<input type="radio" name="kind" id="adk_${k}" value="${k}" ${i === 0 ? "checked" : ""}><label for="adk_${k}">${AD_EMOJI[k]} ${c.esc(c.t(`ads.k.${k}`))}</label>`).join("")}</div>
+          <div class="seg seg-4 seg-6">${AD_KINDS.map((k, i) => `<input type="radio" name="kind" id="adk_${k}" value="${k}" ${i === 0 ? "checked" : ""}><label for="adk_${k}">${AD_EMOJI[k]} ${c.esc(c.t(`ads.k.${k}`))}</label>`).join("")}</div>
+          <small id="adKindHint" class="card-meta"></small>
         </div>
+        <div class="field" id="adWhenField" hidden><label for="ad_when">🗓️ ${c.esc(c.t("ads.when"))}</label><input type="datetime-local" id="ad_when" name="when"></div>
         <div class="field"><label for="ad_title">${c.esc(c.t("ads.titleL"))}</label><input type="text" id="ad_title" name="title" maxlength="80" required placeholder="${c.esc(c.t("ads.titlePh"))}"></div>
         <div class="field"><label for="ad_body">${c.esc(c.t("ads.body"))}</label><textarea id="ad_body" name="body" maxlength="600"></textarea></div>
         <div class="row">
@@ -226,6 +238,7 @@ window.LEONE_COMM = (function () {
             <span class="tag">${AD_EMOJI[a.kind]} ${c.esc(c.t(`ads.k.${a.kind}`))}</span>
             <h3>${c.esc(a.title)}</h3>
             ${a.body ? `<p class="notice-body">${c.esc(a.body)}</p>` : ""}
+            ${adExtra(c, a)}
             ${a.contact ? `<p class="ad-contact">📩 ${c.esc(a.contact)}</p>` : ""}
             <p class="card-meta">${a.name ? `${c.esc(c.t("ads.by", { x: a.name }))} · ` : ""}${c.esc(fmtDay(c, a.createdAt))} · ${c.esc(c.t("ads.expires", { x: fmtDay(c, a.expiresAt) }))}</p>
             ${a.isMine ? `<button type="button" class="btn btn-sm btn-danger" data-adrm="${c.esc(a.id)}">${c.esc(c.t("ads.remove"))}</button>` : ""}
@@ -236,6 +249,12 @@ window.LEONE_COMM = (function () {
     const form = c.$("#adForm"), toggle = c.$("#adToggle");
     const setOpen = (o) => { form.hidden = !o; toggle.setAttribute("aria-expanded", String(o)); if (o) c.$("#ad_title").focus(); };
     toggle.onclick = () => setOpen(form.hidden);
+    const kindUI = () => {
+      const k = form.kind.value; c.$("#adWhenField").hidden = k !== "ride";
+      c.$("#adKindHint").textContent = ["ride", "parcel", "lend"].includes(k) ? c.t(`ads.hint.${k}`) : "";
+      c.$("#ad_title").placeholder = c.t(["ride", "parcel"].includes(k) ? `ads.titlePh.${k}` : "ads.titlePh");
+    };
+    form.addEventListener("change", (e) => { if (e.target.name === "kind") kindUI(); });
     c.$("#adCancel").onclick = () => setOpen(false);
     const shownAt = Date.now();
     form.onsubmit = async (e) => {
@@ -247,7 +266,7 @@ window.LEONE_COMM = (function () {
       const btn = c.$("button[type=submit]", form);
       btn.disabled = true;
       try {
-        await Store.postClassified({ kind: form.kind.value, title: form.title.value, body: form.body.value, contact: form.contact.value, name: form.name.value }, form.photo.files[0] || null);
+        await Store.postClassified({ kind: form.kind.value, title: form.title.value, body: form.body.value, contact: form.contact.value, name: form.name.value, whenAt: form.when.value || null }, form.photo.files[0] || null);
         c.toast(c.t("ads.posted"));
         adFilter = "all";
         renderAds(c);
@@ -255,7 +274,13 @@ window.LEONE_COMM = (function () {
     };
     root.onclick = async (e) => {
       const f = e.target.closest("[data-adf]"), rm = e.target.closest("[data-adrm]");
+      const ln = e.target.closest("[data-adlend]"), bk = e.target.closest("[data-adback]"), jn = e.target.closest("[data-adjoin]");
       if (f) { adFilter = f.dataset.adf; renderAds(c); }
+      try {
+        if (ln) { const to = prompt(c.t("ads.lendAsk")); if (to == null || !to.trim()) return; if (!c.sensitiveOk(to)) return; await Store.lendClassified(ln.dataset.adlend, to); c.toast(c.t("ads.lentOk")); return renderAds(c); }
+        if (bk) { await Store.lendClassified(bk.dataset.adback, ""); c.toast(c.t("ads.backOk")); return renderAds(c); }
+        if (jn) { jn.disabled = true; await Store.joinClassified(jn.dataset.adjoin); return renderAds(c); }
+      } catch (err) { if (jn) jn.disabled = false; return c.toast(c.errMsg(err)); }
       if (rm && confirm(c.t("ads.removeConfirm"))) {
         try { await Store.removeClassified(list.find((a) => a.id === rm.dataset.adrm)); c.toast(c.t("ads.removed")); renderAds(c); }
         catch (err) { c.toast(c.errMsg(err)); }
