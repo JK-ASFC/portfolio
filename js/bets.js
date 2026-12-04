@@ -278,6 +278,7 @@
   let liveTimer = 0;
 
   /* ================= Page résidents ================= */
+  let lastData = null;
   async function render(c, sub, extra) {
     if (sub && sub !== "rejoindre" && LG_RE.test(sub)) setLeague(sub);
     // lien d'invitation : #/paris/rejoindre/CODE
@@ -291,6 +292,7 @@
     try { [d, set] = await Promise.all([Store.betsPublic(league), Store.betsSettings().catch(() => ({ lgPlayers: [] }))]); }
     catch (err) { root.innerHTML = lgTabs + `<div class="empty">${c.esc(errTxt(c, err))}</div>`; bindTabs(c, root); return; }
     const me = d.me, bets = d.bets || [], board = d.board || [];
+    lastData = d;
     customCats = set.cats || [];
     castByName = new Map((set.lgPlayers || []).map((p) => [norm(p.name), p]));
     if (league !== "lg" && view === "cast") setView("pronos");
@@ -336,6 +338,11 @@
   }
   function bindPublic(c, L, root, me) {
     const again = () => render(c);
+    const shB = c.$("[data-btshare]", root);
+    if (shB) shB.onclick = () => {
+      const d = lastData || {}, list = boardRound ? (d.rounds || {})[boardRound] : d.board || [];
+      LEONE_SHAREVIS.openBoard(c, { league: lgName(L, league).replace(/^\p{Extended_Pictographic}\s*/u, ""), sub: boardRound ? "📺 " + boardRound : "", list: (list || []).map(({ rank, pseudo, points }) => ({ rank, pseudo, points })), total: (list || []).length, hash: "#/paris/" + league });
+    };
     const join = c.$("#btJoin");
     if (join) join.onsubmit = async (e) => {
       e.preventDefault(); const p = join.pseudo.value.trim(); if (p.length < 2) { join.pseudo.focus(); return; }
@@ -458,7 +465,8 @@
         <select id="btRound"><option value="">🏆 ${c.esc(L.general)}</option>${rounds.map((r) => `<option value="${c.esc(r)}" ${r === boardRound ? "selected" : ""}>📺 ${c.esc(r)}</option>`).join("")}</select></div>
       ${list && list.length ? `<table class="bt-board"><thead><tr><th>${c.esc(L.col.rank)}</th><th>${c.esc(L.col.pseudo)}</th><th>${c.esc(L.col.pts)}</th><th>${c.esc(L.col.good)}</th><th>${c.esc(L.col.bonus)}</th></tr></thead>
         <tbody>${list.map((r) => `<tr class="${r.me ? "is-me" : ""}"><td>${r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</td><td>${c.esc(r.pseudo)}${r.me ? ` <small>(${c.esc(L.you)})</small>` : ""}</td><td><strong>${r.points}</strong></td><td>${r.good}/${r.played}</td><td>${r.bonus ? "+" + r.bonus : "—"}</td></tr>`).join("")}</tbody></table>
-        <p class="card-meta">${c.esc(L.bonusHelp)}</p>`
+        <p class="card-meta">${c.esc(L.bonusHelp)}</p>
+        <p><button type="button" class="btn btn-sm" data-btshare>${c.esc(LEONE_SHAREVIS.btn(c, "board"))}</button></p>`
         : `<p class="card-meta">${c.esc(L.noBoard)}</p>`}`;
   }
 

@@ -1,12 +1,12 @@
 /* LEONE — service worker : appli installable, hors connexion et notifications.
    Stratégie « réseau d'abord » : le site est toujours à jour, et la copie locale
    ne sert que si le réseau est indisponible. Les données (Supabase) ne sont jamais mises en cache. */
-const CACHE = "leone-v31";
+const CACHE = "leone-v36";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/fonts.css", "css/style.css", "css/cinema-poster.css", "css/xmas.css",
-  "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/team.js", "js/push-auto.js", "js/agenda.js", "js/life.js", "js/games.js", "js/games-admin.js", "js/cinema-core.js", "js/cine-share.js", "js/cinema-program.js", "js/tmdb.js", "js/bets.js", "js/cinema-community.js", "js/cinema.js", "js/regie.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
+  "js/theme.js", "js/config.js", "js/i18n.js", "js/guide-seed.js", "js/store.js", "js/residence.js", "js/community.js", "js/legal.js", "js/santa.js", "js/team.js", "js/push-auto.js", "js/agenda.js", "js/life.js", "js/games.js", "js/search.js", "js/games-admin.js", "js/cinema-core.js", "js/cine-share.js", "js/share-visual.js", "js/cinema-program.js", "js/tmdb.js", "js/bets.js", "js/cinema-community.js", "js/cinema-history.js", "js/cinema.js", "js/regie.js", "js/werewolf.js", "js/app.js", "js/xmas.js",
   "tv.html", "css/tv.css", "js/qr.js", "js/tv.js",
-  "icons/icon-192.png", "icons/badge-96.png"
+  "icons/icon-192.png", "icons/badge-96.png", "fonts/space-grotesk-latin-400-normal.woff2", "fonts/audiowide-latin-400-normal.woff2"
 ];
 
 self.addEventListener("install", (e) => {
@@ -20,7 +20,15 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin) return; // Supabase, polices… : réseau seulement
+  if (req.method !== "GET" || url.origin !== self.location.origin) return; // Supabase, TMDB… : réseau seulement
+  // polices et icônes : ne changent jamais → copie locale d'abord (chargement instantané), réseau sinon
+  if (/\/(fonts|icons)\//.test(url.pathname)) {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok && res.type === "basic") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
   e.respondWith(
     // « no-cache » : le navigateur revalide chaque fichier auprès du serveur (réponse 304 légère si rien n'a changé),
     // pour que les mises à jour du site apparaissent tout de suite au lieu d'attendre l'expiration du cache (10 min)

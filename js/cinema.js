@@ -36,7 +36,7 @@
   let tab = "prog";
   async function render(c, sub) {
     if (sub === "propose" || sub === "room") sub = "plan"; // anciens liens
-    tab = ["prog", "plan", "votes"].includes(sub) ? sub : "prog";
+    tab = ["prog", "plan", "votes", "hist"].includes(sub) ? sub : "prog";
     const root = c.$("#cinemaRoot");
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
@@ -44,6 +44,7 @@
     const body = c.$("#cineBody");
     if (tab === "plan") return CC.renderPropose(c, body);
     if (tab === "votes") return CC.renderVotes(c, body);
+    if (tab === "hist") return LEONE_CINEHIST.render(c, body);
     return renderProg(c, body);
   }
   // Programme : planning façon CGR (jours → films → horaires avec la version) ou affiches

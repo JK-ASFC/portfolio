@@ -191,8 +191,18 @@ window.LEONE_COMM = (function () {
   }
 
   /* ================= 3. PETITES ANNONCES ================= */
-  const AD_KINDS = ["lend", "give", "seek", "help"];
-  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝" };
+  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel"];
+  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦" };
+  const fmtWhen = (c, iso) => new Date(iso).toLocaleString(c.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  function adExtra(c, a) {
+    if (a.kind === "lend") return `<p class="ad-status ${a.lentTo ? "is-lent" : "is-free"}">${a.lentTo ? `📤 ${c.esc(c.t("ads.lentTo", { x: a.lentTo, d: fmtDay(c, a.lentAt) }))}` : `✅ ${c.esc(c.t("ads.free"))}`}</p>
+      ${a.isMine ? `<div class="btn-row">${a.lentTo ? `<button type="button" class="btn btn-sm" data-adback="${c.esc(a.id)}">✅ ${c.esc(c.t("ads.back"))}</button>` : `<button type="button" class="btn btn-sm" data-adlend="${c.esc(a.id)}">📤 ${c.esc(c.t("ads.lend"))}</button>`}</div>` : ""}`;
+    if (a.kind === "ride") return `${a.whenAt ? `<p class="ad-when">🗓️ ${c.esc(fmtWhen(c, a.whenAt))}</p>` : ""}
+      <div class="btn-row"><button type="button" class="btn btn-sm ${a.joined ? "btn-primary" : ""}" data-adjoin="${c.esc(a.id)}" aria-pressed="${a.joined}">🙋 ${c.esc(c.t(a.joined ? "ads.joined" : "ads.join"))}</button>
+      <span class="card-meta">${c.esc(c.t(a.joins === 1 ? "ads.joins_sg" : "ads.joins_pl", { n: a.joins || 0 }))}</span></div>`;
+    if (a.kind === "parcel") return `<p class="card-meta">ℹ️ ${c.esc(c.t("ads.parcelHint"))}</p>`;
+    return "";
+  }
   let adFilter = "all";
   async function renderAds(c) {
     const root = c.$("#adsRoot");
@@ -207,8 +217,10 @@ window.LEONE_COMM = (function () {
       </div>
       <form class="form panel" id="adForm" hidden novalidate autocomplete="off">
         <div class="field"><span class="label">${c.esc(c.t("ads.kind"))}</span>
-          <div class="seg seg-4">${AD_KINDS.map((k, i) => `<input type="radio" name="kind" id="adk_${k}" value="${k}" ${i === 0 ? "checked" : ""}><label for="adk_${k}">${AD_EMOJI[k]} ${c.esc(c.t(`ads.k.${k}`))}</label>`).join("")}</div>
+          <div class="seg seg-4 seg-6">${AD_KINDS.map((k, i) => `<input type="radio" name="kind" id="adk_${k}" value="${k}" ${i === 0 ? "checked" : ""}><label for="adk_${k}">${AD_EMOJI[k]} ${c.esc(c.t(`ads.k.${k}`))}</label>`).join("")}</div>
+          <small id="adKindHint" class="card-meta"></small>
         </div>
+        <div class="field" id="adWhenField" hidden><label for="ad_when">🗓️ ${c.esc(c.t("ads.when"))}</label><input type="datetime-local" id="ad_when" name="when"></div>
         <div class="field"><label for="ad_title">${c.esc(c.t("ads.titleL"))}</label><input type="text" id="ad_title" name="title" maxlength="80" required placeholder="${c.esc(c.t("ads.titlePh"))}"></div>
         <div class="field"><label for="ad_body">${c.esc(c.t("ads.body"))}</label><textarea id="ad_body" name="body" maxlength="600"></textarea></div>
         <div class="row">
@@ -226,6 +238,7 @@ window.LEONE_COMM = (function () {
             <span class="tag">${AD_EMOJI[a.kind]} ${c.esc(c.t(`ads.k.${a.kind}`))}</span>
             <h3>${c.esc(a.title)}</h3>
             ${a.body ? `<p class="notice-body">${c.esc(a.body)}</p>` : ""}
+            ${adExtra(c, a)}
             ${a.contact ? `<p class="ad-contact">📩 ${c.esc(a.contact)}</p>` : ""}
             <p class="card-meta">${a.name ? `${c.esc(c.t("ads.by", { x: a.name }))} · ` : ""}${c.esc(fmtDay(c, a.createdAt))} · ${c.esc(c.t("ads.expires", { x: fmtDay(c, a.expiresAt) }))}</p>
             ${a.isMine ? `<button type="button" class="btn btn-sm btn-danger" data-adrm="${c.esc(a.id)}">${c.esc(c.t("ads.remove"))}</button>` : ""}
@@ -236,6 +249,12 @@ window.LEONE_COMM = (function () {
     const form = c.$("#adForm"), toggle = c.$("#adToggle");
     const setOpen = (o) => { form.hidden = !o; toggle.setAttribute("aria-expanded", String(o)); if (o) c.$("#ad_title").focus(); };
     toggle.onclick = () => setOpen(form.hidden);
+    const kindUI = () => {
+      const k = form.kind.value; c.$("#adWhenField").hidden = k !== "ride";
+      c.$("#adKindHint").textContent = ["ride", "parcel", "lend"].includes(k) ? c.t(`ads.hint.${k}`) : "";
+      c.$("#ad_title").placeholder = c.t(["ride", "parcel"].includes(k) ? `ads.titlePh.${k}` : "ads.titlePh");
+    };
+    form.addEventListener("change", (e) => { if (e.target.name === "kind") kindUI(); });
     c.$("#adCancel").onclick = () => setOpen(false);
     const shownAt = Date.now();
     form.onsubmit = async (e) => {
@@ -247,7 +266,7 @@ window.LEONE_COMM = (function () {
       const btn = c.$("button[type=submit]", form);
       btn.disabled = true;
       try {
-        await Store.postClassified({ kind: form.kind.value, title: form.title.value, body: form.body.value, contact: form.contact.value, name: form.name.value }, form.photo.files[0] || null);
+        await Store.postClassified({ kind: form.kind.value, title: form.title.value, body: form.body.value, contact: form.contact.value, name: form.name.value, whenAt: form.when.value || null }, form.photo.files[0] || null);
         c.toast(c.t("ads.posted"));
         adFilter = "all";
         renderAds(c);
@@ -255,7 +274,13 @@ window.LEONE_COMM = (function () {
     };
     root.onclick = async (e) => {
       const f = e.target.closest("[data-adf]"), rm = e.target.closest("[data-adrm]");
+      const ln = e.target.closest("[data-adlend]"), bk = e.target.closest("[data-adback]"), jn = e.target.closest("[data-adjoin]");
       if (f) { adFilter = f.dataset.adf; renderAds(c); }
+      try {
+        if (ln) { const to = prompt(c.t("ads.lendAsk")); if (to == null || !to.trim()) return; if (!c.sensitiveOk(to)) return; await Store.lendClassified(ln.dataset.adlend, to); c.toast(c.t("ads.lentOk")); return renderAds(c); }
+        if (bk) { await Store.lendClassified(bk.dataset.adback, ""); c.toast(c.t("ads.backOk")); return renderAds(c); }
+        if (jn) { jn.disabled = true; await Store.joinClassified(jn.dataset.adjoin); return renderAds(c); }
+      } catch (err) { if (jn) jn.disabled = false; return c.toast(c.errMsg(err)); }
       if (rm && confirm(c.t("ads.removeConfirm"))) {
         try { await Store.removeClassified(list.find((a) => a.id === rm.dataset.adrm)); c.toast(c.t("ads.removed")); renderAds(c); }
         catch (err) { c.toast(c.errMsg(err)); }
@@ -338,6 +363,15 @@ window.LEONE_COMM = (function () {
     const reg = await navigator.serviceWorker.getRegistration();
     return reg ? reg.pushManager.getSubscription() : null;
   }
+  function dispHTML(c) {
+    const cur = window.LEONE_THEME ? LEONE_THEME.get() : { theme: "light", text: "normal" };
+    const btn = (k, v, label) => `<button type="button" class="btn btn-sm" data-disp="${k}" data-v="${v}" aria-pressed="${cur[k] === v}">${c.esc(label)}</button>`;
+    return `<div><h3>${c.esc(c.t("app.dispTheme"))}</h3><div class="seg">
+        ${btn("theme", "light", "☀️ " + c.t("app.dispLight"))}${btn("theme", "dark", "🌙 " + c.t("app.dispDark"))}${btn("theme", "auto", "🌓 " + c.t("app.dispAuto"))}</div></div>
+      <div><h3>${c.esc(c.t("app.dispText"))}</h3><div class="seg">
+        ${btn("text", "normal", "A")}${btn("text", "lg", "A+")}${btn("text", "xl", "A++")}</div></div>
+      <small class="card-meta">${c.esc(c.t("app.dispHint"))}</small>`;
+  }
   async function renderApp(c) {
     const root = c.$("#appRoot");
     const pushOk = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -364,6 +398,10 @@ window.LEONE_COMM = (function () {
               <ol><li>${c.esc(c.t("app.and1"))}</li><li>${c.esc(c.t("app.and2"))}</li></ol>
             </div>`}
         </section>
+        <section class="panel disp-opts" id="dispOpts">
+          <h2>🎨 ${c.esc(c.t("app.dispT"))}</h2>
+          ${dispHTML(c)}
+        </section>
         <section class="panel">
           <h2>🔔 ${c.esc(c.t("app.notifT"))}</h2>
           <p>${c.esc(c.t("app.notifLead"))}</p>
@@ -371,6 +409,11 @@ window.LEONE_COMM = (function () {
           <small class="card-meta">🔒 ${c.esc(c.t("app.privacy"))}</small>
         </section>
       </div>`;
+    c.$("#dispOpts").onclick = (e) => {
+      const b = e.target.closest("[data-disp]"); if (!b || !window.LEONE_THEME) return;
+      LEONE_THEME.set(b.dataset.disp, b.dataset.v);
+      c.$("#dispOpts").querySelectorAll("[data-disp]").forEach((x) => x.setAttribute("aria-pressed", String(LEONE_THEME.get()[x.dataset.disp] === x.dataset.v)));
+    };
     const inst = c.$("#installBtn");
     if (inst) inst.onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; renderApp(c); };
     const on = c.$("#pushOn"), off = c.$("#pushOff");
@@ -493,7 +536,7 @@ window.LEONE_COMM = (function () {
           <div>
             <h3>${c.esc(c.t(`rep.c.${r.category}`))}${r.location ? ` · ${c.esc(r.location)}` : ""}</h3>
             <p class="notice-body">${c.esc(r.body)}</p>
-            ${r.photoPath && Store.uploadUrl(r.photoPath) ? `<button type="button" class="rep-photo" data-zoom="${c.esc(Store.uploadUrl(r.photoPath))}"><img src="${c.esc(Store.uploadUrl(r.photoPath))}" alt=""></button>` : ""}
+            ${r.photoPath && Store.uploadUrl(r.photoPath) ? `<button type="button" class="rep-photo" data-zoom="${c.esc(Store.uploadUrl(r.photoPath))}"><img src="${c.esc(Store.uploadUrl(r.photoPath))}" alt="" loading="lazy" decoding="async"></button>` : ""}
             <div class="meta">${c.esc(fmtDay(c, r.createdAt))}${r.name ? ` · ${c.esc(c.t("ap.by", { x: r.name }))}` : ""}${r.hidden ? ` · ${c.esc(c.t("ag.hidden"))}` : ""}</div>
             <div class="rep-controls">
               <select data-status aria-label="${c.esc(c.t("amod.status"))}">${["new", "forwarded", "fixed"].map((s) => `<option value="${s}" ${r.status === s ? "selected" : ""}>${REP_STATUS_EMOJI[s]} ${c.esc(c.t(`rep.s.${s}`))}</option>`).join("")}</select>
@@ -585,6 +628,28 @@ window.LEONE_COMM = (function () {
     return { publicKey: toB64Url(pub), privateKey: jwk.d };
   }
 
+  // 👀 visites anonymes des 30 derniers jours (une série → une couleur ; valeur au survol + vue tableau)
+  function visitsHTML(c, v) {
+    const days = v.days || [], secs = (v.sections || []).slice(0, 8);
+    if (!days.length) return "";
+    const total = days.reduce((n, d) => n + d.n, 0), max = Math.max(1, ...days.map((d) => d.n));
+    const week = days.slice(-7).reduce((n, d) => n + d.n, 0);
+    const dl = (d, o) => new Date(d + "T12:00").toLocaleDateString(c.locale(), o);
+    const smax = Math.max(1, ...secs.map((s) => s.n));
+    const sname = (s) => c.t("visit.s." + s) !== "visit.s." + s ? c.t("visit.s." + s) : s;
+    return `<section class="panel dash-wide">
+        <h2>👀 ${c.esc(c.t("visit.title"))}</h2>
+        <p class="card-meta">${c.esc(c.t("visit.lead", { w: week, m: total }))}</p>
+        <div class="vbar-chart" role="img" aria-label="${c.esc(c.t("visit.title"))}">${days.map((d) => `<div class="vbar" tabindex="0" title="${c.esc(dl(d.day, { weekday: "short", day: "numeric", month: "short" }))} — ${d.n}"><i style="height:${Math.max(d.n ? 3 : 0, (d.n / max) * 100)}%"></i></div>`).join("")}</div>
+        <div class="vbar-axis card-meta"><span>${c.esc(dl(days[0].day, { day: "numeric", month: "short" }))}</span><span>${c.esc(c.t("visit.max", { n: max }))}</span><span>${c.esc(dl(days[days.length - 1].day, { day: "numeric", month: "short" }))}</span></div>
+        ${secs.length ? `<h3>${c.esc(c.t("visit.sections"))}</h3><div class="hbar-chart">${secs.map((s) => `<div class="hbar-row" tabindex="0"><span class="hbar-label">${c.esc(sname(s.section))}</span><span class="hbar-track"><i class="hbar-fill" style="width:${(s.n / smax) * 100}%"></i></span><span class="hbar-value">${s.n}</span></div>`).join("")}</div>` : ""}
+        <details class="dash-table"><summary>${c.esc(c.t("dash.tableView"))}</summary>
+          <table><thead><tr><th>${c.esc(c.t("col.date"))}</th><th>${c.esc(c.t("visit.col"))}</th></tr></thead>
+          <tbody>${days.slice().reverse().map((d) => `<tr><td>${c.esc(dl(d.day, { weekday: "short", day: "numeric", month: "short" }))}</td><td>${d.n}</td></tr>`).join("")}</tbody></table></details>
+        <p class="card-meta">${c.esc(c.t("visit.privacy"))}</p>
+      </section>`;
+  }
+
   async function renderDashboard(c, tabs) {
     const root = c.$("#adminRoot");
     root.innerHTML = `${tabs}<p class="card-meta">…</p>`;
@@ -598,6 +663,7 @@ window.LEONE_COMM = (function () {
       safe(Store.getInventory(), { groups: [], items: [] }), safe(Store.adminListPolls(), []), safe(Store.adminListPhotos(), []),
       Promise.resolve([]), safe(Store.listClassifieds(), []), safe(Store.getPushKey(), ""), safe(Store.pushCount(), 0)
     ]);
+    const visits = await safe(Store.adminVisits(30), { days: [], sections: [] });
     const now = new Date();
     const endOf = (e) => (e.end ? new Date(e.end) : new Date(new Date(e.start).getTime() + 3 * 3600e3));
     const upcoming = events.filter((e) => endOf(e) >= now).sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -692,6 +758,8 @@ window.LEONE_COMM = (function () {
           }).join("") : `<p class="card-meta">${c.esc(c.t("poll.none"))}</p>`}
           <a class="link" href="#/admin/polls">${c.esc(c.t("apoll.new"))} →</a>
         </section>
+
+        ${visitsHTML(c, visits)}
 
         <section class="panel dash-wide" id="pushPanel">
           <h2>🔔 ${c.esc(c.t("apush.title"))}</h2>

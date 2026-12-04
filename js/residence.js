@@ -473,7 +473,7 @@ window.LEONE_EXT = (function () {
     const drawPhotos = () => {
       c.$("#gPhotos").innerHTML = a.photos.length ? a.photos.map((p, i) => `
         <div class="guide-photo-row">
-          <img src="${c.esc(Store.guidePhotoUrl(p.path))}" alt="">
+          <img src="${c.esc(Store.guidePhotoUrl(p.path))}" alt="" loading="lazy" decoding="async">
           <div class="guide-photo-fields">
             <span class="tag">[photo ${i + 1}]</span>
             <input type="text" data-cap="${i}" maxlength="200" placeholder="${c.esc(c.t("ag.caption"))}" value="${c.esc(p.caption)}">

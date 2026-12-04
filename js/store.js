@@ -10,6 +10,8 @@
   const cfg = window.LEONE_CONFIG || {};
   const REMOTE = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
   const BASE = REMOTE ? cfg.supabaseUrl.replace(/\/+$/, "").replace(/\/rest\/v1$/, "") : "";
+  // vitesse : ouvre la connexion à la base pendant que le reste de la page se charge
+  if (REMOTE && /^https:\/\//.test(BASE)) { try { const l = document.createElement("link"); l.rel = "preconnect"; l.href = BASE; l.crossOrigin = ""; document.head.appendChild(l); } catch (e) { /* sans effet */ } }
   const LS_EVENTS = "leone.events.v3";
   const LS_RESP = "leone.responses.v3";
   const LS_DEVICE = "leone.device";
@@ -427,6 +429,22 @@
 
     isOwner: false,
     // Équipe (propriétaire seulement)
+    // 👀 visites anonymes : une par rubrique, par jour et par appareil (rien de personnel n'est envoyé)
+    visitHit(section) {
+      if (!REMOTE) return;
+      try {
+        const day = new Date().toLocaleDateString("sv-SE"), k = "leone.visits", seen = JSON.parse(localStorage.getItem(k) || "{}");
+        const list = seen.day === day ? seen.list : [];
+        const todo = [section, "total"].filter((s) => !list.includes(s));
+        if (!todo.length) return;
+        localStorage.setItem(k, JSON.stringify({ day, list: [...list, ...todo] }));
+        todo.forEach((s) => rpc("visit_hit", { p_section: s }).catch(() => {}));
+      } catch (e) { /* stockage bloqué : on ne compte pas */ }
+    },
+    async adminVisits(days) { if (!REMOTE) return { days: [], sections: [] }; return (await rpc("admin_visits", { p_days: days || 30 }, true)) || { days: [], sections: [] }; },
+    async adminLog(limit) { if (!REMOTE) return []; return (await rpc("admin_log_list", { p_limit: limit || 200 }, true)) || []; },
+    async adminBackup() { return rpc("admin_backup", {}, true); },
+    async adminRestore(data) { return rpc("admin_restore", { p_data: data }, true); },
     async teamList() { if (!REMOTE) return []; return (await rpc("team_list", {}, true)) || []; },
     async teamCreate(login, password, role) { return rpc("team_create", { p_login: login, p_password: password, p_role: role }, true); },
     async teamSetPassword(id, password) { return rpc("team_set_password", { p_user: id, p_password: password }, true); },
@@ -527,7 +545,7 @@
           });
       }
       const rows = await rpc("public_proposals", { p_device: device() });
-      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, status: r.status, createdAt: r.created_at, likes: r.likes, dislikes: r.dislikes, myVote: r.my_vote }));
+      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, status: r.status, createdAt: r.created_at, likes: r.likes, dislikes: r.dislikes, myVote: r.my_vote, reply: r.reply || "", repliedAt: r.replied_at || null }));
     },
 
     /** Vote 👍 (1) / 👎 (-1) / retrait (0). Renvoie { likes, dislikes, myVote }. */
@@ -556,11 +574,11 @@
         return local.read(LS_PROPOSALS, []).map((p) => ({ ...p, likes: count(votes, p.id, 1), dislikes: count(votes, p.id, -1) }));
       }
       const [rows, votesRaw] = await Promise.all([
-        sb("proposals?select=id,title,description,when_text,needs,name,lang,status,created_at&order=created_at.desc", {}, true),
+        sb("proposals?select=id,title,description,when_text,needs,name,lang,status,created_at,reply&order=created_at.desc", {}, true),
         sb("proposal_votes?select=proposal_id,value", {}, true).catch(() => [])
       ]);
       const votes = votesRaw.map((v) => ({ proposalId: v.proposal_id, value: v.value }));
-      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, whenText: r.when_text, needs: r.needs, name: r.name, lang: r.lang, status: r.status, createdAt: r.created_at,
+      return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, whenText: r.when_text, needs: r.needs, name: r.name, lang: r.lang, status: r.status, createdAt: r.created_at, reply: r.reply || "",
         likes: count(votes, r.id, 1), dislikes: count(votes, r.id, -1) }));
     },
 
@@ -574,6 +592,11 @@
       await sb(`proposals?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }, true);
     },
 
+    async setProposalReply(id, reply) {
+      const v = String(reply || "").trim().slice(0, 400);
+      if (!REMOTE) { const all = local.read(LS_PROPOSALS, []); const x = all.find((y) => y.id === id); if (x) { x.reply = v; local.write(LS_PROPOSALS, all); } return; }
+      await sb(`proposals?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ reply: v || null, replied_at: v ? new Date().toISOString() : null }) }, true);
+    },
     async deleteProposal(id) {
       if (!REMOTE) { local.write(LS_PROPOSALS, local.read(LS_PROPOSALS, []).filter((x) => x.id !== id)); return; }
       await sb(`proposals?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
@@ -937,6 +960,8 @@
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
       return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
     },
+    async cinemaHistory() { if (!REMOTE) return []; return rpc("cinema_history", { p_device: device() }); },
+    async cinemaRate(id, stars, comment, name) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_rate", { p_session: id, p_device: device(), p_stars: Number(stars) || 0, p_comment: comment || "", p_name: name || "" }); },
     async cinemaGet(id) {
       if (!REMOTE) return cinemaLocal().find((s) => s.id === id) || null;
       const r = await sb(`cinema_sessions?select=*&id=eq.${encodeURIComponent(id)}`);
@@ -1290,11 +1315,13 @@
       }
       return (await rpc("public_classifieds", { p_device: device() })).map((a) => ({
         id: a.id, kind: a.kind, title: a.title, body: a.body, contact: a.contact, name: a.name, photoPath: a.photo_path,
-        createdAt: a.created_at, expiresAt: a.expires_at, isMine: a.is_mine }));
+        createdAt: a.created_at, expiresAt: a.expires_at, isMine: a.is_mine,
+        whenAt: a.when_at || null, lentTo: a.lent_to || "", lentAt: a.lent_at || null, joins: a.joins || 0, joined: Boolean(a.joined) }));
     },
     async postClassified(a, photoFile) {
       const title = String(a.title || "").replace(/\s+/g, " ").trim();
-      if (!["lend", "give", "seek", "help"].includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
+      if (!["lend", "give", "seek", "help", "ride", "parcel"].includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
+      const whenAt = a.kind === "ride" && a.whenAt ? new Date(a.whenAt).toISOString() : null;
       if (!REMOTE) {
         const all = local.read(LS_ADS, []);
         const dev = hashLocal(device());
@@ -1302,13 +1329,22 @@
         const photoPath = photoFile ? await this.uploadPublic(photoFile, "ads") : null;
         const now = new Date();
         all.push({ id: uid(), kind: a.kind, title, body: String(a.body || "").trim().slice(0, 600), contact: String(a.contact || "").trim().slice(0, 80),
-          name: String(a.name || "").trim().slice(0, 40), photoPath, device: dev, createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + 30 * 864e5).toISOString() });
+          name: String(a.name || "").trim().slice(0, 40), photoPath, device: dev, createdAt: now.toISOString(), whenAt, joins: 0, lentTo: "",
+          expiresAt: new Date(now.getTime() + (a.kind === "parcel" ? 7 : 30) * 864e5).toISOString() });
         local.write(LS_ADS, all);
         if (local.read(LS_ADS, []).length !== all.length) throw fail("STORAGE");
         return;
       }
       const photoPath = photoFile ? await this.uploadPublic(photoFile, "ads") : null;
-      await rpc("post_classified", { p_device: device(), p_kind: a.kind, p_title: title, p_body: a.body, p_contact: a.contact, p_name: a.name, p_photo: photoPath });
+      await rpc("post_classified", { p_device: device(), p_kind: a.kind, p_title: title, p_body: a.body, p_contact: a.contact, p_name: a.name, p_photo: photoPath, p_when: whenAt });
+    },
+    async lendClassified(id, to) {
+      if (!REMOTE) { const all = local.read(LS_ADS, []); const x = all.find((y) => y.id === id); if (x) { x.lentTo = String(to || "").trim().slice(0, 40); x.lentAt = x.lentTo ? new Date().toISOString() : null; } local.write(LS_ADS, all); return; }
+      await rpc("classified_lend", { p_id: id, p_device: device(), p_to: to || "" });
+    },
+    async joinClassified(id) {
+      if (!REMOTE) { const all = local.read(LS_ADS, []); const x = all.find((y) => y.id === id); if (x) { x.joined = !x.joined; x.joins = (x.joins || 0) + (x.joined ? 1 : -1); } local.write(LS_ADS, all); return x; }
+      return rpc("classified_join", { p_id: id, p_device: device() });
     },
     async removeClassified(ad) {
       if (!REMOTE) { local.write(LS_ADS, local.read(LS_ADS, []).filter((x) => x.id !== ad.id)); return; }
@@ -1463,13 +1499,22 @@
       return rows.length;
     },
     /* ----- Calendrier commun : anniversaires ----- */
+    async eventTemplates() {
+      if (!REMOTE) return local.read("leone.evTpl", []);
+      const r = await sb("settings?select=data&key=eq.event_templates"); return ((r[0] && r[0].data && r[0].data.list) || []).filter((x) => x && x.name && x.data);
+    },
+    async eventTemplatesSave(list) {
+      const clean = (list || []).slice(-30).map((x) => ({ name: String(x.name).slice(0, 60), data: x.data }));
+      if (!REMOTE) { local.write("leone.evTpl", clean); return; }
+      await sb("settings?key=eq.event_templates", { method: "PATCH", body: JSON.stringify({ data: { list: clean }, updated_at: new Date().toISOString() }) }, true);
+    },
     async birthdays() {
       if (!REMOTE) return local.read("leone.bdays", []).map((b) => ({ ...b, mine: b.mine === true }));
       return (await rpc("birthdays_public", { p_device: device() })) || [];
     },
-    async birthdaySet(name, day, month) {
-      if (!REMOTE) { const l = local.read("leone.bdays", []).filter((b) => !b.mine); l.push({ name, day, month, mine: true }); local.write("leone.bdays", l); return; }
-      await rpc("birthday_set", { p_device: device(), p_name: name, p_day: Number(day), p_month: Number(month) });
+    async birthdaySet(name, day, month, tv) {
+      if (!REMOTE) { const l = local.read("leone.bdays", []).filter((b) => !b.mine); l.push({ name, day, month, tv: Boolean(tv), mine: true }); local.write("leone.bdays", l); return; }
+      await rpc("birthday_set", { p_device: device(), p_name: name, p_day: Number(day), p_month: Number(month), p_tv: Boolean(tv) });
     },
     async birthdayRemove() {
       if (!REMOTE) { local.write("leone.bdays", local.read("leone.bdays", []).filter((b) => !b.mine)); return; }
@@ -1520,10 +1565,28 @@
     async playerSet(pseudo, avatar) { if (!REMOTE) throw fail("ONLINE"); return rpc("player_set", { p_device: device(), p_pseudo: pseudo, p_avatar: avatar || "" }); },
     async gamesYear(year) { if (!REMOTE) throw fail("ONLINE"); return rpc("games_year", { p_device: device(), p_year: year || null }); },
     async quizLive() { if (!REMOTE) throw fail("ONLINE"); return rpc("quiz_live", { p_device: device() }); },
-    async quizAnswer(id, q, choice) { return rpc("quiz_answer", { p_device: device(), p_quiz: id, p_q: q, p_choice: choice }); },
+    async quizAnswer(id, q, choice, team) { return rpc("quiz_answer", { p_device: device(), p_quiz: id, p_q: q, p_choice: choice, p_team: team || null }); },
+    async gamesBoard(year, month) { if (!REMOTE) throw fail("ONLINE"); return rpc("games_board", { p_device: device(), p_year: year || null, p_month: month || null }); },
+    async challengeCurrent() { if (!REMOTE) throw fail("ONLINE"); return rpc("challenge_current", { p_device: device() }); },
+    async challengeAnswer(id, choice) { return rpc("challenge_answer", { p_device: device(), p_id: id, p_choice: choice }); },
+    async challengeAdminList() { if (!REMOTE) return []; return sb("challenges?select=*&order=week_start.desc&limit=30", {}, true); },
+    async challengeSave(ch) {
+      const body = JSON.stringify({ week_start: ch.week_start, question: ch.question, question_en: ch.question_en || "", options: ch.options, answer: ch.answer, points: ch.points || 10 });
+      if (ch.id) return sb(`challenges?id=eq.${encodeURIComponent(ch.id)}`, { method: "PATCH", body }, true);
+      return sb("challenges", { method: "POST", body }, true);
+    },
+    async challengeDelete(id) { await sb(`challenges?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async tvLive() { if (!REMOTE) return {}; const r = await sb("settings?select=data&key=eq.tv_live"); return (r[0] && r[0].data) || {}; },
+    async tvLiveSet(d) {
+      const ok = ["", "bets", "podium", "podium_month"].includes(d.mode) ? d.mode : "";
+      const data = { mode: ok, league: /^[a-z0-9]{2,12}$/.test(d.league || "") ? d.league : "", until: ok ? new Date(Date.now() + Math.min(Math.max(Number(d.hours) || 3, 1), 12) * 3600e3).toISOString() : null };
+      await sb("settings?key=eq.tv_live", { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+      return data;
+    },
     async quizAdminList() { if (!REMOTE) return []; return sb("quizzes?select=*&order=created_at.desc&limit=50", {}, true); },
     async quizSave(z) {
-      const body = JSON.stringify({ title: String(z.title || "").trim().slice(0, 80), per_q: Math.max(5, Math.min(120, Number(z.per_q) || 20)), questions: z.questions });
+      const teams = (z.teams || []).map((t) => String(t).trim().slice(0, 30)).filter(Boolean).slice(0, 8);
+      const body = JSON.stringify({ title: String(z.title || "").trim().slice(0, 80), per_q: Math.max(5, Math.min(120, Number(z.per_q) || 20)), questions: z.questions, teams });
       if (z.id) return sb(`quizzes?id=eq.${encodeURIComponent(z.id)}`, { method: "PATCH", body }, true);
       return sb("quizzes", { method: "POST", body }, true);
     },

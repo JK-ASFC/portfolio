@@ -3,7 +3,14 @@
   "use strict";
   const TX = {
     fr: {
-      tabs: { annee: "🏆 Classement de l'année", quiz: "🧠 Quiz", tournois: "🥊 Tournois", profil: "👤 Mon profil" },
+      tabs: { annee: "🏆 Classement", defi: "📆 Défi de la semaine", quiz: "🧠 Quiz", tournois: "🥊 Tournois", podium: "🥇 Podium", profil: "👤 Mon profil" },
+      pYear: "📅 Année", pMonth: "🗓️ Mois", monthLead: "Le classement du mois repart de zéro chaque 1ᵉʳ du mois : de quoi relancer la course !",
+      dT: "📆 Défi de la semaine", dLead: "Une question chaque semaine, du lundi au dimanche. Bonne réponse = points au classement. Tu peux changer d'avis jusqu'à dimanche soir.",
+      dNone: "Pas de défi cette semaine. Rendez-vous lundi !", dCloses: "Réponses jusqu'au {x}", dCount: "{n} participant(s)", dPts: "+{p} pts si c'est juste",
+      dSaved: "Réponse enregistrée ✓ (modifiable jusqu'à dimanche)", dLast: "Résultat du défi précédent", dRight: "Bravo, c'était juste ! +{p} pts", dWrong: "Raté… c'était « {a} ».", dNoAns: "Tu n'avais pas répondu.",
+      podT: "🥇 Podium", podLead: "Le podium à projeter sur la TV ou le vidéoprojecteur en fin de saison.", podFull: "📺 Plein écran", podEmpty: "Pas encore de podium.", podOf: "Podium {x}",
+      teamPick: "👥 Choisis ton équipe pour ce quiz :", teamMine: "Ton équipe : {t}", teamBoard: "Classement des équipes (moyenne par joueur)", teamNeed: "Choisis d'abord ton équipe.",
+      blind: "🎵 Blind-test : écoute l'extrait sur l'écran TV !",
       online: "Les jeux demandent la base partagée du site.",
       // profil
       joinT: "Crée ton profil de joueur", joinLead: "Un seul pseudo pour tous les jeux : paris, quiz et tournois.", pseudo: "Pseudo", pseudoPh: "ex. LoupSolitaire",
@@ -13,7 +20,7 @@
       badgesT: "🏅 Badges", locked: "à débloquer",
       // classement
       yearLead: "Tous les jeux comptent : points des paris (toutes les ligues), quiz (1ᵉʳ 30, 2ᵉ 20, 3ᵉ 10, participation 3) et tournois (vainqueur 30, finaliste 15, demi 8, participation 3).",
-      cols: { bets: "Paris", quiz: "Quiz", tourn: "Tournois", total: "Total" }, noBoard: "Personne n'a encore marqué de points cette année.",
+      cols: { bets: "Paris", quiz: "Quiz", tourn: "Tournois", defi: "Défis", total: "Total" }, noBoard: "Personne n'a encore marqué de points cette année.",
       // quiz
       qNone: "Aucun quiz en cours. Rendez-vous au prochain quiz du vendredi !", qLobby: "Le quiz va commencer…", qOf: "Question {i} / {n}",
       qSent: "Réponse envoyée ✓ Attends la fin du chrono…", qTooLate: "Trop tard ⏱️", qRight: "Bonne réponse ! +{p}", qWrong: "Raté… La bonne réponse était « {a} ».", qNoAns: "Pas de réponse cette fois.",
@@ -26,7 +33,14 @@
       tNeedProfile: "Crée ton profil (onglet 👤) pour t'inscrire."
     },
     en: {
-      tabs: { annee: "🏆 Yearly ranking", quiz: "🧠 Quiz", tournois: "🥊 Tournaments", profil: "👤 My profile" },
+      tabs: { annee: "🏆 Ranking", defi: "📆 Weekly challenge", quiz: "🧠 Quiz", tournois: "🥊 Tournaments", podium: "🥇 Podium", profil: "👤 My profile" },
+      pYear: "📅 Year", pMonth: "🗓️ Month", monthLead: "The monthly ranking restarts on the 1st of every month: everyone has a chance!",
+      dT: "📆 Weekly challenge", dLead: "One question every week, Monday to Sunday. Right answer = ranking points. You can change your mind until Sunday night.",
+      dNone: "No challenge this week. See you Monday!", dCloses: "Answers until {x}", dCount: "{n} player(s)", dPts: "+{p} pts if right",
+      dSaved: "Answer saved ✓ (can be changed until Sunday)", dLast: "Last challenge's result", dRight: "Well done, right! +{p} pts", dWrong: "Missed… it was “{a}”.", dNoAns: "You didn't answer.",
+      podT: "🥇 Podium", podLead: "The podium to show on the TV or projector at the end of the season.", podFull: "📺 Full screen", podEmpty: "No podium yet.", podOf: "Podium {x}",
+      teamPick: "👥 Pick your team for this quiz:", teamMine: "Your team: {t}", teamBoard: "Team ranking (average per player)", teamNeed: "Pick your team first.",
+      blind: "🎵 Blind test: listen to the clip on the TV screen!",
       online: "Games need the site's shared database.",
       joinT: "Create your player profile", joinLead: "One nickname for every game: bets, quiz and tournaments.", pseudo: "Nickname", pseudoPh: "e.g. LoneWolf",
       pseudoHint: "Your nickname is public in the rankings: avoid your surname and flat number.", avatar: "Avatar", save: "Save", saved: "Profile saved ✓", go: "Let's play 🎮",
@@ -34,7 +48,7 @@
       st: { bets: "Predictions", good: "Right answers", pts: "Bet points", quiz: "Quizzes played", qwin: "Quizzes won", tourn: "Tournaments", twin: "Tournaments won", year: "{y} points" },
       badgesT: "🏅 Badges", locked: "locked",
       yearLead: "Every game counts: bet points (all leagues), quizzes (1st 30, 2nd 20, 3rd 10, taking part 3) and tournaments (winner 30, finalist 15, semi 8, taking part 3).",
-      cols: { bets: "Bets", quiz: "Quiz", tourn: "Tourn.", total: "Total" }, noBoard: "Nobody has scored yet this year.",
+      cols: { bets: "Bets", quiz: "Quiz", tourn: "Tourn.", defi: "Chall.", total: "Total" }, noBoard: "Nobody has scored yet this year.",
       qNone: "No quiz running. See you at the next Friday quiz!", qLobby: "The quiz is about to start…", qOf: "Question {i} / {n}",
       qSent: "Answer sent ✓ Wait for the timer…", qTooLate: "Too late ⏱️", qRight: "Right! +{p}", qWrong: "Missed… The answer was “{a}”.", qNoAns: "No answer this time.",
       qWait: "Next question in a moment…", qDone: "Quiz over! 🎉", qBoard: "Leaderboard", qPlayers: "{n} player(s)", qAnswered: "{n} answer(s)",
@@ -54,7 +68,8 @@
     const fr = isFr(c), code = err && err.code;
     const m = { BET_PSEUDO: fr ? "Ce pseudo est déjà pris." : "This nickname is taken.", BET_JOIN: fr ? "Crée d'abord ton profil (onglet 👤)." : "Create your profile first (👤 tab).",
       CLOSED: fr ? "C'est fermé." : "It's closed.", FULL: fr ? "C'est complet." : "It's full.", ALREADY_ANSWERED: fr ? "Tu as déjà répondu." : "You already answered.",
-      AUTH: fr ? "Seuls les deux joueurs du match peuvent saisir le score." : "Only the two players of the match can enter the score." };
+      AUTH: fr ? "Seuls les deux joueurs du match peuvent saisir le score." : "Only the two players of the match can enter the score.",
+      TEAM: fr ? "Choisis d'abord ton équipe." : "Pick your team first." };
     return m[code] || c.errMsg(err);
   };
 
@@ -76,8 +91,8 @@
     ["king", "👑", "Roi de la résidence", "Residence king", "1ᵉʳ du classement de l'année", "#1 of the yearly ranking", (s) => s.year_rank === 1]
   ];
 
-  let tab = "annee", quizTimer = 0, quizState = null, quizSent = {}, year = null;
-  const views = ["annee", "quiz", "tournois", "profil"];
+  let tab = "annee", quizTimer = 0, quizState = null, quizSent = {}, year = null, period = "year", month = new Date().getMonth() + 1, myTeam = "";
+  const views = ["annee", "defi", "quiz", "tournois", "podium", "profil"];
 
   async function render(c, sub) {
     tab = views.includes(sub) ? sub : tab;
@@ -91,6 +106,8 @@
     if (tab === "profil") return renderProfile(c, body);
     if (tab === "quiz") return renderQuiz(c, body);
     if (tab === "tournois") return renderTourn(c, body);
+    if (tab === "defi") return renderDefi(c, body);
+    if (tab === "podium") return renderPodium(c, body);
     return renderYear(c, body);
   }
 
@@ -133,16 +150,67 @@
   async function renderYear(c, body) {
     const L = T(c), now = new Date().getFullYear();
     year = year || now;
-    let d; try { d = await Store.gamesYear(year); } catch (err) { body.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
+    let d; try { d = await Store.gamesBoard(year, period === "month" ? month : null); } catch (err) { body.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
     const b = d.board || [];
     const medal = (r) => (r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : r);
-    body.innerHTML = `<div class="gm-yearbar"><div class="cine-viewsw">${[now - 1, now].map((y) => `<button type="button" class="cine-tab ${year === y ? "is-on" : ""}" data-gyear="${y}">${y}</button>`).join("")}</div></div>
-      <p class="card-meta">${c.esc(L.yearLead)}</p>
+    body.innerHTML = `<div class="gm-yearbar"><div class="cine-viewsw">${[["year", L.pYear], ["month", L.pMonth]].map(([k, l]) => `<button type="button" class="cine-tab ${period === k ? "is-on" : ""}" data-gper="${k}">${c.esc(l)}</button>`).join("")}</div>
+        <div class="cine-viewsw">${[now - 1, now].map((y) => `<button type="button" class="cine-tab ${year === y ? "is-on" : ""}" data-gyear="${y}">${y}</button>`).join("")}</div>
+        ${period === "month" ? `<select id="gmMonth" aria-label="${c.esc(L.pMonth)}">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${month === i + 1 ? "selected" : ""}>${c.esc(new Date(2000, i, 1).toLocaleDateString(c.locale(), { month: "long" }))}</option>`).join("")}</select>` : ""}</div>
+      <p class="card-meta">${c.esc(period === "month" ? L.monthLead : L.yearLead)}</p>
       ${b.length ? `<div class="gm-podium">${b.slice(0, 3).map((p) => `<div class="gm-pod is-${p.rank}">${av(c, p)}<strong>${c.esc(p.pseudo)}</strong><span>${medal(p.rank)} ${p.total} pts</span></div>`).join("")}</div>
-      <table class="gm-table"><thead><tr><th>#</th><th></th><th>${c.esc(L.cols.bets)}</th><th>${c.esc(L.cols.quiz)}</th><th>${c.esc(L.cols.tourn)}</th><th>${c.esc(L.cols.total)}</th></tr></thead>
-        <tbody>${b.map((p) => `<tr class="${p.me ? "is-me" : ""}"><td>${medal(p.rank)}</td><td class="gm-who">${av(c, p)} ${c.esc(p.pseudo)}</td><td>${p.bets}</td><td>${p.quiz}</td><td>${p.tourn}</td><td><strong>${p.total}</strong></td></tr>`).join("")}</tbody></table>`
+      <table class="gm-table"><thead><tr><th>#</th><th></th><th>${c.esc(L.cols.bets)}</th><th>${c.esc(L.cols.quiz)}</th><th>${c.esc(L.cols.tourn)}</th><th>${c.esc(L.cols.defi)}</th><th>${c.esc(L.cols.total)}</th></tr></thead>
+        <tbody>${b.map((p) => `<tr class="${p.me ? "is-me" : ""}"><td>${medal(p.rank)}</td><td class="gm-who">${av(c, p)} ${c.esc(p.pseudo)}</td><td>${p.bets}</td><td>${p.quiz}</td><td>${p.tourn}</td><td>${p.defi || 0}</td><td><strong>${p.total}</strong></td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">🏆 ${c.esc(L.noBoard)}</div>`}`;
-    body.onclick = (e) => { const y = e.target.closest("[data-gyear]"); if (y) { year = Number(y.dataset.gyear); renderYear(c, body); } };
+    body.onclick = (e) => {
+      const y = e.target.closest("[data-gyear]"), p = e.target.closest("[data-gper]");
+      if (y) { year = Number(y.dataset.gyear); renderYear(c, body); }
+      if (p) { period = p.dataset.gper; renderYear(c, body); }
+    };
+    const ms = c.$("#gmMonth"); if (ms) ms.onchange = () => { month = Number(ms.value); renderYear(c, body); };
+  }
+
+  /* ---------- Défi de la semaine ---------- */
+  async function renderDefi(c, body) {
+    const L = T(c), fr = isFr(c);
+    let d; try { d = await Store.challengeCurrent(); } catch (err) { body.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
+    const cur = d.current, last = d.last;
+    const qOf = (x) => (fr || !x.q_en ? x.q : x.q_en);
+    const curHTML = cur ? `<section class="panel gm-defi"><h2>${c.esc(qOf(cur))}</h2>
+        <p class="card-meta">${c.esc(fill(L.dCloses, { x: new Date(cur.closes).toLocaleString(c.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) }))} · ${c.esc(fill(L.dCount, { n: cur.count }))} · ${c.esc(fill(L.dPts, { p: cur.points }))}</p>
+        <div class="gm-qopts">${cur.opts.map((o, i) => `<button type="button" class="gm-qopt q${i} ${cur.mine === i ? "is-picked" : ""}" data-dopt="${i}" aria-pressed="${cur.mine === i}"><b>${LETTERS[i]}</b><span>${c.esc(o)}</span></button>`).join("")}</div></section>`
+      : `<div class="empty">📆 ${c.esc(L.dNone)}</div>`;
+    const lastHTML = last ? `<section class="panel"><h3>${c.esc(L.dLast)}</h3><p><strong>${c.esc(qOf(last))}</strong></p>
+        <ul class="gm-dres">${last.opts.map((o, i) => `<li class="${i === last.answer ? "is-right" : ""}">${LETTERS[i]}. ${c.esc(o)} <em>${(last.counts || {})[i] || 0}</em></li>`).join("")}</ul>
+        <p class="gm-qmsg ${last.mine === last.answer ? "is-ok" : ""}">${c.esc(last.mine == null ? L.dNoAns : last.mine === last.answer ? fill(L.dRight, { p: last.points }) : fill(L.dWrong, { a: last.opts[last.answer] }))}</p></section>` : "";
+    body.innerHTML = `<p class="card-meta">${c.esc(L.dLead)}</p>${curHTML}${lastHTML}`;
+    body.onclick = async (e) => {
+      const b = e.target.closest("[data-dopt]"); if (!b || !cur) return;
+      try { await Store.challengeAnswer(cur.id, Number(b.dataset.dopt)); c.toast(L.dSaved); renderDefi(c, body); }
+      catch (err) {
+        if (err && err.code === "BET_JOIN") { body.insertAdjacentHTML("afterbegin", `<p class="notice">${c.esc(L.qNeedProfile)}</p>${profileForm(c, L, null)}`); bindProfileForm(c, L, () => renderDefi(c, body)); return; }
+        c.toast(errTxt(c, err));
+      }
+    };
+  }
+
+  /* ---------- Podium (à projeter) ---------- */
+  async function renderPodium(c, body) {
+    const L = T(c), now = new Date().getFullYear();
+    year = year || now;
+    let d; try { d = await Store.gamesBoard(year, period === "month" ? month : null); } catch (err) { body.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
+    const top = (d.board || []).slice(0, 3);
+    const label = period === "month" ? new Date(year, month - 1, 1).toLocaleDateString(c.locale(), { month: "long", year: "numeric" }) : String(year);
+    const order = [top[1], top[0], top[2]].filter(Boolean);
+    body.innerHTML = `<div class="gm-yearbar"><div class="cine-viewsw">${[["year", L.pYear], ["month", L.pMonth]].map(([k, l]) => `<button type="button" class="cine-tab ${period === k ? "is-on" : ""}" data-gper="${k}">${c.esc(l)}</button>`).join("")}</div>
+        <button type="button" class="btn btn-sm" id="podFull">${c.esc(L.podFull)}</button></div>
+      <p class="card-meta">${c.esc(L.podLead)}</p>
+      <div class="gm-stage" id="podStage"><h2>🏆 ${c.esc(fill(L.podOf, { x: label }))}</h2>
+        ${top.length ? `<div class="gm-steps">${order.map((p) => `<div class="gm-step is-${p.rank}"><div class="gm-step-who">${av(c, p)}<strong>${c.esc(p.pseudo)}</strong><span>${p.total} pts</span></div><div class="gm-step-block">${p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : "🥉"}<b>${p.rank}</b></div></div>`).join("")}</div>`
+        : `<div class="empty">${c.esc(L.podEmpty)}</div>`}</div>`;
+    body.onclick = (e) => {
+      const p = e.target.closest("[data-gper]"); if (p) { period = p.dataset.gper; return renderPodium(c, body); }
+      if (e.target.closest("#podFull")) { const st = c.$("#podStage"); if (st.requestFullscreen) st.requestFullscreen().catch(() => {}); }
+    };
   }
 
   /* ---------- Quiz en direct ---------- */
@@ -170,6 +238,10 @@
       bindProfileForm(c, L, () => renderQuiz(c, body)); return;
     }
     let main = "";
+    const teams = z.teams || [], team = z.my_team || myTeam;
+    const teamHTML = teams.length ? (z.my_team ? `<p class="gm-team">👥 ${c.esc(fill(L.teamMine, { t: z.my_team }))}</p>`
+      : `<div class="gm-teampick"><p>${c.esc(L.teamPick)}</p><div class="filters">${teams.map((t) => `<button type="button" class="chip ${myTeam === t ? "is-active" : ""}" data-qteam="${c.esc(t)}">${c.esc(t)}</button>`).join("")}</div></div>`) : "";
+    const tb = (z.team_board || []).length ? `<h3>${c.esc(L.teamBoard)}</h3><ol class="gm-qboard">${z.team_board.map((t, i) => `<li class="${t.team === team ? "is-me" : ""}"><span>${i + 1}</span><strong>${c.esc(t.team)}</strong><em>${t.avg}</em></li>`).join("")}</ol>` : "";
     if (z.phase === "lobby") main = `<div class="gm-qwait">⏳ ${c.esc(L.qLobby)}</div>`;
     else if (z.phase === "done") main = `<div class="gm-qwait">${c.esc(L.qDone)}</div>`;
     else {
@@ -186,18 +258,21 @@
       else msg = !mine ? L.qNoAns : mine.ok ? fill(L.qRight, { p: mine.points }) : fill(L.qWrong, { a: q.opts[z.answer] });
       main = `<p class="gm-qof">${c.esc(fill(L.qOf, { i: z.current + 1, n: z.n }))} · ${c.esc(fill(L.qAnswered, { n: z.answered || 0 }))}</p>
         ${z.phase === "question" ? `<div class="gm-qbar"><i style="width:${pct}%"></i></div><p class="gm-qsec">${Math.ceil(remain / 1000)} s</p>` : ""}
+        ${q.yt ? `<p class="gm-blind">${c.esc(L.blind)}</p>` : ""}
         <h2 class="gm-qq">${c.esc(isFr(c) || !q.q_en ? q.q : q.q_en)}</h2>
         <div class="gm-qopts">${opts}</div>
         ${msg ? `<p class="gm-qmsg ${z.phase === "reveal" && mine && mine.ok ? "is-ok" : ""}">${c.esc(msg)}</p>` : ""}
         ${z.phase === "reveal" ? `<p class="card-meta">${c.esc(L.qWait)}</p>` : ""}`;
     }
-    body.innerHTML = `<div class="gm-quiz"><h2>🧠 ${c.esc(z.title)}</h2>${main}${boardHTML}</div>`;
+    body.innerHTML = `<div class="gm-quiz"><h2>🧠 ${c.esc(z.title)}</h2>${teamHTML}${main}${tb}${boardHTML}</div>`;
     body.onclick = async (e) => {
+      const tm = e.target.closest("[data-qteam]"); if (tm) { myTeam = tm.dataset.qteam; return paint(c, L, body); }
       const b = e.target.closest("[data-qopt]"); if (!b || b.disabled) return;
+      if (teams.length && !team) { c.toast(L.teamNeed); return; }
       const key = `${z.id}:${z.current}`, choice = Number(b.dataset.qopt);
       quizSent[key] = { choice };
       paint(c, L, body);
-      try { await Store.quizAnswer(z.id, z.current, choice); }
+      try { await Store.quizAnswer(z.id, z.current, choice, team || null); }
       catch (err) { delete quizSent[key]; c.toast(err && err.code === "CLOSED" ? L.qTooLate : errTxt(c, err)); paint(c, L, body); }
     };
   }

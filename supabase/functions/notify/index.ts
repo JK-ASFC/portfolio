@@ -55,6 +55,14 @@ Deno.serve(async (req) => {
     return { sent, removed, failed };
   };
 
+  // Heures de silence choisies par l'abonné (prefs.quiet = [de, à], heures de Paris) : rien sauf l'urgent
+  const parisHour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Paris" }));
+  const quiet = (p: Record<string, unknown>) => {
+    const q = p.quiet as number[] | undefined;
+    if (!Array.isArray(q) || q.length !== 2) return false;
+    const [a, b] = q.map(Number); if (!(a >= 0 && a < 24 && b >= 0 && b < 24) || a === b) return false;
+    return a < b ? parisHour >= a && parisHour < b : parisHour >= a || parisHour < b;
+  };
   // File automatique : chaque abonné peut couper une catégorie (prefs[catégorie] = false)
   const drainOutbox = async () => {
     const { data: items, error: takeErr } = await admin.rpc("push_outbox_take");
@@ -62,7 +70,7 @@ Deno.serve(async (req) => {
     const { data: all } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang, prefs");
     let total = { items: 0, sent: 0, removed: 0, failed: 0 };
     for (const it of items as { category: string; title: string; body: string; title_en: string; body_en: string; url: string; ttl: number }[]) {
-      const subs = ((all ?? []) as Sub[]).filter((s) => !s.prefs || s.prefs[it.category] !== false);
+      const subs = ((all ?? []) as Sub[]).filter((s) => !s.prefs || (s.prefs[it.category] !== false && (it.category === "urgent" || !quiet(s.prefs))));
       const link = /^#\/[A-Za-z0-9/_%.-]{0,120}$/.test(it.url) ? it.url : "#/";
       const r = await sendTo(subs, (fr) => JSON.stringify({ title: clip(fr ? it.title : it.title_en || it.title, 80), body: clip(fr ? it.body : it.body_en || it.body, 240), url: link }), it.ttl);
       total = { items: total.items + 1, sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };

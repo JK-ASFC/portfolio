@@ -27,6 +27,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
   - **🙋 Je viens** : réserver ses places (jauge réglable par séance), dire ce qu'on apporte à la buvette, modifier ou annuler. L'organisateur voit la liste des prénoms ;
   - **📅 Planifier un film** : recherche TMDB, la fiche se remplit toute seule ; on choisit jour, heure et VF / VOSTFR / VO et la séance apparaît tout de suite au planning si le créneau est libre. Sans date : « ❤️ Ajouter à mes envies ». Dès 3 ❤️, le film est mis en avant avec un bouton « Le programmer » ;
   - **🗳️ Votes** : l'organisateur met 2 à 4 films en compétition ; à la fin du vote, le gagnant est programmé automatiquement au créneau prévu ;
+  - **⭐ Historique & notes** : les séances passées (18 derniers mois) avec leur affiche, le nombre de places réservées et la **note moyenne**. Chacun note de 1 à 5 ⭐ (une note par appareil, modifiable), avec un petit avis et un pseudo facultatifs, pendant 30 jours après le début de la séance. Tri « Les mieux notées ».
   - Infos de séance : VF / VOSTFR / VO, version (longue, cinéma…) et message spécial (anniversaire…).
   - **🔔 Rappel 1 h avant** pour ceux qui ont réservé et activé les notifications (envoyé par la régie via la fonction `notify`).
 - **Programme d'avant-séance en lignes** (Organiser → Cinéma) : on ajoute des lignes dans l'ordre de passage, **sans durée à régler** : 🎞️ bande-annonce YouTube (passe jusqu'au bout), 📝 annonce (emoji, titre, texte : 10 s), 🖼️ photo (8 s) ou vidéo MP4 (en entier) envoyée depuis le téléphone (stockage `cinema`, 50 Mo max), et des lignes ✨ automatiques (bandes-annonces des prochaines séances, prochain événement LEONE, prochaines séances). Boutons ↑ ↓ ✕ pour l'ordre, durée totale estimée et alerte si ça dépasse. S'il reste du temps, la liste recommence (ou compte à rebours, au choix).
@@ -185,6 +186,8 @@ Les idées les plus appréciées remontent en tête de liste (les idées accept�
 Le détail de qui a voté quoi n'est jamais public ; les organisateurs voient les totaux dans
 Organiser → Propositions. Limite : 120 votes / 10 min par connexion.
 
+**💬 Réponse des organisateurs** : dans Organiser → Propositions, chaque idée a un champ « Réponse publique ». La réponse s'affiche sous l'idée, sur l'accueil, pour tout le monde.
+
 ## Pot commun
 
 Le site **n'encaisse aucun argent** et ne stocke aucune donnée bancaire. Il :
@@ -259,7 +262,14 @@ Une fois l'événement commencé, chacun peut ajouter ses photos sur la page de 
 Onglet **Annonces** : Je prête, Je donne, Je cherche, Un coup de main.
 - Une annonce a un titre, des détails, un moyen de contact (l'avertissement « pas de téléphone ni d'appartement » est affiché), un prénom facultatif et une photo.
 - Elle expire au bout de 30 jours.
+- **🔁 Prêt d'objets suivi** : sur une annonce « Je prête », l'auteur clique « 📤 Je l'ai prêté » (prénom ou pseudo de l'emprunteur), puis « ✅ C'est rendu ». Tout le monde voit « ✅ Disponible » ou « 📤 Prêté à… ».
+- **🚗 Trajet / courses groupées** : date et heure facultatives, bouton **🙋 Je viens** (un par appareil) avec le nombre de participants. L'annonce disparaît le lendemain du trajet.
+- **📦 Colis gardé** : prévenir qu'on a récupéré un colis pour un voisin (prénom ou pseudo écrit dessus, jamais l'appartement). L'annonce dure 7 jours.
 - L'auteur peut la retirer depuis son appareil. L'organisateur peut retirer n'importe quelle annonce (**Organiser → Annonces**).
+
+## 🔍 Recherche globale
+
+La loupe en haut de chaque page (`#/search`) cherche en même temps dans les événements, les séances ciné, les pronos (Loup Garou et LEONE), les infos, les petites annonces, les sondages, le mode d'emploi et l'inventaire. La recherche ignore les accents et les majuscules. Chaque résultat ouvre la bonne page.
 
 ## Un problème dans le logement → support Colonies
 
@@ -291,6 +301,13 @@ Menu **Plus → Jeux & classement** (`#/jeux`).
 - **Classement de l'année** : additionne les points des paris (toutes les ligues), du quiz (1ᵉʳ 30, 2ᵉ 20, 3ᵉ 10, participation 3) et des tournois (vainqueur 30, finaliste 15, demi 8, participation 3).
 - **🧠 Quiz du vendredi** : Organiser → 🧠 Quiz. Prépare les questions (2 à 4 réponses, coche la bonne), puis **Lancer le quiz** et pilote le direct : *Montrer la réponse*, *Question suivante*, *Terminer*. Les voisins répondent sur leur téléphone (`#/jeux/quiz`) ; plus on répond vite, plus on marque (500 + bonus jusqu'à 500). L'**écran TV** bascule tout seul sur le quiz (question, chrono, réponses, classement et QR pour jouer) tant qu'il est en cours.
 - **🥊 Tournois** : Organiser → 🥊 Tournois. Crée le tournoi (inscriptions ouvertes), ajoute des joueurs à la main si besoin, puis **Tirer au sort et lancer** : le tableau est généré (qualifiés d'office si le nombre n'est pas une puissance de 2). Chaque joueur saisit le score de son match depuis son téléphone ; l'organisateur peut corriger tant que le match suivant n'est pas joué.
+- **🗓️ Classement du mois** (Jeux → Classement → Mois) : repart de zéro chaque 1ᵉʳ du mois, en plus du classement de l'année.
+- **📆 Défi de la semaine** : Organiser → 🧠 Quiz → Défi de la semaine. Une question par semaine (lundi → dimanche), 2 à 4 réponses, points au choix (10 par défaut). Les joueurs répondent dans Jeux → Défi (modifiable jusqu'à dimanche) ; la bonne réponse et les points arrivent le lundi suivant, dans les classements du mois et de l'année (colonne « Défis »).
+- **🥇 Podium** (Jeux → Podium) : les 3 premiers de l'année ou du mois en grand, avec un bouton **plein écran** pour le vidéoprojecteur.
+- **👥 Quiz en équipes** : dans le quiz, champ « Équipes » (ex. `Étage 1, Étage 2`). Chaque joueur choisit son équipe à sa première réponse ; les équipes sont classées à la **moyenne par joueur** (sur les téléphones et l'écran TV).
+- **🎵 Blind-test** : pour une question, coller un lien YouTube et la seconde de départ. L'écran TV joue l'extrait (le son, la vidéo reste cachée) pendant le chrono. Si la TV ne joue pas le son, appuyer une fois sur OK de la télécommande.
+- **📺 Mode soirée** (Organiser → 🧠 Quiz → Mode soirée) : l'écran TV affiche en grand, pendant 1 à 12 h, le **classement des pronos** d'une ligue (pendant l'émission) ou le **podium** de l'année / du mois. Le quiz en direct passe toujours avant.
+- **🎂 Anniversaires sur la TV** : dans l'Agenda, case « Afficher Joyeux anniversaire sur l'écran TV ». Seuls ceux qui la cochent ont leur diapo le jour J.
 - **Ligues de pronos personnalisées** (Paris & pronos → ＋ Nouvelle ligue) : Star Academy, Koh-Lanta, foot… en plus de Loup Garou et LEONE.
 - **💾 Sauvegarde & modèles** (Paris & pronos) : enregistre les questions comme modèles pour les remettre en un clic ; un prono supprimé reste gardé dans les modèles. **Exporter** télécharge un fichier avec tous les pronos de toutes les ligues (sans les votes des joueurs) ; **Importer** remet ce qui manque, sans doublon.
 - **💾 Sauvegarde des personnages** (sous la liste des candidats Loup Garou) : garde les candidats de côté (photo, métier, rôles, destin) pour les remettre en un clic ; un candidat retiré de la liste est gardé automatiquement à l'enregistrement. Export / import de fichier, sans doublon (l'export complet des Paris contient aussi les personnages).
@@ -326,7 +343,10 @@ Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche
 
 Chaque type peut être coupé. Plusieurs nouveautés au même moment donnent **une seule notification groupée** (« 3 nouveaux paris ouverts »), et rien n'est envoyé deux fois. À l'activation, seul ce qui arrive ensuite est notifié (pas de rattrapage).
 
-Chaque abonné choisit aussi ses catégories dans **Plus → Appli & notifications** (« Je veux être prévenu pour… »).
+Chaque abonné choisit aussi ses catégories dans **Plus → Appli & notifications** (« Je veux être prévenu pour… »). Il peut aussi régler des **🌙 heures de silence** (par ex. de 22:00 à 08:00, heure de Paris) : rien n'est envoyé pendant ce créneau, sauf les alertes urgentes 🚨. **Redéployer la fonction `notify`** pour activer ce réglage.
+
+### 🎨 Affichage
+Dans **Plus → Appli & notifications → Affichage** : couleurs **claires**, **sombres** ou **comme le téléphone**, et taille du texte **A / A+ / A++**. Le choix est gardé sur l'appareil.
 
 Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** sont actives (Supabase → Database → Extensions ; le message après « Enregistrer » le confirme). Sinon, les notifications partent dès qu'une personne ouvre le site ou que la régie du cinéma tourne. **Redéployer la fonction `notify`** avec la nouvelle version de `supabase/functions/notify/index.ts`.
 
@@ -339,6 +359,22 @@ Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** so
 - la participation par événement (graphique et tableau) ;
 - les idées les plus aimées, le pot, les articles en rupture, les sondages ouverts ;
 - l'envoi de notifications.
+- 👀 les **visites des 30 derniers jours** (graphique, rubriques les plus vues, tableau) : comptage anonyme, une visite par appareil, par rubrique et par jour ; ni adresse IP, ni identifiant, ni cookie. Effacé après 400 jours.
+
+### 📋 Modèles d'événements
+Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre FR/EN, description, couleur, liste « À ramener », questions) : 3 modèles intégrés (raclette, ciné, tournoi) + ceux que l'équipe enregistre avec « 💾 Enregistrer comme modèle » (30 max, sans date). Il reste à choisir la date.
+
+### 🖼️ Visuels à partager
+- Page d'un événement à venir → « 🖼️ Visuel à partager » : image 1080×1350 (titre, date, heure, lieu, besoins, QR code vers la page), en français ou en anglais, avec le message à coller.
+- Paris & pronos → 🏆 Classement → « 🖼️ Image du classement » : podium + suite du classement (pseudos uniquement).
+
+### 📜 Journal des actions et 💾 sauvegarde complète (propriétaire, onglet 👥 Équipe)
+- **Journal** : qui (identifiant d'équipe) a ajouté / modifié / supprimé quoi (événement, info, mode d'emploi, pot, inventaire, sondage, séance, prono, quiz, tournoi, défi, photo, réglage, équipe), gardé 180 jours. Le contenu des réglages (clés) n'est jamais noté, seulement leur nom.
+- **Sauvegarde** : un fichier JSON avec tout le contenu du site (y compris les prénoms des réponses : à garder en lieu sûr). Jamais les clés TMDB / régie, ni les abonnements aux notifications, ni les comptes.
+- **Restauration** : remet ce qui manque, sans rien écraser ni dupliquer (confirmation en tapant RESTAURER).
+
+### ⚡ Vitesse
+Polices préchargées et servies depuis la copie locale de l'appli, connexion à la base ouverte dès le début, affiches TMDB à la taille de l'écran (w342 sur téléphone), images chargées seulement quand elles apparaissent.
 
 ## Écran TV (salle commune)
 

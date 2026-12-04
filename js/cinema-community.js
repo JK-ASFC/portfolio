@@ -7,7 +7,7 @@
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
   const TX = {
     fr: {
-      tabs: { prog: "🎬 Programme", plan: "📅 Planifier un film", votes: "🗳️ Votes & thèmes" },
+      tabs: { prog: "🎬 Programme", plan: "📅 Planifier un film", votes: "🗳️ Votes & thèmes", hist: "⭐ Historique & notes" },
       online: "Disponible quand le site est relié à sa base partagée.", guide: "📽️ Pas de télécommande : utilise le projecteur avec ton téléphone (mode d'emploi)",
       seats: "{a} / {b} places", seatsFree: "{a} inscrits", full: "Complet", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} place(s)", edit: "Modifier", cancel: "Annuler", cancelConfirm: "Annuler ta réservation ?",
       name: "Prénom", howMany: "Places", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "Place réservée ✓", unbooked: "Réservation annulée",
@@ -36,7 +36,7 @@
       aNotePh: "Réponse (facultatif)"
     },
     en: {
-      tabs: { prog: "🎬 Programme", plan: "📅 Schedule a film", votes: "🗳️ Votes & themes" },
+      tabs: { prog: "🎬 Programme", plan: "📅 Schedule a film", votes: "🗳️ Votes & themes", hist: "⭐ History & ratings" },
       online: "Available when the site is connected to its shared database.", guide: "📽️ No remote: use the projector with your phone (how-to)",
       seats: "{a} / {b} seats", seatsFree: "{a} coming", full: "Full", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} seat(s)", edit: "Edit", cancel: "Cancel", cancelConfirm: "Cancel your booking?",
       name: "First name", howMany: "Seats", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Seat booked ✓", unbooked: "Booking cancelled",
@@ -278,7 +278,7 @@
         else if (go) {
           const q = c.$("#ap_q").value.trim(), box = c.$("#ap_res"); if (q.length < 2) return;
           const r = await LEONE_TMDB.search(q, fr(c) ? "fr-FR" : "en-US");
-          box.innerHTML = r.map((x) => `<button type="button" class="cf-res" data-apadd="${x.type}:${x.id}">${x.poster ? `<img src="${c.esc(x.poster)}" alt="">` : `<span class="cf-res-noimg">🎬</span>`}<span><strong>${c.esc(x.title)}</strong> ${x.year ? `<small>(${x.year})</small>` : ""}</span></button>`).join("") || `<p class="card-meta">${c.esc(T(c).none)}</p>`;
+          box.innerHTML = r.map((x) => `<button type="button" class="cf-res" data-apadd="${x.type}:${x.id}">${x.poster ? `<img src="${c.esc(x.poster)}" alt="" loading="lazy" decoding="async">` : `<span class="cf-res-noimg">🎬</span>`}<span><strong>${c.esc(x.title)}</strong> ${x.year ? `<small>(${x.year})</small>` : ""}</span></button>`).join("") || `<p class="card-meta">${c.esc(T(c).none)}</p>`;
         } else if (ar) {
           const [type, id] = ar.dataset.apadd.split(":");
           const d = await LEONE_TMDB.details(type, id);
