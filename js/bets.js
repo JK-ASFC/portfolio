@@ -104,6 +104,8 @@
       aBets: "{n} pronostic(s)", aAnswer: "Réponse : {x}", aManual: "fermeture manuelle",
       aCatT: "🏷️ Catégories & listes", aCatHelp: "Crée tes propres catégories (emoji + nom) pour suivre les rebondissements : elles apparaissent dans « Nouveau pronostic ». Les rôles et les destins servent aux fiches pronos et aux boutons 🎭 Révéler / 🪦 Éliminer.",
       aCatEmoji: "Emoji", aCatLabel: "Nom de la catégorie", aAddCat: "＋ Catégorie", aRoles: "Rôles révélables (un par ligne)", aFates: "Façons de quitter le jeu (une par ligne)", aSaveCats: "Enregistrer", aCatsSaved: "Catégories et listes enregistrées ✓",
+      aReset: "↺ Remise à 0", aResetHelp: "Effacer les rôles révélés, le destin et l'élimination de ce candidat", aResetAsk: "Remettre {p} à zéro ? Ses rôles révélés, son destin et son élimination seront effacés (les points déjà donnés aux pronos ne changent pas).",
+      aResetDone: "{p} remis(e) à zéro ✓", aResetAll: "↺ Tout remettre à 0", aResetAllAsk: "Remettre TOUS les candidats à zéro (nouvelle partie) ? Rôles révélés, destins et éliminations seront effacés — les points déjà donnés aux pronos ne changent pas.", aResetAllDone: "Révélations remises à zéro ✓",
       aReveal: "🎭 Révéler", aEliminate: "🪦 Éliminer", aRevealRole: "Rôle révélé", aFate: "Comment ?", aOutRound: "Épisode", aNoRole: "— rôle pas révélé", aConfirm: "✅ Valider et distribuer les points", aActDone: "{p} : {n} pronostic(s) tranché(s), points distribués ✓",
       aCastActHelp: "🎭 Révéler / 🪦 Éliminer : tranche automatiquement les pronostics liés (Qui est Loup ?, fiches, éliminé au vote / dévoré de l'épisode…), bloque ceux encore ouverts et distribue les points, bonus d'anticipation compris. Un éliminé n'est plus proposé dans les nouveaux pronostics mais reste dans les anciens.",
       aFichesGo: "🃏 Créer les fiches pronos des candidats en jeu", aFichesHelp: "Pour chaque candidat en jeu : « quel rôle ? » (15 pts + anticipation) et « quel destin ? » (10 pts). Elles restent ouvertes jusqu'à la révélation : idéal pour les pronostics de moyen terme.", aFichesDone: "{n} fiches créées ✓", aFicheRole: "🎭 {p} : quel rôle ?", aFicheFate: "🪦 {p} : quel destin ?",
@@ -205,6 +207,8 @@
       aBets: "{n} prediction(s)", aAnswer: "Answer: {x}", aManual: "manual lock",
       aCatT: "🏷️ Categories & lists", aCatHelp: "Create your own categories (emoji + name) to follow the twists: they show up in “New prediction”. Roles and fates feed the character cards and the 🎭 Reveal / 🪦 Eliminate buttons.",
       aCatEmoji: "Emoji", aCatLabel: "Category name", aAddCat: "＋ Category", aRoles: "Roles that can be revealed (one per line)", aFates: "Ways to leave the game (one per line)", aSaveCats: "Save", aCatsSaved: "Categories and lists saved ✓",
+      aReset: "↺ Reset", aResetHelp: "Clear this contestant's revealed roles, fate and elimination", aResetAsk: "Reset {p}? Revealed roles, fate and elimination will be cleared (points already given to predictions don't change).",
+      aResetDone: "{p} reset ✓", aResetAll: "↺ Reset everyone", aResetAllAsk: "Reset ALL contestants (new game)? Revealed roles, fates and eliminations will be cleared — points already given to predictions don't change.", aResetAllDone: "Reveals reset ✓",
       aReveal: "🎭 Reveal", aEliminate: "🪦 Eliminate", aRevealRole: "Revealed role", aFate: "How?", aOutRound: "Episode", aNoRole: "— role not revealed", aConfirm: "✅ Confirm and award points", aActDone: "{p}: {n} prediction(s) settled, points awarded ✓",
       aCastActHelp: "🎭 Reveal / 🪦 Eliminate settle the related predictions automatically (Who's a Werewolf?, character cards, voted out / devoured in the episode…), lock those still open and award the points, early-call bonus included. Eliminated contestants are no longer offered in new predictions but stay in past ones.",
       aFichesGo: "🃏 Create character cards for contestants in the game", aFichesHelp: "For each contestant in the game: “which role?” (15 pts + early call) and “which fate?” (10 pts). They stay open until the reveal: perfect for mid-term predictions.", aFichesDone: "{n} cards created ✓", aFicheRole: "🎭 {p}: which role?", aFicheFate: "🪦 {p}: which fate?",
@@ -565,7 +569,7 @@
           <div class="field"><label for="bt_season">${c.esc(L.aSeason)}</label><input type="text" id="bt_season" maxlength="60" value="${c.esc(set.season || "")}" placeholder="${c.esc(L.aSeasonPh)}"></div>
           <p class="card-meta">${c.esc(L.aCastActHelp)}</p>
           <div class="bt-cast" id="btCast">${cast.map((p, i) => castRow(c, L, p, i)).join("")}</div>
-          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm" type="button" id="btS3">${c.esc(L.aS3)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button></div>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddP">${c.esc(L.aAddPlayer)}</button><button class="btn btn-sm" type="button" id="btS3">${c.esc(L.aS3)}</button><button class="btn btn-sm btn-primary" type="button" id="btSaveCast">${c.esc(L.aSaveCast)}</button>${cast.some((p) => p.out || (p.roles || []).length || p.fate) ? `<button class="btn btn-sm" type="button" id="btResetAll">${c.esc(L.aResetAll)}</button>` : ""}</div>
           <details class="bt-backup" id="btCastBk"><summary><h3 class="bt-inline">${c.esc(L.cBkT)}</h3></summary>
             <p class="card-meta">${c.esc(L.cBkHelp)}</p>
             <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btCastToModels">${c.esc(L.cBkAll)}</button></div>
@@ -626,7 +630,7 @@
     return `<div class="bt-castrow" ${i != null ? `data-ci="${i}"` : ""} data-photo="${c.esc(p.photo || "")}"><span class="bt-move"><button type="button" class="btn btn-sm" data-cmv="-1" aria-label="${c.esc(L.aUp)}">▲</button><button type="button" class="btn btn-sm" data-cmv="1" aria-label="${c.esc(L.aDown)}">▼</button></span>${avatar(c, p)}
       <label class="btn btn-sm bt-cpick" title="${c.esc(L.aPhoto)}">📷<input type="file" accept="image/*" class="bt-cfile" hidden></label><button type="button" class="btn btn-sm" data-curl title="${c.esc(L.aPhotoUrl)}">🔗</button>${p.photo ? `<button type="button" class="btn btn-sm" data-cnophoto title="${c.esc(L.aPhotoDel)}">🚫</button>` : ""}
       <input type="text" class="bt-cname" maxlength="40" value="${c.esc(p.name || "")}" aria-label="Nom" placeholder="${c.esc(L.aName)}"><input type="text" class="bt-cjob" maxlength="60" value="${c.esc(p.job || "")}" aria-label="${c.esc(L.aJob)}" placeholder="${c.esc(L.aJob)}"><label class="check"><input type="checkbox" class="bt-cout" ${p.out ? "checked" : ""}><span>${c.esc(L.aOut)}</span></label>
-      ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}` : ""}
+      ${i != null ? `<button type="button" class="btn btn-sm" data-cact="role">${c.esc(L.aReveal)}</button>${p.out ? "" : `<button type="button" class="btn btn-sm" data-cact="out">${c.esc(L.aEliminate)}</button>`}${facts.length || p.out ? `<button type="button" class="btn btn-sm" data-creset title="${c.esc(L.aResetHelp)}">${c.esc(L.aReset)}</button>` : ""}` : ""}
       <button type="button" class="btn btn-sm btn-danger" data-cdel>✕</button>
       ${facts.length ? `<small class="bt-cfacts">${c.esc(facts.join(" · "))}</small>` : ""}</div>`;
   }
@@ -873,6 +877,15 @@
           const cats = [...document.querySelectorAll(".bt-catrow")].map((r) => ({ k: r.dataset.k || "c" + Math.random().toString(36).slice(2, 8), emoji: r.querySelector(".bt-cemoji").value.trim(), label: r.querySelector(".bt-clabel").value.trim() })).filter((x) => x.label);
           await saveSet({ cats, ...(c.$("#bt_roles") ? { lgRoles: lines("#bt_roles"), lgFates: lines("#bt_fates") } : {}) });
           c.toast(L.aCatsSaved); return again();
+        }
+        // remise à zéro des révélations (rôles, destin, élimination) : un candidat ou tous
+        const rz = t.closest("[data-creset]"), rzAll = t.closest("#btResetAll");
+        if (rz || rzAll) {
+          const row = rz && rz.closest(".bt-castrow"), who = row ? row.querySelector(".bt-cname").value.trim() : "";
+          if (!confirm(rz ? fill(L.aResetAsk, { p: who }) : L.aResetAllAsk)) return;
+          const next = curCast().map((x) => (rzAll || norm(x.name) === norm(who) ? { ...x, roles: [], fate: "", outRound: "", out: false } : x));
+          await saveSet({ lgPlayers: next, season: c.$("#bt_season") ? c.$("#bt_season").value : set.season });
+          c.toast(rz ? fill(L.aResetDone, { p: who }) : L.aResetAllDone); return again();
         }
         const go = t.closest("[data-cgo]");
         if (go) {
