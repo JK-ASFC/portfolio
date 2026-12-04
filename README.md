@@ -293,6 +293,7 @@ Menu **Plus → Jeux & classement** (`#/jeux`).
 - **🥊 Tournois** : Organiser → 🥊 Tournois. Crée le tournoi (inscriptions ouvertes), ajoute des joueurs à la main si besoin, puis **Tirer au sort et lancer** : le tableau est généré (qualifiés d'office si le nombre n'est pas une puissance de 2). Chaque joueur saisit le score de son match depuis son téléphone ; l'organisateur peut corriger tant que le match suivant n'est pas joué.
 - **Ligues de pronos personnalisées** (Paris & pronos → ＋ Nouvelle ligue) : Star Academy, Koh-Lanta, foot… en plus de Loup Garou et LEONE.
 - **💾 Sauvegarde & modèles** (Paris & pronos) : enregistre les questions comme modèles pour les remettre en un clic ; un prono supprimé reste gardé dans les modèles. **Exporter** télécharge un fichier avec tous les pronos de toutes les ligues (sans les votes des joueurs) ; **Importer** remet ce qui manque, sans doublon.
+- **💾 Sauvegarde des personnages** (sous la liste des candidats Loup Garou) : garde les candidats de côté (photo, métier, rôles, destin) pour les remettre en un clic ; un candidat retiré de la liste est gardé automatiquement à l'enregistrement. Export / import de fichier, sans doublon (l'export complet des Paris contient aussi les personnages).
 - Les comptes **maître du jeu** ont accès aux Paris, au Quiz et aux Tournois.
 - Notifications automatiques : début d'un quiz, ouverture et début d'un tournoi (catégorie « Paris & jeux »).
 
