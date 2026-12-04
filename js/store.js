@@ -1433,6 +1433,34 @@
       const rows = await sb("push_subscriptions?select=endpoint", {}, true);
       return rows.length;
     },
+    // Notifications automatiques (Organiser) et préférences de l'abonné
+    async pushAutoGet() {
+      if (!REMOTE) return local.read("leone.pushAuto", { on: false, kinds: {} });
+      const r = await sb("settings?select=data&key=eq.push_auto").catch(() => []);
+      return (r[0] && r[0].data) || { on: false, kinds: {} };
+    },
+    async pushAutoSave(data) {
+      if (!REMOTE) { local.write("leone.pushAuto", data); return "demo"; }
+      return rpc("push_auto_save", { p_data: data, p_url: BASE, p_anon: cfg.supabaseAnonKey }, true);
+    },
+    async pushSetPrefs(endpoint, prefs) {
+      try { localStorage.setItem("leone.pushPrefs", JSON.stringify(prefs)); } catch (e) { /* ignore */ }
+      if (!REMOTE || !endpoint) return;
+      await rpc("push_set_prefs", { p_endpoint: endpoint, p_prefs: prefs });
+    },
+    pushPrefs() { try { return JSON.parse(localStorage.getItem("leone.pushPrefs") || "{}") || {}; } catch (e) { return {}; } },
+    /** Fait partir les notifications automatiques en attente (sans effet s'il n'y a rien). Limité à 1 appel / 2 min. */
+    pushPoke(force) {
+      if (!REMOTE) return;
+      try {
+        const last = Number(localStorage.getItem("leone.pushPoke") || 0);
+        if (!force && Date.now() - last < 120e3) return;
+        localStorage.setItem("leone.pushPoke", String(Date.now()));
+      } catch (e) { /* ignore */ }
+      fetch(`${BASE}/functions/v1/notify`, { method: "POST", keepalive: true,
+        headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${cfg.supabaseAnonKey}`, "Content-Type": "application/json" },
+        body: '{"mode":"auto"}' }).catch(() => {});
+    },
     /** Envoie une notification à tous les abonnés (fonction Supabase « notify »). */
     async sendPush(msg) {
       if (!REMOTE) throw fail("PUSH_DEMO");

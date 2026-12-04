@@ -293,6 +293,20 @@ Mise en service, une seule fois :
 
 Ensuite, le **Tableau de bord** permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
 
+### ⚡ Notifications automatiques
+Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
+- 📅 nouvel événement publié · ⏰ événement qui commence dans 1 h · 🎅 tirage du Secret Santa ;
+- 📢 info / message important (à sa date de début) · 📖 fiche du mode d'emploi ajoutée ou modifiée ;
+- 🎬 film programmé · 🍿 séance dans 15 min · 🗳️ vote de film ouvert / terminé ;
+- 🎯 début des paris · ⏳ dernière heure pour parier · 🏆 résultat d'un pari ;
+- 📊 sondage ouvert / terminé · 🤝 nouvelle petite annonce.
+
+Chaque type peut être coupé. Plusieurs nouveautés au même moment donnent **une seule notification groupée** (« 3 nouveaux paris ouverts »), et rien n'est envoyé deux fois. À l'activation, seul ce qui arrive ensuite est notifié (pas de rattrapage).
+
+Chaque abonné choisit aussi ses catégories dans **Plus → Appli & notifications** (« Je veux être prévenu pour… »).
+
+Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** sont actives (Supabase → Database → Extensions ; le message après « Enregistrer » le confirme). Sinon, les notifications partent dès qu'une personne ouvre le site ou que la régie du cinéma tourne. **Redéployer la fonction `notify`** avec la nouvelle version de `supabase/functions/notify/index.ts`.
+
 ## Tableau de bord organisateur
 
 **Organiser** ouvre un tableau de bord qui regroupe :

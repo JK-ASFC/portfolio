@@ -347,7 +347,7 @@ window.LEONE_COMM = (function () {
     else if (!key) notif = `<p class="card-meta">${c.esc(c.t("app.notReady"))}</p>`;
     else if (Notification.permission === "denied") notif = `<p class="notice">${c.esc(c.t("app.denied"))}</p>`;
     else notif = sub
-      ? `<p class="app-ok">${c.esc(c.t("app.enabled"))}</p><button class="btn" id="pushOff">🔕 ${c.esc(c.t("app.off"))}</button>`
+      ? `<p class="app-ok">${c.esc(c.t("app.enabled"))}</p>${window.LEONE_PUSHAUTO ? LEONE_PUSHAUTO.prefsHTML(c) : ""}<button class="btn" id="pushOff">🔕 ${c.esc(c.t("app.off"))}</button>`
       : `<button class="btn btn-primary" id="pushOn">🔔 ${c.esc(c.t("app.on"))}</button>`;
     root.innerHTML = `
       <div class="app-grid">
@@ -374,6 +374,7 @@ window.LEONE_COMM = (function () {
     const inst = c.$("#installBtn");
     if (inst) inst.onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; renderApp(c); };
     const on = c.$("#pushOn"), off = c.$("#pushOff");
+    if (sub && window.LEONE_PUSHAUTO) LEONE_PUSHAUTO.bindPrefs(c, sub.endpoint);
     if (on) on.onclick = async () => {
       on.disabled = true;
       try {
@@ -381,6 +382,7 @@ window.LEONE_COMM = (function () {
         const reg = await navigator.serviceWorker.ready;
         const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
         await Store.pushSubscribe(s, c.lang());
+        const prefs = Store.pushPrefs(); if (Object.keys(prefs).length) await Store.pushSetPrefs(s.endpoint, prefs).catch(() => {});
         c.toast(c.t("app.enabled"));
       } catch (err) { console.warn(err); c.toast(c.t(err.code ? c.errMsg(err) : "app.unsupported")); }
       renderApp(c);
@@ -718,6 +720,10 @@ window.LEONE_COMM = (function () {
         </section>
       </div>`;
 
+    if (pushKey && window.LEONE_PUSHAUTO) {
+      const pp = c.$("#pushPanel");
+      if (pp) { pp.insertAdjacentHTML("afterend", await LEONE_PUSHAUTO.adminHTML(c)); LEONE_PUSHAUTO.bindAdmin(c); }
+    }
     const gen = c.$("#vapidGen");
     if (gen) gen.onclick = async () => {
       if (pushKey && !confirm(c.t("apush.regenConfirm"))) return;

@@ -1,5 +1,8 @@
 // Fonction Supabase « notify » : envoie une notification aux résidents abonnés (appli installée).
 // Appelée depuis Organiser → Tableau de bord. Réservée aux organisateurs (vérifié avec is_admin()).
+// Mode « auto » : envoie la file des notifications automatiques (nouvel événement, film programmé,
+// pari ouvert, info, mode d'emploi mis à jour…). Appelée chaque minute par la base (pg_cron),
+// par la régie et par le site lui-même : sans risque, elle n'envoie que ce qui est en attente.
 // Mode « cinema » : appelée chaque minute par la régie (avec sa clé) pour le rappel 1 h avant une séance,
 // envoyé seulement aux appareils qui ont réservé une place.
 //
@@ -36,11 +39,12 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(subject, pub, priv);
   const admin = createClient(url, service);
 
-  const sendTo = async (subs: { endpoint: string; p256dh: string; auth: string; lang: string }[], make: (fr: boolean) => string) => {
+  type Sub = { endpoint: string; p256dh: string; auth: string; lang: string; prefs?: Record<string, unknown> };
+  const sendTo = async (subs: Sub[], make: (fr: boolean) => string, ttl?: number) => {
     let sent = 0, removed = 0, failed = 0;
     await Promise.all(subs.map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, make(String(s.lang).startsWith("fr")), { TTL: input.mode === "cinema" ? 3600 : 86400 });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, make(String(s.lang).startsWith("fr")), { TTL: ttl ?? (input.mode === "cinema" ? 3600 : 86400) });
         sent++;
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode;
@@ -50,6 +54,22 @@ Deno.serve(async (req) => {
     }));
     return { sent, removed, failed };
   };
+
+  // File automatique : chaque abonné peut couper une catégorie (prefs[catégorie] = false)
+  const drainOutbox = async () => {
+    const { data: items, error: takeErr } = await admin.rpc("push_outbox_take");
+    if (takeErr || !items || !(items as unknown[]).length) return { items: 0, sent: 0, removed: 0, failed: 0 };
+    const { data: all } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang, prefs");
+    let total = { items: 0, sent: 0, removed: 0, failed: 0 };
+    for (const it of items as { category: string; title: string; body: string; title_en: string; body_en: string; url: string; ttl: number }[]) {
+      const subs = ((all ?? []) as Sub[]).filter((s) => !s.prefs || s.prefs[it.category] !== false);
+      const link = /^#\/[A-Za-z0-9/_%.-]{0,120}$/.test(it.url) ? it.url : "#/";
+      const r = await sendTo(subs, (fr) => JSON.stringify({ title: clip(fr ? it.title : it.title_en || it.title, 80), body: clip(fr ? it.body : it.body_en || it.body, 240), url: link }), it.ttl);
+      total = { items: total.items + 1, sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
+    }
+    return total;
+  };
+  if (input.mode === "auto") return json(200, await drainOutbox());
 
   // Rappel cinéma (régie) : la clé de la régie est vérifiée par la base
   if (input.mode === "cinema") {
@@ -65,7 +85,8 @@ Deno.serve(async (req) => {
         : { title: `🎬 ${clip(d.title, 60)} at ${t}`, body: "Your screening starts in 1 hour in the LEONE room. Enjoy!", url: "#/cinema" }));
       total = { sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };
     }
-    return json(200, { sessions: (due ?? []).length, ...total });
+    const auto = await drainOutbox(); // la régie fait aussi partir les notifications automatiques
+    return json(200, { sessions: (due ?? []).length, ...total, auto });
   }
 
   // 1. l'appelant doit être organisateur

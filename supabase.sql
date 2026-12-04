@@ -2663,6 +2663,255 @@ grant execute on function public.team_set_password(uuid, text) to authenticated;
 grant execute on function public.team_set_role(uuid, text) to authenticated;
 grant execute on function public.team_remove(uuid) to authenticated;
 
+-- =====================================================================
+-- Notifications automatiques : tout ce qui est publié, commence ou se termine
+-- part tout seul vers les abonnés (fonction « notify », mode « auto »).
+-- Réglages : Organiser → Tableau de bord → 🔔 Notifications automatiques.
+-- =====================================================================
+do $$ begin create extension if not exists pg_net with schema extensions; exception when others then raise notice 'pg_net indisponible : %', sqlerrm; end $$;
+do $$ begin create extension if not exists pg_cron; exception when others then raise notice 'pg_cron indisponible : %', sqlerrm; end $$;
+
+alter table public.push_subscriptions add column if not exists prefs jsonb not null default '{}'::jsonb;
+
+-- déjà notifié (évite les doublons)
+create table if not exists public.push_seen (
+  key        text primary key,
+  created_at timestamptz not null default now()
+);
+-- file d'envoi
+create table if not exists public.push_outbox (
+  id         bigint generated always as identity primary key,
+  category   text not null,
+  title      text not null,
+  body       text not null default '',
+  title_en   text not null default '',
+  body_en    text not null default '',
+  url        text not null default '#/',
+  ttl        int  not null default 86400,
+  created_at timestamptz not null default now(),
+  sent_at    timestamptz
+);
+-- configuration privée (adresse du projet, pour l'envoi minute par minute)
+create table if not exists public.push_auto_cfg (
+  id     boolean primary key default true check (id),
+  url    text not null default '',
+  anon   text not null default '',
+  since  timestamptz not null default now()
+);
+alter table public.push_seen     enable row level security;
+alter table public.push_outbox   enable row level security;
+alter table public.push_auto_cfg enable row level security;
+drop policy if exists "push outbox admin" on public.push_outbox;
+create policy "push outbox admin" on public.push_outbox for select using (public.is_admin());
+revoke all on public.push_seen, public.push_auto_cfg from anon, authenticated;
+revoke insert, update, delete on public.push_outbox from anon, authenticated;
+insert into public.settings (key, data) values ('push_auto', '{"on": false, "kinds": {}}'::jsonb) on conflict (key) do nothing;
+
+create or replace function public.push_kind_on(p_kind text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select (data->>'on')::boolean and coalesce((data->'kinds'->>p_kind)::boolean, true) from settings where key = 'push_auto'), false);
+$$;
+
+-- Ajoute une notification si au moins une des clés est nouvelle ; plusieurs éléments → message groupé
+create or replace function public.push_queue(p_kind text, p_cat text, p_keys text[], p_titles text[],
+  p_one_fr text, p_one_body_fr text, p_one_en text, p_one_body_en text,
+  p_many_fr text, p_many_en text, p_url_one text, p_url_many text, p_ttl int default 86400)
+returns int language plpgsql security definer set search_path = public as $$
+declare v_new text[]; v_idx int; n int;
+begin
+  if p_keys is null or cardinality(p_keys) = 0 then return 0; end if;
+  with ins as (insert into push_seen (key) select unnest(p_keys) on conflict do nothing returning key)
+  select array_agg(key) into v_new from ins;
+  n := coalesce(cardinality(v_new), 0);
+  if n = 0 or not public.push_kind_on(p_kind) then return 0; end if;
+  if n = 1 then
+    v_idx := array_position(p_keys, v_new[1]);
+    insert into push_outbox (category, title, body, title_en, body_en, url, ttl)
+    values (p_cat, replace(p_one_fr, '{t}', p_titles[v_idx]), replace(p_one_body_fr, '{t}', p_titles[v_idx]),
+            replace(p_one_en, '{t}', p_titles[v_idx]), replace(p_one_body_en, '{t}', p_titles[v_idx]), p_url_one, p_ttl);
+  else
+    insert into push_outbox (category, title, body, title_en, body_en, url, ttl)
+    values (p_cat, replace(p_many_fr, '{n}', n::text),
+            (select string_agg(t, ' · ') from (select p_titles[array_position(p_keys, k)] t from unnest(v_new) k limit 4) x),
+            replace(p_many_en, '{n}', n::text),
+            (select string_agg(t, ' · ') from (select p_titles[array_position(p_keys, k)] t from unnest(v_new) k limit 4) x),
+            p_url_many, p_ttl);
+  end if;
+  return 1;
+end $$;
+revoke execute on function public.push_queue(text, text, text[], text[], text, text, text, text, text, text, text, text, int) from public, anon, authenticated;
+
+-- date lisible (heure de Paris)
+create or replace function public.push_when(p timestamptz) returns text
+language sql immutable as $$ select to_char(p at time zone 'Europe/Paris', 'DD/MM "à" HH24"h"MI') $$;
+
+-- Repère ce qui vient d'être publié, ce qui commence et ce qui se termine
+create or replace function public.push_collect() returns int
+language plpgsql security definer set search_path = public as $$
+declare v_since timestamptz; v_n int := 0; k text[]; t text[]; u text;
+begin
+  select greatest(since, now() - interval '3 hours') into v_since from push_auto_cfg;
+  if v_since is null then v_since := now() - interval '3 hours'; end if;
+  if not coalesce((select (data->>'on')::boolean from settings where key = 'push_auto'), false) then return 0; end if;
+  -- on ne traite qu'un appel à la fois
+  if not pg_try_advisory_xact_lock(424242) then return 0; end if;
+
+  -- 📅 nouvel événement
+  select array_agg('ev_new:' || id), array_agg(coalesce(nullif(data->>'emoji', '') || ' ', '') || (data->>'title')), min('#/event/' || id)
+    into k, t, u from events where created_at > v_since
+     and (data->>'start')::timestamp at time zone 'Europe/Paris' > now();
+  v_n := v_n + push_queue('events_new', 'events', k, t, '📅 Nouvel événement', '{t} : réponds pour dire si tu viens !',
+    '📅 New event', '{t}: let us know if you are coming!', '📅 {n} nouveaux événements', '📅 {n} new events', u, '#/');
+  -- ⏰ événement qui commence dans 1 h
+  select array_agg('ev_start:' || id), array_agg(coalesce(nullif(data->>'emoji', '') || ' ', '') || (data->>'title')), min('#/event/' || id)
+    into k, t, u from events
+   where (data->>'start')::timestamp at time zone 'Europe/Paris' between now() and now() + interval '1 hour'
+     and (data->>'start')::timestamp at time zone 'Europe/Paris' - interval '1 hour' > v_since - interval '1 hour';
+  v_n := v_n + push_queue('events_start', 'events', k, t, '⏰ Ça commence bientôt', '{t} : rendez-vous dans moins d''1 h !',
+    '⏰ Starting soon', '{t}: see you in less than an hour!', '⏰ {n} événements commencent bientôt', '⏰ {n} events start soon', u, '#/', 3600);
+
+  -- 📖 mode d'emploi : nouvelle fiche ou fiche mise à jour
+  select array_agg('guide:' || id || ':' || to_char(updated_at, 'YYYYMMDDHH24')), array_agg(emoji || ' ' || title)
+    into k, t from guide_articles where published and updated_at > v_since and updated_at < now() - interval '2 minutes';
+  v_n := v_n + push_queue('guide', 'guide', k, t, '📖 Mode d''emploi mis à jour', '{t}', '📖 How-to guide updated', '{t}',
+    '📖 Mode d''emploi : {n} fiches mises à jour', '📖 How-to guide: {n} pages updated', '#/guide', '#/guide');
+
+  -- 📢 message / info (au moment où il devient visible)
+  select array_agg('info:' || id), array_agg(case when important then '⚠️ ' else '' end || title)
+    into k, t from announcements where starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
+  v_n := v_n + push_queue('infos', 'infos', k, t, '📢 Info résidence', '{t}', '📢 Residence news', '{t}',
+    '📢 {n} nouvelles infos', '📢 {n} new announcements', '#/infos', '#/infos');
+
+  -- 🤝 petite annonce entre voisins
+  select array_agg('ad:' || id), array_agg(title) into k, t from classifieds where created_at > v_since and expires_at > now();
+  v_n := v_n + push_queue('ads', 'ads', k, t, '🤝 Nouvelle annonce', '{t}', '🤝 New listing', '{t}',
+    '🤝 {n} nouvelles annonces', '🤝 {n} new listings', '#/ads', '#/ads');
+
+  -- 🎬 séance programmée
+  select array_agg('cine_new:' || id), array_agg(title || ' — ' || push_when(starts_at))
+    into k, t from cinema_sessions where status = 'scheduled' and created_at > v_since and starts_at > now();
+  v_n := v_n + push_queue('cinema_new', 'cinema', k, t, '🎬 Film programmé', '{t}', '🎬 Film scheduled', '{t}',
+    '🎬 {n} films programmés', '🎬 {n} films scheduled', '#/cinema', '#/cinema');
+  -- 🍿 séance qui commence dans 15 min
+  select array_agg('cine_start:' || id), array_agg(title)
+    into k, t from cinema_sessions where status = 'scheduled'
+     and starts_at between now() and now() + interval '15 minutes' and starts_at - interval '15 minutes' > v_since - interval '15 minutes';
+  v_n := v_n + push_queue('cinema_start', 'cinema', k, t, '🍿 La séance commence', '{t} dans moins de 15 min, salle LEONE',
+    '🍿 Screening starting', '{t} in less than 15 min, LEONE room', '🍿 {n} séances commencent', '🍿 {n} screenings starting', '#/cinema', '#/cinema', 1800);
+  -- 🗳️ vote de film : ouvert / résultat
+  select array_agg('cpoll_new:' || id), array_agg(title) into k, t from cinema_polls where created_at > v_since and status = 'open' and closes_at > now();
+  v_n := v_n + push_queue('cinema_votes', 'cinema', k, t, '🗳️ Vote pour le prochain film', '{t}', '🗳️ Vote for the next film', '{t}',
+    '🗳️ {n} votes de film ouverts', '🗳️ {n} film votes open', '#/cinema/votes', '#/cinema/votes');
+  select array_agg('cpoll_end:' || id), array_agg(title) into k, t from cinema_polls where closes_at > v_since and closes_at <= now();
+  v_n := v_n + push_queue('cinema_votes', 'cinema', k, t, '🏁 Vote de film terminé', '{t} : découvre le film gagnant !', '🏁 Film vote closed', '{t}: see the winner!',
+    '🏁 {n} votes de film terminés', '🏁 {n} film votes closed', '#/cinema', '#/cinema');
+
+  -- 🎯 paris : ouverture, dernière heure, résultat
+  select array_agg('bet_open:' || id), array_agg(title) into k, t from bets
+   where not cancelled and opens_at > v_since and opens_at <= now() and closes_at > now();
+  v_n := v_n + push_queue('bets_open', 'games', k, t, '🎯 Nouveau pari ouvert', '{t}', '🎯 New bet open', '{t}',
+    '🎯 {n} nouveaux paris ouverts', '🎯 {n} new bets open', '#/paris', '#/paris');
+  select array_agg('bet_last:' || id), array_agg(title) into k, t from bets
+   where not cancelled and answers is null and closes_at between now() and now() + interval '1 hour'
+     and closes_at - interval '1 hour' > v_since - interval '1 hour' and opens_at < now() - interval '1 hour';
+  v_n := v_n + push_queue('bets_close', 'games', k, t, '⏳ Plus qu''1 h pour parier', '{t}', '⏳ 1 hour left to bet', '{t}',
+    '⏳ {n} paris ferment dans 1 h', '⏳ {n} bets close in 1 hour', '#/paris', '#/paris', 3600);
+  select array_agg('bet_res:' || id), array_agg(title) into k, t from bets where not cancelled and revealed_at > v_since and revealed_at <= now();
+  v_n := v_n + push_queue('bets_result', 'games', k, t, '🏆 Résultat du pari', '{t} : regarde le classement !', '🏆 Bet result', '{t}: check the leaderboard!',
+    '🏆 {n} résultats de paris', '🏆 {n} bet results', '#/paris', '#/paris');
+
+  -- 📊 sondages : nouveau / terminé
+  select array_agg('poll_new:' || id), array_agg(question) into k, t from polls where published and created_at > v_since and (ends_at is null or ends_at > now());
+  v_n := v_n + push_queue('polls', 'polls', k, t, '🗳️ Nouveau sondage', '{t}', '🗳️ New poll', '{t}', '🗳️ {n} nouveaux sondages', '🗳️ {n} new polls', '#/polls', '#/polls');
+  select array_agg('poll_end:' || id), array_agg(question) into k, t from polls where published and ends_at > v_since and ends_at <= now();
+  v_n := v_n + push_queue('polls', 'polls', k, t, '📊 Sondage terminé', '{t} : voir les résultats', '📊 Poll closed', '{t}: see the results',
+    '📊 {n} sondages terminés', '📊 {n} polls closed', '#/polls', '#/polls');
+
+  -- 🎅 tirage du Secret Santa
+  select array_agg('santa:' || to_char(drawn_at, 'YYYYMMDDHH24MISS')), array_agg('Secret Santa'::text) into k, t from santa_state where status = 'drawn' and drawn_at > v_since;
+  v_n := v_n + push_queue('santa', 'events', k, t, '🎅 Le tirage est fait !', 'Découvre à qui tu offres ton cadeau 🤫', '🎅 The draw is done!', 'Find out who you are giving a gift to 🤫',
+    '🎅 Le tirage est fait !', '🎅 The draw is done!', '#/santa', '#/santa');
+
+  -- ménage
+  delete from push_seen where created_at < now() - interval '120 days';
+  delete from push_outbox where sent_at < now() - interval '30 days';
+  return v_n;
+end $$;
+revoke execute on function public.push_collect() from public, anon, authenticated;
+
+-- Appelée par la fonction « notify » (mode auto) : collecte puis prend les messages à envoyer
+create or replace function public.push_outbox_take()
+returns setof public.push_outbox language plpgsql security definer set search_path = public as $$
+begin
+  perform public.push_collect();
+  return query
+    update push_outbox set sent_at = now()
+     where id in (select id from push_outbox where sent_at is null order by id limit 20 for update skip locked)
+    returning *;
+end $$;
+revoke execute on function public.push_outbox_take() from public, anon, authenticated;
+do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then
+  grant execute on function public.push_outbox_take() to service_role;
+  grant select, delete on public.push_subscriptions to service_role;
+end if; end $$;
+
+-- Toutes les minutes (pg_cron) : s'il y a quelque chose à envoyer, appelle la fonction « notify »
+create or replace function public.push_auto_tick() returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare c record;
+begin
+  perform public.push_collect();
+  if not exists (select 1 from push_outbox where sent_at is null) then return; end if;
+  select * into c from push_auto_cfg;
+  if c.url is null or c.url = '' then return; end if;
+  perform net.http_post(url := c.url || '/functions/v1/notify',
+    body := '{"mode":"auto"}'::jsonb,
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || c.anon, 'apikey', c.anon));
+end $$;
+revoke execute on function public.push_auto_tick() from public, anon, authenticated;
+
+-- Organiser : active / règle les notifications automatiques. Renvoie 'cron' si l'envoi
+-- minute par minute est en place, sinon 'site' (envoi déclenché par les visites et la régie).
+create or replace function public.push_auto_save(p_data jsonb, p_url text, p_anon text)
+returns text language plpgsql volatile security definer set search_path = public as $$
+declare v_on boolean := coalesce((p_data->>'on')::boolean, false); v_mode text := 'site';
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if jsonb_typeof(coalesce(p_data->'kinds', '{}'::jsonb)) <> 'object' then raise exception 'INVALID'; end if;
+  if p_url !~ '^https://[a-z0-9.-]+$' or length(p_anon) > 2000 then raise exception 'INVALID'; end if;
+  -- à l'activation, on part de maintenant (pas de rattrapage de l'historique)
+  if v_on and not coalesce((select (data->>'on')::boolean from settings where key = 'push_auto'), false) then
+    insert into push_auto_cfg (id, url, anon, since) values (true, p_url, p_anon, now())
+      on conflict (id) do update set url = excluded.url, anon = excluded.anon, since = now();
+  else
+    insert into push_auto_cfg (id, url, anon) values (true, p_url, p_anon)
+      on conflict (id) do update set url = excluded.url, anon = excluded.anon;
+  end if;
+  insert into settings (key, data) values ('push_auto', jsonb_build_object('on', v_on, 'kinds', coalesce(p_data->'kinds', '{}'::jsonb)))
+    on conflict (key) do update set data = excluded.data, updated_at = now();
+  begin
+    if v_on then
+      perform cron.schedule('leone-push', '* * * * *', 'select public.push_auto_tick()');
+      v_mode := 'cron';
+    else
+      perform cron.unschedule('leone-push');
+    end if;
+  exception when others then v_mode := 'site';
+  end;
+  return v_mode;
+end $$;
+revoke execute on function public.push_auto_save(jsonb, text, text) from public, anon;
+grant execute on function public.push_auto_save(jsonb, text, text) to authenticated;
+
+-- Préférences d'un abonné (catégories coupées) — idée « notifications à la carte »
+create or replace function public.push_set_prefs(p_endpoint text, p_prefs jsonb)
+returns boolean language sql volatile security definer set search_path = public as $$
+  update push_subscriptions set prefs = case when jsonb_typeof(p_prefs) = 'object' then p_prefs else '{}'::jsonb end
+   where endpoint = p_endpoint and length(p_prefs::text) < 1000
+  returning true;
+$$;
+grant execute on function public.push_set_prefs(text, jsonb) to anon, authenticated;
+
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).
 -- Ensuite, crée les admins délégués et maîtres du jeu directement dans Organiser → 👥 Équipe.

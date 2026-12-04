@@ -1442,3 +1442,10 @@ img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line);
 .cine-hot { font-weight: 600; color: #b45309; margin-top: 4px; }
 .cine-wish-acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .team-form .rg-open { flex-wrap: wrap; } .team-form .rg-open input { flex: 1 1 100%; min-width: 0; }
+
+/* Notifications automatiques */
+.pa-switch { display: flex; gap: 8px; align-items: center; margin: 8px 0 12px; }
+.pa-kinds, .pa-prefs { border: 1px solid var(--line, #e5e0d8); border-radius: 12px; padding: 10px 14px; display: grid; gap: 8px; margin: 0 0 12px; }
+.pa-kinds { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.pa-kinds[disabled] { opacity: .5; }
+.pa-kinds label, .pa-prefs label { display: flex; gap: 8px; align-items: center; }
