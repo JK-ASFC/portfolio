@@ -14,6 +14,8 @@
     ["bets_open", "games", "🎯 Début des paris", "🎯 Bets open"],
     ["bets_close", "games", "⏳ Dernière heure pour parier", "⏳ Last hour to bet"],
     ["bets_result", "games", "🏆 Résultat d'un pari", "🏆 Bet result"],
+    ["quiz", "games", "🧠 Début d'un quiz", "🧠 Quiz starting"],
+    ["tournament", "games", "🥊 Tournoi : inscriptions et début", "🥊 Tournament: sign-up and start"],
     ["polls", "polls", "📊 Sondage ouvert / terminé", "📊 Poll opened / closed"],
     ["ads", "ads", "🤝 Nouvelle petite annonce", "🤝 New classified ad"]
   ];

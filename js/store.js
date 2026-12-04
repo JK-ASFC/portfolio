@@ -312,7 +312,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -851,15 +851,15 @@
       if (!REMOTE) rows = local.read(LS_ANNOUNCE, []);
       else {
         const raw = await sb("announcements?select=*&order=important.desc,created_at.desc", {}, all);
-        rows = raw.map((a) => ({ id: a.id, kind: a.kind, important: a.important, title: a.title, title_en: a.title_en, body: a.body, body_en: a.body_en, startsAt: a.starts_at, endsAt: a.ends_at, createdAt: a.created_at }));
+        rows = raw.map((a) => ({ id: a.id, kind: a.kind, important: a.important, urgent: Boolean(a.urgent), title: a.title, title_en: a.title_en, body: a.body, body_en: a.body_en, startsAt: a.starts_at, endsAt: a.ends_at, createdAt: a.created_at }));
       }
-      rows = rows.slice().sort((a, b) => (b.important - a.important) || (b.createdAt || "").localeCompare(a.createdAt || ""));
+      rows = rows.slice().sort((a, b) => (Boolean(b.urgent) - Boolean(a.urgent)) || (b.important - a.important) || (b.createdAt || "").localeCompare(a.createdAt || ""));
       return all ? rows : rows.filter(active);
     },
 
     async saveAnnouncement(a) {
       const row = {
-        kind: a.kind === "popup" ? "popup" : "permanent", important: Boolean(a.important),
+        kind: a.kind === "popup" ? "popup" : "permanent", important: Boolean(a.important || a.urgent), urgent: Boolean(a.urgent),
         title: String(a.title || "").trim().slice(0, 100), title_en: String(a.title_en || "").trim().slice(0, 100),
         body: String(a.body || "").trim().slice(0, 2000), body_en: String(a.body_en || "").trim().slice(0, 2000),
         startsAt: a.startsAt || new Date().toISOString(), endsAt: a.endsAt || null
@@ -872,7 +872,7 @@
         if (i >= 0) all[i] = { ...all[i], ...row }; else all.push({ ...row, id: uid(), createdAt: new Date().toISOString() });
         local.write(LS_ANNOUNCE, all); return;
       }
-      const body = JSON.stringify({ kind: row.kind, important: row.important, title: row.title, title_en: row.title_en, body: row.body, body_en: row.body_en, starts_at: row.startsAt, ends_at: row.endsAt });
+      const body = JSON.stringify({ kind: row.kind, important: row.important, ...(row.urgent || a.id ? { urgent: row.urgent } : {}), title: row.title, title_en: row.title_en, body: row.body, body_en: row.body_en, starts_at: row.startsAt, ends_at: row.endsAt });
       if (a.id) await sb(`announcements?id=eq.${encodeURIComponent(a.id)}`, { method: "PATCH", body }, true);
       else await sb("announcements", { method: "POST", body }, true);
     },
@@ -1082,7 +1082,9 @@
       const clean = { season: str(d.season, 60),
         lgPlayers: (d.lgPlayers || []).map((x) => ({ name: str(x.name, 40), job: str(x.job, 60), photo: /^(https:\/\/|data:image\/jpeg;base64,)/.test(x.photo || "") && String(x.photo).length <= 200000 ? String(x.photo) : "", out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(0, 30),
         cats: (d.cats || []).map((x) => ({ k: str(x.k, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""), emoji: str(x.emoji, 8), label: str(x.label, 40) })).filter((x) => x.k && x.label).slice(0, 20),
-        lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29) };
+        lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29),
+        leagues: (d.leagues || []).map((x) => ({ id: str(x.id, 12).toLowerCase().replace(/[^a-z0-9]/g, ""), emoji: str(x.emoji, 8), name: str(x.name, 30), lead: str(x.lead, 160) }))
+          .filter((x) => /^[a-z0-9]{2,12}$/.test(x.id) && !["lg", "leone"].includes(x.id) && x.name).slice(0, 12) };
       if (!REMOTE) throw fail("ONLINE");
       await sb("settings?key=eq.bets", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;
@@ -1433,6 +1435,87 @@
       const rows = await sb("push_subscriptions?select=endpoint", {}, true);
       return rows.length;
     },
+    /* ----- Calendrier commun : anniversaires ----- */
+    async birthdays() {
+      if (!REMOTE) return local.read("leone.bdays", []).map((b) => ({ ...b, mine: b.mine === true }));
+      return (await rpc("birthdays_public", { p_device: device() })) || [];
+    },
+    async birthdaySet(name, day, month) {
+      if (!REMOTE) { const l = local.read("leone.bdays", []).filter((b) => !b.mine); l.push({ name, day, month, mine: true }); local.write("leone.bdays", l); return; }
+      await rpc("birthday_set", { p_device: device(), p_name: name, p_day: Number(day), p_month: Number(month) });
+    },
+    async birthdayRemove() {
+      if (!REMOTE) { local.write("leone.bdays", local.read("leone.bdays", []).filter((b) => !b.mine)); return; }
+      await rpc("birthday_remove", { p_device: device() });
+    },
+    /* ----- Météo & transports ----- */
+    async placeGet() {
+      const def = { city: "", lat: null, lon: null, transport: [] };
+      if (!REMOTE) return { ...def, ...local.read("leone.place", {}) };
+      const r = await sb("settings?select=data&key=eq.place").catch(() => []);
+      return { ...def, ...((r[0] && r[0].data) || {}) };
+    },
+    async placeSave(d) {
+      const clean = {
+        city: String(d.city || "").trim().slice(0, 60),
+        lat: d.lat == null || d.lat === "" ? null : Math.round(Number(d.lat) * 100) / 100,
+        lon: d.lon == null || d.lon === "" ? null : Math.round(Number(d.lon) * 100) / 100,
+        transport: (d.transport || []).slice(0, 8).map((t) => ({
+          emoji: String(t.emoji || "🚌").slice(0, 4), name: String(t.name || "").trim().slice(0, 40),
+          url: /^https:\/\/[^\s"<>]+$/.test(String(t.url || "").trim()) ? String(t.url).trim().slice(0, 300) : "" })).filter((t) => t.name)
+      };
+      if (!REMOTE) { local.write("leone.place", clean); return clean; }
+      const body = JSON.stringify({ data: clean, updated_at: new Date().toISOString() });
+      const r = await sb("settings?key=eq.place", { method: "PATCH", body }, true);
+      if (!r || !r.length) await sb("settings", { method: "POST", body: JSON.stringify({ key: "place", data: clean }) }, true);
+      return clean;
+    },
+    /** Météo Open-Meteo (gratuit, sans clé), gardée 20 min en cache. */
+    async weather(lat, lon) {
+      if (lat == null || lon == null) return null;
+      const key = `leone.wx:${lat},${lon}`;
+      try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.at < 20 * 60e3) return c.data; } catch (e) { /* ignore */ }
+      const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FParis&forecast_days=4`;
+      const res = await fetch(u); if (!res.ok) throw fail("NETWORK");
+      const data = await res.json();
+      try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch (e) { /* ignore */ }
+      return data;
+    },
+    async geocode(q) {
+      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=5&language=fr&format=json&name=${encodeURIComponent(q)}`);
+      if (!res.ok) throw fail("NETWORK");
+      const j = await res.json();
+      return (j.results || []).map((r) => ({ name: r.name, admin: [r.admin1, r.country].filter(Boolean).join(", "), lat: r.latitude, lon: r.longitude }));
+    },
+
+    /* ----- Jeux : profil commun, classement de l'année, quiz, tournois ----- */
+    async playerProfile() { if (!REMOTE) throw fail("ONLINE"); return rpc("player_profile", { p_device: device() }); },
+    async playerSet(pseudo, avatar) { if (!REMOTE) throw fail("ONLINE"); return rpc("player_set", { p_device: device(), p_pseudo: pseudo, p_avatar: avatar || "" }); },
+    async gamesYear(year) { if (!REMOTE) throw fail("ONLINE"); return rpc("games_year", { p_device: device(), p_year: year || null }); },
+    async quizLive() { if (!REMOTE) throw fail("ONLINE"); return rpc("quiz_live", { p_device: device() }); },
+    async quizAnswer(id, q, choice) { return rpc("quiz_answer", { p_device: device(), p_quiz: id, p_q: q, p_choice: choice }); },
+    async quizAdminList() { if (!REMOTE) return []; return sb("quizzes?select=*&order=created_at.desc&limit=50", {}, true); },
+    async quizSave(z) {
+      const body = JSON.stringify({ title: String(z.title || "").trim().slice(0, 80), per_q: Math.max(5, Math.min(120, Number(z.per_q) || 20)), questions: z.questions });
+      if (z.id) return sb(`quizzes?id=eq.${encodeURIComponent(z.id)}`, { method: "PATCH", body }, true);
+      return sb("quizzes", { method: "POST", body }, true);
+    },
+    async quizDelete(id) { await sb(`quizzes?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async quizControl(id, action) { return rpc("quiz_control", { p_quiz: id, p_action: action }, true); },
+    async tournamentsPublic() { if (!REMOTE) throw fail("ONLINE"); return (await rpc("tournaments_public", { p_device: device() })) || []; },
+    async tournamentJoin(id, join) { return rpc("tournament_join", { p_device: device(), p_tid: id, p_join: join !== false }); },
+    async tournamentReport(id, r, m, sa, sb2, asAdmin) { return rpc("tournament_report", { p_device: asAdmin ? null : device(), p_tid: id, p_r: r, p_m: m, p_sa: Number(sa), p_sb: Number(sb2) }, !!asAdmin); },
+    async tournAdminList() { if (!REMOTE) return []; return sb("tournaments?select=*,tournament_players(id,pseudo,device_hash)&order=created_at.desc&limit=50", {}, true); },
+    async tournSave(t) {
+      const body = JSON.stringify({ title: String(t.title || "").trim().slice(0, 80), game: String(t.game || "").trim().slice(0, 60), emoji: String(t.emoji || "🏆").slice(0, 8), max_players: Math.max(2, Math.min(64, Number(t.max) || 16)) });
+      if (t.id) return sb(`tournaments?id=eq.${encodeURIComponent(t.id)}`, { method: "PATCH", body }, true);
+      return sb("tournaments", { method: "POST", body }, true);
+    },
+    async tournDelete(id) { await sb(`tournaments?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async tournAddGuest(tid, pseudo) { await sb("tournament_players", { method: "POST", body: JSON.stringify({ tid, pseudo: String(pseudo).trim().slice(0, 30) }) }, true); },
+    async tournRemovePlayer(id) { await sb(`tournament_players?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
+    async tournStart(id) { return rpc("tournament_start", { p_tid: id }, true); },
+
     // Notifications automatiques (Organiser) et préférences de l'abonné
     async pushAutoGet() {
       if (!REMOTE) return local.read("leone.pushAuto", { on: false, kinds: {} });

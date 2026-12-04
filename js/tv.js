@@ -93,10 +93,64 @@
       safe(Store.listPublicProposals(), []), safe(Store.listPolls(), []), safe(Store.listClassifieds(), []),
       safe(Store.listGuide(), [])
     ]);
+    showUrgent((infos || []).filter((a) => a.urgent));
+    showWeather();
     data = {
       events: events.slice().sort((a, b) => toDate(a.start) - toDate(b.start)),
       stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || []
     };
+  }
+
+  /* ---------------- Alerte urgente et météo ---------------- */
+  function showUrgent(list) {
+    const el = $("#tvUrgent"); if (!el) return;
+    el.hidden = !list.length;
+    el.innerHTML = list.slice(0, 2).map((a) => `<div><strong>🚨 ALERTE · ${esc(clip(a.title || "", 80))}</strong>${a.body ? `<span>${esc(clip(a.body, 160))}</span>` : ""}</div>`).join("");
+    if (list.length && typeof setDim === "function") setDim(false);
+  }
+  let wxAt = 0;
+  async function showWeather() {
+    if (Date.now() - wxAt < 20 * 60e3) return;
+    wxAt = Date.now();
+    try {
+      const p = await Store.placeGet(); if (!p || p.lat == null) return;
+      const w = await Store.weather(p.lat, p.lon), cur = (w && w.current) || {};
+      const x = window.LEONE_WMO ? LEONE_WMO(cur.weather_code, true) : { ico: "🌡️" };
+      $("#tvWx").textContent = `${x.ico} ${Math.round(cur.temperature_2m)}°C`;
+    } catch (e) { wxAt = 0; }
+  }
+
+  /* ---------------- Quiz du vendredi en direct (par-dessus le carrousel) ---------------- */
+  const QL = ["A", "B", "C", "D"];
+  let quizAt = 0;
+  async function quizTick() {
+    const el = $("#tvQuiz"); if (!el || !Store.remote) return;
+    const live = !el.hidden;
+    if (!live && Date.now() - quizAt < 15e3) return; // pas de quiz : on regarde toutes les 15 s
+    quizAt = Date.now();
+    let d; try { d = await Store.quizLive(); } catch (e) { return; }
+    const z = d && d.quiz;
+    if (!z || z.status !== "live") { if (live) { el.hidden = true; el.innerHTML = ""; } return; }
+    if (typeof setDim === "function") setDim(false);
+    el.hidden = false;
+    const board = (d.board || []).slice(0, 8).map((p) => `<li><span>${p.rank}</span><b>${esc(p.avatar || "")}</b><strong>${esc(clip(p.pseudo, 18))}</strong><em>${p.points}</em></li>`).join("");
+    const qr = qrSvg(SITE + "#/jeux/quiz", "Quiz");
+    const side = `<aside class="tvq-side"><div class="tvq-qr">${qr}<p>Scanne pour jouer<br><small>Scan to play</small></p></div>
+      ${board ? `<ol class="tvq-board">${board}</ol>` : ""}</aside>`;
+    let main;
+    if (z.phase === "lobby" || z.phase === "done") {
+      main = `<div class="tvq-main tvq-center"><p class="tvq-kicker">🧠 QUIZ</p><h1>${esc(clip(z.title, 70))}</h1>
+        <p class="tvq-big">${z.phase === "done" ? "Bravo à tous ! 🎉" : "Ça commence dans un instant…"}</p><p class="tvq-sub">${d.players || 0} joueur(s) · ${d.players || 0} player(s)</p></div>`;
+    } else {
+      const q = z.question || {}, rev = z.phase === "reveal";
+      const sec = Math.max(0, Math.ceil(z.remaining_ms / 1000));
+      main = `<div class="tvq-main"><p class="tvq-kicker">🧠 ${esc(clip(z.title, 50))} · Question ${z.current + 1} / ${z.n}</p>
+        <h1>${esc(clip(q.q, 160))}</h1>${q.q_en && q.q_en !== q.q ? `<p class="tvq-en">${esc(clip(q.q_en, 160))}</p>` : ""}
+        <div class="tvq-opts">${(q.opts || []).map((o, i) => `<div class="tvq-opt q${i} ${rev ? (i === z.answer ? "is-right" : "is-dim") : ""}"><b>${QL[i]}</b><span>${esc(clip(o, 60))}</span>${rev && z.counts ? `<em>${z.counts[i] || 0}</em>` : ""}</div>`).join("")}</div>
+        <p class="tvq-foot">${rev ? "✅ Bonne réponse : " + esc(QL[z.answer] || "") : `⏱️ <strong id="tvqSec">${sec}</strong> s`} · ${z.answered || 0} réponse(s)</p>
+        ${rev ? "" : `<div class="tvq-bar"><i style="width:${Math.round((z.remaining_ms / (z.per_q * 1000)) * 100)}%"></i></div>`}</div>`;
+    }
+    el.innerHTML = main + side;
   }
 
   /* ---------------- Diapositives ---------------- */
@@ -537,6 +591,7 @@
   render();
   go(0);
   setInterval(tick, 1000);
+  setInterval(quizTick, 1500);
   if (window.Store) refresh();
   else { online = false; status(); }
 })();

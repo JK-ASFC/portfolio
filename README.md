@@ -276,6 +276,24 @@ Les organisateurs créent un sondage dans **Organiser → Sondages** :
 - une seule voix par appareil, modifiable ;
 - le sondage en cours s'affiche aussi sur l'accueil.
 
+## 📆 Agenda, 🚨 alertes urgentes, 🌤️ météo & transports
+- **Agenda** (Plus → Vie de la résidence → 📆 Agenda) : vue **mois** ou **à venir**, avec les événements, séances ciné, fins de sondage et anniversaires (filtres par type). Bouton **📥 Tout ajouter à mon agenda (.ics)** : le fichier ajoute tout d'un coup à Google, Apple ou Outlook (anniversaires répétés chaque année).
+- **Anniversaires** : chacun peut ajouter le sien (prénom ou pseudo + jour et mois, **sans l'année**) et le retirer quand il veut.
+- **🚨 Alerte urgente** : dans Organiser → Infos, case « Alerte urgente ». Bandeau rouge en haut de **toutes les pages** et sur l'**écran TV**, et **notification immédiate** à tous les abonnés (même s'ils ont coupé les infos, et même si les notifications automatiques sont désactivées). Elle disparaît à sa date de fin ou quand on la supprime.
+- **🌤️ Météo & transports** (Organiser → Résidence → Météo & transports) : la **ville** seulement (pas d'adresse), météo du moment et des 4 jours (Open-Meteo, gratuit, sans compte), sur l'accueil et l'écran TV. **Lignes utiles** (icône, nom, lien vers les horaires en temps réel du réseau). Les horaires en direct eux-mêmes demandent une clé d'API propre à chaque réseau : le site renvoie vers la page officielle.
+
+## 🏆 Jeux : profil, classement de l'année, quiz du vendredi, tournois
+
+Menu **Plus → Jeux & classement** (`#/jeux`).
+
+- **Profil de joueur** : un seul pseudo + un avatar emoji pour tous les jeux (paris, quiz, tournois), avec ses stats et **14 badges** à débloquer.
+- **Classement de l'année** : additionne les points des paris (toutes les ligues), du quiz (1ᵉʳ 30, 2ᵉ 20, 3ᵉ 10, participation 3) et des tournois (vainqueur 30, finaliste 15, demi 8, participation 3).
+- **🧠 Quiz du vendredi** : Organiser → 🧠 Quiz. Prépare les questions (2 à 4 réponses, coche la bonne), puis **Lancer le quiz** et pilote le direct : *Montrer la réponse*, *Question suivante*, *Terminer*. Les voisins répondent sur leur téléphone (`#/jeux/quiz`) ; plus on répond vite, plus on marque (500 + bonus jusqu'à 500). L'**écran TV** bascule tout seul sur le quiz (question, chrono, réponses, classement et QR pour jouer) tant qu'il est en cours.
+- **🥊 Tournois** : Organiser → 🥊 Tournois. Crée le tournoi (inscriptions ouvertes), ajoute des joueurs à la main si besoin, puis **Tirer au sort et lancer** : le tableau est généré (qualifiés d'office si le nombre n'est pas une puissance de 2). Chaque joueur saisit le score de son match depuis son téléphone ; l'organisateur peut corriger tant que le match suivant n'est pas joué.
+- **Ligues de pronos personnalisées** (Paris & pronos → ＋ Nouvelle ligue) : Star Academy, Koh-Lanta, foot… en plus de Loup Garou et LEONE.
+- Les comptes **maître du jeu** ont accès aux Paris, au Quiz et aux Tournois.
+- Notifications automatiques : début d'un quiz, ouverture et début d'un tournoi (catégorie « Paris & jeux »).
+
 ## Appli (Android et iPhone) et notifications
 
 Le site s'installe comme une application : la page **Plus → Appli & notifications** donne les étapes pour iPhone (Safari) et pour Android (Chrome).

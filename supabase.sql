@@ -2072,6 +2072,9 @@ create table if not exists public.bet_players (
   last_seen   timestamptz not null default now()
 );
 create unique index if not exists bet_players_pseudo_key on public.bet_players (lower(pseudo));
+-- profil de joueur commun à tous les jeux (paris, quiz, tournois)
+alter table public.bet_players add column if not exists bets_ok boolean not null default true; -- false = profil créé hors paris pendant une partie privée
+alter table public.bet_players add column if not exists avatar text not null default '' check (length(avatar) <= 8);
 alter table public.bet_players enable row level security;
 drop policy if exists "bet players admin" on public.bet_players;
 create policy "bet players admin" on public.bet_players for all using (public.is_game_master()) with check (public.is_game_master());
@@ -2094,6 +2097,9 @@ create table if not exists public.bets (
   check (closes_at > opens_at)
 );
 create index if not exists bets_league_idx on public.bets (league, opens_at);
+-- ligues libres (Koh-Lanta, Star Ac, matchs, Eurovision…) en plus de « lg » et « leone »
+alter table public.bets drop constraint if exists bets_league_check;
+alter table public.bets add constraint bets_league_check check (league ~ '^[a-z0-9]{2,12}$');
 alter table public.bets enable row level security;
 drop policy if exists "bets admin" on public.bets;
 create policy "bets admin" on public.bets for all using (public.is_game_master()) with check (public.is_game_master());
@@ -2172,7 +2178,7 @@ begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(ps) not between 2 and 20 or ps ~ '[<>"]' then raise exception 'INVALID'; end if;
   dev := public.leone_hash(p_device);
   select code into cfg from bet_config where id;
-  if coalesce(cfg, '') <> '' and not exists (select 1 from bet_players where device_hash = dev)
+  if coalesce(cfg, '') <> '' and not exists (select 1 from bet_players where device_hash = dev and bets_ok)
      and upper(trim(coalesce(p_code, ''))) <> cfg then
     raise exception 'BET_CODE';
   end if;
@@ -2181,8 +2187,8 @@ begin
      and iph is not null and (select count(*) from bet_players where ip_hash = iph and created_at > now() - interval '1 hour') >= 15 then
     raise exception 'RATE_LIMIT';
   end if;
-  insert into bet_players (device_hash, pseudo, ip_hash) values (dev, ps, iph)
-  on conflict (device_hash) do update set pseudo = excluded.pseudo, last_seen = now();
+  insert into bet_players (device_hash, pseudo, ip_hash, bets_ok) values (dev, ps, iph, true)
+  on conflict (device_hash) do update set pseudo = excluded.pseudo, last_seen = now(), bets_ok = true;
   return jsonb_build_object('pseudo', ps);
 end;
 $$;
@@ -2194,7 +2200,7 @@ declare b bets; dev text;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_choice is null then raise exception 'INVALID'; end if;
   dev := public.leone_hash(p_device);
-  if not exists (select 1 from bet_players where device_hash = dev) then raise exception 'BET_JOIN'; end if;
+  if not exists (select 1 from bet_players where device_hash = dev and bets_ok) then raise exception 'BET_JOIN'; end if;
   select * into b from bets where id = p_bet;
   if b.id is null or b.cancelled then raise exception 'NOT_FOUND'; end if;
   if now() < b.opens_at then raise exception 'NOT_STARTED'; end if;
@@ -2268,10 +2274,10 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
         me jsonb; list jsonb; board jsonb; rounds jsonb; cfg text; my jsonb;
 begin
-  if p_league not in ('lg', 'leone') then raise exception 'INVALID'; end if;
+  if p_league !~ '^[a-z0-9]{2,12}$' then raise exception 'INVALID'; end if;
   select code into cfg from bet_config where id;
   -- partie privée : rien n'est visible avant d'avoir rejoint avec le code
-  if coalesce(cfg, '') <> '' and not exists (select 1 from bet_players where device_hash = dev) then
+  if coalesce(cfg, '') <> '' and not exists (select 1 from bet_players where device_hash = dev and bets_ok) then
     return jsonb_build_object('private', true, 'me', null, 'bets', '[]'::jsonb, 'board', '[]'::jsonb, 'rounds', '{}'::jsonb, 'now', now());
   end if;
   select jsonb_build_object('pseudo', pl.pseudo, 'points', coalesce(bd.points, 0), 'good', coalesce(bd.good, 0), 'played', coalesce(bd.played, 0), 'bonus', coalesce(bd.bonus, 0), 'rank', bd.rank)
@@ -2664,6 +2670,425 @@ grant execute on function public.team_set_role(uuid, text) to authenticated;
 grant execute on function public.team_remove(uuid) to authenticated;
 
 -- =====================================================================
+-- JEUX : profil commun, quiz du vendredi en direct, tournois, classement de l'année
+-- Le profil (pseudo + avatar) est celui des Paris & pronos (table bet_players).
+-- =====================================================================
+
+-- créer / modifier son profil de joueur sans passer par les paris
+create or replace function public.player_set(p_device text, p_pseudo text, p_avatar text default '')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ps text := regexp_replace(trim(coalesce(p_pseudo, '')), '\s+', ' ', 'g'); iph text := public.leone_client_ip_hash(); cfg text;
+        av text := left(coalesce(p_avatar, ''), 8);
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(ps) not between 2 and 20 or ps ~ '[<>"]' or av ~ '[<>"a-zA-Z0-9]' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if exists (select 1 from bet_players where lower(pseudo) = lower(ps) and device_hash <> dev) then raise exception 'BET_PSEUDO'; end if;
+  if not exists (select 1 from bet_players where device_hash = dev)
+     and iph is not null and (select count(*) from bet_players where ip_hash = iph and created_at > now() - interval '1 hour') >= 15 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  select code into cfg from bet_config where id;
+  insert into bet_players (device_hash, pseudo, ip_hash, avatar, bets_ok) values (dev, ps, iph, av, coalesce(cfg, '') = '')
+  on conflict (device_hash) do update set pseudo = excluded.pseudo, avatar = excluded.avatar, last_seen = now();
+  return jsonb_build_object('pseudo', ps, 'avatar', av);
+end $$;
+grant execute on function public.player_set(text, text, text) to anon, authenticated;
+
+-- ---------- Quiz ----------
+create table if not exists public.quizzes (
+  id            uuid primary key default gen_random_uuid(),
+  title         text not null check (length(title) between 2 and 80),
+  questions     jsonb not null default '[]'::jsonb check (jsonb_typeof(questions) = 'array' and jsonb_array_length(questions) <= 50),
+  per_q         int  not null default 20 check (per_q between 5 and 120),
+  status        text not null default 'draft' check (status in ('draft', 'live', 'done')),
+  current       int  not null default -1,
+  q_started_at  timestamptz,
+  started_at    timestamptz,
+  finished_at   timestamptz,
+  created_at    timestamptz not null default now()
+);
+create table if not exists public.quiz_answers (
+  quiz_id     uuid not null references public.quizzes(id) on delete cascade,
+  q           int  not null,
+  device_hash text not null,
+  choice      int  not null,
+  ms          int  not null,
+  ok          boolean not null,
+  points      int  not null,
+  primary key (quiz_id, q, device_hash)
+);
+alter table public.quizzes enable row level security;
+alter table public.quiz_answers enable row level security;
+drop policy if exists "quizzes gm" on public.quizzes;
+create policy "quizzes gm" on public.quizzes for all using (public.is_game_master()) with check (public.is_game_master());
+drop policy if exists "quiz answers gm" on public.quiz_answers;
+create policy "quiz answers gm" on public.quiz_answers for select using (public.is_game_master());
+revoke all on public.quizzes, public.quiz_answers from anon;
+
+-- classement d'un quiz
+create or replace function public.quiz_board(p_quiz uuid)
+returns table (device_hash text, pseudo text, avatar text, points bigint, good bigint, rank bigint)
+language sql stable security definer set search_path = public as $$
+  select a.device_hash, pl.pseudo, pl.avatar, sum(a.points), count(*) filter (where a.ok),
+         rank() over (order by sum(a.points) desc)
+    from quiz_answers a join bet_players pl on pl.device_hash = a.device_hash
+   where a.quiz_id = p_quiz group by a.device_hash, pl.pseudo, pl.avatar
+   order by 4 desc, 2;
+$$;
+revoke all on function public.quiz_board(uuid) from public, anon, authenticated;
+
+-- état du quiz en direct (téléphones et écran TV). La bonne réponse n'est jamais envoyée avant la fin du chrono.
+create or replace function public.quiz_live(p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
+        z quizzes; qn jsonb; phase text; remain int; out jsonb; me jsonb; board jsonb;
+begin
+  select * into z from quizzes where status = 'live' order by started_at desc limit 1;
+  if z.id is null then
+    select * into z from quizzes where status = 'done' and finished_at > now() - interval '6 hours' order by finished_at desc limit 1;
+  end if;
+  if z.id is null then return jsonb_build_object('quiz', null, 'now', now()); end if;
+  select jsonb_build_object('pseudo', pseudo, 'avatar', avatar) into me from bet_players where device_hash = dev;
+  select coalesce(jsonb_agg(jsonb_build_object('pseudo', b.pseudo, 'avatar', b.avatar, 'points', b.points, 'good', b.good, 'rank', b.rank, 'me', b.device_hash = dev) order by b.rank, b.pseudo), '[]'::jsonb)
+    into board from (select * from public.quiz_board(z.id) limit 20) b;
+  out := jsonb_build_object('id', z.id, 'title', z.title, 'status', z.status, 'n', jsonb_array_length(z.questions), 'current', z.current, 'per_q', z.per_q);
+  if z.status = 'live' and z.current >= 0 and z.current < jsonb_array_length(z.questions) then
+    qn := z.questions -> z.current;
+    remain := greatest(0, z.per_q * 1000 - (extract(epoch from now() - z.q_started_at) * 1000)::int);
+    phase := case when remain > 0 then 'question' else 'reveal' end;
+    out := out || jsonb_build_object('phase', phase, 'remaining_ms', remain,
+      'question', jsonb_build_object('q', qn->>'q', 'q_en', coalesce(qn->>'q_en', ''), 'opts', qn->'opts', 'photo', coalesce(qn->>'photo', '')),
+      'mine', (select jsonb_build_object('choice', choice, 'ok', case when phase = 'reveal' then ok end, 'points', case when phase = 'reveal' then points end)
+                 from quiz_answers where quiz_id = z.id and q = z.current and device_hash = dev),
+      'answered', (select count(*) from quiz_answers where quiz_id = z.id and q = z.current));
+    if phase = 'reveal' then
+      out := out || jsonb_build_object('answer', (qn->>'a')::int,
+        'counts', (select coalesce(jsonb_object_agg(choice, n), '{}'::jsonb) from (select choice, count(*) n from quiz_answers where quiz_id = z.id and q = z.current group by choice) c));
+    end if;
+  else
+    out := out || jsonb_build_object('phase', case when z.status = 'done' then 'done' else 'lobby' end);
+  end if;
+  return jsonb_build_object('quiz', out, 'me', me, 'board', board,
+    'players', (select count(distinct device_hash) from quiz_answers where quiz_id = z.id), 'now', now());
+end $$;
+grant execute on function public.quiz_live(text) to anon, authenticated;
+
+-- répondre : une seule fois par question, pendant le chrono ; points = 500 + bonus de rapidité (jusqu'à 500)
+create or replace function public.quiz_answer(p_device text, p_quiz uuid, p_q int, p_choice int)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare dev text; z quizzes; qn jsonb; v_ms int; v_ok boolean; v_pts int;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if not exists (select 1 from bet_players where device_hash = dev) then raise exception 'BET_JOIN'; end if;
+  select * into z from quizzes where id = p_quiz for share;
+  if z.id is null or z.status <> 'live' or z.current <> p_q then raise exception 'CLOSED'; end if;
+  v_ms := (extract(epoch from now() - z.q_started_at) * 1000)::int;
+  if v_ms > z.per_q * 1000 then raise exception 'CLOSED'; end if; -- après le chrono : la réponse est affichée
+  qn := z.questions -> p_q;
+  if p_choice < 0 or p_choice >= jsonb_array_length(qn->'opts') then raise exception 'INVALID'; end if;
+  v_ok := p_choice = (qn->>'a')::int;
+  v_pts := case when v_ok then 500 + greatest(0, round(500 * (1 - least(v_ms, z.per_q * 1000)::numeric / (z.per_q * 1000))))::int else 0 end;
+  insert into quiz_answers (quiz_id, q, device_hash, choice, ms, ok, points) values (z.id, p_q, dev, p_choice, greatest(v_ms, 0), v_ok, v_pts)
+    on conflict do nothing;
+  if not found then raise exception 'ALREADY_ANSWERED'; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+grant execute on function public.quiz_answer(text, uuid, int, int) to anon, authenticated;
+
+-- maître du jeu : lancer, question suivante, montrer la réponse, terminer, remettre à zéro
+create or replace function public.quiz_control(p_quiz uuid, p_action text)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare z quizzes; n int;
+begin
+  if not public.is_game_master() then raise exception 'AUTH'; end if;
+  select * into z from quizzes where id = p_quiz for update;
+  if z.id is null then raise exception 'NOT_FOUND'; end if;
+  n := jsonb_array_length(z.questions);
+  if p_action = 'start' then
+    if n = 0 then raise exception 'INVALID'; end if;
+    update quizzes set status = 'done', finished_at = now() where status = 'live' and id <> z.id;
+    delete from quiz_answers where quiz_id = z.id;
+    update quizzes set status = 'live', current = 0, q_started_at = now(), started_at = now(), finished_at = null where id = z.id;
+  elsif p_action = 'next' then
+    if z.status <> 'live' then raise exception 'CLOSED'; end if;
+    if z.current + 1 >= n then update quizzes set status = 'done', finished_at = now() where id = z.id;
+    else update quizzes set current = z.current + 1, q_started_at = now() where id = z.id; end if;
+  elsif p_action = 'reveal' then
+    update quizzes set q_started_at = least(q_started_at, now() - make_interval(secs => per_q + 1)) where id = z.id and status = 'live';
+  elsif p_action = 'finish' then
+    update quizzes set status = 'done', finished_at = now() where id = z.id;
+  elsif p_action = 'reset' then
+    delete from quiz_answers where quiz_id = z.id;
+    update quizzes set status = 'draft', current = -1, q_started_at = null, started_at = null, finished_at = null where id = z.id;
+  else raise exception 'INVALID';
+  end if;
+end $$;
+revoke execute on function public.quiz_control(uuid, text) from public, anon;
+grant execute on function public.quiz_control(uuid, text) to authenticated;
+
+-- ---------- Tournois (élimination directe) ----------
+create table if not exists public.tournaments (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (length(title) between 2 and 80),
+  game        text not null default '' check (length(game) <= 60),
+  emoji       text not null default '🏆' check (length(emoji) <= 8),
+  status      text not null default 'signup' check (status in ('signup', 'live', 'done')),
+  bracket     jsonb not null default '[]'::jsonb,
+  max_players int  not null default 16 check (max_players between 2 and 64),
+  started_at  timestamptz,
+  finished_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.tournament_players (
+  id          uuid primary key default gen_random_uuid(),
+  tid         uuid not null references public.tournaments(id) on delete cascade,
+  device_hash text,
+  pseudo      text not null check (length(pseudo) between 1 and 30),
+  created_at  timestamptz not null default now(),
+  unique (tid, device_hash)
+);
+alter table public.tournaments enable row level security;
+alter table public.tournament_players enable row level security;
+drop policy if exists "tournaments gm" on public.tournaments;
+create policy "tournaments gm" on public.tournaments for all using (public.is_game_master()) with check (public.is_game_master());
+drop policy if exists "tournament players gm" on public.tournament_players;
+create policy "tournament players gm" on public.tournament_players for all using (public.is_game_master()) with check (public.is_game_master());
+revoke all on public.tournaments, public.tournament_players from anon;
+
+create or replace function public.tournaments_public(p_device text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'title', t.title, 'game', t.game, 'emoji', t.emoji, 'status', t.status,
+      'bracket', t.bracket, 'max', t.max_players, 'started_at', t.started_at, 'finished_at', t.finished_at,
+      'players', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'pseudo', p.pseudo, 'me', p.device_hash is not null and p.device_hash = public.leone_hash(coalesce(p_device, '')))
+                    order by p.created_at), '[]'::jsonb) from tournament_players p where p.tid = t.id))
+    order by case t.status when 'live' then 0 when 'signup' then 1 else 2 end, t.created_at desc), '[]'::jsonb)
+    from tournaments t where t.status <> 'done' or t.finished_at > now() - interval '60 days';
+$$;
+grant execute on function public.tournaments_public(text) to anon, authenticated;
+
+create or replace function public.tournament_join(p_device text, p_tid uuid, p_join boolean default true)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare dev text; t tournaments; ps text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  select pseudo into ps from bet_players where device_hash = dev;
+  if ps is null then raise exception 'BET_JOIN'; end if;
+  select * into t from tournaments where id = p_tid;
+  if t.id is null or t.status <> 'signup' then raise exception 'CLOSED'; end if;
+  if not p_join then delete from tournament_players where tid = t.id and device_hash = dev; return true; end if;
+  if (select count(*) from tournament_players where tid = t.id) >= t.max_players then raise exception 'FULL'; end if;
+  insert into tournament_players (tid, device_hash, pseudo) values (t.id, dev, ps) on conflict (tid, device_hash) do update set pseudo = excluded.pseudo;
+  return true;
+end $$;
+grant execute on function public.tournament_join(text, uuid, boolean) to anon, authenticated;
+
+-- tirage au sort du tableau (puissance de 2, exempts qualifiés d'office)
+create or replace function public.tournament_start(p_tid uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare ids text[]; n int; size int := 2; rounds jsonb := '[]'::jsonb; r jsonb; i int; k int; m jsonb;
+begin
+  if not public.is_game_master() then raise exception 'AUTH'; end if;
+  select array_agg(id::text order by random()) into ids from tournament_players where tid = p_tid;
+  n := coalesce(cardinality(ids), 0);
+  if n < 2 then raise exception 'TOO_FEW'; end if;
+  while size < n loop size := size * 2; end loop;
+  -- 1er tour : les exempts sont répartis pour ne jamais s'affronter
+  r := '[]'::jsonb;
+  for i in 0 .. size / 2 - 1 loop
+    r := r || jsonb_build_array(jsonb_build_object('a', ids[i + 1], 'b', case when i + 1 + size / 2 <= n then ids[i + 1 + size / 2] end, 'sa', null, 'sb', null, 'w', null));
+  end loop;
+  rounds := jsonb_build_array(r);
+  k := size / 4;
+  while k >= 1 loop
+    r := '[]'::jsonb;
+    for i in 1 .. k loop r := r || jsonb_build_array(jsonb_build_object('a', null, 'b', null, 'sa', null, 'sb', null, 'w', null)); end loop;
+    rounds := rounds || jsonb_build_array(r); k := k / 2;
+  end loop;
+  update tournaments set bracket = rounds, status = 'live', started_at = now() where id = p_tid;
+  -- exempts : qualifiés directement
+  for i in 0 .. size / 2 - 1 loop
+    m := rounds -> 0 -> i;
+    if m->>'b' is null then perform public.tournament_set(p_tid, 0, i, m->>'a'); end if;
+  end loop;
+end $$;
+revoke execute on function public.tournament_start(uuid) from public, anon;
+grant execute on function public.tournament_start(uuid) to authenticated;
+
+-- enregistre le vainqueur d'un match et le fait monter au tour suivant (usage interne)
+create or replace function public.tournament_set(p_tid uuid, p_r int, p_m int, p_winner text, p_sa int default null, p_sb int default null)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare b jsonb; nr int;
+begin
+  select bracket into b from tournaments where id = p_tid for update;
+  nr := jsonb_array_length(b);
+  b := jsonb_set(b, array[p_r::text, p_m::text], (b -> p_r -> p_m) || jsonb_build_object('w', p_winner, 'sa', p_sa, 'sb', p_sb));
+  if p_r + 1 < nr then
+    b := jsonb_set(b, array[(p_r + 1)::text, (p_m / 2)::text, case when p_m % 2 = 0 then 'a' else 'b' end], to_jsonb(p_winner));
+    update tournaments set bracket = b where id = p_tid;
+  else
+    update tournaments set bracket = b, status = 'done', finished_at = now() where id = p_tid;
+  end if;
+end $$;
+revoke execute on function public.tournament_set(uuid, int, int, text, int, int) from public, anon, authenticated;
+
+-- saisir le score depuis son téléphone (un des deux joueurs) ou par le maître du jeu
+create or replace function public.tournament_report(p_device text, p_tid uuid, p_r int, p_m int, p_sa int, p_sb int)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare t tournaments; m jsonb; dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end; nxt jsonb;
+begin
+  select * into t from tournaments where id = p_tid;
+  if t.id is null or t.status <> 'live' then raise exception 'CLOSED'; end if;
+  m := t.bracket -> p_r -> p_m;
+  if m is null or m->>'a' is null or m->>'b' is null then raise exception 'INVALID'; end if;
+  if p_sa is null or p_sb is null or p_sa < 0 or p_sb < 0 or p_sa > 999 or p_sb > 999 or p_sa = p_sb then raise exception 'INVALID'; end if;
+  if not public.is_game_master() and not exists (select 1 from tournament_players where tid = t.id and device_hash = dev and id::text in (m->>'a', m->>'b')) then
+    raise exception 'AUTH';
+  end if;
+  -- correction possible tant que le match suivant n'est pas joué
+  nxt := t.bracket -> (p_r + 1) -> (p_m / 2);
+  if m->>'w' is not null and nxt is not null and nxt->>'sa' is not null then raise exception 'CLOSED'; end if;
+  perform public.tournament_set(t.id, p_r, p_m, case when p_sa > p_sb then m->>'a' else m->>'b' end, p_sa, p_sb);
+  return true;
+end $$;
+grant execute on function public.tournament_report(text, uuid, int, int, int, int) to anon, authenticated;
+
+-- ---------- Classement de l'année (tous les jeux) ----------
+--  paris : points gagnés dans toutes les ligues · quiz : 1ᵉʳ 30, 2ᵉ 20, 3ᵉ 10, participation 3
+--  tournois : vainqueur 30, finaliste 15, demi-finaliste 8, participation 3
+create or replace function public.games_points(p_year int)
+returns table (device_hash text, bets bigint, quiz bigint, tourn bigint, total bigint)
+language sql stable security definer set search_path = public as $$
+  with b as (
+    select s.device_hash, sum(s.base + s.rare + s.streak + s.early) pts
+      from (select distinct league from bets) lg, lateral public.bets_scores(lg.league) s
+      join bets x on x.id = s.bet_id
+     where extract(year from coalesce(x.revealed_at, x.closes_at, x.created_at) at time zone 'Europe/Paris') = p_year
+     group by s.device_hash),
+  q as (
+    select qb.device_hash, sum(case qb.rank when 1 then 30 when 2 then 20 when 3 then 10 else 3 end) pts
+      from quizzes z, lateral public.quiz_board(z.id) qb
+     where z.status = 'done' and extract(year from z.finished_at at time zone 'Europe/Paris') = p_year
+     group by qb.device_hash),
+  tp as (
+    select p.device_hash, t.bracket, p.id::text pid, jsonb_array_length(t.bracket) nr
+      from tournaments t join tournament_players p on p.tid = t.id
+     where t.status = 'done' and p.device_hash is not null and extract(year from t.finished_at at time zone 'Europe/Paris') = p_year),
+  t as (
+    select tp.device_hash, sum(case
+        when tp.bracket -> (tp.nr - 1) -> 0 ->> 'w' = tp.pid then 30
+        when tp.pid in (tp.bracket -> (tp.nr - 1) -> 0 ->> 'a', tp.bracket -> (tp.nr - 1) -> 0 ->> 'b') then 15
+        when tp.nr >= 2 and exists (select 1 from jsonb_array_elements(tp.bracket -> (tp.nr - 2)) e where tp.pid in (e->>'a', e->>'b')) then 8
+        else 3 end) pts
+      from tp group by tp.device_hash),
+  allp as (select device_hash from b union select device_hash from q union select device_hash from t)
+  select a.device_hash, coalesce(b.pts, 0)::bigint, coalesce(q.pts, 0)::bigint, coalesce(t.pts, 0)::bigint,
+         (coalesce(b.pts, 0) + coalesce(q.pts, 0) + coalesce(t.pts, 0))::bigint
+    from allp a left join b on b.device_hash = a.device_hash left join q on q.device_hash = a.device_hash left join t on t.device_hash = a.device_hash;
+$$;
+revoke all on function public.games_points(int) from public, anon, authenticated;
+
+create or replace function public.games_year(p_device text, p_year int default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
+        y int := coalesce(p_year, extract(year from now() at time zone 'Europe/Paris')::int); board jsonb;
+begin
+  if y not between 2024 and 2100 then raise exception 'INVALID'; end if;
+  with g as (
+    select gp.*, pl.pseudo, pl.avatar, rank() over (order by gp.total desc) rk
+      from public.games_points(y) gp join bet_players pl on pl.device_hash = gp.device_hash where gp.total > 0)
+  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'avatar', avatar, 'bets', bets, 'quiz', quiz, 'tourn', tourn, 'total', total, 'rank', rk, 'me', device_hash = dev) order by rk, pseudo), '[]'::jsonb)
+    into board from (select * from g order by rk, pseudo limit 100) x;
+  return jsonb_build_object('year', y, 'board', board);
+end $$;
+grant execute on function public.games_year(text, int) to anon, authenticated;
+
+-- profil : chiffres utilisés pour les badges
+create or replace function public.player_profile(p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
+        me bet_players; y int := extract(year from now() at time zone 'Europe/Paris')::int; out jsonb; yr record;
+begin
+  select * into me from bet_players where device_hash = dev;
+  if me.device_hash is null then return jsonb_build_object('me', null); end if;
+  select rk, total into yr from (select gp.device_hash, gp.total, rank() over (order by gp.total desc) rk from public.games_points(y) gp where gp.total > 0) x where x.device_hash = dev;
+  select jsonb_build_object(
+    'bets_played', count(*), 'bets_good', count(*) filter (where s.ok), 'bets_points', coalesce(sum(s.base + s.rare + s.streak + s.early), 0),
+    'bets_rare', count(*) filter (where s.rare > 0), 'bets_streak', count(*) filter (where s.streak > 0),
+    'roles_good', count(*) filter (where s.ok and x.cat = 'role'), 'leagues', count(distinct x.league))
+    into out
+    from (select distinct league from bets) lg, lateral public.bets_scores(lg.league) s join bets x on x.id = s.bet_id
+   where s.device_hash = dev;
+  out := out || jsonb_build_object(
+    'quiz_played', (select count(distinct quiz_id) from quiz_answers where device_hash = dev),
+    'quiz_wins', (select count(*) from quizzes z where z.status = 'done' and exists (select 1 from public.quiz_board(z.id) b where b.device_hash = dev and b.rank = 1)),
+    'quiz_podiums', (select count(*) from quizzes z where z.status = 'done' and exists (select 1 from public.quiz_board(z.id) b where b.device_hash = dev and b.rank <= 3)),
+    'tourn_played', (select count(*) from tournament_players p join tournaments t on t.id = p.tid where p.device_hash = dev and t.status <> 'signup'),
+    'tourn_wins', (select count(*) from tournaments t join tournament_players p on p.tid = t.id and p.device_hash = dev
+                    where t.status = 'done' and t.bracket -> (jsonb_array_length(t.bracket) - 1) -> 0 ->> 'w' = p.id::text),
+    'year', y, 'year_rank', yr.rk, 'year_points', coalesce(yr.total, 0), 'since', me.created_at);
+  return jsonb_build_object('me', jsonb_build_object('pseudo', me.pseudo, 'avatar', me.avatar), 'stats', out);
+end $$;
+grant execute on function public.player_profile(text) to anon, authenticated;
+
+-- =====================================================================
+-- Calendrier commun : anniversaires (facultatif, pseudo + jour/mois seulement, pas d'année)
+-- =====================================================================
+create table if not exists public.birthdays (
+  device_hash text primary key,
+  name        text not null check (length(name) between 2 and 30),
+  day         int  not null check (day between 1 and 31),
+  month       int  not null check (month between 1 and 12),
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+alter table public.birthdays enable row level security;
+drop policy if exists "birthdays admin" on public.birthdays;
+create policy "birthdays admin" on public.birthdays for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.birthdays from anon;
+
+create or replace function public.birthdays_public(p_device text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('name', name, 'day', day, 'month', month,
+           'mine', device_hash = public.leone_hash(coalesce(p_device, ''))) order by month, day, name), '[]'::jsonb)
+    from birthdays;
+$$;
+create or replace function public.birthday_set(p_device text, p_name text, p_day int, p_month int)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare dev text := public.leone_hash(coalesce(p_device, '')); ip text := public.leone_client_ip_hash();
+begin
+  if length(coalesce(p_device, '')) < 32 or length(trim(coalesce(p_name, ''))) not between 2 and 30
+     or p_month not between 1 and 12 or p_day not between 1 and 31
+     or make_date(2000, p_month, 1) + (p_day - 1) * interval '1 day' >= make_date(2000, p_month, 1) + interval '1 month' then
+    raise exception 'INVALID';
+  end if;
+  if ip is not null and (select count(*) from birthdays where ip_hash = ip and device_hash <> dev and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  insert into birthdays (device_hash, name, day, month, ip_hash) values (dev, trim(p_name), p_day, p_month, ip)
+    on conflict (device_hash) do update set name = excluded.name, day = excluded.day, month = excluded.month;
+  return true;
+end $$;
+create or replace function public.birthday_remove(p_device text)
+returns boolean language sql volatile security definer set search_path = public as $$
+  delete from birthdays where device_hash = public.leone_hash(coalesce(p_device, '')) returning true;
+$$;
+grant execute on function public.birthdays_public(text) to anon, authenticated;
+grant execute on function public.birthday_set(text, text, int, int) to anon, authenticated;
+grant execute on function public.birthday_remove(text) to anon, authenticated;
+
+-- =====================================================================
+-- Alertes urgentes : bandeau rouge sur tout le site + écran TV + notification immédiate
+-- =====================================================================
+alter table public.announcements add column if not exists urgent boolean not null default false;
+
+-- =====================================================================
+-- Météo & transports : ville (coordonnées arrondies, pas d'adresse) et lignes utiles
+-- =====================================================================
+insert into public.settings (key, data) values ('place', '{"city": "", "lat": null, "lon": null, "transport": []}'::jsonb) on conflict (key) do nothing;
+
+-- =====================================================================
 -- Notifications automatiques : tout ce qui est publié, commence ou se termine
 -- part tout seul vers les abonnés (fonction « notify », mode « auto »).
 -- Réglages : Organiser → Tableau de bord → 🔔 Notifications automatiques.
@@ -2709,7 +3134,7 @@ insert into public.settings (key, data) values ('push_auto', '{"on": false, "kin
 
 create or replace function public.push_kind_on(p_kind text) returns boolean
 language sql stable security definer set search_path = public as $$
-  select coalesce((select (data->>'on')::boolean and coalesce((data->'kinds'->>p_kind)::boolean, true) from settings where key = 'push_auto'), false);
+  select p_kind = 'urgent' or coalesce((select (data->>'on')::boolean and coalesce((data->'kinds'->>p_kind)::boolean, true) from settings where key = 'push_auto'), false);
 $$;
 
 -- Ajoute une notification si au moins une des clés est nouvelle ; plusieurs éléments → message groupé
@@ -2752,9 +3177,15 @@ declare v_since timestamptz; v_n int := 0; k text[]; t text[]; u text;
 begin
   select greatest(since, now() - interval '3 hours') into v_since from push_auto_cfg;
   if v_since is null then v_since := now() - interval '3 hours'; end if;
-  if not coalesce((select (data->>'on')::boolean from settings where key = 'push_auto'), false) then return 0; end if;
   -- on ne traite qu'un appel à la fois
   if not pg_try_advisory_xact_lock(424242) then return 0; end if;
+  -- 🚨 alerte urgente (toujours envoyée, même si l'abonné a coupé les infos)
+  select array_agg('urgent:' || id), array_agg(title || coalesce(nullif(' — ' || left(body, 140), ' — '), ''))
+    into k, t from announcements where urgent and starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
+  v_n := v_n + push_queue('urgent', 'urgent', k, t, '🚨 ALERTE', '{t}', '🚨 ALERT', '{t}',
+    '🚨 {n} alertes', '🚨 {n} alerts', '#/infos', '#/infos', 21600);
+
+  if not coalesce((select (data->>'on')::boolean from settings where key = 'push_auto'), false) then return v_n; end if;
 
   -- 📅 nouvel événement
   select array_agg('ev_new:' || id), array_agg(coalesce(nullif(data->>'emoji', '') || ' ', '') || (data->>'title')), min('#/event/' || id)
@@ -2778,7 +3209,7 @@ begin
 
   -- 📢 message / info (au moment où il devient visible)
   select array_agg('info:' || id), array_agg(case when important then '⚠️ ' else '' end || title)
-    into k, t from announcements where starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
+    into k, t from announcements where not urgent and starts_at > v_since and starts_at <= now() and (ends_at is null or ends_at > now());
   v_n := v_n + push_queue('infos', 'infos', k, t, '📢 Info résidence', '{t}', '📢 Residence news', '{t}',
     '📢 {n} nouvelles infos', '📢 {n} new announcements', '#/infos', '#/infos');
 
@@ -2819,6 +3250,17 @@ begin
   select array_agg('bet_res:' || id), array_agg(title) into k, t from bets where not cancelled and revealed_at > v_since and revealed_at <= now();
   v_n := v_n + push_queue('bets_result', 'games', k, t, '🏆 Résultat du pari', '{t} : regarde le classement !', '🏆 Bet result', '{t}: check the leaderboard!',
     '🏆 {n} résultats de paris', '🏆 {n} bet results', '#/paris', '#/paris');
+
+  -- 🧠 quiz qui commence · 🏆 tournoi : inscriptions ouvertes / tableau lancé
+  select array_agg('quiz:' || id || ':' || to_char(started_at, 'YYYYMMDDHH24MI')), array_agg(title) into k, t from quizzes where status = 'live' and started_at > v_since;
+  v_n := v_n + push_queue('quiz', 'games', k, t, '🧠 Le quiz commence !', '{t} : rejoins vite la partie', '🧠 The quiz is starting!', '{t}: join now',
+    '🧠 Le quiz commence !', '🧠 The quiz is starting!', '#/jeux/quiz', '#/jeux/quiz', 1800);
+  select array_agg('tourn_new:' || id), array_agg(emoji || ' ' || title) into k, t from tournaments where status = 'signup' and created_at > v_since;
+  v_n := v_n + push_queue('tournament', 'games', k, t, '🏆 Nouveau tournoi', '{t} : inscris-toi !', '🏆 New tournament', '{t}: sign up!',
+    '🏆 {n} nouveaux tournois', '🏆 {n} new tournaments', '#/jeux/tournois', '#/jeux/tournois');
+  select array_agg('tourn_go:' || id), array_agg(emoji || ' ' || title) into k, t from tournaments where status = 'live' and started_at > v_since;
+  v_n := v_n + push_queue('tournament', 'games', k, t, '🏆 Le tournoi commence', '{t} : regarde ton premier match', '🏆 Tournament starting', '{t}: check your first match',
+    '🏆 {n} tournois commencent', '🏆 {n} tournaments starting', '#/jeux/tournois', '#/jeux/tournois');
 
   -- 📊 sondages : nouveau / terminé
   select array_agg('poll_new:' || id), array_agg(question) into k, t from polls where published and created_at > v_since and (ends_at is null or ends_at > now());
