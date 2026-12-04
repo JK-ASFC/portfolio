@@ -56,7 +56,8 @@
     preshowMin: r.preshow_min != null ? r.preshow_min : 15, status: r.status || "scheduled",
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
     capacity: 0, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
-    preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || ""
+    preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || "",
+    tmdbId: r.tmdb_id || null, media: r.media || "movie", cycleId: r.cycle_id || null
   });
   const cinemaToRow = (s) => {
     const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
@@ -74,7 +75,9 @@
       watch_url: parts.length ? (parts[0].url || "") : /^https:\/\/[^\s"<>]+$/.test(s.watchUrl || "") ? s.watchUrl : "", starts_at: new Date(s.startsAt).toISOString(),
       preshow_min: Math.max(0, Math.min(30, Number(s.preshowMin) >= 0 ? Number(s.preshowMin) : 15)), status: s.status === "cancelled" ? "cancelled" : "scheduled",
       kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
-      capacity: 0, // places illimitées audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf",
+      capacity: 0, audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf", // places illimitées
+      tmdb_id: Number(s.tmdbId || (s.tmdb && s.tmdb.tmdbId)) || null, media: (s.media || (s.tmdb && s.tmdb.type)) === "tv" ? "tv" : "movie",
+      cycle_id: /^[0-9a-f-]{36}$/.test(s.cycleId || "") ? s.cycleId : null,
       edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140),
       // programme d'avant-séance propre à la séance (null = programme par défaut)
       preshow: Array.isArray(s.preshow) && window.LEONE_CINE ? window.LEONE_CINE.cleanProgram(s.preshow) : null
@@ -954,6 +957,29 @@
       const q = opts.all ? "cinema_sessions?select=*&order=starts_at.desc&limit=200"
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
       return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
+    },
+    // 🤖 pilote automatique + 🎞️ cycles
+    async cinemaAuto() {
+      const def = { vote: { on: false, nth: 1, weekday: 5, time: "20:30", cands: 4, from_day: 10 }, themes: { on: false, halloween: true, noel: true, valentin: true, musique: true } };
+      if (!REMOTE) return local.read("leone.cineAuto", def);
+      const r = await sb("settings?select=data&key=eq.cinema_auto"); return (r[0] && r[0].data) || def;
+    },
+    async cinemaAutoSave(data) {
+      if (!REMOTE) { local.write("leone.cineAuto", data); return; }
+      await sb("settings?key=eq.cinema_auto", { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+    },
+    async cinemaAutoRun() { if (!REMOTE) return 0; return rpc("cinema_auto_run", {}, true); },
+    async cinemaCyclesPublic() { if (!REMOTE) return []; return (await rpc("cinema_cycles_public", { p_device: device() })) || []; },
+    async cinemaCycles() { if (!REMOTE) return local.read("leone.cineCycles", []); return (await sb("cinema_cycles?select=*&order=created_at.desc", {}, true)) || []; },
+    async cinemaCycleSave(cy) {
+      const row = { title: String(cy.title || "").trim().slice(0, 80), emoji: String(cy.emoji || "🎞️").slice(0, 16), description: String(cy.description || "").trim().slice(0, 400) };
+      if (!REMOTE) { const all = local.read("leone.cineCycles", []); if (cy.id) Object.assign(all.find((x) => x.id === cy.id) || {}, row); else all.unshift({ id: uid(), ...row }); local.write("leone.cineCycles", all); return; }
+      if (cy.id) await sb(`cinema_cycles?id=eq.${encodeURIComponent(cy.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
+      else await sb("cinema_cycles", { method: "POST", body: JSON.stringify(row) }, true);
+    },
+    async cinemaCycleDelete(id) {
+      if (!REMOTE) { local.write("leone.cineCycles", local.read("leone.cineCycles", []).filter((x) => x.id !== id)); return; }
+      await sb(`cinema_cycles?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true);
     },
     async cinemaMyFilms() { if (!REMOTE) return { upcoming: [], seen: [], wish: [] }; return rpc("cinema_my_films", { p_device: device() }); },
     async cinemaHistory() { if (!REMOTE) return []; return rpc("cinema_history", { p_device: device() }); },

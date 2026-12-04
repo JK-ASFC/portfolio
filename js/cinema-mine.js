@@ -58,7 +58,8 @@
     const L = T(c);
     if (!Store.remote) { box.innerHTML = `<p class="notice">${c.esc(L.online)}</p>`; return; }
     let d;
-    try { d = await Store.cinemaMyFilms(); } catch (err) { box.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
+    let cycles = [];
+    try { [d, cycles] = await Promise.all([Store.cinemaMyFilms(), Store.cinemaCyclesPublic().catch(() => [])]); } catch (err) { box.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
     const up = d.upcoming || [], seen = d.seen || [], wish = d.wish || [];
     const rated = seen.filter((x) => x.stars);
     const avg = rated.length ? (rated.reduce((n, x) => n + x.stars, 0) / rated.length).toFixed(1) : null;
@@ -74,6 +75,7 @@
             ${x.stars ? `<span class="mf-stars" aria-label="${c.esc(L.rated)} : ${x.stars}/5">${stars(x.stars)}</span>${x.comment ? `<span class="mf-com">« ${c.esc(x.comment)} »</span>` : ""}` : `<a class="link" href="#/cinema/hist">⭐ ${c.esc(L.rate)}</a>`}</div></li>`).join("")}</ul>`
           : `<p class="card-meta">${c.esc(L.seenNone)}</p>`}
       </section>
+      ${window.LEONE_CINEAUTO ? LEONE_CINEAUTO.badgesHTML(c, cycles) : ""}
       <section class="panel mf-sec"><h2>${c.esc(L.wishT)}</h2>
         ${wish.length ? `<ul class="mf-list">${wish.map((x) => `<li>${thumb(c, x.poster)}<div><strong>${c.esc(x.title)}</strong>${x.year ? ` <small>(${c.esc(x.year)})</small>` : ""}
             <span class="card-meta">${c.esc(fill(L.votes, { n: x.votes }))}${x.status === "scheduled" ? " · " + c.esc(L.programmed) : ""}</span></div></li>`).join("")}</ul>`

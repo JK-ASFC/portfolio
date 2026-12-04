@@ -1633,6 +1633,7 @@ begin
   update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 600) where id;
   -- les votes de film terminés : le gagnant devient une séance (même si personne n'ouvre le site)
   if exists (select 1 from cinema_polls where status = 'open' and closes_at <= now()) then perform public.cinema_polls_close(); end if;
+  begin perform public.cinema_auto_tick(false); exception when undefined_function then null; end;
   if jsonb_typeof(p_done) = 'array' then
     update cinema_commands c set done_at = now(), ok = coalesce((d->>'ok')::boolean, true), result = left(coalesce(d->>'msg', ''), 200)
       from jsonb_array_elements(p_done) d
@@ -1916,6 +1917,8 @@ create or replace function public.cinema_polls_public(p_device text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 begin
   perform public.cinema_polls_close();
+  -- pilote automatique du cinéma (défini plus bas : ignoré tant que supabase.sql n'a pas tout créé)
+  begin perform public.cinema_auto_tick(false); exception when undefined_function then null; end;
   return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'slot', p.slot, 'closes_at', p.closes_at, 'candidates', p.candidates,
       'status', p.status, 'winner', p.winner, 'session_id', p.session_id,
       'counts', (select coalesce(jsonb_object_agg(choice, n), '{}'::jsonb) from (select choice, count(*) n from cinema_poll_votes v where v.poll_id = p.id group by choice) t),
@@ -3515,6 +3518,7 @@ create or replace function public.push_auto_tick() returns void
 language plpgsql security definer set search_path = public, extensions as $$
 declare c record;
 begin
+  begin perform public.cinema_auto_tick(false); exception when undefined_function then null; end; -- 🤖 pilote automatique du cinéma
   perform public.push_collect();
   if not exists (select 1 from push_outbox where sent_at is null) then return; end if;
   select * into c from push_auto_cfg;
@@ -3825,6 +3829,168 @@ begin
 end $$;
 revoke all on function public.cinema_reminders_day(text) from public, anon, authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.cinema_reminders_day(text) to service_role; end if; end $$;
+
+-- =============================================================
+-- CINÉMA C2 : pilote automatique (vote du film du mois, soirées à thème), cycles, fiche TMDB des séances
+-- =============================================================
+alter table public.cinema_sessions add column if not exists tmdb_id int;
+alter table public.cinema_sessions add column if not exists media text not null default 'movie';
+alter table public.cinema_polls add column if not exists auto_key text;
+create unique index if not exists cinema_polls_auto_key on public.cinema_polls (auto_key) where auto_key is not null;
+
+-- la séance gagnante d'un vote garde la fiche TMDB (pour vérifier la plateforme la veille)
+create or replace function public.cinema_poll_tmdb_trg() returns trigger language plpgsql security definer set search_path = public as $$
+declare c jsonb;
+begin
+  if new.session_id is not null and new.winner is not null and (old.session_id is distinct from new.session_id) then
+    c := new.candidates -> new.winner;
+    if (c->>'tmdb') ~ '^\d{1,9}$' then
+      update cinema_sessions set tmdb_id = (c->>'tmdb')::int, media = case when c->>'media' = 'tv' then 'tv' else 'movie' end where id = new.session_id;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists cinema_poll_tmdb on public.cinema_polls;
+create trigger cinema_poll_tmdb after update on public.cinema_polls for each row execute function public.cinema_poll_tmdb_trg();
+
+-- 🎞️ Cycles / festivals (« Mois Pixar », « Marvel dans l'ordre »…)
+create table if not exists public.cinema_cycles (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (length(title) between 1 and 80),
+  emoji       text not null default '🎞️' check (length(emoji) <= 16),
+  description text not null default '' check (length(description) <= 400),
+  created_at  timestamptz not null default now()
+);
+alter table public.cinema_cycles enable row level security;
+drop policy if exists "cinema cycles read" on public.cinema_cycles;
+drop policy if exists "cinema cycles admin" on public.cinema_cycles;
+create policy "cinema cycles read" on public.cinema_cycles for select using (true);
+create policy "cinema cycles admin" on public.cinema_cycles for all using (public.is_admin()) with check (public.is_admin());
+grant select on public.cinema_cycles to anon, authenticated;
+alter table public.cinema_sessions add column if not exists cycle_id uuid references public.cinema_cycles(id) on delete set null;
+
+-- cycles avec leurs séances, ce que j'ai vu, et le badge « cycle complet »
+create or replace function public.cinema_cycles_public(p_device text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x order by x->>'last' desc), '[]'::jsonb) from (
+    select jsonb_build_object('id', cy.id, 'title', cy.title, 'emoji', cy.emoji, 'description', cy.description,
+      'sessions', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'title', s.title, 'year', s.year, 'starts_at', s.starts_at, 'poster', s.poster_url,
+                      'seen', s.starts_at < now() and coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$'
+                              and (exists (select 1 from cinema_bookings b where b.session_id = s.id and b.device_hash = public.leone_hash(p_device))
+                                   or exists (select 1 from cinema_ratings r where r.session_id = s.id and r.device_hash = public.leone_hash(p_device))))
+                    order by s.starts_at), '[]'::jsonb)
+                   from cinema_sessions s where s.cycle_id = cy.id and s.status = 'scheduled'),
+      'last', (select max(s.starts_at) from cinema_sessions s where s.cycle_id = cy.id and s.status = 'scheduled')) x
+    from cinema_cycles cy
+    where exists (select 1 from cinema_sessions s where s.cycle_id = cy.id and s.status = 'scheduled' and s.starts_at > now() - interval '12 months')) t;
+$$;
+grant execute on function public.cinema_cycles_public(text) to anon, authenticated;
+
+-- 🤖 Réglages du pilote automatique (Organiser → Cinéma)
+insert into public.settings (key, data) values ('cinema_auto',
+  '{"vote": {"on": false, "nth": 1, "weekday": 5, "time": "20:30", "cands": 4, "from_day": 10}, "themes": {"on": false, "halloween": true, "noel": true, "valentin": true, "musique": true}}'::jsonb)
+  on conflict (key) do nothing;
+
+-- sélections des soirées à thème (proposées au vote 30 jours avant)
+create or replace function public.cinema_theme_list() returns jsonb language sql immutable as $$
+  select '{
+    "halloween": {"md": "10-31", "title": "🎃 Soirée Halloween : quel film ?", "c": [
+      {"title": "L''Étrange Noël de monsieur Jack", "year": 1993, "runtime": 76, "genre": "Animation · Fantastique", "age": "tp", "platform": "disney"},
+      {"title": "Coco", "year": 2017, "runtime": 105, "genre": "Animation · Famille", "age": "tp", "platform": "disney"},
+      {"title": "Hôtel Transylvanie", "year": 2012, "runtime": 91, "genre": "Animation · Comédie", "age": "tp", "platform": "netflix"},
+      {"title": "Beetlejuice", "year": 1988, "runtime": 92, "genre": "Comédie · Fantastique", "age": "10", "platform": "other"}]},
+    "noel": {"md": "12-20", "title": "🎄 Soirée de Noël : quel film ?", "c": [
+      {"title": "Maman, j''ai raté l''avion !", "year": 1990, "runtime": 103, "genre": "Comédie · Famille", "age": "tp", "platform": "disney"},
+      {"title": "Le Pôle express", "year": 2004, "runtime": 100, "genre": "Animation · Aventure", "age": "tp", "platform": "other"},
+      {"title": "Klaus", "year": 2019, "runtime": 96, "genre": "Animation · Comédie", "age": "tp", "platform": "netflix"},
+      {"title": "Elfe", "year": 2003, "runtime": 97, "genre": "Comédie · Famille", "age": "tp", "platform": "other"}]},
+    "valentin": {"md": "02-14", "title": "💘 Saint-Valentin : quel film ?", "c": [
+      {"title": "Le Fabuleux Destin d''Amélie Poulain", "year": 2001, "runtime": 122, "genre": "Comédie · Romance", "age": "tp", "platform": "other"},
+      {"title": "Coup de foudre à Notting Hill", "year": 1999, "runtime": 124, "genre": "Comédie · Romance", "age": "tp", "platform": "other"},
+      {"title": "La La Land", "year": 2016, "runtime": 128, "genre": "Comédie musicale · Romance", "age": "tp", "platform": "other"},
+      {"title": "Love Actually", "year": 2003, "runtime": 135, "genre": "Comédie · Romance", "age": "tp", "platform": "other"}]},
+    "musique": {"md": "06-21", "title": "🎶 Fête de la musique : quel film ?", "c": [
+      {"title": "Bohemian Rhapsody", "year": 2018, "runtime": 134, "genre": "Biopic · Musique", "age": "tp", "platform": "disney"},
+      {"title": "Mamma Mia !", "year": 2008, "runtime": 108, "genre": "Comédie musicale", "age": "tp", "platform": "other"},
+      {"title": "Tous en scène", "year": 2016, "runtime": 108, "genre": "Animation · Musique", "age": "tp", "platform": "netflix"},
+      {"title": "Rocketman", "year": 2019, "runtime": 121, "genre": "Biopic · Musique", "age": "12", "platform": "other"}]}
+  }'::jsonb;
+$$;
+
+-- n-ième jour de semaine d'un mois (weekday : 1 = lundi … 7 = dimanche ; nth 5 = le dernier)
+create or replace function public.leone_nth_weekday(p_month date, p_nth int, p_weekday int) returns date language plpgsql immutable as $$
+declare d date := date_trunc('month', p_month)::date; last date := (date_trunc('month', p_month) + interval '1 month - 1 day')::date;
+begin
+  if p_nth >= 5 then
+    d := last; while extract(isodow from d) <> p_weekday loop d := d - 1; end loop; return d;
+  end if;
+  while extract(isodow from d) <> p_weekday loop d := d + 1; end loop;
+  return d + 7 * (greatest(p_nth, 1) - 1);
+end $$;
+
+-- Le moteur : crée tout seul le vote du film du mois suivant et les votes des soirées à thème.
+-- Sans risque : appelé souvent (visites, régie, tâche minute), il ne crée jamais deux fois la même chose.
+create or replace function public.cinema_auto_tick(p_force boolean default false)
+returns int language plpgsql volatile security definer set search_path = public as $$
+declare cfg jsonb; v jsonb; th jsonb; k text; t jsonb; n int := 0; v_now timestamp := now() at time zone 'Europe/Paris';
+  m date; slot timestamptz; cands jsonb; akey text; months text[] := array['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  d date; hh int; mm int;
+begin
+  if not pg_try_advisory_xact_lock(424243) then return 0; end if;
+  select st.data into cfg from settings st where st.key = 'cinema_auto';
+  if cfg is null then return 0; end if;
+  -- 🗳️ film du mois
+  v := cfg->'vote';
+  if coalesce((v->>'on')::boolean, false) and (p_force or extract(day from v_now) >= coalesce((v->>'from_day')::int, 10)) then
+    m := (date_trunc('month', v_now) + interval '1 month')::date;
+    akey := 'month:' || to_char(m, 'YYYY-MM');
+    if not exists (select 1 from cinema_polls where auto_key = akey) then
+      hh := coalesce(nullif(split_part(v->>'time', ':', 1), '')::int, 20); mm := coalesce(nullif(split_part(v->>'time', ':', 2), '')::int, 30);
+      d := public.leone_nth_weekday(m, coalesce((v->>'nth')::int, 1), coalesce((v->>'weekday')::int, 5));
+      slot := (d + make_time(least(23, greatest(0, hh)), least(59, greatest(0, mm)), 0)) at time zone 'Europe/Paris';
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into cands from (
+        select jsonb_build_object('title', g.title, 'year', g.year, 'runtime', coalesce(g.runtime, 120), 'overview', g.overview, 'poster', g.poster,
+                                  'tmdb', g.tmdb_id, 'media', g.media, 'age', 'tp', 'genre', '') x
+        from cinema_suggestions g where g.status = 'new' and g.media = 'movie'
+        order by (select count(*) from cinema_suggestion_votes sv where sv.suggestion_id = g.id) desc, g.created_at
+        limit least(4, greatest(2, coalesce((v->>'cands')::int, 4)))) z;
+      if jsonb_array_length(cands) >= 2 and slot > now() + interval '4 days' then
+        insert into cinema_polls (title, slot, closes_at, candidates, auto_key)
+        values ('🏆 Film du mois de ' || months[extract(month from m)::int], slot, slot - interval '3 days', cands, akey)
+        on conflict do nothing;
+        n := n + 1;
+      end if;
+    end if;
+  end if;
+  -- 🎃🎄💘🎶 soirées à thème : vote ouvert 30 jours avant, fermé 3 jours avant
+  th := cfg->'themes';
+  if coalesce((th->>'on')::boolean, false) then
+    for k, t in select * from jsonb_each(public.cinema_theme_list()) loop
+      if coalesce((th->>k)::boolean, true) is false then continue; end if;
+      d := make_date(extract(year from v_now)::int, split_part(t->>'md', '-', 1)::int, split_part(t->>'md', '-', 2)::int);
+      if d < v_now::date then d := (d + interval '1 year')::date; end if;
+      if d - v_now::date > 30 or d - v_now::date < 6 then continue; end if;
+      akey := 'theme:' || k || ':' || extract(year from d);
+      if exists (select 1 from cinema_polls where auto_key = akey) then continue; end if;
+      slot := (d + time '20:30') at time zone 'Europe/Paris';
+      insert into cinema_polls (title, slot, closes_at, candidates, auto_key)
+      values (t->>'title', slot, slot - interval '3 days', t->'c', akey) on conflict do nothing;
+      n := n + 1;
+    end loop;
+  end if;
+  return n;
+end $$;
+revoke all on function public.cinema_auto_tick(boolean) from public, anon, authenticated;
+
+-- Organiser : « Lancer maintenant » (crée tout de suite le vote du mois prochain s'il manque)
+create or replace function public.cinema_auto_run()
+returns int language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  return public.cinema_auto_tick(true);
+end $$;
+revoke all on function public.cinema_auto_run() from public, anon;
+grant execute on function public.cinema_auto_run() to authenticated;
 
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).

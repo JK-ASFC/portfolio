@@ -87,5 +87,23 @@
     return (r.episodes || []).map((e) => ({ n: e.episode_number, title: e.name || `Épisode ${e.episode_number}`, duration: e.runtime || 0 }));
   }
 
-  window.LEONE_TMDB = { search, details, season, setKey, key, poster };
+  /** Plateformes où le film / la série est disponible en France (abonnement, gratuit) : ["disney", "netflix", …]. */
+  async function availableOn(type, id) {
+    const r = await api(`/${type === "tv" ? "tv" : "movie"}/${id}/watch/providers`);
+    const fr = (r.results || {}).FR || {};
+    return [...new Set([...(fr.flatrate || []), ...(fr.free || []), ...(fr.ads || [])].map((p) => PLATFORM(p.provider_name)).filter(Boolean))];
+  }
+  /** Film de secours : 3 films proches (recommandations TMDB) disponibles sur une plateforme connue. */
+  async function alternatives(type, id, max = 3) {
+    const isTv = type === "tv";
+    const r = await api(`/${isTv ? "tv" : "movie"}/${id}/recommendations`, { language: "fr-FR" }).catch(() => ({ results: [] }));
+    const out = [];
+    for (const x of (r.results || []).slice(0, 12)) {
+      if (out.length >= max) break;
+      const on = await availableOn(isTv ? "tv" : "movie", x.id).catch(() => []);
+      if (on.length) out.push({ id: x.id, type: isTv ? "tv" : "movie", title: x.title || x.name || "", year: year(x.release_date || x.first_air_date), poster: poster(x.poster_path, "w185"), platforms: on });
+    }
+    return out;
+  }
+  window.LEONE_TMDB = { search, details, season, setKey, key, poster, availableOn, alternatives };
 })();

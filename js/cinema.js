@@ -43,7 +43,11 @@
     root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; history.replaceState(null, "", tab === "prog" ? "#/cinema" : "#/cinema/" + tab); render(c, tab); } };
     const body = c.$("#cineBody");
     if (tab === "plan") return CC.renderPropose(c, body);
-    if (tab === "votes") return CC.renderVotes(c, body);
+    if (tab === "votes") {
+      body.innerHTML = `<div id="cineSur">${await LEONE_CINEAUTO.surpriseHTML(c)}</div><div id="cineVotesBox"></div>`;
+      LEONE_CINEAUTO.bindSurprise(c, c.$("#cineSur"));
+      return CC.renderVotes(c, c.$("#cineVotesBox"));
+    }
     if (tab === "hist") return LEONE_CINEHIST.render(c, body);
     if (tab === "mine") return LEONE_CINEMINE.render(c, body);
     return renderProg(c, body);
@@ -57,7 +61,7 @@
     const CC = window.LEONE_CINECOM, L = CC.T(c);
     let list;
     try { list = await Store.cinemaList(); } catch (err) { root.innerHTML = `<div class="empty">${c.esc(c.errMsg(err))}</div>`; return; }
-    const [books, mine] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaMine().catch(() => [])]);
+    const [books, mine, cycles] = await Promise.all([Store.cinemaBookings().catch(() => ({})), Store.cinemaMine().catch(() => []), Store.cinemaCyclesPublic().catch(() => [])]);
     const now = Date.now();
     list = list.filter((s) => C().endOf(s).getTime() > now);
     const kids = store("leone.cineKids") === "1";
@@ -67,7 +71,7 @@
       <label class="cine-kidsw"><input type="checkbox" data-ckids ${kids ? "checked" : ""}> ${c.esc(L.kidsOnly)}</label>
       ${Store.remote ? `<a class="btn btn-primary btn-sm" href="#/cinema/plan">${c.esc(L.addBtn)}</a>` : ""}</div>`;
     const ctx = { CC, L, books, mine: new Set(mine), now };
-    root.innerHTML = bar + (view === "plan" ? planHTML(c, ctx, all) : !all.length ? `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>` : postersHTML(c, ctx, all));
+    root.innerHTML = bar + LEONE_CINEAUTO.cyclesHTML(c, cycles) + (view === "plan" ? planHTML(c, ctx, all) : !all.length ? `<div class="empty">🎬 ${c.esc(c.t("cine.none"))}</div>` : postersHTML(c, ctx, all));
     C().bindPosters(root);
     root.onclick = async (e) => {
       const b = e.target.closest("[data-trailer]"); if (b) return trailerDialog(c, b.dataset.trailer, b.dataset.title);
@@ -272,6 +276,7 @@
     }
   };
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+  let cyclesCache = [];
   let editing = null, newKey = "", progCtx = { def: [], set: {}, nComing: 0, sessions: [] };
   /** Supprime du stockage les photos / vidéos retirées qui ne servent plus dans aucun programme. */
   function pruneMedia(oldUrls, newProg, sessionId) {
@@ -289,6 +294,8 @@
     const root = c.$("#adminRoot");
     const [list, set, reg, tmdbKey, bookings, comHTML] = await Promise.all([Store.cinemaList({ all: true }), Store.cinemaSettings(), Store.regieStatus().catch(() => null), Store.tmdbKey().catch(() => ""),
       Store.cinemaAdminBookings().catch(() => []), window.LEONE_CINECOM.adminHTML(c).catch(() => "")]);
+    const [autoHTML, cycles] = Store.remote ? await Promise.all([LEONE_CINEAUTO.adminHTML(c).catch(() => ""), Store.cinemaCycles().catch(() => [])]) : ["", []];
+    cyclesCache = cycles;
     const bySession = {};
     (bookings || []).forEach((b) => { (bySession[b.session_id] = bySession[b.session_id] || []).push(b); });
     const now = Date.now();
@@ -316,6 +323,7 @@
           }).join("") : `<div class="empty">${c.esc(c.t("cine.none"))}</div>`}</div>
         </section>
 
+        ${autoHTML}
         ${comHTML}
 
         <section class="panel">
@@ -395,6 +403,7 @@
       <div class="row-3"><div class="field"><label for="cf_audio">${c.esc(T.audio)}</label><select id="cf_audio">${opt("vf", "VF", s.audio || "vf")}${opt("vostfr", "VOSTFR", s.audio)}${opt("vo", "VO", s.audio)}</select></div>
         <div class="field"><label for="cf_edition">${c.esc(T.edition)}</label><input id="cf_edition" maxlength="40" list="cf_editions" value="${c.esc(s.edition || "")}" placeholder="${c.esc(T.editionPh)}"><datalist id="cf_editions"><option value="${c.esc(T.edLong)}"><option value="${c.esc(T.edCine)}"><option value="4K HDR"></datalist></div>
 </div>
+      ${LEONE_CINEAUTO.cycleSelectHTML(c, s, cyclesCache)}
       <div class="field"><label for="cf_msg">${c.esc(T.message)}</label><input id="cf_msg" maxlength="140" value="${c.esc(s.message || "")}" placeholder="${c.esc(T.messagePh)}"></div>
       <fieldset class="cf-prog"><legend>🎞️ ${c.esc(T.progT)}</legend>
         <label class="check"><input type="radio" name="cf_pmode" value="def" ${s.preshow ? "" : "checked"}><span>${c.esc(fill(T.progDef, { n: progCtx.def.length }))}</span></label>
@@ -438,6 +447,7 @@
         trailer: C().ytId(val("cf_trailer")), posterUrl: val("cf_poster").trim(), synopsis: val("cf_syn").trim(), synopsis_en: val("cf_synen").trim(),
         audio: val("cf_audio"), edition: val("cf_edition").trim(), capacity: 0, message: val("cf_msg").trim(),
         preshow: (form.querySelector("input[name=cf_pmode]:checked") || {}).value === "own" ? LEONE_PROG.read(c.$("#pgOwn")) : null };
+      if (val("cf_cycle") !== undefined) o.cycleId = val("cf_cycle") || null;
       if (val("cf_dur") !== undefined) o.durationMin = val("cf_dur");
       if (val("cf_watch") !== undefined) o.watchUrl = val("cf_watch").trim();
       if (val("cf_break") !== undefined) o.breakMin = val("cf_break");
@@ -588,6 +598,7 @@
       a.download = "regie.config.json"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
+    const ca = c.$("#caAdmin"); if (ca) LEONE_CINEAUTO.bindAdmin(c, ca, again, list);
     const com = c.$("#ccAdmin");
     if (com) window.LEONE_CINECOM.bindAdmin(c, com, again, async (sg) => {
       // « Programmer » une proposition : fiche TMDB complète + date souhaitée à 20 h 30
@@ -595,7 +606,7 @@
       let x = null; try { x = await LEONE_TMDB.details(sg.media, sg.tmdb); } catch (err) { x = null; }
       editing = { startsAt: d.toISOString(), kind: "film", platform: (x && x.platform) || "other", preshowMin: 15, durationMin: (x && x.durationMin) || sg.runtime || 120, age: (x && x.age) || "tp",
         title: (x && x.title) || sg.title, year: (x && x.year) || sg.year, genre: (x && x.genre) || "", trailer: (x && x.trailer) || "", posterUrl: (x && x.posterUrl) || sg.poster || "",
-        synopsis: (x && x.synopsis) || sg.overview || "", synopsis_en: (x && x.synopsis_en) || "", fromSuggestion: sg.id };
+        synopsis: (x && x.synopsis) || sg.overview || "", synopsis_en: (x && x.synopsis_en) || "", fromSuggestion: sg.id, tmdbId: sg.tmdb, media: sg.media };
       again(); window.scrollTo(0, 0);
     });
     const key = c.$("#cnKey");

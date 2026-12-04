@@ -1720,3 +1720,28 @@ html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
 .mf-com { font-size: .9rem; font-style: italic; overflow-wrap: anywhere; }
 .rg-check ul { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
 .rg-check-ok { font-weight: 700; color: var(--teal); }
+
+/* 🤖 pilote automatique, cycles, disponibilité, surprise */
+.ca-themes { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 12px 28px; }
+.ca-cycles { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.ca-cycles li { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ca-avail { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ca-avail li.is-warn { border-inline-start: 4px solid var(--orange); padding-inline-start: 10px; }
+.ca-alt { display: grid; gap: 6px; margin-top: 6px; }
+.ca-altf { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+.ca-altf img { width: 32px; height: 48px; object-fit: cover; border-radius: 4px; }
+.ca-pcycles { display: grid; gap: 8px; margin: 0 0 14px; }
+.ca-pcycle { border: 2px solid var(--ink); border-radius: 16px; background: var(--paper); padding: 10px 14px; }
+.ca-pcycle > summary { display: flex; gap: 12px; align-items: center; cursor: pointer; list-style: none; }
+.ca-pcycle > summary::-webkit-details-marker { display: none; }
+.ca-pcycle summary small { display: block; color: var(--muted); }
+.ca-pc-emoji { font-size: 1.8rem; }
+.ca-pc-list { margin: 10px 0 0; padding-inline-start: 22px; display: grid; gap: 4px; }
+.ca-pc-list li { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ca-pc-list li.is-seen span:first-child { text-decoration: line-through; text-decoration-color: var(--teal); }
+.ca-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.ca-badge { background: var(--sun); color: #14123a; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; font-weight: 700; }
+.ca-surprise { margin-bottom: 14px; }
+.ca-roll { font: 700 1.2rem var(--f-display); margin: 10px 0; }
+.ca-pick { display: grid; grid-template-columns: 90px 1fr; gap: 14px; margin: 10px 0; align-items: start; }
+.ca-pick img { width: 90px; border-radius: 10px; border: 2px solid var(--ink); }
