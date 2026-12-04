@@ -1610,3 +1610,7 @@ img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line);
 .cine-share .cine-dialog-box { padding: 4px 16px 16px; }
 .cine-share .cine-dialog-box h2 { color: var(--ink); padding: 12px 44px 4px 0; }
 .cine-share .cine-dialog-close { color: var(--ink); }
+/* Paris & pronos : sauvegarde & modèles */
+.bt-models { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; max-height: 420px; overflow: auto; }
+.bt-models li { padding: 6px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--paper); }
+.bt-models .check span { overflow-wrap: anywhere; }

@@ -1032,11 +1032,28 @@
     async betsAdminCounts() { if (!REMOTE) return {}; return (await rpc("bets_admin_counts", {}, true)) || {}; },
     async betsSave(b) {
       if (!REMOTE) throw fail("ONLINE");
-      const row = { league: b.league === "leone" ? "leone" : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").slice(0, 140), detail: String(b.detail || "").slice(0, 400),
+      const row = { league: /^[a-z0-9]{2,12}$/.test(b.league || "") ? b.league : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").slice(0, 140), detail: String(b.detail || "").slice(0, 400),
         options: (b.options || []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(b.points) || 1))), bonus: !!b.bonus,
         cat: /^[a-z0-9_]{1,24}$/.test(b.cat || "") ? b.cat : "", topic: String(b.topic || "").slice(0, 100), opens_at: b.opensAt, closes_at: b.closesAt || null };
       if (b.id) return sb(`bets?id=eq.${encodeURIComponent(b.id)}`, { method: "PATCH", body: JSON.stringify(row) }, true);
       return sb("bets", { method: "POST", body: JSON.stringify(row) }, true);
+    },
+    /** Sauvegarde complète : tous les pronos de toutes les ligues (sans les votes des joueurs). */
+    async betsAdminAll() { if (!REMOTE) return []; return sb("bets?select=league,round,title,detail,options,points,bonus,cat,topic,opens_at,closes_at,answers,cancelled,sort,revealed_at&order=league,opens_at&limit=2000", {}, true); },
+    /** Restauration d'un fichier : recrée les pronos (dates, réponses, ordre) — nouveaux identifiants. */
+    async betsRestore(rows) {
+      if (!REMOTE) throw fail("ONLINE");
+      const ts = (x) => (x && !isNaN(new Date(x)) ? new Date(x).toISOString() : null);
+      const clean = (rows || []).map((b) => {
+        const options = (Array.isArray(b.options) ? b.options : []).map((o) => String(o).trim().slice(0, 60)).filter(Boolean).slice(0, 30);
+        const opens = ts(b.opens_at) || new Date().toISOString(), closes = ts(b.closes_at);
+        return { league: /^[a-z0-9]{2,12}$/.test(b.league || "") ? b.league : "lg", round: String(b.round || "").slice(0, 60), title: String(b.title || "").trim().slice(0, 140), detail: String(b.detail || "").slice(0, 400),
+          options, points: Math.max(1, Math.min(50, Math.round(Number(b.points) || 1))), bonus: !!b.bonus, cat: /^[a-z0-9_]{1,24}$/.test(b.cat || "") ? b.cat : "", topic: String(b.topic || "").slice(0, 100),
+          opens_at: opens, closes_at: closes && closes > opens ? closes : null, cancelled: !!b.cancelled, sort: Number.isInteger(b.sort) ? b.sort : null,
+          answers: Array.isArray(b.answers) ? b.answers.filter((i) => Number.isInteger(i) && i >= 0 && i < options.length) : null };
+      }).filter((b) => b.title.length >= 3 && b.options.length >= 2);
+      for (let i = 0; i < clean.length; i += 100) await sb("bets", { method: "POST", body: JSON.stringify(clean.slice(i, i + 100)) }, true);
+      return clean.length;
     },
     async betsResolve(id, answers) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ answers: answers && answers.length ? answers : null }) }, true); },
     async betsCancel(id, cancelled) { await sb(`bets?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ cancelled: !!cancelled }) }, true); },
@@ -1085,7 +1102,12 @@
         cats: (d.cats || []).map((x) => ({ k: str(x.k, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""), emoji: str(x.emoji, 8), label: str(x.label, 40) })).filter((x) => x.k && x.label).slice(0, 20),
         lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29),
         leagues: (d.leagues || []).map((x) => ({ id: str(x.id, 12).toLowerCase().replace(/[^a-z0-9]/g, ""), emoji: str(x.emoji, 8), name: str(x.name, 30), lead: str(x.lead, 160) }))
-          .filter((x) => /^[a-z0-9]{2,12}$/.test(x.id) && !["lg", "leone"].includes(x.id) && x.name).slice(0, 12) };
+          .filter((x) => /^[a-z0-9]{2,12}$/.test(x.id) && !["lg", "leone"].includes(x.id) && x.name).slice(0, 12),
+        // modèles de pronos : questions gardées de côté pour les remettre plus tard
+        models: (d.models || []).map((x) => ({ league: /^[a-z0-9]{2,12}$/.test(x.league || "") ? x.league : "lg", round: str(x.round, 60), title: str(x.title, 140), detail: str(x.detail, 400),
+          options: (Array.isArray(x.options) ? x.options : []).map((o) => str(o, 60)).filter(Boolean).slice(0, 30), points: Math.max(1, Math.min(50, Math.round(Number(x.points) || 1))), bonus: !!x.bonus,
+          cat: /^[a-z0-9_]{1,24}$/.test(x.cat || "") ? x.cat : "", topic: str(x.topic, 100), saved: str(x.saved, 30) }))
+          .filter((x) => x.title.length >= 3 && x.options.length >= 2).slice(-300) };
       if (!REMOTE) throw fail("ONLINE");
       await sb("settings?key=eq.bets", { method: "PATCH", body: JSON.stringify({ data: clean, updated_at: new Date().toISOString() }) }, true);
       return clean;

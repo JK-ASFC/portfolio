@@ -75,6 +75,14 @@
       aCodeT: "🔒 Partie privée", aCodeHelp: "Avec un code, seuls ceux qui ont le code (ou le lien d'invitation) voient et rejoignent la partie. Vide = ouvert à tous les résidents. Les joueurs déjà inscrits restent.", aCodeSave: "Enregistrer le code", aCodeSaved: "Code enregistré ✓", aCodeLink: "Lien d'invitation", aCopy: "Copier", aCopied: "Lien copié ✓",
       aCastT: "🐺 Candidats de l'émission", aCastHelp: "Ils servent de réponses aux pronostics. Coche « éliminé » au fil des épisodes : ils restent visibles mais barrés. ▲ ▼ : change l'ordre d'affichage (puis « Enregistrer les candidats »).", aSeason: "Saison", aSeasonPh: "ex. Saison 3", aAddPlayer: "＋ Candidat", aOut: "Éliminé", aName: "Prénom", aJob: "Métier",
       aPhoto: "Ajouter une photo", aPhotoUrl: "Photo depuis une adresse web", aPhotoDel: "Retirer la photo", aPhotoUrlAsk: "Adresse de l'image (clic droit sur la photo → « Copier l'adresse de l'image »)", aPhotoBad: "Il faut une adresse qui commence par https://", aPhotoSending: "Envoi de la photo…", aPhotoSaved: "Photo enregistrée ✓", aPhotoGone: "Photo retirée ✓",
+      aBkT: "💾 Sauvegarde & modèles", aBkHelp: "Garde tes questions de côté pour ne jamais les perdre : enregistre-les comme modèles (pour les remettre en un clic) ou exporte un fichier de sauvegarde. Un prono supprimé est automatiquement gardé dans les modèles.",
+      aBkAll: "💾 Enregistrer tous les pronos de cette ligue comme modèles", aBkModels: "Modèles de cette ligue ({n})", aBkNone: "Aucun modèle pour l'instant.", aBkTick: "Tout cocher",
+      aBkPut: "↩️ Remettre les pronos cochés", aBkDel: "🗑️ Retirer des modèles", aBkPick: "Coche au moins un modèle.", aBkPutAsk: "Remettre {n} prono(s) ? Ils seront ouverts tout de suite (à bloquer toi-même).",
+      aBkPut1: "{n} prono(s) remis en jeu ✓", aBkDelAsk: "Retirer {n} modèle(s) ? (les pronos en cours ne changent pas)", aBkSavedN: "{n} nouveau(x) modèle(s) enregistré(s) ✓", aBkSaved1: "Gardé dans les modèles ✓",
+      aBkAlready: "Ce prono est déjà dans les modèles.", aBkKept: "Prono supprimé (gardé dans les modèles).", aBkOne: "💾 Modèle", aBkOneHelp: "Garder cette question dans les modèles",
+      aBkFileT: "📁 Fichier de sauvegarde", aBkFileHelp: "Exporter : un fichier avec tous les pronos de toutes les ligues (questions, réponses, dates, ordre), les modèles et les ligues — sans les votes des joueurs. Importer : remet ce qui manque, sans créer de doublon.",
+      aBkExport: "⬇️ Exporter (fichier)", aBkImport: "⬆️ Importer un fichier", aBkExported: "Sauvegarde téléchargée : {n} prono(s) ✓", aBkBadFile: "Ce fichier n'est pas une sauvegarde des Paris LEONE.",
+      aBkNothing: "Rien à importer : tout est déjà là.", aBkImpAsk: "Importer {n} prono(s), {m} modèle(s) et {l} ligue(s) ?", aBkImported: "Importé : {n} prono(s) et {m} modèle(s) ✓",
       aOrderT: "↕️ Ordre d'affichage des pronos", aOrderHelp: "Monte ou descends les pronos avec ▲ ▼, puis enregistre : les joueurs les verront dans cet ordre (dans chaque rubrique). Les nouveaux pronos se placent à la fin tant que tu ne les ranges pas.",
       aOrderSave: "Enregistrer l'ordre", aOrderAuto: "↺ Ordre automatique", aOrderAutoAsk: "Revenir à l'ordre automatique (par date) pour cette ligue ?", aOrderSaved: "Ordre enregistré ✓",
       aOrdOpen: "ouvert", aOrdClosed: "à trancher", aOrdSoon: "à venir", aOrdDone: "passé", aUp: "Monter", aDown: "Descendre",
@@ -161,6 +169,14 @@
       aCodeT: "🔒 Private game", aCodeHelp: "With a code, only people with the code (or invitation link) can see and join. Empty = open to all residents. Existing players stay.", aCodeSave: "Save code", aCodeSaved: "Code saved ✓", aCodeLink: "Invitation link", aCopy: "Copy", aCopied: "Link copied ✓",
       aCastT: "🐺 Contestants of the show", aCastHelp: "They're the answers of predictions. Tick “eliminated” as episodes go: they stay visible but crossed out. ▲ ▼: change the display order (then “Save contestants”).", aSeason: "Season", aSeasonPh: "e.g. Season 3", aAddPlayer: "＋ Contestant", aOut: "Eliminated", aName: "First name", aJob: "Job",
       aPhoto: "Add a photo", aPhotoUrl: "Photo from a web address", aPhotoDel: "Remove the photo", aPhotoUrlAsk: "Image address (right-click the photo → “Copy image address”)", aPhotoBad: "The address must start with https://", aPhotoSending: "Uploading the photo…", aPhotoSaved: "Photo saved ✓", aPhotoGone: "Photo removed ✓",
+      aBkT: "💾 Backup & templates", aBkHelp: "Keep your questions safe: save them as templates (to put them back in one click) or export a backup file. A deleted prediction is automatically kept in the templates.",
+      aBkAll: "💾 Save all predictions of this league as templates", aBkModels: "Templates of this league ({n})", aBkNone: "No template yet.", aBkTick: "Tick all",
+      aBkPut: "↩️ Put the ticked predictions back", aBkDel: "🗑️ Remove from templates", aBkPick: "Tick at least one template.", aBkPutAsk: "Put {n} prediction(s) back? They will open right away (lock them yourself).",
+      aBkPut1: "{n} prediction(s) back in play ✓", aBkDelAsk: "Remove {n} template(s)? (running predictions don't change)", aBkSavedN: "{n} new template(s) saved ✓", aBkSaved1: "Kept in the templates ✓",
+      aBkAlready: "This prediction is already in the templates.", aBkKept: "Prediction deleted (kept in the templates).", aBkOne: "💾 Template", aBkOneHelp: "Keep this question in the templates",
+      aBkFileT: "📁 Backup file", aBkFileHelp: "Export: one file with every prediction of every league (questions, answers, dates, order), the templates and leagues — without players' votes. Import: puts back what's missing, without duplicates.",
+      aBkExport: "⬇️ Export (file)", aBkImport: "⬆️ Import a file", aBkExported: "Backup downloaded: {n} prediction(s) ✓", aBkBadFile: "This file is not a LEONE bets backup.",
+      aBkNothing: "Nothing to import: everything is already there.", aBkImpAsk: "Import {n} prediction(s), {m} template(s) and {l} league(s)?", aBkImported: "Imported: {n} prediction(s) and {m} template(s) ✓",
       aOrderT: "↕️ Display order of predictions", aOrderHelp: "Move predictions up or down with ▲ ▼, then save: players will see them in this order (within each section). New predictions go to the end until you place them.",
       aOrderSave: "Save order", aOrderAuto: "↺ Automatic order", aOrderAutoAsk: "Go back to the automatic order (by date) for this league?", aOrderSaved: "Order saved ✓",
       aOrdOpen: "open", aOrdClosed: "to judge", aOrdSoon: "upcoming", aOrdDone: "past", aUp: "Move up", aDown: "Move down",
@@ -460,6 +476,8 @@
     list.forEach((b) => { const s = st(b); (s === "resolved" || s === "cancelled" ? groups.done : groups[s]).push(b); });
     groups.open.sort((a, b) => closeKey(a).localeCompare(closeKey(b))); groups.upcoming.sort((a, b) => a.opens_at.localeCompare(b.opens_at));
     const roundsOf = (l) => [...new Set(l.map((b) => b.round).filter(Boolean))];
+    // modèles de cette ligue (avec leur position dans la liste complète)
+    const models = (set.models || []).map((m, i) => ({ ...m, i })).filter((m) => m.league === league);
     // pronos affichés (en cours, à venir, puis passés) dans l'ordre vu par les joueurs
     const stOrd = { open: 0, closed: 1, upcoming: 2, resolved: 3, cancelled: 3 };
     const ordList = list.slice().sort((a, b) => (stOrd[st(a)] === 3) - (stOrd[st(b)] === 3) || manual(a, b) || stOrd[st(a)] - stOrd[st(b)] || closeKey(a).localeCompare(closeKey(b)));
@@ -500,6 +518,18 @@
           <p class="card-meta">${c.esc(L.aOrderHelp)}</p>
           ${ordList.length ? `<ol class="bt-order" id="btOrder">${ordList.map((b) => orderRow(c, L, b, st(b))).join("")}</ol>
           <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btSaveOrder">${c.esc(L.aOrderSave)}</button><button class="btn btn-sm" type="button" id="btAutoOrder">${c.esc(L.aOrderAuto)}</button></div>` : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
+        </details></section>
+
+        <section class="panel bt-backup"><details id="btBackupBox"><summary><h2 class="bt-inline">${c.esc(L.aBkT)}</h2></summary>
+          <p class="card-meta">${c.esc(L.aBkHelp)}</p>
+          <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btToModels">${c.esc(L.aBkAll)}</button></div>
+          <h3>${c.esc(fill(L.aBkModels, { n: models.length }))}</h3>
+          ${models.length ? `<ul class="bt-models" id="btModels">${models.map((m) => `<li><label class="check"><input type="checkbox" data-mi="${m.i}"><span><strong>${m.bonus ? "⭐ " : ""}${c.esc(m.title)}</strong>${m.round ? ` <span class="bt-round">${c.esc(m.round)}</span>` : ""} <small class="card-meta">${c.esc(ptsTxt(L, m.points))} · ${c.esc(m.options.slice(0, 4).join(", "))}${m.options.length > 4 ? "…" : ""}</small></span></label></li>`).join("")}</ul>
+            <div class="btn-row"><button class="btn btn-sm" type="button" id="btMAll">${c.esc(L.aBkTick)}</button><button class="btn btn-sm btn-primary" type="button" id="btMPut">${c.esc(L.aBkPut)}</button><button class="btn btn-sm btn-danger" type="button" id="btMDel">${c.esc(L.aBkDel)}</button></div>`
+          : `<p class="card-meta">${c.esc(L.aBkNone)}</p>`}
+          <h3>${c.esc(L.aBkFileT)}</h3><p class="card-meta">${c.esc(L.aBkFileHelp)}</p>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btExport">${c.esc(L.aBkExport)}</button>
+            <label class="btn btn-sm">${c.esc(L.aBkImport)}<input type="file" accept="application/json,.json" id="btImport" hidden></label></div>
         </details></section>
 
         ${league === "lg" ? `<section class="panel"><h2>${c.esc(L.aEpT)}</h2><p class="card-meta">${c.esc(L.aEpHelp)}</p>
@@ -592,7 +622,7 @@
       <div class="bt-arow-h"><div><strong>${b.bonus ? "⭐ " : ""}${c.esc(b.title)}</strong>${b.round ? ` <span class="bt-round">${c.esc(b.round)}</span>` : ""}${b.cat && catChip(L, b.cat) ? ` <span class="bt-catchip">${c.esc(catChip(L, b.cat))}</span>` : ""} <span class="bt-pts">${c.esc(ptsTxt(L, b.points))}</span>
         <div class="card-meta">${c.esc(when)} · ${c.esc(fill(L.aBets, { n: total }))}${ans.length ? ` · ${c.esc(fill(L.aAnswer, { x: ans.map((i) => b.options[i]).join(", ") }))}` : ""}${b.cancelled ? ` · ${c.esc(L.cancelled)}` : ""}</div></div>
         <div class="admin-actions">${mode === "open" ? `<button class="btn btn-sm btn-primary" data-block>${c.esc(L.aLock)}</button>` : ""}${mode === "upcoming" ? `<button class="btn btn-sm btn-primary" data-bopen>${c.esc(L.aOpenNow)}</button>` : ""}
-          <button class="btn btn-sm" data-bedit>${c.esc(L.aEdit)}</button><button class="btn btn-sm" data-bdup>${c.esc(L.aDup)}</button>
+          <button class="btn btn-sm" data-bedit>${c.esc(L.aEdit)}</button><button class="btn btn-sm" data-bdup>${c.esc(L.aDup)}</button><button class="btn btn-sm" data-bmodel title="${c.esc(L.aBkOneHelp)}">${c.esc(L.aBkOne)}</button>
           ${mode === "done" && ans.length ? `<button class="btn btn-sm" data-breopen>${c.esc(L.aReopen)}</button>` : ""}
           <button class="btn btn-sm" data-bcancel="${b.cancelled ? "0" : "1"}">${c.esc(b.cancelled ? L.aRestore : L.aCancelBet)}</button><button class="btn btn-sm btn-danger" data-bdel>${c.esc(L.aDel)}</button></div></div>
       ${mode === "judge" ? `<div class="bt-judge">${b.options.map((o, i) => `<label class="check"><input type="checkbox" data-ans="${i}"><span>${c.esc(o)} <small>(${by[i] || 0})</small></span></label>`).join("")}
@@ -637,6 +667,33 @@
     const alive = (topic) => curCast().filter((p) => !p.out && !(topic && /^role:/.test(topic) && (p.roles || []).some((r) => "role:" + norm(r) === topic))).map((p) => p.name);
     const make = (x, round, opensAt) => Store.betsSave({ league, cat: x.cat, topic: x.topic || "", round, title: x.title, points: x.points, bonus: false, options: x.cast ? alive(x.topic) : x.options, opensAt, closesAt: null });
     const saveSet = (patch) => Store.betsSaveSettings({ ...set, lgPlayers: curCast(), ...patch });
+    // ajoute des pronos aux modèles (sans doublon) ; renvoie le nombre ajouté
+    const mKey = (m) => [m.league, norm(m.title), norm(m.round || ""), (m.options || []).map(norm).join("|")].join("§");
+    async function addModels(bets) {
+      const have = new Set((set.models || []).map(mKey)), add = [];
+      bets.forEach((b) => { const m = { league: b.league || league, round: b.round || "", title: b.title, detail: b.detail || "", options: b.options || [], points: b.points, bonus: !!b.bonus, cat: b.cat || "", topic: b.topic || "", saved: new Date().toISOString().slice(0, 10) }; if (!have.has(mKey(m))) { have.add(mKey(m)); add.push(m); } });
+      if (add.length) { const r = await saveSet({ models: [...(set.models || []), ...add] }); set.models = r.models; }
+      return add.length;
+    }
+    // import d'un fichier de sauvegarde
+    const imp = c.$("#btImport");
+    if (imp) imp.onchange = async () => {
+      const f = imp.files[0]; imp.value = ""; if (!f) return;
+      let d; try { d = JSON.parse(await f.text()); } catch (e) { c.toast(L.aBkBadFile); return; }
+      if (!d || d.app !== "leone-paris" || !Array.isArray(d.bets)) { c.toast(L.aBkBadFile); return; }
+      try {
+        const cur = await Store.betsAdminAll();
+        const k = (b) => [b.league, norm(b.title), norm(b.round || ""), new Date(b.opens_at).getTime()].join("§");
+        const have = new Set(cur.map(k)), fresh = d.bets.filter((b) => b && b.title && !have.has(k(b)));
+        const mHave = new Set((set.models || []).map(mKey)), mNew = (d.models || []).filter((m) => m && m.title && !mHave.has(mKey(m)));
+        const lgNew = (d.leagues || []).filter((x) => x && x.id && !leagueIds().includes(x.id));
+        if (!fresh.length && !mNew.length && !lgNew.length) { c.toast(L.aBkNothing); return; }
+        if (!confirm(fill(L.aBkImpAsk, { n: fresh.length, m: mNew.length, l: lgNew.length }))) return;
+        if (lgNew.length || mNew.length) { const r = await saveSet({ leagues: [...extraLeagues, ...lgNew], models: [...(set.models || []), ...mNew] }); set.models = r.models; extraLeagues = r.leagues; }
+        const n = fresh.length ? await Store.betsRestore(fresh) : 0;
+        c.toast(fill(L.aBkImported, { n, m: mNew.length })); again();
+      } catch (err) { c.toast(errTxt(c, err)); }
+    };
     const lines = (id) => c.$(id).value.split("\n").map((x) => x.trim()).filter(Boolean);
     // 🎭 / 🪦 : tranche les pronostics liés au candidat (ajoute la bonne réponse, bloque ceux encore ouverts)
     async function settle(name, { role, fate, round }) {
@@ -768,7 +825,35 @@
         if (t.closest("[data-bopen]")) { await Store.betsOpenNow([find(t).id]); c.toast(L.aOpened); return again(); }
         if (t.closest("[data-bedit]")) { editing = { ...find(t) }; again(); setTimeout(() => c.$("#btFormBox").scrollIntoView({ behavior: "smooth" }), 50); return; }
         if (t.closest("[data-bdup]")) { const b = find(t); editing = { ...b, id: null, answers: null, opens_at: null, closes_at: null }; again(); setTimeout(() => c.$("#btFormBox").scrollIntoView({ behavior: "smooth" }), 50); return; }
-        if (t.closest("[data-bdel]")) { if (!confirm(L.aDelConfirm)) return; await Store.betsDelete(find(t).id); return again(); }
+        if (t.closest("[data-bmodel]")) { const n = await addModels([find(t)]); c.toast(n ? L.aBkSaved1 : L.aBkAlready); return again(); }
+        if (t.closest("[data-bdel]")) {
+          if (!confirm(L.aDelConfirm)) return;
+          const b = find(t);
+          await addModels([b]).catch(() => 0); // filet de sécurité : la question reste dans les modèles
+          await Store.betsDelete(b.id); c.toast(L.aBkKept); return again();
+        }
+        if (t.closest("#btToModels")) { const n = await addModels(list.filter((b) => !b.cancelled)); c.toast(fill(L.aBkSavedN, { n })); return again(); }
+        if (t.closest("#btMAll")) { const bx = [...root.querySelectorAll("[data-mi]")], on = !bx.every((x) => x.checked); bx.forEach((x) => { x.checked = on; }); return; }
+        if (t.closest("#btMPut") || t.closest("#btMDel")) {
+          const idx = [...root.querySelectorAll("[data-mi]:checked")].map((x) => Number(x.dataset.mi));
+          if (!idx.length) { c.toast(L.aBkPick); return; }
+          if (t.closest("#btMDel")) {
+            if (!confirm(fill(L.aBkDelAsk, { n: idx.length }))) return;
+            await saveSet({ models: (set.models || []).filter((m, i) => !idx.includes(i)) }); return again();
+          }
+          if (!confirm(fill(L.aBkPutAsk, { n: idx.length }))) return;
+          const now = new Date(Date.now() - 1000).toISOString();
+          for (const i of idx) { const m = set.models[i]; await Store.betsSave({ ...m, league, opensAt: now, closesAt: null }); }
+          c.toast(fill(L.aBkPut1, { n: idx.length })); Store.pushPoke(true); return again();
+        }
+        if (t.closest("#btExport")) {
+          const all = await Store.betsAdminAll();
+          const data = { app: "leone-paris", version: 1, exportedAt: new Date().toISOString(), bets: all, models: set.models || [], leagues: extraLeagues, cats: set.cats || [] };
+          const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+          const a = document.createElement("a"); a.href = url; a.download = `leone-paris-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+          c.toast(fill(L.aBkExported, { n: all.length })); return;
+        }
         const cb = t.closest("[data-bcancel]"); if (cb) { await Store.betsCancel(find(t).id, cb.dataset.bcancel === "1"); return again(); }
         if (t.closest("[data-breopen]")) { await Store.betsResolve(find(t).id, null); return again(); }
         if (t.closest("[data-bjudge]")) {
