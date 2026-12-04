@@ -338,6 +338,15 @@ window.LEONE_COMM = (function () {
     const reg = await navigator.serviceWorker.getRegistration();
     return reg ? reg.pushManager.getSubscription() : null;
   }
+  function dispHTML(c) {
+    const cur = window.LEONE_THEME ? LEONE_THEME.get() : { theme: "light", text: "normal" };
+    const btn = (k, v, label) => `<button type="button" class="btn btn-sm" data-disp="${k}" data-v="${v}" aria-pressed="${cur[k] === v}">${c.esc(label)}</button>`;
+    return `<div><h3>${c.esc(c.t("app.dispTheme"))}</h3><div class="seg">
+        ${btn("theme", "light", "☀️ " + c.t("app.dispLight"))}${btn("theme", "dark", "🌙 " + c.t("app.dispDark"))}${btn("theme", "auto", "🌓 " + c.t("app.dispAuto"))}</div></div>
+      <div><h3>${c.esc(c.t("app.dispText"))}</h3><div class="seg">
+        ${btn("text", "normal", "A")}${btn("text", "lg", "A+")}${btn("text", "xl", "A++")}</div></div>
+      <small class="card-meta">${c.esc(c.t("app.dispHint"))}</small>`;
+  }
   async function renderApp(c) {
     const root = c.$("#appRoot");
     const pushOk = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -364,6 +373,10 @@ window.LEONE_COMM = (function () {
               <ol><li>${c.esc(c.t("app.and1"))}</li><li>${c.esc(c.t("app.and2"))}</li></ol>
             </div>`}
         </section>
+        <section class="panel disp-opts" id="dispOpts">
+          <h2>🎨 ${c.esc(c.t("app.dispT"))}</h2>
+          ${dispHTML(c)}
+        </section>
         <section class="panel">
           <h2>🔔 ${c.esc(c.t("app.notifT"))}</h2>
           <p>${c.esc(c.t("app.notifLead"))}</p>
@@ -371,6 +384,11 @@ window.LEONE_COMM = (function () {
           <small class="card-meta">🔒 ${c.esc(c.t("app.privacy"))}</small>
         </section>
       </div>`;
+    c.$("#dispOpts").onclick = (e) => {
+      const b = e.target.closest("[data-disp]"); if (!b || !window.LEONE_THEME) return;
+      LEONE_THEME.set(b.dataset.disp, b.dataset.v);
+      c.$("#dispOpts").querySelectorAll("[data-disp]").forEach((x) => x.setAttribute("aria-pressed", String(LEONE_THEME.get()[x.dataset.disp] === x.dataset.v)));
+    };
     const inst = c.$("#installBtn");
     if (inst) inst.onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; renderApp(c); };
     const on = c.$("#pushOn"), off = c.$("#pushOff");

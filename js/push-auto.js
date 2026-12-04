@@ -37,7 +37,9 @@
       modeCron: "✅ Envoi automatique chaque minute (planificateur de la base actif).",
       modeSite: "ℹ️ Le planificateur de la base n'est pas disponible : les notifications partent dès qu'une personne ouvre le site ou que la régie du cinéma tourne. Pour un envoi chaque minute, active « pg_cron » et « pg_net » dans Supabase → Database → Extensions, puis clique à nouveau sur Enregistrer.",
       modeDemo: "Mode démo : rien n'est envoyé.",
-      prefsT: "Je veux être prévenu pour :", prefsSaved: "Préférences enregistrées ✓"
+      prefsT: "Je veux être prévenu pour :", prefsSaved: "Préférences enregistrées ✓",
+      quietT: "🌙 Heures de silence", quietOff: "Jamais", quietFrom: "de", quietTo: "à",
+      quietHelp: "Pendant ces heures, tu ne reçois rien (sauf les alertes urgentes 🚨)."
     },
     en: {
       autoT: "⚡ Automatic notifications",
@@ -47,7 +49,9 @@
       modeCron: "✅ Sent automatically every minute (database scheduler on).",
       modeSite: "ℹ️ The database scheduler isn't available: notifications go out as soon as someone opens the site or the cinema control room runs. For sending every minute, enable “pg_cron” and “pg_net” in Supabase → Database → Extensions, then click Save again.",
       modeDemo: "Demo mode: nothing is sent.",
-      prefsT: "Notify me about:", prefsSaved: "Preferences saved ✓"
+      prefsT: "Notify me about:", prefsSaved: "Preferences saved ✓",
+      quietT: "🌙 Quiet hours", quietOff: "Never", quietFrom: "from", quietTo: "to",
+      quietHelp: "During these hours you get nothing (except urgent alerts 🚨)."
     }
   };
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
@@ -89,10 +93,19 @@
   }
 
   /* ---------- Appli & notifications : choix de l'abonné ---------- */
+  const HOURS = Array.from({ length: 24 }, (_, h) => h);
+  function quietHTML(c, L, q) {
+    const on = Array.isArray(q) && q.length === 2;
+    const sel = (id, v) => `<select id="${id}" ${on ? "" : "disabled"}>${HOURS.map((h) => `<option value="${h}" ${h === v ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("")}</select>`;
+    return `<div class="pa-quiet"><label><input type="checkbox" id="pqOn" ${on ? "checked" : ""}> <strong>${c.esc(L.quietT)}</strong></label>
+      ${c.esc(L.quietFrom)} ${sel("pqFrom", on ? q[0] : 22)} ${c.esc(L.quietTo)} ${sel("pqTo", on ? q[1] : 8)}</div>
+      <small class="card-meta">${c.esc(L.quietHelp)}</small>`;
+  }
   function prefsHTML(c) {
     const L = T(c), fr = isFr(c), prefs = Store.pushPrefs();
     return `<fieldset class="pa-prefs" id="pushPrefs"><legend>${c.esc(L.prefsT)}</legend>
       ${CATS.map(([k, f, e]) => `<label><input type="checkbox" data-pcat="${k}" ${prefs[k] === false ? "" : "checked"}> ${c.esc(fr ? f : e)}</label>`).join("")}
+      ${quietHTML(c, L, prefs.quiet)}
     </fieldset>`;
   }
   function bindPrefs(c, endpoint) {
@@ -100,6 +113,8 @@
     box.onchange = async () => {
       const prefs = {};
       box.querySelectorAll("[data-pcat]").forEach((i) => { if (!i.checked) prefs[i.dataset.pcat] = false; });
+      const qOn = c.$("#pqOn").checked; c.$("#pqFrom").disabled = c.$("#pqTo").disabled = !qOn;
+      if (qOn && c.$("#pqFrom").value !== c.$("#pqTo").value) prefs.quiet = [+c.$("#pqFrom").value, +c.$("#pqTo").value];
       try { await Store.pushSetPrefs(endpoint, prefs); c.toast(T(c).prefsSaved); } catch (err) { c.toast(c.errMsg(err)); }
     };
   }

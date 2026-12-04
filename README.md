@@ -326,7 +326,10 @@ Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche
 
 Chaque type peut être coupé. Plusieurs nouveautés au même moment donnent **une seule notification groupée** (« 3 nouveaux paris ouverts »), et rien n'est envoyé deux fois. À l'activation, seul ce qui arrive ensuite est notifié (pas de rattrapage).
 
-Chaque abonné choisit aussi ses catégories dans **Plus → Appli & notifications** (« Je veux être prévenu pour… »).
+Chaque abonné choisit aussi ses catégories dans **Plus → Appli & notifications** (« Je veux être prévenu pour… »). Il peut aussi régler des **🌙 heures de silence** (par ex. de 22:00 à 08:00, heure de Paris) : rien n'est envoyé pendant ce créneau, sauf les alertes urgentes 🚨. **Redéployer la fonction `notify`** pour activer ce réglage.
+
+### 🎨 Affichage
+Dans **Plus → Appli & notifications → Affichage** : couleurs **claires**, **sombres** ou **comme le téléphone**, et taille du texte **A / A+ / A++**. Le choix est gardé sur l'appareil.
 
 Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** sont actives (Supabase → Database → Extensions ; le message après « Enregistrer » le confirme). Sinon, les notifications partent dès qu'une personne ouvre le site ou que la régie du cinéma tourne. **Redéployer la fonction `notify`** avec la nouvelle version de `supabase/functions/notify/index.ts`.
 
