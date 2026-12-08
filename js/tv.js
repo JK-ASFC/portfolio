@@ -231,7 +231,9 @@
         <p class="cine-kick">${tonight ? "🍿 CE SOIR AU CINÉMA · TONIGHT" : "🎬 PROCHAINES SÉANCES · NEXT SCREENINGS"}</p>
         <div class="cine-row">${items.map((x) => {
           const d = new Date(x.startsAt), live = d.getTime() <= now;
-          return `<div class="cine-it">${x.posterUrl ? `<img src="${esc(x.posterUrl)}" alt="" referrerpolicy="no-referrer">` : `<span class="cine-noimg">🎬</span>`}
+          const m = x.kind === "match" && x.teams && x.teams.home ? x.teams : null;
+          const crest = (t) => `<span class="cine-crest">${/^https:\/\/(www\.|r2\.)?thesportsdb\.com\//.test(t.badge || "") ? `<img src="${esc(t.badge)}" alt="" referrerpolicy="no-referrer">` : `<b>${esc(String(t.name || "?").slice(0, 3).toUpperCase())}</b>`}</span>`;
+          return `<div class="cine-it">${m ? `<span class="cine-noimg cine-match">${crest(m.home)}<i>VS</i>${crest(m.away)}${m.comp ? `<small>⚽ ${esc(clip(m.comp, 26))}</small>` : ""}</span>` : x.posterUrl ? `<img src="${esc(x.posterUrl)}" alt="" referrerpolicy="no-referrer">` : `<span class="cine-noimg">🎬</span>`}
             <strong>${esc(clip(x.title, 34))}</strong><span>${live ? "● En cours · Now" : `${esc(relDay(d)[0])} · ${esc(fmtTime(d))}`}</span></div>`;
         }).join("")}</div>
         ${review ? `<div class="tv-panel cine-top cine-review"><h3>✍️ La critique de la semaine <span class="en">· Review of the week</span></h3><p>« ${esc(clip(review.comment, 200))} »</p><p><small>${esc(clip(review.title, 40))} · ${"★".repeat(review.stars)} · ${esc(clip(review.name || "un·e voisin·e", 24))}</small></p></div>` : ""}

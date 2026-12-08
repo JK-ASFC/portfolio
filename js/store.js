@@ -57,11 +57,20 @@
     kind: r.kind || "film", episode: r.episode || "", parts: Array.isArray(r.parts) ? r.parts : [], breakMin: r.break_min != null ? r.break_min : 15,
     capacity: 0, audio: r.audio || "vf", edition: r.edition || "", message: r.message || "",
     preshow: Array.isArray(r.preshow) ? r.preshow : null, hostName: r.host_name || "",
-    tmdbId: r.tmdb_id || null, media: r.media || "movie", cycleId: r.cycle_id || null
+    tmdbId: r.tmdb_id || null, media: r.media || "movie", cycleId: r.cycle_id || null,
+    teams: r.kind === "match" && r.teams && r.teams.home ? r.teams : null
   });
+  /** Match : { home: { name, badge }, away: { name, badge }, comp, channel } nettoyé. */
+  const cleanTeam = (t) => ({ name: String((t && t.name) || "").trim().slice(0, 60), badge: /^https:\/\/(www\.|r2\.)?thesportsdb\.com\/[^\s"'<>]+$/.test((t && t.badge) || "") && t.badge.length <= 500 ? t.badge : "" });
+  const cleanTeams = (m) => {
+    if (!m) return null;
+    const home = cleanTeam(m.home), away = cleanTeam(m.away);
+    return home.name && away.name ? { home, away, comp: String(m.comp || "").trim().slice(0, 60), channel: String(m.channel || "").trim().slice(0, 40) } : null;
+  };
   const cinemaToRow = (s) => {
-    const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : "film";
-    const parts = kind === "film" ? [] : cleanParts(s.parts);
+    const teams = s.kind === "match" ? cleanTeams(s.teams) : null;
+    const kind = ["film", "serie", "marathon"].includes(s.kind) ? s.kind : s.kind === "match" && teams ? "match" : "film";
+    const parts = kind === "film" || kind === "match" ? [] : cleanParts(s.parts);
     const breakMin = Math.max(0, Math.min(60, Number(s.breakMin) >= 0 ? Math.round(Number(s.breakMin)) : 15));
     // durée totale : somme des parties + entractes
     const total = parts.length ? parts.reduce((n, p) => n + p.duration, 0) + breakMin * (parts.length - 1) : Number(s.durationMin) || 120;
@@ -77,7 +86,7 @@
       kind, episode: kind === "serie" ? String(s.episode || "").trim().slice(0, 80) : "", parts, break_min: breakMin,
       capacity: 0, audio: ["vf", "vostfr", "vo"].includes(s.audio) ? s.audio : "vf", // places illimitées
       tmdb_id: Number(s.tmdbId || (s.tmdb && s.tmdb.tmdbId)) || null, media: (s.media || (s.tmdb && s.tmdb.type)) === "tv" ? "tv" : "movie",
-      cycle_id: /^[0-9a-f-]{36}$/.test(s.cycleId || "") ? s.cycleId : null,
+      cycle_id: /^[0-9a-f-]{36}$/.test(s.cycleId || "") ? s.cycleId : null, ...(teams ? { teams } : {}), // « teams » seulement pour un match
       edition: String(s.edition || "").trim().slice(0, 40), message: String(s.message || "").trim().slice(0, 140),
       // programme d'avant-séance propre à la séance (null = programme par défaut)
       preshow: Array.isArray(s.preshow) && window.LEONE_CINE ? window.LEONE_CINE.cleanProgram(s.preshow) : null
@@ -1036,6 +1045,14 @@
       return rpc("cinema_program", { p_device: device(), p_media: d.media, p_tmdb: Number(d.tmdb), p_title: d.title, p_year: d.year || null, p_poster: d.poster || "",
         p_overview: (d.overview || "").slice(0, 1200), p_runtime: d.runtime || null, p_genre: d.genre || "", p_age: d.age || "tp", p_trailer: d.trailer || "",
         p_platform: d.platform || "other", p_start: d.start, p_audio: d.audio || "vf", p_name: d.name || "", p_episode: d.episode || "" });
+    },
+    /** Programmer un match de foot (deux équipes + logos, compétition, chaîne). */
+    async cinemaProgramMatch(d) {
+      if (!REMOTE) throw fail("ONLINE");
+      const m = cleanTeams(d);
+      if (!m) throw fail("INVALID");
+      return rpc("cinema_program_match", { p_device: device(), p_home: m.home.name, p_home_badge: m.home.badge, p_away: m.away.name, p_away_badge: m.away.badge,
+        p_comp: m.comp, p_channel: m.channel, p_start: d.start, p_duration: Number(d.duration) || 120, p_name: d.name || "" });
     },
     async cinemaUnprogram(id) { if (!REMOTE) throw fail("ONLINE"); return rpc("cinema_unprogram", { p_id: id, p_device: device() }); },
     async cinemaMine() { if (!REMOTE) return []; return (await rpc("cinema_my_programs", { p_device: device() }).catch(() => [])) || []; },

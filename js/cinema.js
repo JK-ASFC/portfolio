@@ -90,7 +90,7 @@
     if (window.LEONE_CINELIVE) LEONE_CINELIVE.bind(c, root);
   }
   const shareBtn = (c, s) => `<button type="button" class="btn btn-sm" data-cshare="${c.esc(s.id)}">${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}</button>`;
-  const verBadge = (c, s) => `<span class="cgr-v is-${c.esc(s.audio || "vf")}">${c.esc((s.audio || "vf").toUpperCase())}</span>`;
+  const verBadge = (c, s) => s.kind === "match" ? "" : `<span class="cgr-v is-${c.esc(s.audio || "vf")}">${c.esc((s.audio || "vf").toUpperCase())}</span>`;
   const hostLine = (c, ctx, s) => (ctx.mine.has(s.id) ? `<p class="card-meta cine-host">${c.esc(ctx.L.byYou)} · <button type="button" class="linkish" data-unprog="${c.esc(s.id)}">${c.esc(ctx.L.unprog)}</button></p>`
     : s.hostName ? `<p class="card-meta cine-host">${c.esc(fillTx(ctx.L.by, { x: s.hostName }))}</p>` : "");
   const fillTx = (str, v) => String(str).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
@@ -126,7 +126,7 @@
         ${C().posterHTML(s, "cgr-poster")}
         <div class="cgr-info">
           <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
-          <div class="cine-chips"><span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}<span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span></div>
+          <div class="cine-chips"><span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}${s.kind === "match" ? (s.teams && s.teams.channel ? `<span class="cine-chip">📺 ${c.esc(s.teams.channel)}</span>` : "") : `<span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>`}</div>
           <div class="cgr-times">${f.list.map((x) => {
             const d = new Date(x.startsAt), live = d.getTime() <= ctx.now, b = ctx.books[x.id], taken = (b && b.taken) || 0;
             return `<button type="button" class="cgr-time ${x.id === planSel ? "is-on" : ""} ${live ? "is-live" : ""}" data-psel="${c.esc(x.id)}" aria-expanded="${x.id === planSel}">
@@ -167,15 +167,15 @@
             ${C().posterHTML(s, "cine-card-poster")}
             <div class="cine-card-body">
               <div class="cine-card-head">
-                <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji} ${c.esc(c.t(s.kind === "serie" ? "cine.serie" : "cine.marathon"))}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
+                <h3>${s.kind !== "film" ? `<span class="cine-kind cine-kind-${c.esc(s.kind)}">${C().KINDS[s.kind].emoji} ${c.esc(s.kind === "match" ? C().KINDS.match[fr(c) ? "fr" : "en"] : c.t(s.kind === "serie" ? "cine.serie" : "cine.marathon"))}</span> ` : ""}${c.esc(s.title)}${s.year ? ` <span class="cine-year">(${c.esc(s.year)})</span>` : ""}${s.episode ? ` <span class="cine-year">· ${c.esc(s.episode)}</span>` : ""}</h3>
                 <span class="cine-time">${live ? `<span class="cine-live">● ${c.esc(c.t("cine.now"))}</span>` : ""}${c.esc(hhmm(c, d))} ${verBadge(c, s)}</span>
               </div>
               <div class="cine-chips">
                 <span class="cine-chip">⏱ ${c.esc(C().fmtDuration(s.durationMin))}</span>
                 ${s.genre ? `<span class="cine-chip">${c.esc(s.genre)}</span>` : ""}
-                <span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>${LEONE_CINEMINE.isKids(s) ? `<span class="cine-chip cine-chip-kids">${c.esc(LEONE_CINEMINE.T(c).kids)}</span>` : ""}
+                ${s.kind === "match" ? `${s.teams && s.teams.channel ? `<span class="cine-chip cine-chip-info">📺 ${c.esc(s.teams.channel)}</span>` : ""}` : `<span class="cine-chip cine-age-${c.esc(s.age)}">${c.esc(ageLabel(c, s.age))}</span>${LEONE_CINEMINE.isKids(s) ? `<span class="cine-chip cine-chip-kids">${c.esc(LEONE_CINEMINE.T(c).kids)}</span>` : ""}
                 ${C().platformBadge(s.platform)}
-                <span class="cine-chip cine-chip-info">🔊 ${c.esc(L[s.audio || "vf"])}</span>${s.edition ? `<span class="cine-chip cine-chip-info">${c.esc(s.edition)}</span>` : ""}
+                <span class="cine-chip cine-chip-info">🔊 ${c.esc(L[s.audio || "vf"])}</span>`}${s.edition ? `<span class="cine-chip cine-chip-info">${c.esc(s.edition)}</span>` : ""}
               </div>
               ${hostLine(c, ctx, s)}
               ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
@@ -219,7 +219,8 @@
       tmdbAdded: "« {x} » ajouté au marathon ✓", season: "Saison", epFrom: "de l'épisode", epTo: "à l'épisode", epAdd: "Ajouter ces épisodes", epAdded: "{n} épisode(s) ajouté(s) ✓ Colle les liens si tu les as.",
       audio: "Langue", edition: "Version", editionPh: "ex. version longue", edLong: "Version longue", edCine: "Version cinéma", capacity: "Places (0 = illimité)", capHelp: "Les résidents réservent avec « Je viens ».", message: "Message spécial (facultatif)", messagePh: "ex. Joyeux anniversaire Léa ! 🎂",
       tmdbKeyT: "Clé TMDB", tmdbKeyHelp: "Clé gratuite de themoviedb.org (compte → Paramètres → API). Elle sert à remplir les fiches automatiquement et permet aux résidents de proposer des films. Laisse vide pour garder la clé actuelle.", tmdbKeyPh: "Clé API ou jeton de lecture",
-      kind: "Type de séance", kinds: { film: ["Film", "Un film"], serie: ["Série", "Un ou plusieurs épisodes à la suite"], marathon: ["Marathon", "Plusieurs films enchaînés, avec entracte"] },
+      kind: "Type de séance", kinds: { film: ["Film", "Un film"], serie: ["Série", "Un ou plusieurs épisodes à la suite"], marathon: ["Marathon", "Plusieurs films enchaînés, avec entracte"], match: ["Match", "Un match de foot (deux équipes et leurs logos)"] },
+      mHome: "Équipe à domicile", mAway: "Équipe à l'extérieur", mBadge: "Logo (trouvé automatiquement dans 📅 Planifier → ⚽ Match)", mComp: "Compétition", mChannel: "Chaîne",
       episode: "Saison / épisodes", episodePh: "ex. Saison 1 · épisodes 1 à 3", breakMin: "Entracte entre deux parties (minutes)",
       partsSerie: "Épisodes, dans l'ordre", partsMarathon: "Films du marathon, dans l'ordre",
       partsSerieHelp: "Un lien par épisode : la régie lance chacun à son heure. (Avec un seul lien, la plateforme enchaîne elle-même les épisodes.)",
@@ -254,7 +255,8 @@
       tmdbAdded: "“{x}” added to the marathon ✓", season: "Season", epFrom: "from episode", epTo: "to episode", epAdd: "Add these episodes", epAdded: "{n} episode(s) added ✓ Paste the links if you have them.",
       audio: "Language", edition: "Edition", editionPh: "e.g. extended edition", edLong: "Extended edition", edCine: "Theatrical cut", capacity: "Seats (0 = unlimited)", capHelp: "Residents book with “I'm coming”.", message: "Special message (optional)", messagePh: "e.g. Happy birthday Lea! 🎂",
       tmdbKeyT: "TMDB key", tmdbKeyHelp: "Free key from themoviedb.org (account → Settings → API). Used to fill in films automatically and lets residents suggest films. Leave empty to keep the current key.", tmdbKeyPh: "API key or read access token",
-      kind: "Screening type", kinds: { film: ["Film", "One film"], serie: ["Series", "One or more episodes in a row"], marathon: ["Marathon", "Several films back to back, with an intermission"] },
+      kind: "Screening type", kinds: { film: ["Film", "One film"], serie: ["Series", "One or more episodes in a row"], marathon: ["Marathon", "Several films back to back, with an intermission"], match: ["Match", "A football match (two teams and their badges)"] },
+      mHome: "Home team", mAway: "Away team", mBadge: "Badge (found automatically in 📅 Schedule → ⚽ Match)", mComp: "Competition", mChannel: "Channel",
       episode: "Season / episodes", episodePh: "e.g. Season 1 · episodes 1 to 3", breakMin: "Intermission between parts (minutes)",
       partsSerie: "Episodes, in order", partsMarathon: "Marathon films, in order",
       partsSerieHelp: "One link per episode: the controller starts each one on time. (With a single link, the platform plays the next episodes itself.)",
@@ -384,18 +386,23 @@
         <div id="cf_season"></div>
         <small class="card-meta">${c.esc(T.tmdbCredit)}</small>
       </div>
-      <div class="cf-kinds" role="radiogroup" aria-label="${c.esc(T.kind)}">${["film", "serie", "marathon"].map((k) => `<label class="ww-opt ${(s.kind || "film") === k ? "is-on" : ""}"><input type="radio" name="cf_kind" value="${k}" ${(s.kind || "film") === k ? "checked" : ""}><span><strong>${C().KINDS[k].emoji} ${c.esc(T.kinds[k][0])}</strong><small>${c.esc(T.kinds[k][1])}</small></span></label>`).join("")}</div>
+      <div class="cf-kinds" role="radiogroup" aria-label="${c.esc(T.kind)}">${["film", "serie", "marathon", "match"].map((k) => `<label class="ww-opt ${(s.kind || "film") === k ? "is-on" : ""}"><input type="radio" name="cf_kind" value="${k}" ${(s.kind || "film") === k ? "checked" : ""}><span><strong>${C().KINDS[k].emoji} ${c.esc(T.kinds[k][0])}</strong><small>${c.esc(T.kinds[k][1])}</small></span></label>`).join("")}</div>
       <div class="row"><div class="field"><label for="cf_title">${c.esc(T.title)}</label><input id="cf_title" maxlength="120" value="${c.esc(s.title || "")}"></div>
         <div class="field"><label for="cf_start">${c.esc(T.start)}</label><input type="datetime-local" id="cf_start" value="${s.startsAt ? toLocalInput(s.startsAt) : ""}"></div></div>
       ${(s.kind || "film") === "serie" ? `<div class="field"><label for="cf_ep">${c.esc(T.episode)}</label><input id="cf_ep" maxlength="80" value="${c.esc(s.episode || "")}" placeholder="${c.esc(T.episodePh)}"></div>` : ""}
-      <div class="row-3">${(s.kind || "film") === "film" ? `<div class="field"><label for="cf_dur">${c.esc(T.duration)}</label><input type="number" id="cf_dur" min="1" max="400" value="${s.durationMin || 120}"></div>` : `<div class="field"><label for="cf_break">${c.esc(T.breakMin)}</label><input type="number" id="cf_break" min="0" max="60" value="${s.breakMin != null ? s.breakMin : (s.kind === "serie" ? 0 : 15)}"></div>`}
+      <div class="row-3">${["film", "match"].includes(s.kind || "film") ? `<div class="field"><label for="cf_dur">${c.esc(T.duration)}</label><input type="number" id="cf_dur" min="1" max="400" value="${s.durationMin || 120}"></div>` : `<div class="field"><label for="cf_break">${c.esc(T.breakMin)}</label><input type="number" id="cf_break" min="0" max="60" value="${s.breakMin != null ? s.breakMin : (s.kind === "serie" ? 0 : 15)}"></div>`}
         <div class="field"><label for="cf_year">${c.esc(T.year)}</label><input type="number" id="cf_year" min="1890" max="2100" value="${s.year || ""}"></div>
         <div class="field"><label for="cf_age">${c.esc(T.age)}</label><select id="cf_age">${Object.keys(C().AGES).map((k) => opt(k, C().AGES[k][fr(c) ? "fr" : "en"], s.age || "tp")).join("")}</select></div></div>
       <div class="row"><div class="field"><label for="cf_genre">${c.esc(T.genre)}</label><input id="cf_genre" maxlength="60" value="${c.esc(s.genre || "")}"></div>
         <div class="field"><label for="cf_pre">${c.esc(T.preshow)}</label><input type="number" id="cf_pre" min="0" max="30" value="${s.preshowMin != null ? s.preshowMin : 15}"></div></div>
       <div class="row"><div class="field"><label for="cf_plat">${c.esc(T.platform)}</label><select id="cf_plat">${Object.keys(C().PLATFORMS).map((k) => opt(k, C().PLATFORMS[k].name, s.platform || "disney")).join("")}</select></div>
         <div class="field"><label for="cf_status">${c.esc(T.status)}</label><select id="cf_status">${opt("scheduled", T.scheduled, s.status || "scheduled")}${opt("cancelled", T.cancelledOpt, s.status)}</select></div></div>
-      ${(s.kind || "film") === "film" ? `<div class="field"><label for="cf_watch">${c.esc(T.watch)}</label><input id="cf_watch" type="url" maxlength="500" value="${c.esc(s.watchUrl || "")}" placeholder="https://"><small id="cf_watchHelp">${c.esc(T.watchHelp[s.platform || "disney"])}</small></div>` : `
+      ${s.kind === "match" ? `<fieldset class="cf-match"><legend>⚽ ${c.esc(T.kinds.match[0])}</legend>${["home", "away"].map((side) => { const t = (s.teams && s.teams[side]) || {}; return `
+        <div class="row"><div class="field"><label for="cf_${side}">${c.esc(side === "home" ? T.mHome : T.mAway)}</label><input id="cf_${side}" maxlength="60" value="${c.esc(t.name || "")}"></div>
+          <div class="field"><label for="cf_${side}b">${c.esc(T.mBadge)}</label><input id="cf_${side}b" type="url" maxlength="500" value="${c.esc(t.badge || "")}" placeholder="https://www.thesportsdb.com/…"></div></div>`; }).join("")}
+        <div class="row"><div class="field"><label for="cf_comp">${c.esc(T.mComp)}</label><input id="cf_comp" maxlength="60" value="${c.esc((s.teams && s.teams.comp) || "")}"></div>
+          <div class="field"><label for="cf_chan">${c.esc(T.mChannel)}</label><input id="cf_chan" maxlength="40" value="${c.esc((s.teams && s.teams.channel) || "")}"></div></div></fieldset>` : ""}
+      ${["film", "match"].includes(s.kind || "film") ? `<div class="field"><label for="cf_watch">${c.esc(T.watch)}</label><input id="cf_watch" type="url" maxlength="500" value="${c.esc(s.watchUrl || "")}" placeholder="https://"><small id="cf_watchHelp">${c.esc(T.watchHelp[s.platform || "disney"])}</small></div>` : `
       <fieldset class="cf-parts"><legend>${c.esc(s.kind === "serie" ? T.partsSerie : T.partsMarathon)}</legend>
         <p class="card-meta">${c.esc(s.kind === "serie" ? T.partsSerieHelp : T.partsMarathonHelp)} <span id="cf_watchHelp">${c.esc(T.watchHelp[s.platform || "disney"])}</span></p>
         ${(s.parts && s.parts.length ? s.parts : [{ title: "", url: "", duration: s.kind === "serie" ? 45 : 120 }]).map((p, i) => `
@@ -461,6 +468,10 @@
       if (val("cf_break") !== undefined) o.breakMin = val("cf_break");
       if (val("cf_ep") !== undefined) o.episode = val("cf_ep").trim();
       if (document.querySelector(".cf-part")) o.parts = readParts();
+      if (val("cf_home") !== undefined) {
+        o.teams = { home: { name: val("cf_home").trim(), badge: val("cf_homeb").trim() }, away: { name: val("cf_away").trim(), badge: val("cf_awayb").trim() }, comp: val("cf_comp").trim(), channel: val("cf_chan").trim() };
+        if (!o.title && o.teams.home.name && o.teams.away.name) o.title = `${o.teams.home.name} – ${o.teams.away.name}`;
+      }
       return { ...editing, ...o };
     };
     const showTotal = () => {
@@ -475,7 +486,7 @@
       LEONE_PROG.bind(c, pgOwn, { minutes: () => Number(val("cf_pre")) || 0, nComing: progCtx.nComing, loop: () => progCtx.set.loop !== false, message: () => !!val("cf_msg").trim() });
       form.querySelectorAll("input[name=cf_pmode]").forEach((r) => { r.onchange = () => { c.$("#cfProgBox").hidden = r.value !== "own" || !r.checked; pgOwn.refresh(); }; });
       ["cf_pre", "cf_msg"].forEach((id) => { const el = c.$("#" + id); if (el) el.addEventListener("input", () => pgOwn.refresh()); });
-      form.querySelectorAll("input[name=cf_kind]").forEach((r) => { r.onchange = () => { editing = readForm(); if (editing.kind !== "film" && (!editing.parts || !editing.parts.length)) editing.parts = [{ title: editing.title || "", url: editing.watchUrl || "", duration: Number(editing.durationMin) || (editing.kind === "serie" ? 45 : 120) }]; if (editing.kind === "serie" && editing.breakMin == null) editing.breakMin = 0; again(); }; });
+      form.querySelectorAll("input[name=cf_kind]").forEach((r) => { r.onchange = () => { editing = readForm(); if (editing.kind === "match" && !editing.teams) editing.teams = { home: { name: "", badge: "" }, away: { name: "", badge: "" }, comp: "", channel: "" }; if (!["film", "match"].includes(editing.kind) && (!editing.parts || !editing.parts.length)) editing.parts = [{ title: editing.title || "", url: editing.watchUrl || "", duration: Number(editing.durationMin) || (editing.kind === "serie" ? 45 : 120) }]; if (editing.kind === "serie" && editing.breakMin == null) editing.breakMin = 0; again(); }; });
       form.addEventListener("input", showTotal); showTotal();
       const addP = c.$("#cfAddPart");
       if (addP) addP.onclick = () => { editing = readForm(); const last = editing.parts[editing.parts.length - 1] || {}; editing.parts.push({ title: "", url: "", duration: last.duration || 120 }); again(); };
@@ -553,8 +564,8 @@
       form.onsubmit = async (ev) => {
         ev.preventDefault();
         const s = readForm();
-        if (!s.title || !val("cf_start")) { c.toast(T.need); return; }
-        if (s.kind !== "film") {
+        if (!s.title || !val("cf_start") || (s.kind === "match" && !(s.teams && s.teams.home.name && s.teams.away.name))) { c.toast(T.need); return; }
+        if (s.kind !== "film" && s.kind !== "match") {
           s.parts = (s.parts || []).filter((p) => p.title || p.url);
           if (!s.parts.length || s.parts.some((p) => !p.title || !(p.duration > 0))) { c.toast(T.needParts); return; }
         }

@@ -7,7 +7,7 @@
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
   const TX = {
     fr: {
-      tabs: { prog: "🎬 Programme", mine: "🍿 Mes films", plan: "📅 Planifier un film", votes: "🗳️ Votes & thèmes", hist: "⭐ Historique & notes" }, kidsOnly: "👶 Tout public seulement",
+      tabs: { prog: "🎬 Programme", mine: "🍿 Mes films", plan: "📅 Planifier", votes: "🗳️ Votes & thèmes", hist: "⭐ Historique & notes" }, kidsOnly: "👶 Tout public seulement",
       online: "Disponible quand le site est relié à sa base partagée.", guide: "📽️ Pas de télécommande : utilise le projecteur avec ton téléphone (mode d'emploi)",
       seats: "{a} viennent", seatsFree: "{a} viennent", full: "", come: "🙋 Je viens", youCome: "✓ Tu viens · {n} personne(s)", edit: "Modifier", cancel: "Je ne viens plus", cancelConfirm: "Tu ne viens plus ?",
       name: "Prénom ou pseudo", howMany: "On sera", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "C'est noté, à tout à l'heure ! 🍿", unbooked: "C'est noté",
@@ -33,10 +33,17 @@
       aPolls: "🗳️ Votes de film", aPollNew: "＋ Nouveau vote", aPollTitle: "Question", aPollTitlePh: "ex. Quel film samedi soir ?", aPollSlot: "Date et heure de la séance", aPollClose: "Fin du vote",
       aPollCands: "Films en compétition (2 à 4) : coche des propositions ou cherche un film", aPollAdd: "Ajouter", aPollCreate: "Lancer le vote", aPollNeed: "Il faut une question, des dates et 2 à 4 films.",
       aPollCloseNow: "Clore maintenant", aPollDel: "Supprimer", aPollDelConfirm: "Supprimer ce vote ?", aPollDone: "Vote lancé ✓", aPollsNone: "Aucun vote.",
-      aNotePh: "Réponse (facultatif)"
+      aNotePh: "Réponse (facultatif)",
+      // ⚽ matchs
+      modeFilm: "🎬 Film ou série", modeMatch: "⚽ Match de foot",
+      mLead: "Cherche les deux équipes : leur logo s'ajoute tout seul. Choisis la compétition, la chaîne, le jour et l'heure du coup d'envoi : le match apparaît au planning avec son affiche.",
+      mHome: "Équipe à domicile", mAway: "Équipe à l'extérieur", mTeamPh: "ex. PSG", mHomePh: "ex. Paris Saint-Germain", mAwayPh: "ex. Aston Villa", mFind: "Chercher",
+      mNoLogo: "Pas trouvé ? Garde le nom tapé : un écusson avec les initiales sera créé.", mPicked: "✓ {x}", mSearchErr: "La recherche de logos ne répond pas : le nom tapé sera utilisé.",
+      mComp: "Compétition", mCompPh: "ex. Ligue des champions", mChannel: "Chaîne (facultatif)", mChannelPh: "ex. Canal+", mKick: "Coup d'envoi", mDur: "Durée prévue (min)",
+      mDurHelp: "≈ 2 h avec la mi-temps. Mets 150 s'il peut y avoir prolongations.", mGo: "⚽ Programmer le match", mNeed: "Il faut les deux équipes.", mDone: "Match programmé ✓ Il est au planning !", mPreview: "Aperçu de l'affiche"
     },
     en: {
-      tabs: { prog: "🎬 Programme", mine: "🍿 My films", plan: "📅 Schedule a film", votes: "🗳️ Votes & themes", hist: "⭐ History & ratings" }, kidsOnly: "👶 All audiences only",
+      tabs: { prog: "🎬 Programme", mine: "🍿 My films", plan: "📅 Schedule", votes: "🗳️ Votes & themes", hist: "⭐ History & ratings" }, kidsOnly: "👶 All audiences only",
       online: "Available when the site is connected to its shared database.", guide: "📽️ No remote: use the projector with your phone (how-to)",
       seats: "{a} coming", seatsFree: "{a} coming", full: "", come: "🙋 I'm coming", youCome: "✓ You're coming · {n} people", edit: "Edit", cancel: "Not coming anymore", cancelConfirm: "Not coming anymore?",
       name: "First name or nickname", howMany: "We'll be", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Got it, see you there! 🍿", unbooked: "Got it",
@@ -61,7 +68,13 @@
       aPolls: "🗳️ Film votes", aPollNew: "＋ New vote", aPollTitle: "Question", aPollTitlePh: "e.g. Which film on Saturday night?", aPollSlot: "Screening date and time", aPollClose: "Vote ends",
       aPollCands: "Films in the running (2 to 4): tick suggestions or search a film", aPollAdd: "Add", aPollCreate: "Start the vote", aPollNeed: "A question, dates and 2 to 4 films are needed.",
       aPollCloseNow: "Close now", aPollDel: "Delete", aPollDelConfirm: "Delete this vote?", aPollDone: "Vote started ✓", aPollsNone: "No votes.",
-      aNotePh: "Reply (optional)"
+      aNotePh: "Reply (optional)",
+      modeFilm: "🎬 Film or series", modeMatch: "⚽ Football match",
+      mLead: "Search both teams: their badges are added automatically. Pick the competition, channel, day and kick-off time: the match shows up on the schedule with its poster.",
+      mHome: "Home team", mAway: "Away team", mTeamPh: "e.g. PSG", mHomePh: "e.g. Paris Saint-Germain", mAwayPh: "e.g. Aston Villa", mFind: "Search",
+      mNoLogo: "Not found? Keep the typed name: a badge with the initials will be created.", mPicked: "✓ {x}", mSearchErr: "Badge search isn't responding: the typed name will be used.",
+      mComp: "Competition", mCompPh: "e.g. Champions League", mChannel: "Channel (optional)", mChannelPh: "e.g. Canal+", mKick: "Kick-off", mDur: "Planned length (min)",
+      mDurHelp: "≈ 2 h with half-time. Use 150 if extra time is possible.", mGo: "⚽ Schedule the match", mNeed: "Both teams are needed.", mDone: "Match scheduled ✓ It's on the schedule!", mPreview: "Poster preview"
     }
   };
   const T = (c) => TX[fr(c) ? "fr" : "en"];
@@ -120,11 +133,91 @@
 
   /* ================= Proposer un film ================= */
   let picked = null;
+  let propMode = "film";
+  const modeBar = (c, L) => `<div class="cine-viewsw cine-modesw" role="tablist">${["film", "match"].map((m) => `<button type="button" role="tab" class="cine-tab ${propMode === m ? "is-on" : ""}" aria-selected="${propMode === m}" data-pmode="${m}">${c.esc(m === "film" ? L.modeFilm : L.modeMatch)}</button>`).join("")}</div>`;
+  function bindMode(c, box) { box.querySelectorAll("[data-pmode]").forEach((b) => { b.onclick = () => { propMode = b.dataset.pmode; renderPropose(c, box); }; }); }
+
+  /* ================= ⚽ Programmer un match de foot ================= */
+  function renderMatch(c, box) {
+    const L = T(c), S = window.LEONE_SPORTS, today = new Date().toISOString().slice(0, 10);
+    const pick = { home: { name: "", badge: "" }, away: { name: "", badge: "" } };
+    const teamBox = (side) => `<fieldset class="cm-team" data-side="${side}"><legend>${c.esc(side === "home" ? L.mHome : L.mAway)}</legend>
+        <div class="rg-open"><input name="q_${side}" type="search" maxlength="60" placeholder="${c.esc(side === "home" ? L.mHomePh : L.mAwayPh)}" autocomplete="off" aria-label="${c.esc(side === "home" ? L.mHome : L.mAway)}"><button type="button" class="btn" data-mfind="${side}">${c.esc(L.mFind)}</button></div>
+        <div class="cf-results cm-res" data-mres="${side}"></div></fieldset>`;
+    box.innerHTML = `${modeBar(c, L)}
+      <p class="lead-sm">${c.esc(L.mLead)}</p>
+      <form class="form panel cm-form" id="cmForm" novalidate autocomplete="off">
+        <div class="cm-teams">${teamBox("home")}${teamBox("away")}</div>
+        <p class="card-meta">${c.esc(L.mNoLogo)}</p>
+        <div class="cm-preview" aria-label="${c.esc(L.mPreview)}"></div>
+        <div class="row"><div class="field"><label for="cm_comp">${c.esc(L.mComp)}</label><input id="cm_comp" name="comp" maxlength="60" list="cm_comps" placeholder="${c.esc(L.mCompPh)}"><datalist id="cm_comps">${S.COMPS.map((x) => `<option value="${c.esc(x)}">`).join("")}</datalist></div>
+          <div class="field"><label for="cm_ch">${c.esc(L.mChannel)}</label><input id="cm_ch" name="channel" maxlength="40" list="cm_chs" placeholder="${c.esc(L.mChannelPh)}"><datalist id="cm_chs">${S.CHANNELS.map((x) => `<option value="${c.esc(x)}">`).join("")}</datalist></div></div>
+        <fieldset class="cine-progbox"><legend>${c.esc(L.mKick)}</legend>
+          <div class="cine-progrow"><label>${c.esc(L.progDay)} <input type="date" name="cdate" min="${today}" value="${today}"></label>
+            <label>${c.esc(L.progTime)} <input type="time" name="ctime" value="21:00" step="300"></label>
+            <label>${c.esc(L.mDur)} <input type="number" name="cdur" min="60" max="240" value="120"></label></div>
+          <small class="card-meta">${c.esc(L.mDurHelp)}</small>
+          <label>${c.esc(L.progName)} <input name="cname" maxlength="40" autocomplete="nickname"></label>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.mGo)}</button></div></fieldset>
+      </form>`;
+    bindMode(c, box);
+    const f = c.$("#cmForm"), prev = box.querySelector(".cm-preview");
+    const team = (side) => ({ name: pick[side].name || f["q_" + side].value.trim(), badge: pick[side].name ? pick[side].badge : "" });
+    const showPrev = () => {
+      const h = team("home"), a = team("away");
+      prev.innerHTML = h.name || a.name ? C().matchPosterHTML({ kind: "match", teams: { home: h.name ? h : { name: "?" }, away: a.name ? a : { name: "?" }, comp: f.comp.value.trim(), channel: f.channel.value.trim() } }, "cm-poster") : "";
+      C().bindPosters(prev);
+    };
+    const find = async (side) => {
+      const q = f["q_" + side].value.trim(), res = box.querySelector(`[data-mres="${side}"]`);
+      if (q.length < 2) return;
+      res.innerHTML = `<p class="card-meta">⏳</p>`;
+      try {
+        const list = await S.searchTeams(q);
+        res.innerHTML = list.length ? list.map((t, i) => `<button type="button" class="cf-res cm-pick" data-mside="${side}" data-mi="${i}">${C().crestHTML(t, "crest-md")}<span><strong>${c.esc(t.name)}</strong><small>${c.esc([t.league, t.country].filter(Boolean).join(" · "))}</small></span></button>`).join("") : `<p class="card-meta">${c.esc(L.none)} ${c.esc(L.mNoLogo)}</p>`;
+        res._list = list;
+        C().bindPosters(res);
+      } catch (err) { res.innerHTML = `<p class="notice">${c.esc(L.mSearchErr)}</p>`; }
+    };
+    f.addEventListener("click", (e) => {
+      const fb = e.target.closest("[data-mfind]"); if (fb) { find(fb.dataset.mfind); return; }
+      const pb = e.target.closest("[data-mside]");
+      if (pb) {
+        const side = pb.dataset.mside, res = box.querySelector(`[data-mres="${side}"]`), t = (res._list || [])[Number(pb.dataset.mi)];
+        if (!t) return;
+        pick[side] = { name: t.name, badge: t.badge };
+        f["q_" + side].value = t.name;
+        res.innerHTML = `<p class="cm-picked">${C().crestHTML(t, "crest-sm")} ${c.esc(fill(L.mPicked, { x: t.name }))}</p>`;
+        C().bindPosters(res);
+        showPrev();
+      }
+    });
+    ["home", "away"].forEach((side) => {
+      const inp = f["q_" + side];
+      inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); find(side); } };
+      inp.oninput = () => { if (pick[side].name && inp.value.trim() !== pick[side].name) pick[side] = { name: "", badge: "" }; showPrev(); };
+    });
+    f.comp.oninput = showPrev; f.channel.oninput = showPrev;
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const h = team("home"), a = team("away");
+      if (!h.name || !a.name) { c.toast(L.mNeed); (h.name ? f.q_away : f.q_home).focus(); return; }
+      if (!f.cdate.value || !f.ctime.value) { c.toast(L.progNeed); (f.cdate.value ? f.ctime : f.cdate).focus(); return; }
+      if (c.sensitiveOk && !c.sensitiveOk(f.cname.value, h.name + " " + a.name + " " + f.comp.value + " " + f.channel.value)) return;
+      const [y, m, dd] = f.cdate.value.split("-").map(Number), [hh, mm] = f.ctime.value.split(":").map(Number);
+      try {
+        await Store.cinemaProgramMatch({ home: h, away: a, comp: f.comp.value.trim(), channel: f.channel.value.trim(), start: new Date(y, m - 1, dd, hh, mm).toISOString(), duration: Number(f.cdur.value) || 120, name: f.cname.value.trim() });
+        c.toast(L.mDone); location.hash = "#/cinema/prog";
+      } catch (err) { c.toast(errTxt(c, err)); }
+    };
+  }
+
   async function renderPropose(c, box) {
     const L = T(c);
     if (!Store.remote) { box.innerHTML = `<p class="notice">${c.esc(L.online)}</p>`; return; }
+    if (propMode === "match") return renderMatch(c, box);
     const list = (await Store.cinemaSuggestions().catch(() => [])).filter((s) => s.status === "new").sort((a, b) => b.votes - a.votes);
-    box.innerHTML = `
+    box.innerHTML = `${modeBar(c, L)}
       <p class="lead-sm">${c.esc(L.propLead)}</p>
       <div class="panel">
         <label for="cp_q"><strong>🔎 ${c.esc(L.search)}</strong></label>
@@ -195,6 +288,7 @@
     res.onclick = (e) => { const b = e.target.closest("[data-pk]"); if (b) { const [type, id] = b.dataset.pk.split(":"); pick(type, id); } };
     box.querySelectorAll("[data-wplan]").forEach((b) => { b.onclick = () => { const [type, id] = b.dataset.wplan.split(":"); pick(type, id); }; });
     box.querySelectorAll("[data-like]").forEach((b) => { b.onclick = async () => { try { await Store.cinemaSuggestVote(b.dataset.like); renderPropose(c, box); } catch (err) { c.toast(errTxt(c, err)); } }; });
+    bindMode(c, box);
     C().bindPosters(box);
   }
 

@@ -24,8 +24,35 @@
   const endOf = (s) => new Date(new Date(s.startsAt).getTime() + (s.durationMin || 120) * 60e3);
   const fmtDuration = (min) => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`; };
 
+  /* ---------- Matchs de foot : deux équipes (nom + logo), une compétition, une chaîne ---------- */
+  const okBadge = (u) => /^https:\/\/(www\.|r2\.)?thesportsdb\.com\/[^\s"'<>]+$/.test(u || "") && String(u).length <= 500;
+  const initials = (n) => String(n || "?").replace(/^(FC|AS|SC|AC|RC|OGC|US|Stade|Olympique)\s+/i, "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+  const hueOf = (t) => [...String(t || "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
+  /** Écusson : le logo s'il existe (l'écusson généré reste dessous si l'image ne charge pas). */
+  function crestHTML(t, cls = "") {
+    t = t || {};
+    return `<span class="crest ${cls}" style="--h:${hueOf(t.name)}"><span class="crest-gen">${esc(initials(t.name))}</span>${okBadge(t.badge) ? `<img src="${esc(t.badge)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ""}</span>`;
+  }
+  /** Ligne « logo Équipe 1 – Équipe 2 logo » (cartes, planning). */
+  function matchLineHTML(s) {
+    const m = s.teams || {};
+    if (!m.home || !m.away) return "";
+    return `<span class="match-line">${crestHTML(m.home, "crest-sm")}<strong>${esc(m.home.name)}</strong><span class="match-vs">–</span><strong>${esc(m.away.name)}</strong>${crestHTML(m.away, "crest-sm")}</span>`;
+  }
+  /** Affiche d'un match : les deux logos face à face, la compétition et la chaîne. */
+  function matchPosterHTML(s, cls = "") {
+    const m = s.teams || {}, h = m.home || { name: "?" }, a = m.away || { name: "?" };
+    return `<div class="cine-poster cine-poster-match ${cls}" style="--h1:${hueOf(h.name)};--h2:${hueOf(a.name)}">
+        <span class="cpm-top">⚽ ${esc(m.comp || "Match")}</span>
+        <span class="cpm-teams">${crestHTML(h, "crest-lg")}<span class="cpm-vs">VS</span>${crestHTML(a, "crest-lg")}</span>
+        <span class="cpm-names"><strong>${esc(h.name)}</strong><strong>${esc(a.name)}</strong></span>
+        ${m.channel ? `<span class="cpm-ch">📺 ${esc(m.channel)}</span>` : ""}
+        <span class="cpm-brand">LEONE · CINÉMA</span></div>`;
+  }
+
   /** Affiche : l'image si elle existe, sinon une affiche générée (titre + couleurs de la plateforme). */
   function posterHTML(s, cls = "") {
+    if (s.kind === "match") return matchPosterHTML(s, cls);
     const p = PLATFORMS[s.platform] || PLATFORMS.other;
     const hue = [...String(s.title)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
     const gen = `<div class="cine-poster-gen" style="--h:${hue};--pc:${p.color}">
@@ -44,7 +71,7 @@
   }
   /** Images d'affiche qui ne chargent pas : on garde l'affiche générée (pas de gestionnaire en ligne : CSP). */
   function bindPosters(root) {
-    (root || document).querySelectorAll(".cine-poster img").forEach((img) => {
+    (root || document).querySelectorAll(".cine-poster img, .crest img").forEach((img) => {
       if (img.complete && img.naturalWidth === 0) img.remove();
       else img.addEventListener("error", () => img.remove(), { once: true });
     });
@@ -59,7 +86,7 @@
     const list = partsOf(s);
     return list.map((p, i) => { const start = new Date(t); t += p.duration * 60e3; const end = new Date(t); if (i < list.length - 1) t += br * 60e3; return { ...p, i, start, end }; });
   }
-  const KINDS = { film: { emoji: "🎬", fr: "Film", en: "Film" }, serie: { emoji: "📺", fr: "Série", en: "Series" }, marathon: { emoji: "🍿", fr: "Marathon", en: "Marathon" } };
+  const KINDS = { film: { emoji: "🎬", fr: "Film", en: "Film" }, serie: { emoji: "📺", fr: "Série", en: "Series" }, marathon: { emoji: "🍿", fr: "Marathon", en: "Marathon" }, match: { emoji: "⚽", fr: "Match", en: "Match" } };
 
   /* ---------- Programme d'avant-séance : une liste de lignes jouées dans l'ordre ----------
      yt     : bande-annonce YouTube { yt, title }      → jusqu'à la fin de la vidéo
@@ -103,5 +130,5 @@
     if (x.k === "quiz") return 36;
     return 10;
   }
-  window.LEONE_CINE = { cleanProgram, programOf, itemSec, PROG_KINDS, PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS };
+  window.LEONE_CINE = { cleanProgram, programOf, itemSec, PROG_KINDS, PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS, okBadge, crestHTML, matchLineHTML, matchPosterHTML };
 })();

@@ -8,7 +8,7 @@
     fr: {
       next: "PROCHAINE SÉANCE", tonight: "CE SOIR", today: "AUJOURD'HUI", tomorrow: "DEMAIN", room: "SALLE LEONE · 4K",
       audio: { vf: "VF", vo: "VO", vostfr: "VOSTFR" }, come: "🙋 Je viens !", book: "Réserve ta place sur le site", prog: "Programme et bande-annonce",
-      kinds: { film: "FILM", serie: "SÉRIE", marathon: "MARATHON" }, at: "à",
+      kinds: { film: "FILM", serie: "SÉRIE", marathon: "MARATHON", match: "MATCH" }, at: "à",
       // boîte de dialogue
       dlgT: "🖼️ Visuel à partager", dlgLead: "L'image d'annonce de la séance, prête pour le groupe WhatsApp.", dl: "⬇️ Télécharger", share: "📤 Partager",
       caption: "Message à coller avec l'image", copy: "📋 Copier le message", copied: "Message copié ✓", wait: "Préparation de l'image…", noPoster: "L'affiche n'a pas pu être intégrée : une affiche générée la remplace.",
@@ -17,7 +17,7 @@
     en: {
       next: "NEXT SCREENING", tonight: "TONIGHT", today: "TODAY", tomorrow: "TOMORROW", room: "LEONE ROOM · 4K",
       audio: { vf: "French dub", vo: "Original version", vostfr: "Original + subtitles" }, come: "🙋 I'm coming!", book: "Book your seat on the website", prog: "Programme and trailer",
-      kinds: { film: "FILM", serie: "SERIES", marathon: "MARATHON" }, at: "at",
+      kinds: { film: "FILM", serie: "SERIES", marathon: "MARATHON", match: "MATCH" }, at: "at",
       dlgT: "🖼️ Image to share", dlgLead: "The screening announcement, ready for the WhatsApp group.", dl: "⬇️ Download", share: "📤 Share",
       caption: "Message to paste with the image", copy: "📋 Copy the message", copied: "Message copied ✓", wait: "Preparing the image…", noPoster: "The poster couldn't be included: a generated poster replaces it.",
       close: "Close", btn: "🖼️ WhatsApp image", capT: "🎬 {t} — {d} at {h}, LEONE room.", capP: "Programme and booking: {u}"

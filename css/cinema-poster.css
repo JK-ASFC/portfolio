@@ -15,3 +15,28 @@
 .cine-poster-gen-year { font-family: "Space Mono", monospace; opacity: .85; font-size: .8em; margin-top: 4px; }
 .cine-poster-gen-plat { align-self: center; margin-top: 10px; padding: 3px 10px; border-radius: 999px; background: var(--pc); font-weight: 700; font-size: .7em; }
 .cine-plat { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: .85em; white-space: nowrap; }
+
+/* ⚽ Matchs : écussons (logo de l'équipe, ou initiales si pas de logo) et affiche « Équipe VS Équipe » */
+.crest { position: relative; display: inline-grid; place-items: center; flex: none; width: 2em; height: 2em; vertical-align: middle; }
+.crest > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 2; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45)); }
+.crest-gen { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50% 50% 46% 46% / 40% 40% 60% 60%; font-weight: 800; font-size: .7em; letter-spacing: .02em; color: #fff;
+  background: linear-gradient(160deg, hsl(var(--h), 70%, 48%), hsl(calc(var(--h) + 40), 70%, 28%)); border: 2px solid rgba(255, 255, 255, .7); }
+.crest:has(img) .crest-gen { visibility: hidden; }
+.crest-sm { width: 1.6em; height: 1.6em; }
+.crest-md { width: 44px; height: 44px; font-size: 18px; }
+.crest-lg { width: 38%; height: auto; aspect-ratio: 1; font-size: 1.6em; }
+.cine-poster-match { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4%; padding: 9% 7%; color: #fff; text-align: center;
+  background:
+    radial-gradient(90% 55% at 0% 45%, hsla(var(--h1), 80%, 50%, .55), transparent 70%),
+    radial-gradient(90% 55% at 100% 45%, hsla(var(--h2), 80%, 50%, .55), transparent 70%),
+    repeating-linear-gradient(90deg, #0d4a33 0 12%, #0b3f2c 12% 24%), #0b3f2c; }
+.cine-poster-match::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px solid rgba(255, 255, 255, .18); pointer-events: none; }
+.cpm-top { font-family: "Space Mono", monospace; font-size: .62em; letter-spacing: .12em; text-transform: uppercase; opacity: .95; z-index: 1; }
+.cpm-teams { display: flex; align-items: center; justify-content: space-between; width: 100%; z-index: 1; margin-top: auto; }
+.cpm-vs { font-family: "Audiowide", sans-serif; font-size: 1.3em; text-shadow: 0 2px 10px rgba(0, 0, 0, .6); }
+.cpm-names { display: flex; justify-content: space-between; gap: 6%; width: 100%; z-index: 1; }
+.cpm-names strong { flex: 1; font-size: .78em; line-height: 1.15; overflow-wrap: anywhere; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.cpm-ch { z-index: 1; padding: 3px 10px; border-radius: 999px; background: rgba(0, 0, 0, .45); font-size: .68em; font-weight: 700; margin-top: auto; }
+.cpm-brand { z-index: 1; font-family: "Space Mono", monospace; font-size: .5em; letter-spacing: .25em; opacity: .7; }
+.match-line { display: inline-flex; align-items: center; gap: .4em; flex-wrap: wrap; }
+.match-vs { opacity: .7; }
