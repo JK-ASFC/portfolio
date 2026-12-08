@@ -83,6 +83,35 @@
     if (s.year) { g.font = "26px 'Space Mono', monospace"; g.fillText(String(s.year), x + w / 2, y + h - 36); }
     g.textAlign = "left";
   }
+  /** ⚽ Affiche d'un match : terrain, logo domicile en haut, « VS », logo extérieur en bas (initiales si le logo ne peut pas être dessiné). */
+  function matchPoster(g, s, x, y, w, h, imgs) {
+    const m = s.teams || {}, teams = [m.home || { name: "?" }, m.away || { name: "?" }];
+    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#0b3f2c" : "#0d4a33"; g.fillRect(x, y + (h / 8) * i, w, h / 8 + 1); }
+    g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2); g.stroke();
+    g.beginPath(); g.arc(x + w / 2, y + h / 2, 48, 0, 7); g.stroke();
+    g.textAlign = "center"; g.fillStyle = "#fff";
+    g.font = "700 22px 'Space Mono', monospace"; g.fillText(lines(g, "⚽ " + (m.comp || "MATCH").toUpperCase(), w - 40, 1)[0], x + w / 2, y + 44);
+    const size = 150;
+    teams.forEach((t, i) => {
+      const cy = y + (i ? h - 140 : 150), img = imgs[i];
+      if (img) {
+        const r = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+        g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 18;
+        g.drawImage(img, x + w / 2 - (img.naturalWidth * r) / 2, cy - (img.naturalHeight * r) / 2 - 20, img.naturalWidth * r, img.naturalHeight * r); g.restore();
+      } else {
+        const hue = [...String(t.name)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+        g.beginPath(); g.arc(x + w / 2, cy - 20, size / 2, 0, 7); g.fillStyle = `hsl(${hue},65%,40%)`; g.fill();
+        g.lineWidth = 5; g.strokeStyle = "rgba(255,255,255,.8)"; g.stroke();
+        const ini = String(t.name || "?").replace(/^(FC|AS|SC|AC|RC|OGC|US|Stade|Olympique)\s+/i, "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+        g.fillStyle = "#fff"; g.font = "64px Audiowide, sans-serif"; g.fillText(ini, x + w / 2, cy + 2);
+      }
+      g.fillStyle = "#fff"; g.font = "700 30px 'Space Grotesk', sans-serif";
+      g.fillText(lines(g, t.name, w - 40, 1)[0] || "", x + w / 2, cy + size / 2 + 22);
+    });
+    g.font = "54px Audiowide, sans-serif"; g.fillStyle = "#ffc93c"; g.fillText("VS", x + w / 2, y + h / 2 + 19);
+    g.textAlign = "left";
+  }
   function chip(g, x, y, txt, opt = {}) {
     g.font = "600 28px 'Space Grotesk', sans-serif";
     const w = g.measureText(txt).width + 36;
@@ -114,11 +143,13 @@
 
     // affiche
     const px = 60, py = 150, pw = 400, ph = 600;
-    const real = await loadImg(s.posterUrl);
-    const yt = !real && s.trailer ? await loadImg(C().ytThumb(s.trailer)) : null;
+    const isMatch = s.kind === "match" && s.teams && s.teams.home;
+    const crests = isMatch ? await Promise.all([s.teams.home.badge, s.teams.away.badge].map((u) => (C().okBadge(u) ? loadImg(u) : null))) : null;
+    const real = isMatch ? null : await loadImg(s.posterUrl);
+    const yt = !real && !isMatch && s.trailer ? await loadImg(C().ytThumb(s.trailer)) : null;
     g.save(); g.shadowColor = "rgba(0,0,0,.8)"; g.shadowBlur = 50; g.shadowOffsetY = 20; rr(g, px, py, pw, ph, 20); g.fillStyle = "#111"; g.fill(); g.restore();
     g.save(); rr(g, px, py, pw, ph, 20); g.clip();
-    if (real) cover(g, real, px, py, pw, ph); else genPoster(g, s, px, py, pw, ph, yt);
+    if (isMatch) matchPoster(g, s, px, py, pw, ph, crests); else if (real) cover(g, real, px, py, pw, ph); else genPoster(g, s, px, py, pw, ph, yt);
     g.restore();
     rr(g, px, py, pw, ph, 20); g.strokeStyle = "rgba(255,201,60,.45)"; g.lineWidth = 3; g.stroke();
 
@@ -139,15 +170,16 @@
     y += 112; g.font = "104px Audiowide, sans-serif"; g.fillStyle = "#ffc93c"; g.fillText(timeTxt(d, lang), ix, y);
     if (y < py + ph - 10) {
       y += 60; g.font = "600 28px 'Space Grotesk', sans-serif"; g.fillStyle = "rgba(246,238,220,.75)";
-      g.fillText(`🔊 ${L.audio[s.audio || "vf"] || "VF"}${s.edition ? " · " + s.edition : ""}`, ix, y);
+      g.fillText(isMatch ? (s.teams.channel ? `📺 ${s.teams.channel}` : "") : `🔊 ${L.audio[s.audio || "vf"] || "VF"}${s.edition ? " · " + s.edition : ""}`, ix, y);
     }
 
     // pastilles
     y = Math.max(py + ph, y) + 50;
     let x = 60;
     const P = C().PLATFORMS[s.platform];
-    const chips = [[`⏱ ${C().fmtDuration(s.durationMin)}`], s.genre ? [s.genre] : null, [(C().AGES[s.age] || C().AGES.tp)[fr ? "fr" : "en"]], s.year ? [String(s.year)] : null,
-      P && s.platform !== "none" && s.platform !== "other" ? [P.name, { bg: P.color, ink: P.ink }] : null].filter(Boolean);
+    const chips = (isMatch ? [[`⏱ ${C().fmtDuration(s.durationMin)}`], s.genre ? [`⚽ ${s.genre}`] : null, s.teams.channel ? [`📺 ${s.teams.channel}`, { bg: "#ffc93c", ink: "#1a030b" }] : null]
+      : [[`⏱ ${C().fmtDuration(s.durationMin)}`], s.genre ? [s.genre] : null, [(C().AGES[s.age] || C().AGES.tp)[fr ? "fr" : "en"]], s.year ? [String(s.year)] : null,
+        P && s.platform !== "none" && s.platform !== "other" ? [P.name, { bg: P.color, ink: P.ink }] : null]).filter(Boolean);
     chips.forEach(([t, o]) => { g.font = "600 28px 'Space Grotesk', sans-serif"; const w = g.measureText(t).width + 36; if (x + w > W - 60) { x = 60; y += 62; } x += chip(g, x, y, t, o) + 14; });
     y += 50;
 
@@ -181,11 +213,17 @@
     g.font = "24px 'Space Mono', monospace"; g.fillStyle = "#ffc93c"; g.fillText(lines(g, site().replace(/^https?:\/\//, "").replace(/\/$/, ""), W - tx - 70, 1)[0] || "", tx, H - 60);
 
     const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
-    return { blob, url: URL.createObjectURL(blob), poster: !!real || !s.posterUrl };
+    return { blob, url: URL.createObjectURL(blob), poster: isMatch ? crests.every(Boolean) || !(s.teams.home.badge || s.teams.away.badge) : !!real || !s.posterUrl };
   }
 
   const fileName = (s, lang) => `leone-cinema-${String(s.title).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "seance"}-${new Date(s.startsAt).toISOString().slice(0, 10)}-${lang}.png`;
-  const caption = (s, lang) => { const L = TX[lang], d = new Date(s.startsAt); return `${fill(L.capT, { t: s.title + (s.episode ? " · " + s.episode : ""), d: lang === "fr" ? dayTxt(d, lang).toLowerCase() : dayTxt(d, lang), h: timeTxt(d, lang) })}\n${fill(L.capP, { u: site() + "#/cinema" })}`; };
+  const caption = (s, lang) => {
+    const L = TX[lang], d = new Date(s.startsAt), m = s.kind === "match" && s.teams ? s.teams : null;
+    const t = s.title + (s.episode ? " · " + s.episode : "") + (m && m.comp ? ` (${m.comp})` : "");
+    let first = fill(L.capT, { t, d: lang === "fr" ? dayTxt(d, lang).toLowerCase() : dayTxt(d, lang), h: timeTxt(d, lang) });
+    if (m) first = first.replace(/^🎬/, "⚽") + (m.channel ? ` 📺 ${m.channel}` : "");
+    return `${first}\n${fill(L.capP, { u: site() + "#/cinema" })}`;
+  };
 
   /** Boîte de dialogue : aperçu, téléchargement FR / EN, partage direct (téléphone) et message à coller. */
   async function open(c, s) {
