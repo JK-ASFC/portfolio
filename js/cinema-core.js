@@ -25,7 +25,7 @@
   const fmtDuration = (min) => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`; };
 
   /* ---------- Matchs de foot : deux équipes (nom + logo), une compétition, une chaîne ---------- */
-  const okBadge = (u) => /^https:\/\/(www\.|r2\.)?thesportsdb\.com\/[^\s"'<>]+$/.test(u || "") && String(u).length <= 500;
+  const okBadge = (u) => /^https:\/\/((www\.|r2\.)?thesportsdb\.com|upload\.wikimedia\.org)\/[^\s"'<>]+$/.test(u || "") && String(u).length <= 500;
   const initials = (n) => String(n || "?").replace(/^(FC|AS|SC|AC|RC|OGC|US|Stade|Olympique)\s+/i, "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
   const hueOf = (t) => [...String(t || "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);
   /** Écusson : le logo s'il existe (l'écusson généré reste dessous si l'image ne charge pas). */

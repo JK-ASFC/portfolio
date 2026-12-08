@@ -4221,7 +4221,7 @@ end $$;
 
 -- =====================================================================
 -- Cinéma : ⚽ matchs de foot (deux équipes avec leur logo, compétition, chaîne)
--- teams = { home: { name, badge }, away: { name, badge }, comp, channel } — logos TheSportsDB uniquement
+-- teams = { home: { name, badge }, away: { name, badge }, comp, channel } — logos TheSportsDB ou Wikimedia uniquement
 -- =====================================================================
 alter table public.cinema_sessions add column if not exists teams jsonb not null default '{}'::jsonb;
 create or replace function public.leone_valid_teams(t jsonb)
@@ -4229,8 +4229,8 @@ returns boolean language sql immutable as $$
   select jsonb_typeof(t) = 'object' and (t = '{}'::jsonb or (
     jsonb_typeof(t->'home') = 'object' and jsonb_typeof(t->'away') = 'object'
     and length(trim(coalesce(t->'home'->>'name', ''))) between 1 and 60 and length(trim(coalesce(t->'away'->>'name', ''))) between 1 and 60
-    and coalesce(t->'home'->>'badge', '') ~ '^(|https://(www\.|r2\.)?thesportsdb\.com/[^\s"<>'']+)$' and length(coalesce(t->'home'->>'badge', '')) <= 500
-    and coalesce(t->'away'->>'badge', '') ~ '^(|https://(www\.|r2\.)?thesportsdb\.com/[^\s"<>'']+)$' and length(coalesce(t->'away'->>'badge', '')) <= 500
+    and coalesce(t->'home'->>'badge', '') ~ '^(|https://((www\.|r2\.)?thesportsdb\.com|upload\.wikimedia\.org)/[^\s"<>'']+)$' and length(coalesce(t->'home'->>'badge', '')) <= 500
+    and coalesce(t->'away'->>'badge', '') ~ '^(|https://((www\.|r2\.)?thesportsdb\.com|upload\.wikimedia\.org)/[^\s"<>'']+)$' and length(coalesce(t->'away'->>'badge', '')) <= 500
     and length(coalesce(t->>'comp', '')) <= 60 and length(coalesce(t->>'channel', '')) <= 40));
 $$;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_teams_check;

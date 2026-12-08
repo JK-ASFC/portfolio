@@ -61,7 +61,7 @@
     teams: r.kind === "match" && r.teams && r.teams.home ? r.teams : null
   });
   /** Match : { home: { name, badge }, away: { name, badge }, comp, channel } nettoyé. */
-  const cleanTeam = (t) => ({ name: String((t && t.name) || "").trim().slice(0, 60), badge: /^https:\/\/(www\.|r2\.)?thesportsdb\.com\/[^\s"'<>]+$/.test((t && t.badge) || "") && t.badge.length <= 500 ? t.badge : "" });
+  const cleanTeam = (t) => ({ name: String((t && t.name) || "").trim().slice(0, 60), badge: /^https:\/\/((www\.|r2\.)?thesportsdb\.com|upload\.wikimedia\.org)\/[^\s"'<>]+$/.test((t && t.badge) || "") && t.badge.length <= 500 ? t.badge : "" });
   const cleanTeams = (m) => {
     if (!m) return null;
     const home = cleanTeam(m.home), away = cleanTeam(m.away);

@@ -173,7 +173,7 @@
       if (q.length < 2) return;
       res.innerHTML = `<p class="card-meta">⏳</p>`;
       try {
-        const list = await S.searchTeams(q);
+        const list = await S.searchTeams(q, fr(c) ? "fr" : "en");
         res.innerHTML = list.length ? list.map((t, i) => `<button type="button" class="cf-res cm-pick" data-mside="${side}" data-mi="${i}">${C().crestHTML(t, "crest-md")}<span><strong>${c.esc(t.name)}</strong><small>${c.esc([t.league, t.country].filter(Boolean).join(" · "))}</small></span></button>`).join("") : `<p class="card-meta">${c.esc(L.none)} ${c.esc(L.mNoLogo)}</p>`;
         res._list = list;
         C().bindPosters(res);
