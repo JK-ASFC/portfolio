@@ -4236,6 +4236,45 @@ $$;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_teams_check;
 alter table public.cinema_sessions add constraint cinema_sessions_teams_check check (public.leone_valid_teams(teams));
 
+-- ⚽ recherche des équipes et de leur logo PAR LA BASE (le navigateur ne peut pas appeler TheSportsDB directement).
+-- Utilise l'extension « http » de Supabase ; résultats gardés 7 jours ; 30 nouvelles recherches / heure / connexion.
+do $$ begin create extension if not exists http with schema extensions; exception when others then raise notice 'http indisponible : %', sqlerrm; end $$;
+create table if not exists public.sports_team_cache (
+  q text primary key, data jsonb not null default '[]'::jsonb, ip_hash text, at timestamptz not null default now()
+);
+alter table public.sports_team_cache enable row level security;
+revoke all on public.sports_team_cache from anon, authenticated;
+create or replace function public.sports_search_teams(p_q text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare qq text := lower(regexp_replace(trim(coalesce(p_q, '')), '\s+', ' ', 'g')); iph text := public.leone_client_ip_hash();
+  k text; r record; j jsonb; res jsonb;
+begin
+  if length(qq) not between 2 and 40 then raise exception 'INVALID'; end if;
+  select data into res from sports_team_cache where sports_team_cache.q = qq and at > now() - interval '7 days';
+  if found then return res; end if;
+  if iph is not null and (select count(*) from sports_team_cache where ip_hash = iph and at > now() - interval '1 hour') >= 30 then raise exception 'RATE_LIMIT'; end if;
+  begin perform http_set_curlopt('CURLOPT_TIMEOUT', '6'); exception when others then null; end;
+  foreach k in array array['123', '3'] loop
+    begin
+      select * into r from http_get('https://www.thesportsdb.com/api/v1/json/' || k || '/searchteams.php?t=' || urlencode(qq));
+      if r.status = 200 and r.content is not null then j := r.content::jsonb; exit; end if;
+    exception when others then j := null;
+    end;
+  end loop;
+  if j is null then raise exception 'NETWORK'; end if;
+  select coalesce(jsonb_agg(x), '[]'::jsonb) into res from (
+    select jsonb_build_object('name', left(t->>'strTeam', 60), 'league', coalesce(t->>'strLeague', ''), 'country', coalesce(t->>'strCountry', ''),
+                              'badge', coalesce(nullif(t->>'strBadge', ''), t->>'strTeamBadge', '')) as x
+    from jsonb_array_elements(case when jsonb_typeof(j->'teams') = 'array' then j->'teams' else '[]'::jsonb end) t
+    where coalesce(t->>'strSport', 'Soccer') = 'Soccer' and coalesce(t->>'strTeam', '') <> '' limit 8) s;
+  insert into sports_team_cache (q, data, ip_hash, at) values (qq, res, iph, now())
+    on conflict (q) do update set data = excluded.data, ip_hash = excluded.ip_hash, at = excluded.at;
+  return res;
+end;
+$$;
+revoke all on function public.sports_search_teams(text) from public;
+grant execute on function public.sports_search_teams(text) to anon, authenticated;
+
 -- un voisin programme un match (mêmes règles qu'un film : créneau libre, 3 séances à venir max par appareil)
 create or replace function public.cinema_program_match(p_device text, p_home text, p_home_badge text, p_away text, p_away_badge text,
   p_comp text, p_channel text, p_start timestamptz, p_duration int, p_name text)

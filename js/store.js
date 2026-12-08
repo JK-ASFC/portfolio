@@ -1046,6 +1046,8 @@
         p_overview: (d.overview || "").slice(0, 1200), p_runtime: d.runtime || null, p_genre: d.genre || "", p_age: d.age || "tp", p_trailer: d.trailer || "",
         p_platform: d.platform || "other", p_start: d.start, p_audio: d.audio || "vf", p_name: d.name || "", p_episode: d.episode || "" });
     },
+    /** ⚽ Équipes + logos, recherchés par la base (TheSportsDB). */
+    async sportsTeams(q) { if (!REMOTE) throw fail("ONLINE"); return (await rpc("sports_search_teams", { p_q: q })) || []; },
     /** Programmer un match de foot (deux équipes + logos, compétition, chaîne). */
     async cinemaProgramMatch(d) {
       if (!REMOTE) throw fail("ONLINE");
