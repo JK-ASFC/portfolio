@@ -1504,7 +1504,7 @@ alter table public.cinema_sessions drop constraint if exists cinema_sessions_epi
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_parts_check;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_break_min_check;
 alter table public.cinema_sessions drop constraint if exists cinema_sessions_duration_min_check;
-alter table public.cinema_sessions add constraint cinema_sessions_kind_check check (kind in ('film', 'serie', 'marathon'));
+alter table public.cinema_sessions add constraint cinema_sessions_kind_check check (kind in ('film', 'serie', 'marathon', 'match'));
 alter table public.cinema_sessions add constraint cinema_sessions_episode_check check (length(episode) <= 80);
 alter table public.cinema_sessions add constraint cinema_sessions_parts_check check (public.leone_valid_parts(parts));
 alter table public.cinema_sessions add constraint cinema_sessions_break_min_check check (break_min between 0 and 60);
@@ -4218,6 +4218,59 @@ begin
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;
+
+-- =====================================================================
+-- Cinéma : ⚽ matchs de foot (deux équipes avec leur logo, compétition, chaîne)
+-- teams = { home: { name, badge }, away: { name, badge }, comp, channel } — logos TheSportsDB uniquement
+-- =====================================================================
+alter table public.cinema_sessions add column if not exists teams jsonb not null default '{}'::jsonb;
+create or replace function public.leone_valid_teams(t jsonb)
+returns boolean language sql immutable as $$
+  select jsonb_typeof(t) = 'object' and (t = '{}'::jsonb or (
+    jsonb_typeof(t->'home') = 'object' and jsonb_typeof(t->'away') = 'object'
+    and length(trim(coalesce(t->'home'->>'name', ''))) between 1 and 60 and length(trim(coalesce(t->'away'->>'name', ''))) between 1 and 60
+    and coalesce(t->'home'->>'badge', '') ~ '^(|https://(www\.|r2\.)?thesportsdb\.com/[^\s"<>'']+)$' and length(coalesce(t->'home'->>'badge', '')) <= 500
+    and coalesce(t->'away'->>'badge', '') ~ '^(|https://(www\.|r2\.)?thesportsdb\.com/[^\s"<>'']+)$' and length(coalesce(t->'away'->>'badge', '')) <= 500
+    and length(coalesce(t->>'comp', '')) <= 60 and length(coalesce(t->>'channel', '')) <= 40));
+$$;
+alter table public.cinema_sessions drop constraint if exists cinema_sessions_teams_check;
+alter table public.cinema_sessions add constraint cinema_sessions_teams_check check (public.leone_valid_teams(teams));
+
+-- un voisin programme un match (mêmes règles qu'un film : créneau libre, 3 séances à venir max par appareil)
+create or replace function public.cinema_program_match(p_device text, p_home text, p_home_badge text, p_away text, p_away_badge text,
+  p_comp text, p_channel text, p_start timestamptz, p_duration int, p_name text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare dev text; sid uuid; iph text := public.leone_client_ip_hash(); dur int := case when p_duration between 60 and 240 then p_duration else 120 end;
+  h text := left(regexp_replace(trim(coalesce(p_home, '')), '\s+', ' ', 'g'), 60); a text := left(regexp_replace(trim(coalesce(p_away, '')), '\s+', ' ', 'g'), 60);
+  t jsonb;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or h = '' or a = ''
+     or p_start is null or p_start < now() + interval '10 minutes' or p_start > now() + interval '120 days' then raise exception 'INVALID'; end if;
+  t := jsonb_build_object('home', jsonb_build_object('name', h, 'badge', coalesce(p_home_badge, '')),
+                          'away', jsonb_build_object('name', a, 'badge', coalesce(p_away_badge, '')),
+                          'comp', left(trim(coalesce(p_comp, '')), 60), 'channel', left(trim(coalesce(p_channel, '')), 40));
+  if not public.leone_valid_teams(t) then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if exists (select 1 from cinema_sessions s where s.status = 'scheduled'
+               and tstzrange(s.starts_at - make_interval(mins => s.preshow_min), s.starts_at + make_interval(mins => s.duration_min))
+                   && tstzrange(p_start - interval '15 minutes', p_start + make_interval(mins => dur)))
+     or exists (select 1 from cinema_room_requests r where r.status = 'approved'
+               and tstzrange(r.starts_at, r.ends_at) && tstzrange(p_start - interval '15 minutes', p_start + make_interval(mins => dur))) then
+    raise exception 'BUSY';
+  end if;
+  if (select count(*) from cinema_session_owners o join cinema_sessions s on s.id = o.session_id
+       where o.device_hash = dev and s.status = 'scheduled' and s.starts_at > now()) >= 3 then raise exception 'LIMIT'; end if;
+  if iph is not null and (select count(*) from cinema_session_owners where ip_hash = iph and created_at > now() - interval '1 day') >= 8 then raise exception 'RATE_LIMIT'; end if;
+  insert into cinema_sessions (title, duration_min, genre, age, synopsis, platform, starts_at, preshow_min, kind, audio, host_name, capacity, teams)
+  values (left(h || ' – ' || a, 120), dur, left(coalesce(nullif(t->>'comp', ''), 'Football'), 60), 'tp', '', 'other', p_start, 15, 'match', 'vf',
+          left(regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'), 40), 0, t)
+  returning id into sid;
+  insert into cinema_session_owners (session_id, device_hash, ip_hash) values (sid, dev, iph);
+  return sid;
+end;
+$$;
+revoke all on function public.cinema_program_match(text, text, text, text, text, text, text, timestamptz, int, text) from public;
+grant execute on function public.cinema_program_match(text, text, text, text, text, text, text, timestamptz, int, text) to anon, authenticated;
 
 -- -------------------------------------------------------------
 -- Donner les droits PROPRIÉTAIRE (une seule fois, pour ton propre compte).

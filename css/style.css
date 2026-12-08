@@ -1795,3 +1795,15 @@ html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
 .cs-review { margin: 10px 0; padding: 14px 16px; border: 2px solid var(--ink); border-radius: 16px; background: var(--paper); box-shadow: 3px 3px 0 var(--sun); }
 .cs-review blockquote { margin: 8px 0 4px; font-size: 1.05rem; font-style: italic; }
 .cs-review-st { color: #e0a100; letter-spacing: 1px; }
+
+/* ⚽ Planifier un match */
+.cine-modesw { margin-bottom: 12px; }
+.cm-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .cm-teams { grid-template-columns: 1fr; } }
+.cm-team { border: 1px solid var(--line, rgba(127, 127, 127, .3)); border-radius: 12px; padding: 10px; min-width: 0; }
+.cm-team legend { font-weight: 700; padding: 0 6px; }
+.cm-res .cf-res { align-items: center; }
+.cm-picked { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 8px 0 0; }
+.cm-preview { display: flex; justify-content: center; margin: 10px 0; }
+.cm-preview .cine-poster { width: min(220px, 60vw); font-size: 15px; }
+.cf-match { border: 1px solid var(--line, rgba(127, 127, 127, .3)); border-radius: 12px; padding: 10px; }
