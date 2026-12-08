@@ -1,5 +1,6 @@
 /* LEONE — ⚽ recherche d'équipes de foot et de leur logo.
-   1. TheSportsDB (gratuit, sans compte) : on essaie la clé publique actuelle (123) puis l'ancienne (3) ;
+   1. TheSportsDB (gratuit, sans compte), interrogé par la base Supabase (le navigateur ne peut pas l'appeler directement),
+      puis directement au cas où (clé publique actuelle 123, puis l'ancienne 3) ;
    2. en secours, Wikipédia (l'image de la fiche du club, hébergée sur Wikimedia).
    Si rien ne répond, on garde le nom tapé : un écusson est généré avec les initiales. */
 (function () {
@@ -46,7 +47,8 @@
     if (q.length < 2) return [];
     const k = q.toLowerCase();
     if (cache.has(k)) return cache.get(k);
-    const sources = [() => fromSportsDb(q, "123"), () => fromSportsDb(q, "3"), () => fromWikipedia(q, lang === "en" ? "en" : "fr"), () => fromWikipedia(q, lang === "en" ? "fr" : "en")];
+    const fromBase = async () => ((window.Store && Store.sportsTeams ? await Store.sportsTeams(q) : []) || []).map((t) => ({ name: String(t.name || "").slice(0, 60), league: String(t.league || ""), country: String(t.country || ""), badge: okBadge(t.badge) ? t.badge : "" }));
+    const sources = [fromBase, () => fromSportsDb(q, "123"), () => fromSportsDb(q, "3"), () => fromWikipedia(q, lang === "en" ? "en" : "fr"), () => fromWikipedia(q, lang === "en" ? "fr" : "en")];
     let answered = false, best = [];
     for (const src of sources) {
       try {
