@@ -143,7 +143,7 @@
           <h3>${esc(loc(ev, "title"))}</h3>
           <div class="card-meta">${esc(cap(fmtDay(d)))} · ${esc(fmtTime(d))}</div>
           ${loc(ev, "location") ? `<div class="card-meta">${esc(loc(ev, "location"))}</div>` : ""}
-          <div class="card-foot"><span class="going-count">${esc(tp("participants", st.headcount))}</span><span aria-hidden="true">→</span></div>
+          <div class="card-foot"><span class="going-count">${esc(ev.infoOnly ? t("ev.infoTag") : tp("participants", st.headcount))}</span><span aria-hidden="true">→</span></div>
         </div>
       </a>`;
   }
@@ -179,7 +179,7 @@
       <div class="countdown">
         ${["d", "h", "m", "s"].map((u) => `<div><strong data-u="${u}">00</strong><span>${esc(t(`cd.${u}`))}</span></div>`).join("")}
       </div>
-      <a class="btn btn-primary" href="#/event/${encodeURIComponent(next.id)}">${esc(t(answered.has(next.id) ? "next.answered" : "next.cta"))}</a>`;
+      <a class="btn btn-primary" href="#/event/${encodeURIComponent(next.id)}">${esc(t(next.infoOnly ? "next.info" : answered.has(next.id) ? "next.answered" : "next.cta"))}</a>`;
     const tick = () => {
       const ms = Math.max(0, d - new Date());
       const u = { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60 };
@@ -249,7 +249,7 @@
             <span class="fact">${esc(cap(fmtDay(d)))}</span>
             <span class="fact">${esc(fmtTime(d))}${end ? ` – ${esc(fmtTime(end))}` : ""}</span>
             ${loc(ev, "location") ? `<span class="fact">${esc(loc(ev, "location"))}</span>` : ""}
-            <span class="fact">${esc(tp("participants", st.headcount))}${ev.capacity ? ` / ${Number(ev.capacity)}` : ""}</span>
+            ${ev.infoOnly ? `<span class="fact">${esc(t("ev.infoTag"))}</span>` : `<span class="fact">${esc(tp("participants", st.headcount))}${ev.capacity ? ` / ${Number(ev.capacity)}` : ""}</span>`}
           </div>
           ${loc(ev, "description") ? `<p class="desc">${esc(loc(ev, "description"))}</p>` : ""}
           ${past ? "" : LEONE_COMM.calendarHTML(ctx, ev)}
@@ -261,10 +261,10 @@
         <div>
           ${items.length ? `<div class="panel reveal"><h2>${esc(t("ev.needs"))}</h2><div class="needs">${needsHTML}</div></div>` : ""}
           ${funded.length ? `<div class="panel reveal"><h2>🪙 ${esc(t("pot.eventFunded"))}</h2>${ledgerHTML(funded, [], false)}<p class="ledger-total">${esc(money(funded.reduce((n, e) => n + e.cents, 0)))}</p><a class="link" href="#/pot">${esc(t("pot.see"))}</a></div>` : ""}
-          <div class="panel reveal">
+          ${ev.infoOnly ? "" : `<div class="panel reveal">
             <h2>${esc(t("ev.who"))} <span class="going-count">· ${esc(tp("responses", st.replies))}</span></h2>
             ${st.attendees.length ? `<ul class="people">${peopleHTML}</ul>` : `<p class="card-meta">${esc(t("ev.nobody"))}</p>`}
-          </div>
+          </div>`}
           <div id="galleryBox"></div>
         </div>
         <div class="sticky"><div class="panel" id="rsvpPanel"></div></div>
@@ -279,6 +279,8 @@
     const panel = $("#rsvpPanel");
     if (past) {
       panel.innerHTML = `<h2>${esc(t("ev.pastT"))}</h2><p class="card-meta">${esc(t("ev.pastP"))}</p>`;
+    } else if (ev.infoOnly) {
+      panel.innerHTML = `<div class="ev-info"><h2>${esc(t("ev.infoT"))}</h2><p>${esc(t("ev.infoP"))}</p></div>`;
     } else if (mine && !editing) {
       const brings = Object.entries(mine.items || {}).map(([iid, q]) => `${q}× ${itemLabel(iid)}`);
       if (mine.other) brings.push(mine.other);
@@ -577,7 +579,12 @@
     { name: t("tpl.tourn"), data: { emoji: "🏆", title: "Tournoi", title_en: "Tournament", theme: "ocean", allowGuests: false, category: "Jeux", category_en: "Games",
       description: "Tournoi dans la salle commune : inscris-toi et viens jouer !", description_en: "Tournament in the common room: sign up and come play!",
       items: [["🥤", "Boissons", "Drinks", 3], ["🍪", "Snacks", "Snacks", 3]].map(([emoji, label, label_en, needed]) => ({ emoji, label, label_en, needed })),
-      questions: [{ label: "Niveau", label_en: "Level", type: "choice", options: ["Débutant", "Moyen", "Pro"], options_en: ["Beginner", "Average", "Pro"] }] } }
+      questions: [{ label: "Niveau", label_en: "Level", type: "choice", options: ["Débutant", "Moyen", "Pro"], options_en: ["Beginner", "Average", "Pro"] }] } },
+    { name: t("tpl.sapin"), data: { emoji: "🎄", title: "On décore le sapin !", title_en: "Let's decorate the tree!", theme: "forest", allowGuests: true, infoOnly: true,
+      category: "Noël", category_en: "Christmas", location: "Hall de la résidence", location_en: "Residence lobby",
+      description: "Le sapin de la résidence est installé ! Pour ceux qui le souhaitent, venez le décorer ensemble : boules, guirlandes, petites décorations faites maison… tout est bienvenu. Pas besoin de s'inscrire, passe quand tu veux et apporte une décoration si tu en as une. Les enfants sont les bienvenus ! 🎅✨",
+      description_en: "The residence Christmas tree is up! If you'd like, come and decorate it together: baubles, tinsel, small homemade decorations… everything is welcome. No need to sign up, drop by whenever you like and bring a decoration if you have one. Kids are very welcome! 🎅✨",
+      items: [], questions: [] } }
   ];
   function renderEditor(ev) {
     const isNew = !ev;
@@ -611,6 +618,7 @@
           </div>
           <label class="check" style="align-self:end"><input type="checkbox" name="allowGuests" ${ev.allowGuests ? "checked" : ""}> <span>${esc(t("ed.guests"))}</span></label>
         </div>
+        <label class="check"><input type="checkbox" name="infoOnly" ${ev.infoOnly ? "checked" : ""}> <span><strong>${esc(t("ed.infoOnly"))}</strong><br><small class="card-meta">${esc(t("ed.infoOnlyHint"))}</small></span></label>
 
         <details class="fieldset" ${ev.title_en ? "open" : ""}>
           <summary>${esc(t("ed.enLegend"))}</summary>
@@ -720,6 +728,7 @@
         description: form.description.value.trim(), description_en: form.description_en.value.trim(),
         theme: form.theme.value || "sunset",
         allowGuests: form.allowGuests.checked,
+        infoOnly: form.infoOnly.checked,
         items, questions
       };
       return data;

@@ -77,9 +77,86 @@
         <span class="santa-chip">👥 ${c.esc(c.tp("santa.count", st.count || 0))}</span>
         <span class="santa-chip ${drawn ? "is-drawn" : "is-open"}">${drawn ? "🎲 " + c.esc(c.t("santa.drawn")) : "✍️ " + c.esc(c.t("santa.open"))}</span>
       </div>
-      <div class="santa-main">${main}</div>`;
+      <div class="santa-main">${main}</div>
+      ${window.LEONE_SHAREVIS ? `<p class="santa-share">${visBtn(c)}</p>` : ""}`;
     bind(c, st);
+    const vb = root.querySelector("[data-santavis]"); if (vb) vb.onclick = () => openVisual(c, st);
   }
+
+  /* ---------- 🖼️ Visuel WhatsApp (image 1080×1350, français ou anglais) : aucun prénom, juste l'invitation ---------- */
+  const VX = {
+    fr: { btn: "🖼️ Visuel WhatsApp", lead: "L'invitation au Secret Santa, prête pour le groupe WhatsApp de la résidence.",
+      kick: "ENTRE VOISINS", title: ["Secret", "Santa"], sub: "de la résidence LEONE", budget: "Budget max {x}", count: "{n} déjà inscrit·e·s",
+      open: "✍️ Inscriptions ouvertes", drawn: "🎲 Le tirage a eu lieu !",
+      steps: ["Inscris-toi sur le site (prénom + idée de cadeau)", "Tirage au sort : chacun pioche un voisin", "Découvre sur ton téléphone à qui tu offres 🎁"],
+      stepsDrawn: ["Ouvre la page Secret Santa du site", "Touche le cadeau pour découvrir ton voisin", "Chut… garde le secret jusqu'à l'échange ! 🤫"],
+      big: "🎅 Je participe !", bigDrawn: "🎁 À qui j'offre ?", small: "Tout se passe sur le site LEONE", smallDrawn: "Ton résultat t'attend sur le site",
+      cap: "🎅 Secret Santa de la résidence ! Budget max {x}. {n}\nInscris-toi ici : {u}", capDrawn: "🎅 Le tirage du Secret Santa a eu lieu ! Découvre à qui tu offres un cadeau : {u}", capN: "Déjà {n} inscrit·e·s." },
+    en: { btn: "🖼️ WhatsApp image", lead: "The Secret Santa invitation, ready for the residence WhatsApp group.",
+      kick: "BETWEEN NEIGHBOURS", title: ["Secret", "Santa"], sub: "at the LEONE residence", budget: "Max budget {x}", count: "{n} already signed up",
+      open: "✍️ Sign-ups open", drawn: "🎲 The draw is done!",
+      steps: ["Sign up on the website (first name + gift idea)", "The draw: everyone gets a neighbour", "Find out on your phone who you're giving to 🎁"],
+      stepsDrawn: ["Open the Secret Santa page on the website", "Tap the gift to find out your neighbour", "Shh… keep it secret until the exchange! 🤫"],
+      big: "🎅 Count me in!", bigDrawn: "🎁 Who am I giving to?", small: "It all happens on the LEONE website", smallDrawn: "Your result is waiting on the website",
+      cap: "🎅 Residence Secret Santa! Max budget {x}. {n}\nSign up here: {u}", capDrawn: "🎅 The Secret Santa draw is done! Find out who you're giving a gift to: {u}", capN: "{n} already signed up." }
+  };
+  const vfill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
+  const eur = (lang, n) => new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "en-GB", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n || 15);
+
+  async function makeVisual(st, lang) {
+    const K = window.LEONE_SHAREVIS.kit, L = VX[lang], W = K.W, H = K.H, drawn = st.status === "drawn";
+    await K.fonts();
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    // nuit d'hiver rouge et vert, flocons
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, "#7a0f1c"); gr.addColorStop(.55, "#3d0a14"); gr.addColorStop(1, "#0c2a1c");
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    gr = g.createRadialGradient(W - 200, 330, 10, W - 200, 330, 520); gr.addColorStop(0, "rgba(255,210,63,.35)"); gr.addColorStop(1, "rgba(255,210,63,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    g.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 90; i++) { g.beginPath(); g.arc(rnd() * W, rnd() * (H - 260), 1.5 + rnd() * 4, 0, 7); g.fill(); }
+    // guirlande lumineuse
+    const bulbs = ["#ffd23f", "#ff4f8b", "#19b5a5", "#9be15d", "#ff5a1f"];
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 10) g.lineTo(x, 22 + Math.sin(x / 45) * 10); g.stroke();
+    for (let x = 20, i = 0; x < W; x += 45, i++) { g.fillStyle = bulbs[i % bulbs.length]; g.beginPath(); g.ellipse(x, 34 + Math.sin(x / 45) * 10, 7, 11, 0, 0, 7); g.fill(); }
+    K.logo(g, 90, 110, "#fff6e8");
+    // petit sapin + cadeaux à droite
+    g.font = "250px serif"; g.textAlign = "center"; g.fillText("🎄", W - 200, 440); g.font = "110px serif"; g.fillText("🎁", W - 320, 520); g.fillText("🎁", W - 90, 530); g.textAlign = "left";
+    // titre
+    g.fillStyle = "#ffd23f"; g.font = "700 26px 'Space Mono', monospace"; g.fillText("🎅 " + L.kick, 60, 220);
+    g.fillStyle = "#fff6e8"; g.font = "150px Audiowide, sans-serif";
+    g.save(); g.shadowColor = "rgba(0,0,0,.45)"; g.shadowOffsetX = 6; g.shadowOffsetY = 6;
+    g.fillText(L.title[0], 60, 370); g.fillStyle = "#ffd23f"; g.fillText(L.title[1], 60, 520); g.restore();
+    g.fillStyle = "#fff6e8"; g.font = "600 40px 'Space Grotesk', sans-serif"; g.fillText(L.sub, 64, 585);
+    // pastilles : budget, inscrits, statut
+    let x = 60, y = 640;
+    const chip = (txt, bg, ink) => { g.font = "700 30px 'Space Grotesk', sans-serif"; const w = g.measureText(txt).width + 44; if (x + w > W - 60) { x = 60; y += 72; } K.rr(g, x, y, w, 58, 29); g.fillStyle = bg; g.fill(); g.fillStyle = ink; g.fillText(txt, x + 22, y + 40); x += w + 16; };
+    chip("💶 " + vfill(L.budget, { x: eur(lang, st.budget) }), "#ffd23f", "#3d0a14");
+    if (st.count) chip("👥 " + vfill(L.count, { n: st.count }), "rgba(255,255,255,.16)", "#fff6e8");
+    chip(drawn ? L.drawn : L.open, drawn ? "#19b5a5" : "#9be15d", "#0c2a1c");
+    // les 3 étapes
+    y += 150;
+    (drawn ? L.stepsDrawn : L.steps).forEach((t, i) => {
+      g.fillStyle = "#c8102e"; g.beginPath(); g.arc(92, y - 12, 32, 0, 7); g.fill(); g.strokeStyle = "#ffd23f"; g.lineWidth = 3; g.stroke();
+      g.fillStyle = "#fff"; g.font = "36px Audiowide, sans-serif"; g.textAlign = "center"; g.fillText(String(i + 1), 92, y + 1); g.textAlign = "left";
+      g.fillStyle = "#fff6e8"; g.font = "600 34px 'Space Grotesk', sans-serif";
+      K.lines(g, t, W - 220, 2).forEach((l, j) => g.fillText(l, 150, y + j * 42));
+      y += 100;
+    });
+    K.qrFooter(g, "#/santa", drawn ? L.bigDrawn : L.big, drawn ? L.smallDrawn : L.small, true);
+    return K.toBlob(cv);
+  }
+  function openVisual(c, st) {
+    window.LEONE_SHAREVIS.open(c, {
+      lead: () => VX[c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "fr" : "en"].lead,
+      name: "leone-secret-santa",
+      make: (l) => makeVisual(st, l),
+      caption: (l) => {
+        const L = VX[l], u = window.LEONE_SHAREVIS.kit.site() + "#/santa";
+        return st.status === "drawn" ? vfill(L.capDrawn, { u }) : vfill(L.cap, { x: eur(l, st.budget), n: st.count ? vfill(L.capN, { n: st.count }) : "", u });
+      }
+    });
+  }
+  const visBtn = (c) => `<button type="button" class="btn btn-sm" data-santavis>${c.esc(VX[c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "fr" : "en"].btn)}</button>`;
 
   function wishForm(c, wish) {
     return `<form class="panel form santa-wish" id="santaWish" novalidate autocomplete="off">
@@ -140,6 +217,7 @@
     if (m !== 11 && m !== 12) { box.innerHTML = ""; return; }
     let st;
     try { st = await Store.santaStatus(); } catch (e) { box.innerHTML = ""; return; }
+    if (!st) { box.innerHTML = ""; return; }
     const drawn = st.status === "drawn";
     if (drawn && !st.me) { box.innerHTML = ""; return; }
     const msg = drawn ? c.t("santa.youGive") : st.me ? c.t("santa.joined", { x: st.me.name }) : c.t("santa.joinT");
@@ -165,6 +243,7 @@
           ${drawn ? `<button class="btn" id="saReset">${c.esc(c.t("asanta.reset"))}</button>`
                   : `<button class="btn btn-primary" id="saDraw" ${n < 3 ? "disabled" : ""}>🎲 ${c.esc(c.t("asanta.draw"))}</button>`}
           <button class="btn btn-danger btn-sm" id="saClear">${c.esc(c.t("asanta.clear"))}</button>
+          ${window.LEONE_SHAREVIS ? visBtn(c) : ""}
         </div>
         ${!drawn && n < 3 ? `<p class="card-meta">${c.esc(c.t("asanta.needThree"))}</p>` : ""}
       </div>
@@ -179,6 +258,7 @@
     if (draw) draw.onclick = () => { if (confirm(c.t("asanta.drawConfirm", { n }))) act(() => Store.santaAdminDraw(), c.t("asanta.drawn")); };
     const reset = c.$("#saReset");
     if (reset) reset.onclick = () => { if (confirm(c.t("asanta.resetConfirm"))) act(() => Store.santaAdminReset()); };
+    const vb = root.querySelector("[data-santavis]"); if (vb) vb.onclick = () => openVisual(c, { status: st.status, budget: st.budget, count: n });
     c.$("#saClear").onclick = () => { if (confirm(c.t("asanta.clearConfirm"))) act(() => Store.santaAdminClear()); };
     root.onclick = (e) => {
       const b = e.target.closest("[data-sarm]");
@@ -186,5 +266,5 @@
     };
   }
 
-  window.LEONE_SANTA = { render, renderHome, renderAdmin };
+  window.LEONE_SANTA = { render, renderHome, renderAdmin, makeVisual };
 })();

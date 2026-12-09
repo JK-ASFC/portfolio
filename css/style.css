@@ -1807,3 +1807,8 @@ html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
 .cm-preview { display: flex; justify-content: center; margin: 10px 0; }
 .cm-preview .cine-poster { width: min(220px, 60vw); font-size: 15px; }
 .cf-match { border: 1px solid var(--line, rgba(127, 127, 127, .3)); border-radius: 12px; padding: 10px; }
+
+/* Événement « juste pour info » (pas d'inscription) */
+.ev-info { border-left: 4px solid var(--accent, #2e7d32); padding: 4px 0 4px 14px; }
+.ev-info h2 { margin-top: 0; }
+.ev-info p { margin: 0; }
