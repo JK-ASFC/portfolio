@@ -222,6 +222,8 @@ begin
   select data into ev from events where id = p_event_id;
   if ev is null then raise exception 'EVENT_NOT_FOUND'; end if;
   if public.leone_event_end(ev) < now() then raise exception 'EVENT_CLOSED'; end if;
+  -- événement « juste pour info » : pas d'inscription
+  if lower(coalesce(ev->>'infoOnly', 'false')) = 'true' then raise exception 'EVENT_CLOSED'; end if;
 
   -- champs
   p_name := trim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));

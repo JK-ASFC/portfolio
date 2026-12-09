@@ -11,7 +11,7 @@
       copy: "📋 Copier le message", copied: "Message copié ✓", wait: "Préparation de l'image…", close: "Fermer",
       btnEv: "🖼️ Visuel à partager", btnBoard: "🖼️ Image du classement",
       leadEv: "L'annonce de l'événement, prête pour le groupe de la résidence.", leadBoard: "Le classement du moment, prêt à partager (pseudos uniquement).",
-      come: "🙋 Dis-nous si tu viens !", answer: "Réponds sur le site", bring: "On a besoin de", places: "{n} places", free: "Ouvert à tous les résidents",
+      come: "🙋 Dis-nous si tu viens !", answer: "Réponds sur le site", infoBig: "ℹ️ Pas besoin de s'inscrire", infoSmall: "Viens si tu en as envie ! Infos sur le site", capEvI: "Infos : {u}", bring: "On a besoin de", places: "{n} places", free: "Ouvert à tous les résidents",
       board: "CLASSEMENT", pts: "pts", top: "Le top {n}", players: "{n} joueurs", play: "🎯 Viens jouer !", playSub: "Pronostics entre voisins sur le site",
       capEv: "{e} {t} — {d} à {h}{l}.", capEvP: "Infos et inscription : {u}", capBoard: "🏆 Classement {lg} : {p} en tête avec {n} pts !", capBoardP: "Viens jouer : {u}",
       at: "à", today: "AUJOURD'HUI", tonight: "CE SOIR", tomorrow: "DEMAIN", soon: "BIENTÔT"
@@ -21,7 +21,7 @@
       copy: "📋 Copy the message", copied: "Message copied ✓", wait: "Preparing the image…", close: "Close",
       btnEv: "🖼️ Image to share", btnBoard: "🖼️ Leaderboard image",
       leadEv: "The event announcement, ready for the residence group.", leadBoard: "Today's leaderboard, ready to share (nicknames only).",
-      come: "🙋 Let us know if you're coming!", answer: "Reply on the website", bring: "We need", places: "{n} spots", free: "Open to all residents",
+      come: "🙋 Let us know if you're coming!", answer: "Reply on the website", infoBig: "ℹ️ No need to sign up", infoSmall: "Come along if you like! Details on the website", capEvI: "Details: {u}", bring: "We need", places: "{n} spots", free: "Open to all residents",
       board: "LEADERBOARD", pts: "pts", top: "Top {n}", players: "{n} players", play: "🎯 Come and play!", playSub: "Predictions between neighbours on the website",
       capEv: "{e} {t} — {d} at {h}{l}.", capEvP: "Details and sign-up: {u}", capBoard: "🏆 {lg} leaderboard: {p} leads with {n} pts!", capBoardP: "Come and play: {u}",
       at: "at", today: "TODAY", tonight: "TONIGHT", tomorrow: "TOMORROW", soon: "COMING UP"
@@ -119,7 +119,7 @@
     let hs = 96; do { g.font = `${hs}px Audiowide, sans-serif`; hs -= 6; } while (g.measureText(hours).width > W - 120 && hs > 40);
     g.fillText(hours, 60, y);
     y += 56; g.font = "600 32px 'Space Grotesk', sans-serif"; g.fillStyle = "#5d5a7d";
-    const where = [loc(ev, "location", fr) ? "📍 " + loc(ev, "location", fr) : "", ev.capacity ? "👥 " + fill(L.places, { n: ev.capacity }) : L.free].filter(Boolean).join("   ");
+    const where = [loc(ev, "location", fr) ? "📍 " + loc(ev, "location", fr) : "", ev.capacity && !ev.infoOnly ? "👥 " + fill(L.places, { n: ev.capacity }) : L.free].filter(Boolean).join("   ");
     g.fillText(lines(g, where, W - 120, 1)[0] || "", 60, y);
     // besoins ou description
     const footTop = H - 230;
@@ -132,7 +132,7 @@
       const room = Math.floor((footTop - y - 30) / 42);
       if (room > 0) { y += 14; lines(g, loc(ev, "description", fr), W - 120, Math.min(4, room)).forEach((l) => { y += 42; g.fillText(l, 60, y); }); }
     }
-    qrFooter(g, "#/event/" + encodeURIComponent(ev.id), L.come, L.answer, false);
+    qrFooter(g, "#/event/" + encodeURIComponent(ev.id), ev.infoOnly ? L.infoBig : L.come, ev.infoOnly ? L.infoSmall : L.answer, false);
     return toBlob(cv);
   }
 
@@ -228,7 +228,7 @@
       make: (l) => makeEvent(ev, l),
       caption: (l) => {
         const L = TX[l], fr = l === "fr", d = new Date(ev.start), where = loc(ev, "location", fr);
-        return `${fill(L.capEv, { e: ev.emoji || "🎉", t: loc(ev, "title", fr), d: fr ? dayTxt(d, fr).toLowerCase() : dayTxt(d, fr), h: timeTxt(d, fr), l: where ? ", " + where : "" })}\n${fill(L.capEvP, { u: site() + "#/event/" + encodeURIComponent(ev.id) })}`;
+        return `${fill(L.capEv, { e: ev.emoji || "🎉", t: loc(ev, "title", fr), d: fr ? dayTxt(d, fr).toLowerCase() : dayTxt(d, fr), h: timeTxt(d, fr), l: where ? ", " + where : "" })}\n${fill(ev.infoOnly ? L.capEvI : L.capEvP, { u: site() + "#/event/" + encodeURIComponent(ev.id) })}`;
       }
     });
   }

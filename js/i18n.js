@@ -493,6 +493,8 @@ window.I18N = {
 
     "card.event": "Événement",
     "card.answered": "✓ Répondu",
+    "ev.infoTag": "ℹ️ Pour info · sans inscription", "ev.infoT": "ℹ️ Juste pour info", "ev.infoP": "Pas besoin de s'inscrire : viens si tu en as envie !", "next.info": "Voir les infos",
+    "ed.infoOnly": "ℹ️ Juste pour info (pas d'inscription)", "ed.infoOnlyHint": "La page montre seulement les infos : pas de formulaire « Je viens », pas de liste de participants.", "tpl.sapin": "Décoration du sapin (info, sans inscription)",
     "participants_sg": "{n} participant",
     "participants_pl": "{n} participants",
     "neighbour": "Un·e voisin·e",
@@ -1156,6 +1158,8 @@ window.I18N = {
 
     "card.event": "Event",
     "card.answered": "✓ Replied",
+    "ev.infoTag": "ℹ️ For info · no sign-up", "ev.infoT": "ℹ️ Just so you know", "ev.infoP": "No need to sign up: come along if you feel like it!", "next.info": "See the details",
+    "ed.infoOnly": "ℹ️ Just for info (no sign-up)", "ed.infoOnlyHint": "The page only shows the details: no “I'm coming” form, no list of participants.", "tpl.sapin": "Tree decorating (info, no sign-up)",
     "participants_sg": "{n} attendee",
     "participants_pl": "{n} attendees",
     "neighbour": "A neighbour",
