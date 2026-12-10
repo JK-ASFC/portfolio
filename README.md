@@ -479,3 +479,10 @@ résidents par lien email.
   `*.supabase.co`, pas de formulaire ni d'objet externe.
 - Tout le contenu affiché est échappé (protection XSS), export CSV protégé contre l'injection de formules.
 - Connexion organisateur : délai croissant après chaque échec.
+
+## 🖨️ Imprimante de la résidence
+
+- Page publique `#/printer` (aussi `#/imprimante`) : le site reconnaît l'appareil (PC Windows, Mac, iPhone, Android) et ouvre directement les bonnes étapes d'installation, avec le bouton de téléchargement du pilote ou de l'appli.
+- Partie « Scanner » : l'adresse mail générique d'où partent les scans, avec un bouton « Copier ».
+- Réglages dans **Organiser → 🖨️ Imprimante** : nom, modèle, emplacement, nom du réseau Wi-Fi (jamais le mot de passe), liens des pilotes (https:// seulement), adresse des scans, « bon à savoir ».
+- **Affiche A4** à imprimer (français + anglais) avec le QR code vers la page : bouton « 🖨️ Affiche à imprimer », puis « Imprimer » ou « Enregistrer en PDF ».

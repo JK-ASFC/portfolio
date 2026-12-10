@@ -482,6 +482,7 @@
     if (sub === "cinema") return LEONE_CINEMA.renderAdmin(ctx, await adminTabs("cinema"));
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (sub === "place") return LEONE_LIFE.renderAdmin(ctx, await adminTabs("place"));
+    if (sub === "printer") return LEONE_PRINTER.renderAdmin(ctx, await adminTabs("printer"));
     if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
@@ -1102,6 +1103,7 @@
         ${tab("infos", "#/admin/infos", t("adm.tabInfos"))}
         ${tab("guide", "#/admin/guide", t("adm.tabGuide"))}
         ${tab("place", "#/admin/place", FRL ? "🌤️ Météo & transports" : "🌤️ Weather & transport")}
+        ${tab("printer", "#/admin/printer", FRL ? "🖨️ Imprimante" : "🖨️ Printer")}
         ${tab("inventory", "#/inventory", t("adm.tabInventory"))}
         ${tab("pot", "#/admin/pot", t("adm.tabPot"))}`)}
       ${group(FRL ? "🎮 Jeux" : "🎮 Games", `
@@ -1299,7 +1301,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games"];
+  const MORE_VIEWS = ["agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1316,10 +1318,11 @@
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
     if (name === "loup-garou") parts[0] = "werewolf";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
+    if (name === "imprimante" || name === "print") parts[0] = "printer";
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
-    if (v !== "admin" && v !== "legal") Store.visitHit(["report"].includes(v) ? "other" : v);
+    if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
     const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
     setMore(false);
@@ -1355,10 +1358,11 @@
       if (v === "agenda") await LEONE_AGENDA.render(ctx);
       if (v === "games") await LEONE_GAMES.render(ctx, parts[1]);
       if (v === "search") await LEONE_SEARCH.render(ctx);
+      if (v === "printer") await LEONE_PRINTER.render(ctx);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)
-      const roots = { home: "#eventList", inventory: "#inventoryRoot", infos: "#infosRoot", pot: "#potRoot", admin: "#adminRoot", ads: "#adsRoot", report: "#reportRoot", polls: "#pollsRoot", guide: "#guideRoot" };
+      const roots = { printer: "#printerRoot", home: "#eventList", inventory: "#inventoryRoot", infos: "#infosRoot", pot: "#potRoot", admin: "#adminRoot", ads: "#adsRoot", report: "#reportRoot", polls: "#pollsRoot", guide: "#guideRoot" };
       const box = roots[v] && $(roots[v]);
       if (box && err.code === "DB_OUTDATED") box.innerHTML = `<div class="empty">⚙️ ${esc(errMsg(err))}</div>`;
       else toast(errMsg(err));

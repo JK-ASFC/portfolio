@@ -1812,3 +1812,57 @@ html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
 .ev-info { border-left: 4px solid var(--accent, #2e7d32); padding: 4px 0 4px 14px; }
 .ev-info h2 { margin-top: 0; }
 .ev-info p { margin: 0; }
+
+/* ============ Imprimante de la résidence ============ */
+.pr-facts h2 { margin-top: 0; }
+.pr-facts-l { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.pr-facts-l span { color: var(--muted); font-size: .9rem; }
+.pr-h { margin: 22px 0 4px; }
+.pr-os { margin-top: 12px; }
+.pr-os summary { cursor: pointer; font-weight: 700; font-size: 1.08rem; list-style-position: inside; }
+.pr-os[open] summary { margin-bottom: 10px; }
+.pr-steps { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; }
+.pr-scan { margin-top: 18px; }
+.pr-mail { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.pr-mail code { font-family: var(--f-mono); font-size: 1rem; background: var(--cream); border: 2px solid var(--ink); border-radius: 10px; padding: 6px 10px; word-break: break-all; }
+.pr-notes { white-space: pre-line; margin: 0; }
+.pr-help { margin-top: 18px; }
+
+/* Affiche A4 (aperçu à l'écran + impression) */
+.pr-dialog .cine-dialog-box { max-width: 760px; }
+.pp-wrap { overflow: auto; margin-top: 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+.pp-sheet { box-sizing: border-box; width: 210mm; min-height: 297mm; padding: 12mm 14mm 10mm; margin: 0 auto; background: #fff; color: #14123a;
+  font-family: var(--f-body); display: flex; flex-direction: column; align-items: center; text-align: center; zoom: .5; }
+.pp-top { display: flex; align-items: center; gap: 4mm; align-self: flex-start; }
+.pp-logo { width: 12mm; height: 12mm; border-radius: 50%; background: repeating-linear-gradient(180deg, transparent 0 58%, #14123a 58% 66%, transparent 66% 74%), linear-gradient(#ffd23f, #ff5a1f 70%); }
+.pp-brand { font-family: var(--f-display); font-size: 11mm; }
+.pp-title { font-family: var(--f-display); font-size: 13mm; line-height: 1.05; margin: 5mm 0 1mm; }
+.pp-title span { display: block; font-size: 8mm; color: #ff5a1f; margin-top: 2mm; }
+.pp-model { font-size: 5mm; font-weight: 700; margin: 0 0 2mm; }
+.pp-qr { width: 70mm; height: 70mm; padding: 3mm; border: 1.2mm solid #14123a; border-radius: 6mm; margin: 3mm 0; }
+.pp-qr svg { width: 100%; height: 100%; display: block; }
+.pp-scan { font-size: 8mm; font-weight: 700; margin: 2mm 0 0; line-height: 1.2; }
+.pp-scan span { display: block; font-size: 6mm; color: #5d5a7d; font-weight: 600; }
+.pp-sub { font-size: 4.2mm; margin: 1.5mm 0 4mm; }
+.pp-oses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; width: 100%; }
+.pp-os { border: .8mm solid #14123a; border-radius: 4mm; padding: 2mm 2mm; display: flex; flex-direction: column; gap: 1mm; }
+.pp-os span { font-size: 7mm; }
+.pp-os strong { font-size: 4.6mm; }
+.pp-os small { font-size: 3.6mm; color: #5d5a7d; }
+.pp-pc { font-size: 4.6mm; margin: 4mm 0 3mm; }
+.pp-pc strong { font-family: var(--f-mono); font-size: 5.4mm; color: #ff5a1f; word-break: break-all; }
+.pp-info { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm; margin-top: auto; }
+.pp-info div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pp-info div { background: #f6eedc; border-radius: 4mm; padding: 2.5mm 5mm; display: flex; flex-direction: column; text-align: left; }
+.pp-info span { font-size: 4mm; color: #5d5a7d; }
+.pp-info strong { font-size: 5.4mm; word-break: break-word; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  body.print-poster > *:not(#printPoster) { display: none !important; }
+  body.print-poster #printPoster { position: static; display: block; border: 0; padding: 0; margin: 0; max-width: none; max-height: none; width: auto; background: #fff; box-shadow: none; }
+  body.print-poster #printPoster::backdrop { display: none; }
+  body.print-poster #printPoster .cine-dialog-box { padding: 0; margin: 0; border: 0; box-shadow: none; max-width: none; background: #fff; }
+  body.print-poster #printPoster .cine-dialog-box > :not(.pp-wrap) { display: none !important; }
+  body.print-poster .pp-wrap { border: 0; margin: 0; overflow: visible; }
+  body.print-poster .pp-sheet { zoom: 1; height: 296mm; min-height: 0; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

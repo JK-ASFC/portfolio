@@ -3313,6 +3313,18 @@ alter table public.announcements add column if not exists urgent boolean not nul
 -- =====================================================================
 insert into public.settings (key, data) values ('place', '{"city": "", "lat": null, "lon": null, "transport": []}'::jsonb) on conflict (key) do nothing;
 
+-- Imprimante de la résidence (page #/printer + affiche) : réglages publics, modifiables par les organisateurs.
+-- Liens d'installation : vides ou https:// uniquement. Jamais de mot de passe Wi-Fi (le site est public).
+insert into public.settings (key, data) values ('printer', '{}'::jsonb) on conflict (key) do nothing;
+alter table public.settings drop constraint if exists settings_printer_ok;
+alter table public.settings add constraint settings_printer_ok check (
+  key <> 'printer' or (
+    coalesce(data->>'win', '') ~ '^(https://[^\s"<>]+)?$' and coalesce(data->>'mac', '') ~ '^(https://[^\s"<>]+)?$'
+    and coalesce(data->>'ios', '') ~ '^(https://[^\s"<>]+)?$' and coalesce(data->>'android', '') ~ '^(https://[^\s"<>]+)?$'
+    and coalesce(data->>'scanEmail', '') ~ '^([^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,})?$'
+  )
+);
+
 -- =====================================================================
 -- Notifications automatiques : tout ce qui est publié, commence ou se termine
 -- part tout seul vers les abonnés (fonction « notify », mode « auto »).

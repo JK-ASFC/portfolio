@@ -1576,6 +1576,29 @@
       if (!REMOTE) { local.write("leone.bdays", local.read("leone.bdays", []).filter((b) => !b.mine)); return; }
       await rpc("birthday_remove", { p_device: device() });
     },
+    /* ----- Imprimante de la résidence (réglages publics, modifiables dans Organiser) ----- */
+    async printerGet() {
+      const def = { name: "", model: "", place: "", place_en: "", wifi: "", win: "", mac: "", ios: "", android: "", scanEmail: "", notes: "", notes_en: "" };
+      if (!REMOTE) return { ...def, ...local.read("leone.printer", {}) };
+      const r = await sb("settings?select=data&key=eq.printer").catch(() => []);
+      return { ...def, ...((r[0] && r[0].data) || {}) };
+    },
+    async printerSave(d) {
+      const txt = (v, n) => String(v || "").replace(/\s+/g, " ").trim().slice(0, n);
+      const url = (v) => { v = String(v || "").trim(); return /^https:\/\/[^\s"<>]+$/.test(v) ? v.slice(0, 300) : ""; };
+      const mail = String(d.scanEmail || "").trim().slice(0, 120);
+      const clean = {
+        name: txt(d.name, 60), model: txt(d.model, 60), place: txt(d.place, 80), place_en: txt(d.place_en, 80), wifi: txt(d.wifi, 40),
+        win: url(d.win), mac: url(d.mac), ios: url(d.ios), android: url(d.android),
+        scanEmail: /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(mail) ? mail : "",
+        notes: String(d.notes || "").trim().slice(0, 400), notes_en: String(d.notes_en || "").trim().slice(0, 400)
+      };
+      if (!REMOTE) { local.write("leone.printer", clean); return clean; }
+      const body = JSON.stringify({ data: clean, updated_at: new Date().toISOString() });
+      const r = await sb("settings?key=eq.printer", { method: "PATCH", body }, true);
+      if (!r || !r.length) await sb("settings", { method: "POST", body: JSON.stringify({ key: "printer", data: clean }) }, true);
+      return clean;
+    },
     /* ----- Météo & transports ----- */
     async placeGet() {
       const def = { city: "", lat: null, lon: null, transport: [] };
