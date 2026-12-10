@@ -171,10 +171,45 @@ def escl_ok(ip):
         return False
 
 
+CAPS = {"at": 0, "v": None}
+
+
+def escl_caps(ip):
+    """Ce que le scanner sait faire (lu sur l'imprimante, gardé 1 h) : résolutions, modes couleur, formats, taille max."""
+    if CAPS["v"] and time.time() - CAPS["at"] < 3600:
+        return CAPS["v"]
+    conn = http.client.HTTPConnection(ip, 80, timeout=8)
+    conn.request("GET", "/eSCL/ScannerCapabilities")
+    r = conn.getresponse()
+    x = r.read().decode("utf-8", "replace")
+    conn.close()
+    if r.status != 200:
+        raise IOError("capacités du scanner illisibles (HTTP %d)" % r.status)
+    num = lambda tag: sorted({int(v) for v in re.findall(r"<[\w]+:%s>\s*(\d+)\s*<" % tag, x)})
+    txt = lambda tag: sorted(set(re.findall(r"<[\w]+:%s>\s*([^<\s]+)\s*<" % tag, x)))
+    caps = {"res": num("XResolution"), "modes": txt("ColorMode"),
+            "formats": set(txt("DocumentFormat")) | set(txt("DocumentFormatExt")),
+            "maxw": (num("MaxWidth") or [2550])[-1], "maxh": (num("MaxHeight") or [3508])[-1]}
+    CAPS.update(at=time.time(), v=caps)
+    return caps
+
+
+def pick_dpi(wanted, supported):
+    """Résolution la plus proche de celle demandée parmi celles que le scanner accepte."""
+    if not supported:
+        return wanted
+    return min(supported, key=lambda r: (abs(r - wanted), r))
+
+
 def escl_scan(ip, color=True, dpi=300):
-    """Scanne la vitre en JPEG (A4) et renvoie les octets de l'image."""
-    dpi = dpi if dpi in (150, 300, 600) else 300
-    w, h = 2480, 3508  # A4 en 1/300 de pouce (unité eSCL)
+    """Scanne la vitre en JPEG (A4, ou la taille max de la vitre) et renvoie (octets, dpi réellement utilisé)."""
+    caps = escl_caps(ip)
+    dpi = pick_dpi(dpi if dpi in (150, 300, 600) else 300, [r for r in caps["res"] if r <= 600] or caps["res"])
+    modes = caps["modes"]
+    mode = "RGB24" if color and ("RGB24" in modes or not modes) else ("Grayscale8" if "Grayscale8" in modes or not modes else modes[0])
+    if caps["formats"] and "image/jpeg" not in caps["formats"]:
+        raise IOError("le scanner ne propose pas le JPEG")
+    w, h = min(2480, caps["maxw"]), min(3507, caps["maxh"])  # A4 en 1/300 de pouce (unité eSCL)
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <scan:ScanSettings xmlns:scan="{ESCL_NS}" xmlns:pwg="{PWG_NS}">
   <pwg:Version>2.0</pwg:Version>
@@ -182,7 +217,7 @@ def escl_scan(ip, color=True, dpi=300):
     <pwg:XOffset>0</pwg:XOffset><pwg:YOffset>0</pwg:YOffset><pwg:Width>{w}</pwg:Width><pwg:Height>{h}</pwg:Height>
   </pwg:ScanRegion></pwg:ScanRegions>
   <pwg:InputSource>Platen</pwg:InputSource>
-  <scan:ColorMode>{"RGB24" if color else "Grayscale8"}</scan:ColorMode>
+  <scan:ColorMode>{mode}</scan:ColorMode>
   <scan:XResolution>{dpi}</scan:XResolution><scan:YResolution>{dpi}</scan:YResolution>
   <pwg:DocumentFormat>image/jpeg</pwg:DocumentFormat><scan:DocumentFormatExt>image/jpeg</scan:DocumentFormatExt>
 </scan:ScanSettings>"""
@@ -193,16 +228,17 @@ def escl_scan(ip, color=True, dpi=300):
     loc = r.getheader("Location") or ""
     conn.close()
     if r.status not in (200, 201) or not loc:
-        raise IOError("le scanner a refusé la demande (HTTP %d)" % r.status)
+        CAPS["v"] = None  # on relira les capacités au prochain essai
+        raise IOError("le scanner a refusé la demande (HTTP %d, %s, %d dpi)" % (r.status, mode, dpi))
     path = urllib.parse.urlparse(loc).path or loc
-    for _ in range(60):  # jusqu'à ~2 min à 600 dpi
+    for _ in range(90):  # jusqu'à ~3 min à 600 dpi
         conn = http.client.HTTPConnection(ip, 80, timeout=120)
         conn.request("GET", path.rstrip("/") + "/NextDocument")
         r = conn.getresponse()
         data = r.read()
         conn.close()
         if r.status == 200 and data[:2] == b"\xff\xd8":
-            return data
+            return data, dpi
         if r.status == 503:
             time.sleep(2)
             continue
@@ -343,9 +379,9 @@ input[type=email]{font:inherit;padding:12px;border-radius:14px;border:2px solid 
 <label class="opt"><input type="radio" name="c" value="1" checked><span>🎨 Couleur · Colour</span></label>
 <label class="opt"><input type="radio" name="c" value="0"><span>⚫ Noir & blanc · B&W</span></label></div>
 <div class="row" style="margin-top:8px">
-<label class="opt"><input type="radio" name="d" value="150"><span>150 dpi · rapide</span></label>
-<label class="opt"><input type="radio" name="d" value="300" checked><span>300 dpi · document</span></label>
-<label class="opt"><input type="radio" name="d" value="600"><span>600 dpi · photo</span></label></div></div>
+<label class="opt"><input type="radio" name="d" value="150"><span>⚡ Rapide · Fast</span></label>
+<label class="opt"><input type="radio" name="d" value="300" checked><span>📄 Document</span></label>
+<label class="opt"><input type="radio" name="d" value="600"><span>🖼️ Photo (600 dpi)</span></label></div></div>
 <button class="big" id="scan">📷 Scanner une page · Scan a page</button>
 <p class="msg" id="msg" aria-live="polite"></p>
 <div class="card" id="res" hidden><h2 style="margin-top:0">📄 <span id="n">0</span> page(s)</h2><div class="pages" id="pages"></div>
@@ -450,9 +486,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(409, {"error": "Le scanner est déjà utilisé, réessaie dans un instant. · Scanner busy, try again shortly."})
             try:
                 dpi = int(body.get("dpi") or 300)
-                jpg = escl_scan(CFG["printer_ip"], bool(body.get("color", True)), dpi)
+                jpg, used = escl_scan(CFG["printer_ip"], bool(body.get("color", True)), dpi)
                 ss["pages"].append(jpg)
-                ss["dpi"].append(dpi if dpi in (150, 300, 600) else 300)
+                ss["dpi"].append(used)
                 return self._json(200, {"n": len(ss["pages"])})
             except Exception as e:
                 log("scan impossible :", e)
@@ -500,6 +536,12 @@ def main():
     if "--check" in sys.argv:
         st = printer_status(CFG["printer_ip"])
         st["scan"] = escl_ok(CFG["printer_ip"])
+        if st["scan"]:
+            try:
+                cp = escl_caps(CFG["printer_ip"])
+                st["scanner"] = {"resolutions": cp["res"], "colour_modes": cp["modes"], "formats": sorted(cp["formats"]), "max": [cp["maxw"], cp["maxh"]]}
+            except Exception as e:
+                st["scanner"] = {"error": str(e)}
         print(json.dumps(st, ensure_ascii=False, indent=2))
         return
     threading.Thread(target=report_loop, daemon=True).start()
