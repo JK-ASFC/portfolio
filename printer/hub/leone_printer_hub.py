@@ -185,8 +185,9 @@ def escl_caps(ip):
     conn.close()
     if r.status != 200:
         raise IOError("capacités du scanner illisibles (HTTP %d)" % r.status)
-    num = lambda tag: sorted({int(v) for v in re.findall(r"<[\w]+:%s>\s*(\d+)\s*<" % tag, x)})
-    txt = lambda tag: sorted(set(re.findall(r"<[\w]+:%s>\s*([^<\s]+)\s*<" % tag, x)))
+    # les balises peuvent porter des attributs (ex. <scan:ColorMode scan:default="true">RGB24</scan:ColorMode>)
+    num = lambda tag: sorted({int(v) for v in re.findall(r"<[\w]+:%s(?:\s[^>]*)?>\s*(\d+)\s*<" % tag, x)})
+    txt = lambda tag: sorted(set(re.findall(r"<[\w]+:%s(?:\s[^>]*)?>\s*([^<\s]+)\s*<" % tag, x)))
     caps = {"res": num("XResolution"), "modes": txt("ColorMode"),
             "formats": set(txt("DocumentFormat")) | set(txt("DocumentFormatExt")),
             "maxw": (num("MaxWidth") or [2550])[-1], "maxh": (num("MaxHeight") or [3508])[-1]}
