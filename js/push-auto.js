@@ -7,6 +7,7 @@
     ["events_start", "events", "⏰ Événement qui commence dans 1 h", "⏰ Event starting within 1 hour"],
     ["santa", "events", "🎅 Tirage du Secret Santa", "🎅 Secret Santa draw"],
     ["infos", "infos", "📢 Info / message important (à sa date de début)", "📢 Announcement (when it starts)"],
+    ["printer", "infos", "🖨️ Imprimante : encre basse, plus de papier, bourrage, hors ligne, mise à jour", "🖨️ Printer: low ink, out of paper, jam, offline, firmware update"],
     ["guide", "guide", "📖 Mode d'emploi : fiche ajoutée ou modifiée", "📖 How-to guide page added or changed"],
     ["cinema_new", "cinema", "🎬 Film programmé", "🎬 Film scheduled"],
     ["cinema_start", "cinema", "🍿 Séance qui commence dans 15 min", "🍿 Screening starting within 15 min"],

@@ -480,9 +480,22 @@ résidents par lien email.
 - Tout le contenu affiché est échappé (protection XSS), export CSV protégé contre l'injection de formules.
 - Connexion organisateur : délai croissant après chaque échec.
 
-## 🖨️ Imprimante de la résidence
+## 🖨️ Imprimante de la résidence (Canon PIXMA TS4150i · 192.168.1.115 · Wi-Fi « Leone R+1 »)
 
-- Page publique `#/printer` (aussi `#/imprimante`) : le site reconnaît l'appareil (PC Windows, Mac, iPhone, Android) et ouvre directement les bonnes étapes d'installation, avec le bouton de téléchargement du pilote ou de l'appli.
-- Partie « Scanner » : l'adresse mail générique d'où partent les scans, avec un bouton « Copier ».
-- Réglages dans **Organiser → 🖨️ Imprimante** : nom, modèle, emplacement, nom du réseau Wi-Fi (jamais le mot de passe), liens des pilotes (https:// seulement), adresse des scans, « bon à savoir ».
-- **Affiche A4** à imprimer (français + anglais) avec le QR code vers la page : bouton « 🖨️ Affiche à imprimer », puis « Imprimer » ou « Enregistrer en PDF ».
+- Page publique `#/printer` (aussi `#/imprimante`) :
+  - un **modèle 3D animé** de l'imprimante ;
+  - l'**état en direct** (prête / en pause / hors ligne, niveaux d'encre, alertes) ;
+  - l'**installation en un clic** pour l'appareil reconnu ;
+  - le **scanner** et la page web de l'imprimante.
+- **Windows** : `printer/Installer-Imprimante-LEONE.exe` (logo LEONE, sans Microsoft Store).
+  - Il utilise le pilote intégré de Windows (« Microsoft IPP Class Driver ») et propose une page de test.
+  - Le programme n'est pas signé : Windows affiche « Windows a protégé votre ordinateur » → « Informations complémentaires » → « Exécuter quand même ».
+  - Sources : `printer/windows/` (`installer.ps1`, `installer.c`) ; reconstruction avec `printer/windows/build.sh` (mingw-w64).
+- **iPhone / iPad / Mac** : `printer/LEONE-Imprimante.mobileconfig` (profil AirPrint qui ajoute l'imprimante).
+- **Android** : Mopria Print Service (ou le service d'impression intégré) et l'app Canon PRINT.
+- **Hub de la résidence** (`printer/hub/`, voir son README) : petit programme Python à faire tourner sur un appareil toujours allumé du Wi-Fi « Leone R+1 ».
+  - Il envoie l'état de l'imprimante au site (fonction `printer_report`, clé créée dans Organiser).
+  - Il propose une page de scan dans le navigateur : PDF / JPEG, ou envoi par mail depuis l'adresse générique des scans.
+- **Notifications** : encre basse, plus de papier, bourrage, capot ouvert, hors ligne, mise à jour installée.
+  - Type « 🖨️ Imprimante » dans les notifications automatiques, catégorie Infos.
+- **Organiser → 🖨️ Imprimante** : réglages, adresse du hub, clé du hub, **affiche A4** bilingue avec QR code.

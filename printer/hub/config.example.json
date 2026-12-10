@@ -1,0 +1,16 @@
+{
+  "printer_ip": "192.168.1.115",
+  "port": 8080,
+  "interval": 300,
+  "supabase_url": "https://dmcqeivddhosfzuttgzb.supabase.co",
+  "anon_key": "COLLER ICI la clé publique « supabaseAnonKey » de js/config.js",
+  "hub_token": "COLLER ICI la clé du hub (Organiser → 🖨️ Imprimante → Créer la clé du hub)",
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "port": 465,
+    "starttls": false,
+    "user": "adresse.generique.des.scans@gmail.com",
+    "password": "mot de passe d'application (jamais dans GitHub !)",
+    "from": "Scan LEONE <adresse.generique.des.scans@gmail.com>"
+  }
+}
