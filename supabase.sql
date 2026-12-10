@@ -3322,6 +3322,8 @@ alter table public.settings add constraint settings_printer_ok check (
     coalesce(data->>'win', '') ~ '^(https://[^\s"<>]+)?$' and coalesce(data->>'mac', '') ~ '^(https://[^\s"<>]+)?$'
     and coalesce(data->>'ios', '') ~ '^(https://[^\s"<>]+)?$' and coalesce(data->>'android', '') ~ '^(https://[^\s"<>]+)?$'
     and coalesce(data->>'scanEmail', '') ~ '^([^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,})?$'
+    and coalesce(data->>'hubUrl', '') ~ '^(https?://[A-Za-z0-9.-]+(:[0-9]{2,5})?/?)?$'
+    and coalesce(data->>'ip', '') ~ '^([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})?$'
   )
 );
 
@@ -4340,3 +4342,117 @@ grant execute on function public.cinema_program_match(text, text, text, text, te
 -- Pense à désactiver les inscriptions publiques :
 --    Authentication > Providers > Email > "Allow new users to sign up" = off
 -- -------------------------------------------------------------
+
+-- =============================================================
+-- 🖨️ IMPRIMANTE CANON PIXMA TS4150i — état en direct + alertes
+-- Un petit « hub » (script Python sur un appareil toujours allumé, branché au Wi-Fi Leone R+1)
+-- interroge l'imprimante (192.168.1.115) et envoie son état ici avec une clé secrète.
+-- Le site affiche l'état (encre, papier, en ligne) ; les nouveaux problèmes partent en notification.
+-- =============================================================
+update public.settings
+   set data = '{"name": "Imprimante LEONE", "model": "Canon PIXMA TS4150i", "ip": "192.168.1.115", "wifi": "Leone R+1"}'::jsonb
+ where key = 'printer' and (data = '{}'::jsonb or data is null);
+
+create table if not exists public.printer_status (
+  id      boolean primary key default true check (id),
+  data    jsonb not null default '{}'::jsonb,
+  alerts  text[] not null default '{}',
+  seen_at timestamptz
+);
+alter table public.printer_status enable row level security;
+drop policy if exists "printer status read" on public.printer_status;
+create policy "printer status read" on public.printer_status for select using (true);
+revoke insert, update, delete on public.printer_status from anon, authenticated;
+insert into public.printer_status (id) values (true) on conflict (id) do nothing;
+
+-- clé du hub (seulement son empreinte ; jamais lisible depuis le site)
+create table if not exists public.printer_agent (
+  id         boolean primary key default true check (id),
+  token_hash text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.printer_agent enable row level security;
+revoke all on public.printer_agent from anon, authenticated;
+
+-- Organiser : crée (ou remplace) la clé du hub ; elle n'est montrée qu'une fois
+create or replace function public.printer_agent_token() returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare v text;
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  v := encode(extensions.gen_random_bytes(24), 'hex');
+  insert into printer_agent (id, token_hash, created_at) values (true, public.leone_hash(v), now())
+  on conflict (id) do update set token_hash = excluded.token_hash, created_at = now();
+  return v;
+end $$;
+revoke execute on function public.printer_agent_token() from public, anon;
+grant execute on function public.printer_agent_token() to authenticated;
+
+-- Le hub envoie l'état : { state, reasons[], markers[{name,color,level,low}], firmware, pages, scan, hub }
+create or replace function public.printer_report(p_token text, p_data jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_hash text; v_prev printer_status%rowtype; v_clean jsonb; v_reasons text[]; v_markers jsonb := '[]'::jsonb;
+  m jsonb; v_base text[]; v_lvl int; v_low int; v_alerts text[] := '{}'; v_new text[]; v_titles text[]; a text; v_state text; v_fw text;
+begin
+  select token_hash into v_hash from printer_agent where id;
+  if v_hash is null or v_hash = '' or p_token is null or public.leone_hash(p_token) <> v_hash then raise exception 'AUTH'; end if;
+  select * into v_prev from printer_status where id;
+  if v_prev.seen_at is not null and v_prev.seen_at > now() - interval '20 seconds' then return jsonb_build_object('ok', true, 'skipped', true); end if;
+  if jsonb_typeof(p_data) <> 'object' then raise exception 'INVALID'; end if;
+
+  v_state := coalesce(p_data->>'state', 'offline');
+  if v_state not in ('idle', 'processing', 'stopped', 'offline') then v_state := 'offline'; end if;
+  select coalesce(array_agg(distinct r), '{}') into v_reasons
+    from (select lower(x) r from jsonb_array_elements_text(case when jsonb_typeof(p_data->'reasons') = 'array' then p_data->'reasons' else '[]'::jsonb end) x limit 20) z
+   where r ~ '^[a-z0-9-]{1,60}$' and r <> 'none';
+  for m in select * from jsonb_array_elements(case when jsonb_typeof(p_data->'markers') = 'array' then p_data->'markers' else '[]'::jsonb end) limit 8 loop
+    v_lvl := case when (m->>'level') ~ '^-?\d{1,3}$' then least(100, greatest(-3, (m->>'level')::int)) else -2 end;
+    v_low := case when (m->>'low') ~ '^\d{1,3}$' then least(100, (m->>'low')::int) else 15 end;
+    v_markers := v_markers || jsonb_build_object('name', left(coalesce(m->>'name', '?'), 40),
+      'color', case when coalesce(m->>'color', '') ~ '^#[0-9A-Fa-f]{6}(#[0-9A-Fa-f]{6}){0,3}$' then m->>'color' else '#888888' end,
+      'level', v_lvl, 'low', v_low);
+    if v_lvl between 0 and v_low then v_alerts := v_alerts || ('ink:' || left(coalesce(m->>'name', '?'), 40)); end if;
+  end loop;
+  v_fw := left(coalesce(p_data->>'firmware', ''), 60);
+  v_clean := jsonb_build_object('state', v_state, 'reasons', to_jsonb(v_reasons), 'markers', v_markers, 'firmware', v_fw,
+    'pages', case when (p_data->>'pages') ~ '^\d{1,9}$' then (p_data->>'pages')::int else null end,
+    'scan', coalesce((p_data->>'scan')::boolean, false), 'hub', left(coalesce(p_data->>'hub', ''), 30));
+
+  -- les raisons IPP peuvent finir par -report / -warning / -error : on compare sur le nom de base
+  v_base := array(select regexp_replace(r, '-(report|warning|error)$', '') from unnest(v_reasons) r);
+  if v_state = 'offline' then v_alerts := v_alerts || 'offline'::text; end if;
+  if v_base && array['media-empty', 'media-needed'] then v_alerts := v_alerts || 'paper'::text; end if;
+  if v_base && array['media-jam'] then v_alerts := v_alerts || 'jam'::text; end if;
+  if v_base && array['cover-open', 'door-open'] then v_alerts := v_alerts || 'cover'::text; end if;
+  if exists (select 1 from unnest(v_base) r where r = 'marker-supply-empty') then v_alerts := v_alerts || 'ink-empty'::text; end if;
+  if v_prev.data->>'firmware' is not null and v_prev.data->>'firmware' <> '' and v_fw <> '' and v_fw <> v_prev.data->>'firmware' then
+    v_alerts := v_alerts || ('fw:' || v_fw);
+  end if;
+
+  update printer_status set data = v_clean, alerts = (select array_agg(x) filter (where x not like 'fw:%') from unnest(v_alerts) x), seen_at = now() where id;
+
+  -- notifications : seulement les problèmes qui viennent d'apparaître
+  select coalesce(array_agg(x), '{}') into v_new from unnest(v_alerts) x where not (x = any (coalesce(v_prev.alerts, '{}')));
+  if cardinality(v_new) > 0 then
+    v_titles := '{}';
+    foreach a in array v_new loop
+      v_titles := v_titles || case
+        when a like 'ink:%' then '🖍️ Encre bientôt vide (' || substr(a, 5) || ') · Ink running low'
+        when a = 'ink-empty' then '🖍️ Cartouche vide · Ink cartridge empty'
+        when a = 'paper' then '📄 Plus de papier · Out of paper'
+        when a = 'jam' then '⚠️ Bourrage papier · Paper jam'
+        when a = 'cover' then '⚠️ Capot ouvert · Cover open'
+        when a = 'offline' then '📴 Imprimante hors ligne · Printer offline'
+        when a like 'fw:%' then '⬆️ Mise à jour installée (' || substr(a, 4) || ') · Firmware updated'
+        else a end;
+    end loop;
+    perform public.push_queue('printer', 'infos',
+      (select array_agg('printer:' || x || ':' || to_char(now(), 'YYYYMMDDHH24MI')) from unnest(v_new) x), v_titles,
+      '🖨️ Imprimante LEONE', '{t}', '🖨️ LEONE printer', '{t}',
+      '🖨️ Imprimante : {n} alertes', '🖨️ Printer: {n} alerts', '#/printer', '#/printer', 21600);
+  end if;
+  return jsonb_build_object('ok', true, 'alerts', to_jsonb(v_alerts));
+end $$;
+revoke execute on function public.printer_report(text, jsonb) from public;
+grant execute on function public.printer_report(text, jsonb) to anon, authenticated;

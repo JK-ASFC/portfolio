@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>AirPrint</key>
+      <array>
+        <dict>
+          <key>IPAddress</key><string>192.168.1.115</string>
+          <key>ResourcePath</key><string>ipp/print</string>
+          <key>Port</key><integer>631</integer>
+          <key>ForceTLS</key><false/>
+        </dict>
+      </array>
+      <key>PayloadDisplayName</key><string>Imprimante LEONE (Canon PIXMA TS4150i)</string>
+      <key>PayloadIdentifier</key><string>fr.leone.residence.imprimante.airprint</string>
+      <key>PayloadType</key><string>com.apple.airprint</string>
+      <key>PayloadUUID</key><string>81704852-586A-45FE-8513-4BF856CE868A</string>
+      <key>PayloadVersion</key><integer>1</integer>
+    </dict>
+  </array>
+  <key>PayloadDescription</key><string>Ajoute l'imprimante de la résidence LEONE (Canon PIXMA TS4150i, 192.168.1.115) à la liste AirPrint. À utiliser sur le Wi-Fi « Leone R+1 ». Aucune autre modification de l'appareil. — Adds the LEONE residence printer to AirPrint. Use it on the “Leone R+1” Wi-Fi.</string>
+  <key>PayloadDisplayName</key><string>🖨️ Imprimante LEONE</string>
+  <key>PayloadIdentifier</key><string>fr.leone.residence.imprimante</string>
+  <key>PayloadOrganization</key><string>LEONE (résidence)</string>
+  <key>PayloadRemovalDisallowed</key><false/>
+  <key>PayloadType</key><string>Configuration</string>
+  <key>PayloadUUID</key><string>D04EA1BD-987F-4167-B1CD-8C4A50769B72</string>
+  <key>PayloadVersion</key><integer>1</integer>
+</dict>
+</plist>

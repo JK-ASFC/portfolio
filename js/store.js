@@ -1578,7 +1578,7 @@
     },
     /* ----- Imprimante de la résidence (réglages publics, modifiables dans Organiser) ----- */
     async printerGet() {
-      const def = { name: "", model: "", place: "", place_en: "", wifi: "", win: "", mac: "", ios: "", android: "", scanEmail: "", notes: "", notes_en: "" };
+      const def = { name: "", model: "", ip: "", hubUrl: "", place: "", place_en: "", wifi: "", win: "", mac: "", ios: "", android: "", scanEmail: "", notes: "", notes_en: "" };
       if (!REMOTE) return { ...def, ...local.read("leone.printer", {}) };
       const r = await sb("settings?select=data&key=eq.printer").catch(() => []);
       return { ...def, ...((r[0] && r[0].data) || {}) };
@@ -1589,6 +1589,8 @@
       const mail = String(d.scanEmail || "").trim().slice(0, 120);
       const clean = {
         name: txt(d.name, 60), model: txt(d.model, 60), place: txt(d.place, 80), place_en: txt(d.place_en, 80), wifi: txt(d.wifi, 40),
+        ip: /^(\d{1,3}\.){3}\d{1,3}$/.test(String(d.ip || "").trim()) ? String(d.ip).trim() : "",
+        hubUrl: /^https?:\/\/[A-Za-z0-9.-]+(:\d{2,5})?\/?$/.test(String(d.hubUrl || "").trim()) ? String(d.hubUrl).trim() : "",
         win: url(d.win), mac: url(d.mac), ios: url(d.ios), android: url(d.android),
         scanEmail: /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(mail) ? mail : "",
         notes: String(d.notes || "").trim().slice(0, 400), notes_en: String(d.notes_en || "").trim().slice(0, 400)
@@ -1599,6 +1601,14 @@
       if (!r || !r.length) await sb("settings", { method: "POST", body: JSON.stringify({ key: "printer", data: clean }) }, true);
       return clean;
     },
+    /** État en direct envoyé par le hub de la résidence : { data, alerts, seen_at } ou null */
+    async printerStatus() {
+      if (!REMOTE) return null;
+      const r = await sb("printer_status?select=data,alerts,seen_at");
+      return r[0] || null;
+    },
+    /** Organiser : nouvelle clé secrète du hub (affichée une seule fois) */
+    async printerAgentToken() { return rpc("printer_agent_token", {}, true); },
     /* ----- Météo & transports ----- */
     async placeGet() {
       const def = { city: "", lat: null, lon: null, transport: [] };
