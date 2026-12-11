@@ -368,7 +368,7 @@ window.I18N = {
     "guide.langs": "Langues prévues",
 
     "prop.homeTitle": "Idées des résidents", "prop.cta": "Proposer une idée",
-    "prop.votes": "Votes", "prop.like": "J'aime cette idée", "prop.dislike": "Je n'aime pas cette idée",
+    "ap.voters": "👀 Qui a voté ({n})", "ap.voterUnknown": "Appareil inconnu", "ap.voterNoIp": "IP effacée (vote de plus de 30 jours) ou inconnue", "ap.votersHint": "Le nom que la personne a donné à son téléphone n'est jamais transmis par le navigateur : on voit le modèle, le système et le navigateur. Les résidents connectés au même Wi-Fi ont souvent la même IP. L'IP est effacée au bout de 30 jours.", "prop.votes": "Votes", "prop.like": "J'aime cette idée", "prop.dislike": "Je n'aime pas cette idée",
     "prop.title": "Proposer",
     "prop.lead": "Une idée d'événement ? Envoie-la aux organisateurs.",
     "prop.what": "Ton idée *",
@@ -1034,7 +1034,7 @@ window.I18N = {
     "guide.langs": "Planned languages",
 
     "prop.homeTitle": "Residents' ideas", "prop.cta": "Suggest an idea",
-    "prop.votes": "Votes", "prop.like": "I like this idea", "prop.dislike": "I don't like this idea",
+    "ap.voters": "👀 Who voted ({n})", "ap.voterUnknown": "Unknown device", "ap.voterNoIp": "IP deleted (vote older than 30 days) or unknown", "ap.votersHint": "Browsers never share the name someone gave their phone: you see the model, system and browser. Residents on the same Wi-Fi often share the same IP. The IP is deleted after 30 days.", "prop.votes": "Votes", "prop.like": "I like this idea", "prop.dislike": "I don't like this idea",
     "prop.title": "Suggest",
     "prop.lead": "Got an event idea? Send it to the organizers.",
     "prop.what": "Your idea *",

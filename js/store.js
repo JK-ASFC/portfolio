@@ -113,6 +113,35 @@
   const uid = () =>
     crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
+  /* ---------- Type d'appareil (ex. « iPhone · iOS 18 · Safari »), pour les votes ---------- */
+  // Les navigateurs ne donnent pas le nom choisi par la personne (« iPhone de … ») : seulement le modèle / système.
+  let labelP = null;
+  function deviceLabel() {
+    if (labelP) return labelP;
+    labelP = (async () => {
+      const ua = navigator.userAgent || "";
+      let os = "", model = "";
+      const v = (re) => { const m = ua.match(re); return m ? m[1].replace(/_/g, ".") : ""; };
+      if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) { model = "iPad"; os = "iPadOS " + (v(/OS (\d+)/) || v(/Version\/(\d+)/)); }
+      else if (/iPhone/.test(ua)) { model = "iPhone"; os = "iOS " + v(/OS (\d+)/); }
+      else if (/Android/.test(ua)) { os = "Android " + v(/Android (\d+)/); model = v(/Android [\d.]+; ([^;)]+?)(?: Build|\))/); }
+      else if (/Windows/.test(ua)) { model = "PC"; os = "Windows"; }
+      else if (/Mac OS X/.test(ua)) { model = "Mac"; os = "macOS"; }
+      else if (/CrOS/.test(ua)) { model = "Chromebook"; }
+      else if (/Linux/.test(ua)) { model = "PC"; os = "Linux"; }
+      try { // Chrome / Edge : modèle exact (ex. SM-S911B) et version du système
+        const hd = navigator.userAgentData && await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]);
+        if (hd && hd.model) model = hd.model;
+        if (hd && navigator.userAgentData.platform === "Windows" && hd.platformVersion) os = parseInt(hd.platformVersion, 10) >= 13 ? "Windows 11" : "Windows 10";
+      } catch (e) { /* ignore */ }
+      if (model === "K") model = ""; // Android masqué par Chrome
+      const br = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /OPR\//.test(ua) ? "Opera"
+        : /Firefox|FxiOS/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "";
+      return [model, os.trim(), br].filter(Boolean).join(" · ").replace(/[^\p{L}\p{N}\s·._()/+,-]/gu, "").slice(0, 80);
+    })();
+    return labelP;
+  }
+
   /* ---------- Identifiant secret de l'appareil (anti-doublon) ---------- */
   let memDevice = null;
   function device() {
@@ -566,27 +595,35 @@
         votes[id] = votes[id] || {};
         if (value === 0) delete votes[id][dev]; else votes[id][dev] = value;
         local.write(LS_VOTES, votes);
+        if (value !== 0) { const who = local.read(LS_VOTES + ".who", {}); (who[id] = who[id] || {})[dev] = { label: await deviceLabel(), at: new Date().toISOString() }; local.write(LS_VOTES + ".who", who); }
         const v = Object.values(votes[id]);
         return { likes: v.filter((x) => x === 1).length, dislikes: v.filter((x) => x === -1).length, myVote: value };
       }
-      const r = await rpc("vote_proposal", { p_id: id, p_device: device(), p_value: value });
+      const r = await rpc("vote_proposal", { p_id: id, p_device: device(), p_value: value, p_label: value ? await deviceLabel() : null });
       return { likes: r.likes, dislikes: r.dislikes, myVote: r.my_vote };
     },
 
     async listProposals() {
       const count = (votes, id, val) => votes.filter((v) => v.proposalId === id && v.value === val).length;
+      // qui a voté : 👍 puis 👎, les plus récents d'abord
+      const voters = (votes, id) => votes.filter((v) => v.proposalId === id)
+        .sort((a, b) => b.value - a.value || String(b.at || "").localeCompare(String(a.at || "")))
+        .map((v) => ({ value: v.value, label: v.label, ip: v.ip, at: v.at }));
       if (!REMOTE) {
         const all = local.read(LS_VOTES, {});
-        const votes = Object.entries(all).flatMap(([pid, m]) => Object.values(m).map((value) => ({ proposalId: pid, value })));
-        return local.read(LS_PROPOSALS, []).map((p) => ({ ...p, likes: count(votes, p.id, 1), dislikes: count(votes, p.id, -1) }));
+        const who = local.read(LS_VOTES + ".who", {});
+        const votes = Object.entries(all).flatMap(([pid, m]) => Object.entries(m).map(([dev, value]) => ({ proposalId: pid, value,
+          label: ((who[pid] || {})[dev] || {}).label || "", ip: "", at: ((who[pid] || {})[dev] || {}).at || null })));
+        return local.read(LS_PROPOSALS, []).map((p) => ({ ...p, likes: count(votes, p.id, 1), dislikes: count(votes, p.id, -1), voters: voters(votes, p.id) }));
       }
       const [rows, votesRaw] = await Promise.all([
         sb("proposals?select=id,title,description,when_text,needs,name,lang,status,created_at,reply&order=created_at.desc", {}, true),
-        sb("proposal_votes?select=proposal_id,value", {}, true).catch(() => [])
+        sb("proposal_votes?select=proposal_id,value,device_label,ip,created_at&order=created_at.desc", {}, true)
+          .catch(() => sb("proposal_votes?select=proposal_id,value", {}, true)).catch(() => [])
       ]);
-      const votes = votesRaw.map((v) => ({ proposalId: v.proposal_id, value: v.value }));
+      const votes = votesRaw.map((v) => ({ proposalId: v.proposal_id, value: v.value, label: v.device_label || "", ip: v.ip || "", at: v.created_at || null }));
       return rows.map((r) => ({ id: r.id, title: r.title, description: r.description, whenText: r.when_text, needs: r.needs, name: r.name, lang: r.lang, status: r.status, createdAt: r.created_at, reply: r.reply || "",
-        likes: count(votes, r.id, 1), dislikes: count(votes, r.id, -1) }));
+        likes: count(votes, r.id, 1), dislikes: count(votes, r.id, -1), voters: voters(votes, r.id) }));
     },
 
     async setProposalStatus(id, status) {
