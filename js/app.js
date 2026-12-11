@@ -1139,6 +1139,11 @@
               ${esc(t("ap.by", { x: p.name || t("ap.anon") }))} · ${esc(new Date(p.createdAt).toLocaleDateString(locale()))}${p.lang === "en" ? " · EN" : ""}
               · <strong>👍 ${p.likes || 0} · 👎 ${p.dislikes || 0}</strong>
             </p>
+            ${(p.voters || []).length ? `<details class="ap-voters"><summary>${esc(t("ap.voters", { n: p.voters.length }))}</summary>
+              <ul>${p.voters.map((v) => `<li><span aria-hidden="true">${v.value === 1 ? "👍" : "👎"}</span>
+                <span><strong>${esc(v.label || t("ap.voterUnknown"))}</strong>
+                <span class="card-meta">${esc(v.ip ? `IP ${v.ip}` : t("ap.voterNoIp"))}${v.at ? ` · ${esc(new Date(v.at).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}` : ""}</span></span></li>`).join("")}</ul>
+              <p class="card-meta">${esc(t("ap.votersHint"))}</p></details>` : ""}
             ${p.status !== "rejected" ? `<form class="ap-reply" data-preply="${esc(p.id)}"><label>💬 ${esc(t("ap.reply"))}<textarea name="reply" maxlength="400" rows="2" placeholder="${esc(t("ap.replyPh"))}">${esc(p.reply || "")}</textarea></label>
               <button class="btn btn-sm" type="submit">${esc(t("ap.replySave"))}</button></form>` : ""}
             <div class="admin-actions">

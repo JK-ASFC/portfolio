@@ -391,6 +391,13 @@ create table if not exists public.proposal_votes (
   primary key (proposal_id, device_hash)
 );
 create index if not exists proposal_votes_ip_idx on public.proposal_votes(ip_hash, created_at);
+-- Qui a voté (visible par les organisateurs seulement) : type d'appareil et adresse IP.
+-- L'IP en clair est effacée au bout de 30 jours (l'empreinte anti-abus reste).
+alter table public.proposal_votes add column if not exists ip text;
+alter table public.proposal_votes add column if not exists device_label text;
+alter table public.proposal_votes drop constraint if exists proposal_votes_label_ok;
+alter table public.proposal_votes add constraint proposal_votes_label_ok
+  check ((ip is null or length(ip) <= 45) and (device_label is null or length(device_label) <= 80));
 alter table public.proposal_votes enable row level security;
 drop policy if exists "proposal votes admin" on public.proposal_votes;
 create policy "proposal votes admin" on public.proposal_votes for all using (public.is_admin()) with check (public.is_admin());
@@ -420,13 +427,35 @@ $$;
 revoke all on function public.public_proposals(text) from public;
 grant execute on function public.public_proposals(text) to anon, authenticated;
 
+-- Adresse IP en clair de la requête (pour les votes, visible par les organisateurs seulement).
+create or replace function public.leone_client_ip() returns text
+language plpgsql stable as $$
+declare
+  h json;
+  ip text;
+begin
+  begin
+    h := current_setting('request.headers', true)::json;
+  exception when others then
+    return null;
+  end;
+  ip := trim(split_part(coalesce(h->>'x-forwarded-for', h->>'x-real-ip', ''), ',', 1));
+  if ip = '' or ip !~ '^[0-9A-Fa-f:.]{2,45}$' then return null; end if;
+  return ip;
+end;
+$$;
+revoke all on function public.leone_client_ip() from public;
+
 -- Voter : 1 = 👍, -1 = 👎, 0 = retirer son vote. Erreurs : INVALID, NOT_FOUND, RATE_LIMIT
-create or replace function public.vote_proposal(p_id uuid, p_device text, p_value int)
+-- p_label : type d'appareil calculé par le navigateur (ex. « iPhone · iOS 18 · Safari »).
+drop function if exists public.vote_proposal(uuid, text, int);
+create or replace function public.vote_proposal(p_id uuid, p_device text, p_value int, p_label text default null)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   dev_hash text;
-  ip text;
+  ip_h text;
+  label text;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_value not in (-1, 0, 1) then
     raise exception 'INVALID';
@@ -435,18 +464,22 @@ begin
     raise exception 'NOT_FOUND';
   end if;
   dev_hash := public.leone_hash(p_device);
+  label := nullif(left(trim(regexp_replace(coalesce(p_label, ''), '[^[:alnum:][:space:]·._()/+,-]', '', 'g')), 80), '');
+  -- l'IP en clair n'est gardée que 30 jours
+  update proposal_votes set ip = null where ip is not null and created_at < now() - interval '30 days';
   -- limite : 120 votes / 10 min depuis une même connexion
-  ip := public.leone_client_ip_hash();
-  if ip is not null and (select count(*) from proposal_votes
-      where ip_hash = ip and created_at > now() - interval '10 minutes') >= 120 then
+  ip_h := public.leone_client_ip_hash();
+  if ip_h is not null and (select count(*) from proposal_votes
+      where ip_hash = ip_h and created_at > now() - interval '10 minutes') >= 120 then
     raise exception 'RATE_LIMIT';
   end if;
   if p_value = 0 then
     delete from proposal_votes where proposal_id = p_id and device_hash = dev_hash;
   else
-    insert into proposal_votes (proposal_id, device_hash, value, ip_hash)
-    values (p_id, dev_hash, p_value, ip)
-    on conflict (proposal_id, device_hash) do update set value = excluded.value, created_at = now(), ip_hash = excluded.ip_hash;
+    insert into proposal_votes (proposal_id, device_hash, value, ip_hash, ip, device_label)
+    values (p_id, dev_hash, p_value, ip_h, public.leone_client_ip(), label)
+    on conflict (proposal_id, device_hash) do update set value = excluded.value, created_at = now(),
+      ip_hash = excluded.ip_hash, ip = excluded.ip, device_label = coalesce(excluded.device_label, proposal_votes.device_label);
   end if;
   return jsonb_build_object(
     'likes', (select count(*) from proposal_votes where proposal_id = p_id and value = 1),
@@ -454,8 +487,8 @@ begin
     'my_vote', p_value);
 end;
 $$;
-revoke all on function public.vote_proposal(uuid, text, int) from public;
-grant execute on function public.vote_proposal(uuid, text, int) to anon, authenticated;
+revoke all on function public.vote_proposal(uuid, text, int, text) from public;
+grant execute on function public.vote_proposal(uuid, text, int, text) to anon, authenticated;
 
 revoke all on function public.submit_proposal(text, text, text, text, text, text, text) from public;
 grant execute on function public.submit_proposal(text, text, text, text, text, text, text) to anon, authenticated;
