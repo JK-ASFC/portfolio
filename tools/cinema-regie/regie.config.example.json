@@ -8,6 +8,7 @@
   "browserPackage": "de.ozerov.fully",
   "playKeyDelaySec": 12,
   "pollSeconds": 2,
+  "adBlock": true,
   "packages": {
     "disney": "com.disney.disneyplus",
     "netflix": "com.netflix.ninja",
