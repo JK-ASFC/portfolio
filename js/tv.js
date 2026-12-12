@@ -669,11 +669,10 @@
     // écran assombri : la première touche rallume seulement, sans changer de diapo
     if (dimmed) { setDim(false); e.preventDefault(); return; }
     const k = e.key;
-    if (k === "ArrowRight" || k === "ArrowDown" || k === "MediaTrackNext" || k === "MediaFastForward") next();
-    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "MediaTrackPrevious" || k === "MediaRewind") go(idx - 1);
-    else if (k === "Enter" || k === " " || k === "MediaPlayPause") { paused = !paused; status(); restartTimer(); }
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "MediaTrackNext" || k === "MediaFastForward") { next(); e.preventDefault(); }
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "MediaTrackPrevious" || k === "MediaRewind") { go(idx - 1); e.preventDefault(); }
+    else if (k === "Enter" || k === " " || k === "MediaPlayPause") { paused = !paused; status(); restartTimer(); e.preventDefault(); }
     else return;
-    e.preventDefault();
   });
 
   $("#tvUrl").textContent = `🌐 ${SITE_LABEL}`;
