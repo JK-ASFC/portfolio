@@ -370,6 +370,7 @@
         <div class="btn-row">
           <button class="btn btn-primary" type="submit">${esc(t(mine ? "form.update" : "form.submit"))}</button>
           ${mine ? `<button class="btn" type="button" id="cancelEdit">${esc(t("form.cancelEdit"))}</button>` : ""}
+          <button class="btn btn-secondary" type="button" id="cancelForm">${esc(t("form.cancel"))}</button>
         </div>
       </form>`;
 
@@ -379,6 +380,7 @@
     toggleComing();
     $$("input[name=status]", form).forEach((r) => r.addEventListener("change", toggleComing));
     if (mine) $("#cancelEdit").onclick = () => renderEvent(ev.id);
+    $("#cancelForm").onclick = () => renderEvent(ev.id);
 
     form.addEventListener("click", (e) => {
       const b = e.target.closest("[data-step]");
