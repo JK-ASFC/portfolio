@@ -29,7 +29,7 @@
     if (!res.ok) throw Object.assign(new Error("TMDB"), { code: "TMDB" });
     return res.json();
   }
-  const poster = (p, size = "w500") => (p ? IMG + size + p : "");
+  const poster = (p, size = "w500") => (p ? IMG + size + p : "img/default-poster.jpg");
   const year = (d) => (d ? Number(String(d).slice(0, 4)) || null : null);
 
   /** Recherche films + séries. */
