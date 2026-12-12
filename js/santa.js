@@ -251,7 +251,7 @@
       <div class="admin-list">${n ? st.participants.map((p) => `
         <div class="admin-row"><span class="em">🎁</span>
           <div><h3>${c.esc(p.name)}</h3><div class="meta">${c.esc(new Date(p.createdAt).toLocaleDateString(c.locale(), { day: "numeric", month: "long" }))}</div></div>
-          <div class="admin-actions">${drawn ? "" : `<button class="btn btn-sm btn-danger" data-sarm="${c.esc(p.id)}" data-name="${c.esc(p.name)}">${c.esc(c.t("asanta.remove"))}</button>`}</div>
+          <div class="admin-actions"><button class="btn btn-sm" data-sacode="${c.esc(p.id)}" data-name="${c.esc(p.name)}">🔑 ${c.esc(c.t("asanta.newCode"))}</button>${drawn ? "" : `<button class="btn btn-sm btn-danger" data-sarm="${c.esc(p.id)}" data-name="${c.esc(p.name)}">${c.esc(c.t("asanta.remove"))}</button>`}</div>
         </div>`).join("") : `<div class="empty">${c.esc(c.t("asanta.none"))}</div>`}</div>`;
     const act = async (fn, okMsg) => { try { await fn(); if (okMsg) c.toast(okMsg); renderAdmin(c, tabs); } catch (err) { c.toast(c.errMsg(err)); } };
     const draw = c.$("#saDraw");
@@ -261,6 +261,12 @@
     const vb = root.querySelector("[data-santavis]"); if (vb) vb.onclick = () => openVisual(c, { status: st.status, budget: st.budget, count: n });
     c.$("#saClear").onclick = () => { if (confirm(c.t("asanta.clearConfirm"))) act(() => Store.santaAdminClear()); };
     root.onclick = (e) => {
+      const k = e.target.closest("[data-sacode]");
+      if (k && confirm(c.t("asanta.newCodeConfirm", { x: k.dataset.name }))) {
+        Store.santaAdminNewCode(k.dataset.sacode).then((r) => alert(c.t("asanta.newCodeShow", { x: k.dataset.name, y: r.code })))
+          .catch((err) => c.toast(c.errMsg(err)));
+        return;
+      }
       const b = e.target.closest("[data-sarm]");
       if (b && confirm(c.t("asanta.removeConfirm", { x: b.dataset.name }))) act(() => Store.santaAdminRemove(b.dataset.sarm));
     };

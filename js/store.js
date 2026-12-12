@@ -1342,6 +1342,15 @@
       if (!REMOTE) { const st = santaLocal(); if (st.status !== "open") throw fail("SANTA_CLOSED"); st.participants = st.participants.filter((p) => p.id !== id); local.write(LS_SANTA, st); return; }
       await rpc("santa_admin_remove", { p_id: id }, true);
     },
+    /** Nouveau code secret pour un inscrit qui a perdu le sien. Renvoie { code }. */
+    async santaAdminNewCode(id) {
+      if (!REMOTE) {
+        const st = santaLocal(); const p = st.participants.find((x) => x.id === id); if (!p) throw fail("NOT_FOUND");
+        p.code = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+        local.write(LS_SANTA, st); return { code: p.code };
+      }
+      return rpc("santa_admin_new_code", { p_id: id }, true);
+    },
     async santaAdminClear() {
       if (!REMOTE) { local.write(LS_SANTA, { status: "open", budget: 15, drawnAt: null, participants: [] }); return; }
       await rpc("santa_admin_clear", {}, true);
