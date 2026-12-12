@@ -1294,6 +1294,22 @@ begin
 end;
 $$;
 
+-- nouveau code pour un inscrit qui a perdu le sien (l'ancien ne marche plus).
+-- Les codes ne sont gardés que sous forme d'empreinte : impossible de retrouver l'ancien.
+create or replace function public.santa_admin_new_code(p_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare code text;
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  update santa_participants set code_hash = public.leone_hash('santa:' || code) where id = p_id;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return jsonb_build_object('code', code);
+end;
+$$;
+revoke all on function public.santa_admin_new_code(uuid) from public;
+grant execute on function public.santa_admin_new_code(uuid) to authenticated;
+
 -- tout effacer (nouvelle édition)
 create or replace function public.santa_admin_clear()
 returns boolean language plpgsql security definer set search_path = public as $$
