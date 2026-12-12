@@ -89,7 +89,7 @@
     CC.bindBooking(c, root, () => renderProg(c, root));
     if (window.LEONE_CINELIVE) LEONE_CINELIVE.bind(c, root);
   }
-  const shareBtn = (c, s) => `<button type="button" class="btn btn-sm" data-cshare="${c.esc(s.id)}">${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}</button>`;
+  const shareBtn = (c, s) => `<button type="button" class="btn btn-sm" data-cshare="${c.esc(s.id)}" aria-label="${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}">${c.esc(window.LEONE_CINESHARE.T[fr(c) ? "fr" : "en"].btn)}</button>`;
   const verBadge = (c, s) => s.kind === "match" ? "" : `<span class="cgr-v is-${c.esc(s.audio || "vf")}">${c.esc((s.audio || "vf").toUpperCase())}</span>`;
   const hostLine = (c, ctx, s) => (ctx.mine.has(s.id) ? `<p class="card-meta cine-host">${c.esc(ctx.L.byYou)} · <button type="button" class="linkish" data-unprog="${c.esc(s.id)}">${c.esc(ctx.L.unprog)}</button></p>`
     : s.hostName ? `<p class="card-meta cine-host">${c.esc(fillTx(ctx.L.by, { x: s.hostName }))}</p>` : "");
@@ -145,7 +145,7 @@
       ${s.message ? `<p class="cine-msg">✨ ${c.esc(s.message)}</p>` : ""}
       ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
       ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)}</li>`).join("")}</ol>` : ""}
-      <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
+      <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}" aria-label="▶ ${c.esc(c.t("cine.trailer"))}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
       ${Store.remote && !live ? CC.bookHTML(c, s, ctx.books[s.id]) : ""}${window.LEONE_CINELIVE ? LEONE_CINELIVE.html(c, s) : ""}`;
   }
   function postersHTML(c, ctx, all) {
@@ -182,7 +182,7 @@
               ${syn(c, s) ? `<p class="cine-syn">${c.esc(syn(c, s))}</p>` : ""}
               ${s.kind !== "film" && s.parts && s.parts.length > 1 ? `<ol class="cine-parts">${C().planOf(s).map((p, i, a) => `<li><strong>${c.esc(hhmm(c, p.start))}</strong> ${c.esc(p.title)} <span class="card-meta">· ${c.esc(C().fmtDuration(p.duration))}</span></li>${i < a.length - 1 && s.breakMin ? `<li class="cine-break">☕ ${c.esc(c.t("cine.break", { n: s.breakMin }))}</li>` : ""}`).join("")}</ol>` : ""}
               <p class="card-meta">🎬 ${c.esc(c.t("cine.room"))} · ${c.esc(c.t("cine.ends", { x: hhmm(c, C().endOf(s)) }))}</p>
-              <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
+              <div class="btn-row">${s.trailer ? `<button type="button" class="btn btn-sm btn-primary" data-trailer="${c.esc(s.trailer)}" data-title="${c.esc(s.title)}" aria-label="▶ ${c.esc(c.t("cine.trailer"))}">▶ ${c.esc(c.t("cine.trailer"))}</button>` : ""}${shareBtn(c, s)}${live ? "" : LEONE_CINEMINE.calHTML(c, s)}</div>
               ${Store.remote && !live ? CC.bookHTML(c, s, books[s.id]) : ""}
             </div>${window.LEONE_CINELIVE ? LEONE_CINELIVE.html(c, s) : ""}
           </article>`;
@@ -350,17 +350,17 @@
             <label class="check"><input type="checkbox" id="cn_loop" ${set.loop !== false ? "checked" : ""}><span>${c.esc(T.loop)}</span></label>
             <label class="check"><input type="checkbox" id="cn_react" ${set.reactions !== false ? "checked" : ""}><span>${c.esc(T.reactions)}</span></label>
             <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(T.saveShow)}</button>
-              ${next ? `<a class="btn" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener">👁️ ${c.esc(T.preview)}</a>` : ""}</div>
+              ${next ? `<a class="btn" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener" aria-label="${c.esc(T.preview)}">👁️ ${c.esc(T.preview)}</a>` : ""}</div>
           </form>
         </section>
 
         <section class="panel">
           <h2>🛰️ ${c.esc(T.regieT)}</h2>
           ${remote ? `<p class="cine-regie ${online ? "is-on" : "is-off"}">${online ? "🟢 " + c.esc(T.regieOn) : "🔴 " + c.esc(T.regieOff)}${lastMs != null ? ` · ${c.esc(fill(T.lastSeen, { x: ago(lastMs) }))}` : ` · ${c.esc(T.regieNever)}`}${reg && reg.status ? `<small>${c.esc(reg.status)}</small>` : ""}</p>` : `<p class="notice">${c.esc(T.demo)}</p>`}
-          <div class="btn-row"><a class="btn btn-primary" href="#/admin/regie">🛰️ ${c.esc(fr(c) ? "Ouvrir la régie (télécommande, son, applis, installation)" : "Open the control room (remote, sound, apps, set-up)")}</a></div>
+          <div class="btn-row"><a class="btn btn-primary" href="#/admin/regie" aria-label="${c.esc(fr(c) ? "Ouvrir la régie (télécommande, son, applis, installation)" : "Open the control room (remote, sound, apps, set-up)")}">🛰️ ${c.esc(fr(c) ? "Ouvrir la régie (télécommande, son, applis, installation)" : "Open the control room (remote, sound, apps, set-up)")}</a></div>
           <h3>${c.esc(T.screens)}</h3>
-          <div class="btn-row"><a class="btn btn-sm" href="cinema.html" target="_blank" rel="noopener">🖥️ ${c.esc(T.lobby)}</a>
-            ${next ? `<a class="btn btn-sm" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener">🎞️ ${c.esc(T.preview)}</a>` : ""}</div>
+          <div class="btn-row"><a class="btn btn-sm" href="cinema.html" target="_blank" rel="noopener" aria-label="${c.esc(T.lobby)}">🖥️ ${c.esc(T.lobby)}</a>
+            ${next ? `<a class="btn btn-sm" href="cinema.html#preshow/${c.esc(next.id)}/test" target="_blank" rel="noopener" aria-label="${c.esc(T.preview)}">🎞️ ${c.esc(T.preview)}</a>` : ""}</div>
         </section>
       </div>`;
     C().bindPosters(root);
