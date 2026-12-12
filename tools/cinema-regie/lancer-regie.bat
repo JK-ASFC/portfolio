@@ -22,10 +22,12 @@ echo     4.  Lancer la regie au demarrage de Windows
 echo     5.  Associer le projecteur (debogage sans fil, 1re fois)
 echo     6.  Allumer le projecteur
 echo     7.  Mettre le projecteur en veille
-echo     8.  Quitter
+echo     8.  Installer / mettre a jour YouTube sans pub
+echo     9.  Quitter
 echo.
-choice /c 12345678 /n /m "   Tape le numero de ton choix : "
-if errorlevel 8 goto :eof
+choice /c 123456789 /n /m "   Tape le numero de ton choix : "
+if errorlevel 9 goto :eof
+if errorlevel 8 goto adblock
 if errorlevel 7 goto sleep
 if errorlevel 6 goto wake
 if errorlevel 5 goto pair
@@ -56,6 +58,11 @@ goto menu
 
 :sleep
 %PS% -Sleep
+pause
+goto menu
+
+:adblock
+%PS% -AdBlock
 pause
 goto menu
 

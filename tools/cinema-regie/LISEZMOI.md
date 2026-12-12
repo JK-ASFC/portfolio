@@ -36,7 +36,11 @@ La régie est un petit programme Windows qui pilote le projecteur **JMGO N1S Ult
   2.  Tester    (avant-seance 90 s puis le film)
   3.  Demarrer la regie automatique
   4.  Lancer la regie au demarrage de Windows
-  5.  Quitter
+  5.  Associer le projecteur (debogage sans fil, 1re fois)
+  6.  Allumer le projecteur
+  7.  Mettre le projecteur en veille
+  8.  Installer / mettre a jour YouTube sans pub
+  9.  Quitter
 ```
 
 - Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires**, puis **Exécuter quand même**.
@@ -131,3 +135,21 @@ Chaque minute, la régie demande au site d'envoyer le rappel « Ta séance comme
 Pour que ça marche, il faut **redéployer la fonction `notify`** une fois, avec la nouvelle version du fichier `supabase/functions/notify/index.ts`. Les clés de notification (VAPID) sont les mêmes que pour les annonces. Si la fonction n'est pas déployée, la régie l'indique une fois dans son journal, puis continue sans rappels.
 
 Elle termine aussi les **votes de film** arrivés à échéance : le film gagnant devient une séance, même si personne n'ouvre le site.
+
+## 11. YouTube sans pub
+
+Les bloqueurs de pub « réseau » (Pi-hole, AdGuard DNS, réglage DNS de la box) **ne marchent pas sur YouTube** : les pubs arrivent par les mêmes serveurs que les vidéos. La régie installe donc sur le projecteur **SmartTube**, une appli YouTube libre pour Android TV ([github.com/yuliskov/SmartTube](https://github.com/yuliskov/SmartTube)) :
+
+- **aucune pub** avant ni pendant les vidéos ;
+- **SponsorBlock** : saute aussi les passages sponsorisés (« cette vidéo est sponsorisée par… »), les intros et les rappels « abonnez-vous » ;
+- connexion possible à un compte YouTube (abonnements, historique), facultative.
+
+**Installation (une fois) :** double-clique sur `lancer-regie.bat` et tape **8** (« Installer / mettre à jour YouTube sans pub »). La régie télécharge la dernière version **stable officielle** depuis GitHub (vérifie son empreinte quand GitHub la publie) et l'installe par ADB, en 1 à 2 minutes. Ensuite :
+
+- les vidéos YouTube des séances et le bouton « Ouvrir une vidéo » de la télécommande du site s'ouvrent dans SmartTube ; s'il refuse un lien, la régie bascule sur l'appli YouTube officielle ;
+- la régie le **met à jour toute seule** : au démarrage, puis la nuit (jamais pendant un film). YouTube change souvent : une appli à jour, c'est ce qui garde les pubs bloquées ;
+- **1 → Vérifier** indique si SmartTube est installé et sa version.
+
+Pour revenir à l'appli officielle : `"adBlock": false` dans `regie.config.json`.
+
+> SmartTube n'est pas une appli Google. Bloquer les pubs va contre les conditions d'utilisation de YouTube ; l'option officielle sans pub est **YouTube Premium**.

@@ -14,8 +14,9 @@
     lancer-regie.bat -Test -Session <id>   → test sur une séance précise
     lancer-regie.bat -Film      → lance tout de suite le film de la prochaine séance
     lancer-regie.bat -Pair      → associe le PC au projecteur (« Débogage sans fil », Android 11+)
+    lancer-regie.bat -AdBlock   → installe / met à jour YouTube sans pub (SmartTube) sur le projecteur
 #>
-param([switch]$Check, [switch]$Test, [switch]$Film, [switch]$Pair, [switch]$Wake, [switch]$Sleep, [string]$Session = "")
+param([switch]$Check, [switch]$Test, [switch]$Film, [switch]$Pair, [switch]$Wake, [switch]$Sleep, [switch]$AdBlock, [string]$Session = "")
 
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -51,6 +52,7 @@ $PollSec = [int](Opt "pollSeconds" 2)
 $TestSec = 90
 $AutoSleep = [bool](Opt "autoSleep" $true)          # veille automatique après l'écran de fin
 $EndScreenMin = [int](Opt "endScreenMinutes" 3)     # durée de l'écran « Merci d'être venus »
+$AdBlockOn = [bool](Opt "adBlock" $true)            # YouTube sans pub : les vidéos YouTube s'ouvrent dans SmartTube s'il est installé
 
 # applis des plateformes (Android TV / Google TV) — modifiables dans regie.config.json : "packages": { "disney": "..." }
 $Pkg = @{ disney = "com.disney.disneyplus"; netflix = "com.netflix.ninja"; prime = "com.amazon.amazonvideo.livingroom"; youtube = "com.google.android.youtube.tv"; other = "" }
@@ -177,6 +179,88 @@ function Open-Url([string]$url, [string]$pkg) {
   return $out
 }
 
+# ---------------------------------------------------------------- YouTube sans pub (SmartTube)
+# SmartTube : appli YouTube libre pour Android TV (github.com/yuliskov/SmartTube), sans aucune pub,
+# avec SponsorBlock (saute les passages sponsorisés). Les bloqueurs « réseau » (Pi-hole, AdGuard DNS)
+# ne marchent PAS sur YouTube : les pubs arrivent par les mêmes serveurs que les vidéos.
+$SmartTubeRepo = "yuliskov/SmartTube"
+$script:YtCache = $null; $script:YtCacheAt = [DateTime]::MinValue
+function Get-SmartTubePkg {
+  $pk = (Shell "pm list packages") -split "`n" | ForEach-Object { $_.Replace("package:", "").Trim() }
+  # version stable d'abord, puis la bêta
+  foreach ($want in @("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv")) { if ($pk -contains $want) { return $want } }
+  $other = $pk | Where-Object { $_ -match "smarttube|videomanager" } | Select-Object -First 1
+  return $other
+}
+# appli utilisée pour YouTube : SmartTube s'il est installé (et adBlock activé), sinon l'appli officielle
+function YtPkg {
+  if (-not $AdBlockOn) { return $Pkg["youtube"] }
+  if (((Get-Date) - $script:YtCacheAt).TotalMinutes -gt 10) {
+    $script:YtCache = $null
+    try { $script:YtCache = Get-SmartTubePkg } catch {}
+    $script:YtCacheAt = Get-Date
+  }
+  if ($script:YtCache) { return $script:YtCache }
+  return $Pkg["youtube"]
+}
+function PkgFor([string]$platform) { if ($platform -eq "youtube") { return (YtPkg) } return $Pkg[$platform] }
+function Open-YouTube([string]$url) {
+  $yt = YtPkg   # (pas « $pkg » : PowerShell ne distingue pas $pkg de $Pkg)
+  $out = Open-Url $url $yt
+  if ($yt -ne $Pkg["youtube"] -and $out -match "Error|unable|No Activity|not found") {
+    Log "  ↳ SmartTube n'a pas ouvert le lien : appli YouTube officielle" "Yellow"
+    $out = Open-Url $url $Pkg["youtube"]
+  }
+  return $out
+}
+function Get-AppVersion([string]$pkg) {
+  $o = Shell "dumpsys package $pkg | grep versionName"
+  if ($o -match "versionName=([^\s]+)") { return $Matches[1] }
+  return ""
+}
+# télécharge la dernière version STABLE officielle (GitHub) adaptée au processeur du projecteur et l'installe
+function Install-SmartTube([switch]$Quiet) {
+  $abi = (Shell "getprop ro.product.cpu.abi").Trim()
+  $abiRe = if ($abi -match "arm64") { "arm64-v8a" } elseif ($abi -match "x86") { "x86" } else { "armeabi-v7a" }
+  $hdr = @{ "User-Agent" = "LEONE-regie"; Accept = "application/vnd.github+json" }
+  $rels = @(Invoke-RestMethod -Uri "https://api.github.com/repos/$SmartTubeRepo/releases?per_page=20" -Headers $hdr -TimeoutSec 30)
+  $asset = $null
+  foreach ($r in $rels) {
+    if ($r.draft) { continue }
+    $apks = @($r.assets | Where-Object { $_.name -match "(?i)stable.*\.apk$" -and $_.browser_download_url -like "https://github.com/$SmartTubeRepo/releases/download/*" })
+    if (-not $apks.Count) { continue }
+    $asset = $apks | Where-Object { $_.name -match [regex]::Escape($abiRe) } | Select-Object -First 1
+    if (-not $asset -and $abiRe -eq "arm64-v8a") { $asset = $apks | Where-Object { $_.name -match "armeabi-v7a" } | Select-Object -First 1 }
+    if (-not $asset) { $asset = $apks | Where-Object { $_.name -notmatch "x86|arm" } | Select-Object -First 1 }
+    if ($asset) { break }
+  }
+  if (-not $asset) { throw "aucune version stable de SmartTube trouvée sur GitHub" }
+  $newVer = if ($asset.name -match "(\d+(\.\d+)+)") { $Matches[1] } else { "" }
+  $cur = Get-SmartTubePkg
+  $curVer = if ($cur) { Get-AppVersion $cur } else { "" }
+  if ($cur -and $newVer -and $curVer -like "$newVer*") {
+    if (-not $Quiet) { Log "✓ YouTube sans pub (SmartTube $curVer) est déjà à jour" "Green" }
+    return "à jour ($curVer)"
+  }
+  Log "⬇️  Téléchargement de SmartTube $newVer ($($asset.name))…" "Cyan"
+  $apk = Join-Path $Here "smarttube.apk"
+  try {
+    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $apk -UseBasicParsing -Headers @{ "User-Agent" = "LEONE-regie" }
+    if ((Get-Item $apk).Length -lt 3MB) { throw "fichier téléchargé trop petit" }
+    if ($asset.digest -and $asset.digest -match "^sha256:([0-9a-f]{64})$") {   # empreinte publiée par GitHub : on vérifie le fichier
+      $h = (Get-FileHash $apk -Algorithm SHA256).Hash.ToLower()
+      if ($h -ne $Matches[1]) { throw "empreinte SHA-256 différente : fichier refusé" }
+    }
+    Log "📲 Installation sur le projecteur (1 à 2 minutes)…" "Cyan"
+    $out = Adb @("-s", $script:Serial, "install", "-r", $apk)
+    if ($out -notmatch "Success") { throw "installation refusée : $out" }
+  } finally { Remove-Item $apk -Force -ErrorAction SilentlyContinue }
+  $script:YtCacheAt = [DateTime]::MinValue
+  $pkgNow = Get-SmartTubePkg
+  Log "✓ YouTube sans pub installé : SmartTube $newVer ($pkgNow)" "Green"
+  return "installé ($newVer)"
+}
+
 # ---------------------------------------------------------------- Site (Supabase)
 $H = @{ apikey = $AnonKey; Authorization = "Bearer $AnonKey" }
 function Api-Get([string]$path) { return Invoke-RestMethod -Uri "$Supabase/rest/v1/$path" -Headers $H -Method Get -TimeoutSec 20 }
@@ -222,13 +306,14 @@ function Get-Plan($s) {
   return ,$plan
 }
 function Start-Part($s, $part, [bool]$noMark = $false) {
-  $pkg = $Pkg[$s.platform]
+  $appPkg = PkgFor $s.platform
   $url = if ($part.url) { $part.url } else { [string]$s.watch_url }
   Key "KEYCODE_WAKEUP"
   $label = if ($part.n -gt 1) { "partie $($part.i + 1)/$($part.n) « $($part.title) »" } else { "« $($s.title) »" }
   Log "🎬 Lancement $label sur $($s.platform)" "Cyan"
-  if ($url) { [void](Open-Url $url $pkg) }
-  elseif ($pkg) { [void](Shell "monkey -p $pkg -c android.intent.category.LEANBACK_LAUNCHER 1") }
+  if ($url -and $s.platform -eq "youtube") { [void](Open-YouTube $url) }
+  elseif ($url) { [void](Open-Url $url $appPkg) }
+  elseif ($appPkg) { [void](Shell "monkey -p $appPkg -c android.intent.category.LEANBACK_LAUNCHER 1") }
   if ($PressPlay[$s.platform]) {
     Start-Sleep -Seconds $PlayDelay
     Key "KEYCODE_DPAD_CENTER"
@@ -354,11 +439,11 @@ function Get-DeviceState {
 }
 function Launch-App([string]$name) {
   if ($name -eq "browser") { Show-Lobby; return "écran LEONE ouvert" }
-  $pkg = $Pkg[$name]
-  if (-not $pkg) { return "appli inconnue" }
-  $o = Shell "monkey -p $pkg -c android.intent.category.LEANBACK_LAUNCHER 1"
-  if ($o -match "No activities found") { $o = Shell "monkey -p $pkg -c android.intent.category.LAUNCHER 1" }
-  if ($o -match "No activities found|not found") { return "$name n'est pas installé ($pkg)" }
+  $appPkg = PkgFor $name
+  if (-not $appPkg) { return "appli inconnue" }
+  $o = Shell "monkey -p $appPkg -c android.intent.category.LEANBACK_LAUNCHER 1"
+  if ($o -match "No activities found") { $o = Shell "monkey -p $appPkg -c android.intent.category.LAUNCHER 1" }
+  if ($o -match "No activities found|not found") { return "$name n'est pas installé ($appPkg)" }
   return "$name ouvert"
 }
 
@@ -388,7 +473,7 @@ function Raise-Alert([string]$msg) {
   Log "🚨 ALERTE : $msg" "Red"
 }
 function Start-Watch($s, $part) {
-  $script:Live = @{ s = $s; part = $part; at = Get-Date; played = 0.0; last = Get-Date; seen = $false; idleSince = $null; retry = 0; alerted = $false; pkg = $Pkg[$s.platform] }
+  $script:Live = @{ s = $s; part = $part; at = Get-Date; played = 0.0; last = Get-Date; seen = $false; idleSince = $null; retry = 0; alerted = $false; pkg = (PkgFor $s.platform) }
   $script:SleepAt = $null
 }
 function Mark-At([string]$k, [DateTime]$t) { $Done[$k] = $t.ToString("o"); ($Done | ConvertTo-Json) | Set-Content $StatePath -Encoding UTF8 }
@@ -547,6 +632,12 @@ if (-not $Supabase -or -not $AnonKey) { Log "supabaseUrl / anonKey manquants dan
 if ($Pair) { Pair-Projector; exit 0 }
 if ($Wake) { try { Log ("💡 " + (Wake-Projector)) "Green" } catch { Log $_.Exception.Message "Red" }; exit 0 }
 if ($Sleep) { try { Log ("🌙 " + (Sleep-Projector)) "Green" } catch { Log $_.Exception.Message "Red" }; exit 0 }
+if ($AdBlock) {
+  if (-not (Ensure-Connected -Force)) { exit 1 }
+  try { [void](Install-SmartTube) } catch { Log "YouTube sans pub : $($_.Exception.Message)" "Red"; exit 1 }
+  Log "Sur le projecteur, ouvre SmartTube une fois pour te connecter à ton compte YouTube (facultatif) et régler SponsorBlock." "Cyan"
+  exit 0
+}
 
 if ($Check) {
   Log ("ADB : " + ((Adb @("version")) -split "`n")[0])
@@ -566,6 +657,9 @@ if ($Check) {
     else { Log "  ✗ son : volume illisible — la régie utilisera les touches volume de la télécommande" "Yellow" }
     Learn-Mac
     if (Get-ProjectorMac) { Log "  ✓ allumage à distance : adresse matérielle $(Get-ProjectorMac)" "Green" } else { Log "  ✗ allumage à distance : adresse matérielle inconnue" "Yellow" }
+    $st = Get-SmartTubePkg
+    if ($st) { Log "  ✓ YouTube sans pub : SmartTube $(Get-AppVersion $st) ($st)$(if (-not $AdBlockOn) { ' — désactivé (adBlock: false)' })" "Green" }
+    else { Log "  ✗ YouTube sans pub : SmartTube absent — choisis « Installer YouTube sans pub » dans le menu" "Yellow" }
     if ($pk -contains $Browser) { Log "  ✓ navigateur de l'avant-séance : $Browser" "Green" }
     else { Log "  ✗ navigateur $Browser absent — navigateurs trouvés : $((($pk | Where-Object { $_ -match 'browser|chrome|fully|tvbro|webview|firefox|opera' }) -join ', '))" "Yellow" }
   }
@@ -581,6 +675,14 @@ if ($Test -or $Film) {
 }
 
 Log "Régie en marche. Laisse cette fenêtre ouverte (Ctrl+C pour arrêter)." "Green"
+# YouTube sans pub : mise à jour automatique de SmartTube au démarrage puis chaque nuit (YouTube change souvent)
+$lastAdUpd = [DateTime]::MinValue
+function AdBlock-Tick {
+  if (-not $AdBlockOn -or ((Get-Date) - $script:lastAdUpd).TotalHours -lt 20) { return }
+  if ($script:Live -or ((Get-Date).Hour -ge 9 -and $script:lastAdUpd -ne [DateTime]::MinValue)) { return }   # jamais pendant un film ; la nuit (avant 9 h) après le 1er passage
+  $script:lastAdUpd = Get-Date
+  try { if ((Ensure-Connected) -and (Get-SmartTubePkg)) { [void](Install-SmartTube -Quiet) } } catch { Log "YouTube sans pub (mise à jour) : $($_.Exception.Message)" "Yellow" }
+}
 Log "La télécommande du site (Organiser > Régie) répond en 2 à 3 secondes." "Green"
 $Keys = @{ playpause = "KEYCODE_MEDIA_PLAY_PAUSE"; stop = "KEYCODE_MEDIA_STOP"; rewind = "KEYCODE_MEDIA_REWIND"; forward = "KEYCODE_MEDIA_FAST_FORWARD";
            up = "KEYCODE_DPAD_UP"; down = "KEYCODE_DPAD_DOWN"; left = "KEYCODE_DPAD_LEFT"; right = "KEYCODE_DPAD_RIGHT"; ok = "KEYCODE_DPAD_CENTER";
@@ -691,7 +793,7 @@ while ($true) {
           "app" { $msg = Launch-App $c.arg }
           "openurl" {
             $u = [string]$c.arg
-            if ($u -match "youtube\.com|youtu\.be") { [void](Open-Url $u $Pkg["youtube"]); $msg = "vidéo YouTube ouverte" }
+            if ($u -match "youtube\.com|youtu\.be") { [void](Open-YouTube $u); $msg = "vidéo YouTube ouverte" + $(if ((YtPkg) -ne $Pkg["youtube"]) { " (sans pub)" } else { "" }) }
             else { [void](Open-Url $u $Browser); $msg = "page ouverte" }
           }
           default { if ($Keys.ContainsKey($c.cmd)) { Key $Keys[$c.cmd]; $msg = $Labels[$c.cmd] } else { throw "commande inconnue" } }
@@ -704,5 +806,6 @@ while ($true) {
   } catch {
     Log "Erreur : $($_.Exception.Message)" "Red"
   }
+  AdBlock-Tick
   Start-Sleep -Seconds $PollSec
 }
