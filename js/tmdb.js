@@ -29,8 +29,8 @@
     if (!res.ok) throw Object.assign(new Error("TMDB"), { code: "TMDB" });
     return res.json();
   }
-  const FALLBACK_POSTER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 450'%3E%3Crect width='300' height='450' fill='%2314123a'/%3E%3Ctext x='150' y='225' fill='%23ffd23f' font-family='sans-serif' font-size='24' text-anchor='middle'%3EPoster unavailable%3C/text%3E%3C/svg%3E";
-  const poster = (p, size = "w500") => (p ? IMG + size + p : FALLBACK_POSTER);
+  const PLACEHOLDER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='750' viewBox='0 0 500 750'%3E%3Crect width='100%25' height='100%25' fill='%23ddd'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='40' fill='%23999'%3ENo Image%3C/text%3E%3C/svg%3E";
+  const poster = (p, size = "w500") => (p ? IMG + size + p : PLACEHOLDER);
   const year = (d) => (d ? Number(String(d).slice(0, 4)) || null : null);
 
   /** Recherche films + séries. */
