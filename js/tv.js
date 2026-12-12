@@ -361,7 +361,7 @@
           const k = AD_KINDS[a.kind] || AD_KINDS.help;
           const img = a.photoPath ? Store.uploadUrl(a.photoPath) : "";
           return `<div class="tv-panel ad">
-            ${img ? `<img class="ad-img" src="${esc(img)}" alt="" decoding="async">` : `<span class="ad-emoji">${k[0]}</span>`}
+            ${img ? `<img class="ad-img" src="${esc(img)}" alt="${esc(clip(a.title, 60))}" decoding="async">` : `<span class="ad-emoji">${k[0]}</span>`}
             <div class="ad-text"><p class="ad-kind">${k[0]} ${esc(k[1])} <span class="en">· ${esc(k[2])}</span></p><h3>${esc(clip(a.title, 60))}</h3>${a.body ? `<p class="ad-body">${esc(clip(a.body, 100))}</p>` : ""}</div>
           </div>`;
         }).join("")}</div></div>
@@ -490,7 +490,7 @@
                 <h1 class="s-title">${esc(clip(p.heading || a.title, 70))}</h1>
                 <div class="guide-body">${guideBodyHTML(p.lines)}</div>
               </div>
-              ${url ? `<figure class="guide-photo"><img src="${esc(url)}" alt="" decoding="async">${photo.caption ? `<figcaption>${esc(clip(photo.caption, 60))}</figcaption>` : ""}</figure>` : ""}
+              ${url ? `<figure class="guide-photo"><img src="${esc(url)}" alt="${esc(clip(photo.caption || a.title, 60))}" decoding="async">${photo.caption ? `<figcaption>${esc(clip(photo.caption, 60))}</figcaption>` : ""}</figure>` : ""}
             </div></div>
             ${qrPage("#/guide", "Le mode d'emploi complet", "Full guide")}
           </div>`
@@ -669,11 +669,10 @@
     // écran assombri : la première touche rallume seulement, sans changer de diapo
     if (dimmed) { setDim(false); e.preventDefault(); return; }
     const k = e.key;
-    if (k === "ArrowRight" || k === "ArrowDown" || k === "MediaTrackNext" || k === "MediaFastForward") next();
-    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "MediaTrackPrevious" || k === "MediaRewind") go(idx - 1);
-    else if (k === "Enter" || k === " " || k === "MediaPlayPause") { paused = !paused; status(); restartTimer(); }
+    if (k === "ArrowRight" || k === "ArrowDown" || k === "MediaTrackNext" || k === "MediaFastForward") { next(); e.preventDefault(); }
+    else if (k === "ArrowLeft" || k === "ArrowUp" || k === "MediaTrackPrevious" || k === "MediaRewind") { go(idx - 1); e.preventDefault(); }
+    else if (k === "Enter" || k === " " || k === "MediaPlayPause") { paused = !paused; status(); restartTimer(); e.preventDefault(); }
     else return;
-    e.preventDefault();
   });
 
   $("#tvUrl").textContent = `🌐 ${SITE_LABEL}`;
