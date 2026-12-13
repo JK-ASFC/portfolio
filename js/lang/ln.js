@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.ln = {
+  "nav.kitchen": "Kuku",
   "nav.toybox": "Sanduku ya masano",
   "nav.werewolf": "Loup Garou",
   "meta.title": "LEONE · Mayangani", "skip": "Kende na makambo", "nav.label": "Botamboli",

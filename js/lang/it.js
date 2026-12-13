@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.it = {
+  "nav.kitchen": "Cucina",
   "nav.toybox": "Scatola dei giochi",
   "nav.werewolf": "Lupi Mannari",
   "meta.title": "LEONE · Eventi", "skip": "Vai al contenuto", "nav.label": "Navigazione",

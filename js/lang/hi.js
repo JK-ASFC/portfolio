@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.hi = {
+  "nav.kitchen": "रसोई",
   "nav.toybox": "खेलों का डिब्बा",
   "nav.werewolf": "वेयरवुल्फ़",
   "meta.title": "LEONE · कार्यक्रम", "skip": "सामग्री पर जाएँ", "nav.label": "नेविगेशन",

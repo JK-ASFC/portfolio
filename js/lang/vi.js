@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.vi = {
+  "nav.kitchen": "Bếp",
   "nav.toybox": "Hộp trò chơi",
   "nav.werewolf": "Ma Sói",
   "meta.title": "LEONE · Sự kiện", "skip": "Đi tới nội dung", "nav.label": "Điều hướng",

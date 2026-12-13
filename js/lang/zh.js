@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.zh = {
+  "nav.kitchen": "厨房",
   "nav.toybox": "游戏盒",
   "nav.werewolf": "狼人杀",
   "meta.title": "LEONE · 活动", "skip": "跳到内容", "nav.label": "导航",

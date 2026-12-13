@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.ar = {
+  "nav.kitchen": "المطبخ",
   "nav.toybox": "صندوق الألعاب",
   "nav.werewolf": "المستذئب",
   "meta.title": "LEONE · الفعاليات", "skip": "انتقل إلى المحتوى", "nav.label": "التنقل",

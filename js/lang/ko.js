@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.ko = {
+  "nav.kitchen": "요리",
   "nav.toybox": "게임 상자",
   "nav.werewolf": "늑대인간",
   "meta.title": "LEONE · 이벤트", "skip": "본문으로 건너뛰기", "nav.label": "탐색",

@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.pl = {
+  "nav.kitchen": "Kuchnia",
   "nav.toybox": "Pudełko z grami",
   "nav.werewolf": "Wilkołak",
   "meta.title": "LEONE · Wydarzenia", "skip": "Przejdź do treści", "nav.label": "Nawigacja",

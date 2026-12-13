@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.ms = {
+  "nav.kitchen": "Dapur",
   "nav.toybox": "Kotak permainan",
   "nav.werewolf": "Serigala Jadian",
   "meta.title": "LEONE · Acara", "skip": "Langkau ke kandungan", "nav.label": "Navigasi",

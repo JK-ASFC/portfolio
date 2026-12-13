@@ -55,6 +55,21 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 
 Il faut relancer `supabase.sql` pour activer le cinéma.
 
+## 🍳 Cuisine
+
+Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans se ruiner. Tout reste sur le téléphone (aucun compte, aucune donnée envoyée).
+
+- **🧊 Mon frigo** : on touche les ingrédients qu'on a (188 au choix, par rayon, avec recherche). Le site propose les recettes faisables tout de suite, puis celles où il manque 1 ou 2 ingrédients (et lesquels). Sel, poivre, huile, farine et sucre sont comptés d'office.
+- **🎲 Surprise** : une recette au hasard (par catégorie : apéro, entrée, plat, dessert, boisson, petit-déj & goûter), ou un menu complet entrée-plat-dessert, avec temps et budget maximum.
+- **📚 Recettes** : 127 recettes originales, recherche par nom ou ingrédient, filtres.
+- **🎉 Fêtes** : Noël, Jour de l'an, Galette des rois, Chandeleur, Mardi gras, Saint-Valentin, Pâques, Ramadan & Aïd, Été & barbecue, Halloween, Thanksgiving, Anniversaire, Soirée ciné. La fête du moment est mise en avant.
+- **🗓️ Menu de la semaine** : 3 à 7 plats variés et pas chers, à changer un par un, coût total estimé, tout ajouter aux courses d'un coup.
+- **🛒 Courses** : liste par rayon, quantités cumulées, articles libres, estimation du prix, partage WhatsApp ou copie.
+- **⚙️ Mes goûts** : régime (tout, végétarien, vegan), les 14 allergènes réglementaires, les aliments que je n'aime pas. Les recettes qui ne conviennent pas sont cachées partout.
+- **Fiche recette** : portions ajustables (quantités et prix recalculés), coût total et par personne, allergènes, badges vegan / végé / sans gluten, ingrédients déjà dans le frigo, étapes à cocher, minuteurs, favoris ❤️, « J'ai cuisiné ça », partage.
+- **👨‍🍳 Mode cuisine** : une étape à la fois en grand, minuteurs, écran qui reste allumé.
+- Données : `js/kitchen-data.js` (ingrédients avec prix indicatifs, allergènes, régime ; recettes). Le régime et les allergènes d'une recette sont calculés à partir de ses ingrédients. Les recettes sont en français.
+
 ## ⚡ Thème « Doomsday » (jusqu'au 18 décembre 2026)
 
 Hommage de fans pour la sortie d'Avengers: Doomsday (`js/doomsday.js`, `css/doomsday.css`), sans logo ni image officielle : soleil et logo vert énergie, étincelles, pastille « J-x » en bas de l'écran. Le thème de Noël se met en pause et revient tout seul le 19 décembre. Réglage `doomsday` dans `js/config.js` (`"auto"`, `"on"`, `"off"`), aperçu avec `?doom=1`.
