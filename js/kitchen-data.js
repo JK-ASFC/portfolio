@@ -469,8 +469,11 @@ glace|Glace vanille|🍨|ml|5|cre|anim lai oeu
       ["Fais griller le pain.", "Écrase l'avocat avec le citron et le sel.", "Fais cuire les œufs au plat ou mollets et pose-les sur les tartines."]]
   ];
 
+  // recettes et ingrédients supplémentaires (js/kitchen-more-*.js, chargés avant ce fichier)
+  const X = window.LEONE_KITCHEN_EXTRA || { ing: "", recipes: [] };
+  R.push(...X.recipes);
   const ingredients = {};
-  ING.trim().split("\n").forEach((line) => {
+  (ING.trim() + "\n" + X.ing.trim()).trim().split("\n").forEach((line) => {
     const [id, name, emoji, unit, price, group, flags = ""] = line.split("|");
     const f = flags.split(/\s+/).filter(Boolean);
     ingredients[id] = { id, name, emoji, unit, price: +price, group, staple: f.includes("staple"), meat: f.includes("meat"), fish: f.includes("fish"),

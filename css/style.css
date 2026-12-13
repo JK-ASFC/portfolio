@@ -2086,3 +2086,10 @@ html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
 .k-cook-step { font-size: clamp(1.4rem, 5.5vw, 2.2rem); line-height: 1.35; font-weight: 700; margin: 8px 0; }
 .k-cook-nav { display: flex; justify-content: space-between; gap: 10px; }
 .k-cook-nav .btn { flex: 1; font-size: 1.1rem; padding: 14px; }
+.k-slot { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.k-slot input { accent-color: var(--orange); }
+.k-meal { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.k-meal li { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; }
+.k-meal-act { display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 600px) { .k-meal li { grid-template-columns: 1fr; } .k-meal-act { flex-direction: row; } }
+.k-noalc { display: flex; gap: 8px; align-items: center; font-weight: 700; margin: 4px 0 14px; }
