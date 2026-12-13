@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.uk = {
+  "nav.kitchen": "Кухня",
   "nav.toybox": "Коробка ігор",
   "nav.werewolf": "Перевертень",
   "meta.title": "LEONE · Події", "skip": "Перейти до вмісту", "nav.label": "Навігація",

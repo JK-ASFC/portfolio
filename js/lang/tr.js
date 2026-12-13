@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.tr = {
+  "nav.kitchen": "Mutfak",
   "nav.toybox": "Oyun kutusu",
   "nav.werewolf": "Kurt Adam",
   "meta.title": "LEONE · Etkinlikler", "skip": "İçeriğe geç", "nav.label": "Gezinme",

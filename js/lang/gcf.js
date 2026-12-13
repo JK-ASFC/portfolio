@@ -1,6 +1,7 @@
 window.I18N = window.I18N || {};
 /* Kréyòl gwadloupéyen (Guadeloupe) */
 window.I18N.gcf = {
+  "nav.kitchen": "Lakwizin",
   "nav.toybox": "Bwèt a jé",
   "nav.werewolf": "Lougarou",
   "meta.title": "LEONE · Lévènman", "skip": "Alé o kontni", "nav.label": "Navigasyon",

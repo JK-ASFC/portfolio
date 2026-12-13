@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.pt = {
+  "nav.kitchen": "Cozinha",
   "nav.toybox": "Caixa de jogos",
   "nav.werewolf": "Lobisomem",
   "meta.title": "LEONE · Eventos", "skip": "Ir para o conteúdo", "nav.label": "Navegação",
