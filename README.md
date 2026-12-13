@@ -59,17 +59,17 @@ Il faut relancer `supabase.sql` pour activer le cinéma.
 
 Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans se ruiner. Tout reste sur le téléphone (aucun compte, aucune donnée envoyée).
 
-- **🧊 Mon frigo** : on touche les ingrédients qu'on a (257 au choix, par rayon, avec recherche). Le site propose les recettes faisables tout de suite, puis celles où il manque 1 ou 2 ingrédients (et lesquels). Sel, poivre, huile, farine et sucre sont comptés d'office.
+- **🧊 Mon frigo** : on touche les ingrédients qu'on a (257 au choix, par rayon, avec recherche). Toucher un ingrédient ne referme pas la liste et ne fait pas remonter la page. Le site propose les recettes faisables tout de suite, puis celles où il manque 1 ou 2 ingrédients (et lesquels). Sel, poivre, huile, farine et sucre sont comptés d'office.
 - **🍽️ Composer un repas** : le site compose un repas complet (apéro, entrée, plat, dessert, boisson : on choisit les plats voulus) selon les goûts, pour une occasion ou non. Chaque plat se relance (🔄) ou se garde (🔒), avec le coût total pour le nombre de personnes, tout ajouter aux courses et partager le menu.
 - **🎲 Surprise** : une recette au hasard par catégorie (apéro, entrée, plat, dessert, boisson, petit-déj & goûter), avec temps et budget maximum.
-- **📚 Recettes** : 498 recettes originales (au moins 75 par catégorie, dont plus de 130 vegan), recherche par nom ou ingrédient, filtres.
+- **📚 Recettes** : 923 recettes originales (au moins 150 par catégorie, dont plus de 230 vegan), en français et en anglais, recherche par nom ou ingrédient, filtres.
 - **🎉 Fêtes** : Noël, Jour de l'an, Galette des rois, Chandeleur, Mardi gras, Saint-Valentin, Pâques, Ramadan & Aïd, Été & barbecue, Halloween, Thanksgiving, Anniversaire, Soirée ciné. La fête du moment est mise en avant.
 - **🗓️ Menu de la semaine** : 3 à 7 plats variés et pas chers, à changer un par un, coût total estimé, tout ajouter aux courses d'un coup.
 - **🛒 Courses** : liste par rayon, quantités cumulées, articles libres, estimation du prix, partage WhatsApp ou copie.
 - **⚙️ Mes goûts** : régime (tout, végétarien, vegan), sans alcool, les 14 allergènes réglementaires, les aliments que je n'aime pas. Les recettes qui ne conviennent pas sont cachées partout.
 - **Fiche recette** : portions ajustables (quantités et prix recalculés), coût total et par personne, allergènes, badges vegan / végé / sans gluten, ingrédients déjà dans le frigo, étapes à cocher, minuteurs, favoris ❤️, « J'ai cuisiné ça », partage.
 - **👨‍🍳 Mode cuisine** : une étape à la fois en grand, minuteurs, écran qui reste allumé.
-- Données : `js/kitchen-data.js` et `js/kitchen-more-*.js` (ingrédients avec prix indicatifs, allergènes, régime ; recettes par catégorie). Le régime et les allergènes d'une recette sont calculés à partir de ses ingrédients. Les recettes sont en français.
+- Données : `js/kitchen-data.js`, `js/kitchen-more-*.js` et `js/kitchen-plus-*.js` (ingrédients avec prix indicatifs, allergènes, régime ; recettes par catégorie). Le régime et les allergènes d'une recette sont calculés à partir de ses ingrédients. Les recettes et les ingrédients sont traduits en anglais (`js/kitchen-en-*.js`, ou directement dans les fichiers `kitchen-plus-*.js`) : l'onglet s'affiche dans la langue choisie sur le site.
 
 ## ⚡ Thème « Doomsday » (jusqu'au 18 décembre 2026)
 

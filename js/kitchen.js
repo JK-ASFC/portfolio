@@ -44,7 +44,7 @@
       shareText: "🍳 Recette « {x} » sur LEONE", frOnly: "", units: { cs: "c. à soupe", cc: "c. à café" }, staples: "Placard (sel, poivre, huile…)"
     },
     en: {
-      title: "Kitchen", lead: "Tell me what's in your fridge and I'll find you a recipe. Tasty, cheap and to your taste. (Recipes are in French.)",
+      title: "Kitchen", lead: "Tell me what's in your fridge and I'll find you a recipe. Tasty, cheap and to your taste.",
       tabs: { frigo: "🧊 My fridge", repas: "🍽️ Meal builder", surprise: "🎲 Surprise", recettes: "📚 Recipes", fetes: "🎉 Holidays", menu: "🗓️ Weekly menu", courses: "🛒 Shopping", favoris: "❤️ Favourites", gouts: "⚙️ My tastes" },
       cats: { all: "All", apero: "🥂 Nibbles", entree: "🥗 Starter", plat: "🍝 Main", dessert: "🍰 Dessert", boisson: "🍹 Drink", petitdej: "🥣 Breakfast & snack" },
       occ: { noel: "🎄 Christmas", nouvelan: "🥂 New Year", galette: "👑 Epiphany (galette)", chandeleur: "🥞 Candlemas (crêpes)", mardigras: "🎭 Mardi Gras", stvalentin: "💘 Valentine's Day",
@@ -84,7 +84,7 @@
   const SIDES = ["puree-patdouce", "haricots-amandes", "gratin-dauphinois", "raclette"];
 
   let c, L = "fr", tx = TX.fr, D = null, st = null;
-  const ui = { tab: "frigo", q: "", cat: "all", maxTime: 0, maxPrice: 0, occ: "", fq: "", surprise: null, menu3: null, dq: "", cookIdx: 0, timer: null };
+  const ui = { openG: ["leg", "via", "cre", "fec"], tab: "frigo", q: "", cat: "all", maxTime: 0, maxPrice: 0, occ: "", fq: "", surprise: null, menu3: null, dq: "", cookIdx: 0, timer: null };
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]);
   const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (k in v ? v[k] : `{${k}}`));
@@ -103,6 +103,11 @@
 
   /* ---------------- Calculs ---------------- */
   const ING = (id) => D.ingredients[id];
+  // textes selon la langue (les recettes ont une version anglaise : r.en = { name, steps, tip })
+  const iname = (g) => (g ? (L === "en" && g.en ? g.en : g.name) : "");
+  const rname = (r) => (L === "en" && r.en && r.en.name ? r.en.name : r.name);
+  const rsteps = (r) => (L === "en" && r.en && r.en.steps && r.en.steps.length ? r.en.steps : r.steps);
+  const rtip = (r) => (L === "en" && r.en ? r.en.tip || "" : r.tip);
   function costOf(item, factor = 1) {
     const g = ING(item.id); if (!g || !item.qty) return 0;
     const q = item.qty * factor;
@@ -191,7 +196,7 @@
     if (p.diet !== "all") bits.push(tx.diets[p.diet]);
     if (p.allergens.length) bits.push("🚫 " + p.allergens.map((a) => tx.allergens[a]).join(", "));
     if (p.noAlcohol) bits.push(tx.noAlcohol.split(" (")[0]);
-    if (p.dislikes.length) bits.push("👎 " + p.dislikes.map((d) => (ING(d) || {}).name).filter(Boolean).join(", "));
+    if (p.dislikes.length) bits.push("👎 " + p.dislikes.map((d) => iname(ING(d))).filter(Boolean).join(", "));
     return bits.length ? `<p class="card-meta k-prefs">${esc(fmt(tx.respects, { x: bits.join(" · ") }))} · <a href="#/cuisine/gouts" data-ktab="gouts">⚙️</a></p>` : "";
   }
   function seasonHTML() {
@@ -208,7 +213,7 @@
     const i = info(r), fav = st.favs.includes(r.id);
     return `<a class="k-card" href="#/cuisine/recette/${esc(r.id)}">
       <span class="k-emoji" aria-hidden="true">${r.emoji}</span>
-      <span class="k-body"><strong>${esc(r.name)}${fav ? " ❤️" : ""}</strong>
+      <span class="k-body"><strong>${esc(rname(r))}${fav ? " ❤️" : ""}</strong>
         <span class="k-meta">⏱️ ${r.time} ${esc(tx.min)} · 💶 ${esc(money(i.per))} ${esc(tx.perP)} · ${esc(tx.diff[r.diff])}</span>
         <span class="k-tags">${badges(r)}</span>${extra}</span></a>`;
   }
@@ -216,30 +221,51 @@
 
   function draw() {
     const views = { frigo: viewFridge, repas: viewMeal, surprise: viewSurprise, recettes: viewRecipes, fetes: viewOcc, menu: viewMenu, courses: viewList, favoris: viewFavs, gouts: viewPrefs };
+    const y = window.scrollY;
     root().innerHTML = `${tabsHTML()}${ui.tab !== "gouts" ? prefsLine() : ""}${["frigo", "repas", "surprise", "recettes"].includes(ui.tab) ? seasonHTML() : ""}<div class="k-view">${(views[ui.tab] || viewFridge)()}</div>`;
     bind();
+    if (window.scrollY !== y) window.scrollTo(0, y);
   }
 
   /* ----- 🧊 Mon frigo ----- */
-  function viewFridge() {
-    const q = norm(ui.fq);
-    const all = Object.values(D.ingredients).filter((g) => !g.staple);
-    const groups = {};
-    all.filter((g) => !q || norm(g.name).includes(q)).forEach((g) => { (groups[g.group] = groups[g.group] || []).push(g); });
-    const chip = (g) => `<button type="button" class="k-ing ${st.fridge.includes(g.id) ? "is-on" : ""}" data-king="${g.id}" aria-pressed="${st.fridge.includes(g.id)}">${g.emoji} ${esc(g.name)}</button>`;
+  function chipHTML(g) { return `<button type="button" class="k-ing ${st.fridge.includes(g.id) ? "is-on" : ""}" data-king="${g.id}" aria-pressed="${st.fridge.includes(g.id)}">${g.emoji} ${esc(iname(g))}</button>`; }
+  function fridgeMine() {
+    if (!st.fridge.length) return "";
+    return `<p class="k-mine"><strong>${esc(fmt(tx.mine, { n: st.fridge.length }))}</strong> ${st.fridge.map((id) => ING(id)).filter(Boolean).map(chipHTML).join("")}
+      <button type="button" class="btn btn-sm" id="kClearF">${esc(tx.clear)}</button></p>`;
+  }
+  function fridgeResults() {
+    if (!st.fridge.length) return `<p class="empty">${esc(tx.none)}</p>`;
     const res = D.recipes.filter((r) => ok(r)).map((r) => ({ r, m: fridgeMatch(r) })).filter((x) => x.m.have > 0);
     const full = res.filter((x) => x.m.missing.length === 0).sort((a, b) => b.m.have - a.m.have);
     const near = res.filter((x) => x.m.missing.length > 0 && x.m.missing.length <= 2).sort((a, b) => a.m.missing.length - b.m.missing.length || b.m.have - a.m.have);
-    const miss = (x) => `<span class="k-miss">${esc(fmt(tx.missing, { x: x.missing.map((it) => ING(it.id).name).join(", ") }))}</span>`;
-    const matchOf = (r) => fridgeMatch(r);
+    if (!full.length && !near.length) return `<p class="empty">${esc(tx.nothingMatch)}</p>`;
+    const miss = (m) => `<span class="k-miss">${esc(fmt(tx.missing, { x: m.missing.map((it) => iname(ING(it.id))).join(", ") }))}</span>`;
+    return `${full.length ? `<h2 class="k-h">${esc(tx.canDo)}</h2>${grid(full.slice(0, 60).map((x) => x.r), (r) => { const m = fridgeMatch(r); return `<span class="k-have">${esc(fmt(tx.have, { a: m.have, b: m.need }))}</span>`; })}` : ""}
+      ${near.length ? `<h2 class="k-h">${esc(tx.almost)}</h2>${grid(near.slice(0, 36).map((x) => x.r), (r) => miss(fridgeMatch(r)))}` : ""}`;
+  }
+  function viewFridge() {
+    const q = norm(ui.fq);
+    const groups = {};
+    Object.values(D.ingredients).filter((g) => !g.staple && (!q || norm(g.name + " " + (g.en || "")).includes(q))).forEach((g) => { (groups[g.group] = groups[g.group] || []).push(g); });
+    Object.values(groups).forEach((l) => l.sort((a, b) => iname(a).localeCompare(iname(b), L)));
     return `<div class="panel"><h2>🧊 ${esc(tx.fridgeT)}</h2><p class="card-meta">${esc(tx.fridgeH)}</p>
-      <div class="k-search"><input type="search" id="kFq" placeholder="${esc(tx.search)}" value="${esc(ui.fq)}" aria-label="${esc(tx.search)}">${st.fridge.length ? `<button type="button" class="btn btn-sm" id="kClearF">${esc(tx.clear)}</button>` : ""}</div>
-      ${st.fridge.length ? `<p class="k-mine"><strong>${esc(fmt(tx.mine, { n: st.fridge.length }))}</strong> ${st.fridge.map((id) => ING(id)).filter(Boolean).map(chip).join("")}</p>` : ""}
-      <div class="k-ings" id="kIngs">${Object.keys(tx.groups).filter((k) => groups[k]).map((k) => `<details ${q || ["leg", "via", "cre", "fec"].includes(k) ? "open" : ""}><summary>${esc(tx.groups[k])}</summary><div>${groups[k].map(chip).join("")}</div></details>`).join("")}</div></div>
-      ${!st.fridge.length ? `<p class="empty">${esc(tx.none)}</p>`
-        : full.length || near.length ? `${full.length ? `<h2 class="k-h">${esc(tx.canDo)}</h2>${grid(full.map((x) => x.r), (r) => `<span class="k-have">${esc(fmt(tx.have, { a: matchOf(r).have, b: matchOf(r).need }))}</span>`)}` : ""}
-          ${near.length ? `<h2 class="k-h">${esc(tx.almost)}</h2>${grid(near.slice(0, 24).map((x) => x.r), (r) => miss(fridgeMatch(r)))}` : ""}`
-        : `<p class="empty">${esc(tx.nothingMatch)}</p>`}`;
+      <div class="k-search"><input type="search" id="kFq" placeholder="${esc(tx.search)}" value="${esc(ui.fq)}" aria-label="${esc(tx.search)}"></div>
+      <div id="kMine">${fridgeMine()}</div>
+      <div class="k-ings" id="kIngs">${Object.keys(tx.groups).filter((k) => groups[k]).map((k) => `<details data-kg="${k}" ${q || ui.openG.includes(k) ? "open" : ""}><summary>${esc(tx.groups[k])}</summary><div>${groups[k].map(chipHTML).join("")}</div></details>`).join("")}</div></div>
+      <div id="kFRes">${fridgeResults()}</div>`;
+  }
+  // ajouter / retirer un ingrédient sans tout redessiner : les rayons restent ouverts et la page ne bouge pas
+  function toggleFridge(id) {
+    st.fridge = st.fridge.includes(id) ? st.fridge.filter((x) => x !== id) : [...st.fridge, id]; save();
+    const on = st.fridge.includes(id);
+    root().querySelectorAll(`#kIngs [data-king="${id}"]`).forEach((b) => { b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on); });
+    const mine = c.$("#kMine"), res = c.$("#kFRes");
+    if (mine) mine.innerHTML = fridgeMine();
+    if (res) res.innerHTML = fridgeResults();
+    const clr = c.$("#kClearF"); if (clr) clr.onclick = () => { st.fridge = []; save(); draw(); };
+    const tab = root().querySelector('[data-ktab="frigo"]');
+    if (tab) tab.innerHTML = esc(tx.tabs.frigo) + (st.fridge.length ? ` <span class="k-badge">${st.fridge.length}</span>` : "");
   }
 
   /* ----- 🍽️ Composer un repas ----- */
@@ -296,7 +322,7 @@
     const m3 = ui.menu3 && ui.menu3.map((id) => D.recipes.find((x) => x.id === id)).filter(Boolean);
     return `<div class="panel k-surprise"><h2>🎲 ${esc(tx.surpriseT)}</h2>${catChips()}${filterSelects()}
       <div class="btn-row"><button type="button" class="btn btn-primary" id="kRoll">${esc(r ? tx.another : tx.surpriseBtn)}</button><button type="button" class="btn" id="kRoll3">${esc(tx.menuBtn)}</button></div></div>
-      ${r ? `<a class="k-big" href="#/cuisine/recette/${esc(r.id)}"><span class="k-big-emoji">${r.emoji}</span><strong>${esc(r.name)}</strong>
+      ${r ? `<a class="k-big" href="#/cuisine/recette/${esc(r.id)}"><span class="k-big-emoji">${r.emoji}</span><strong>${esc(rname(r))}</strong>
         <span class="k-meta">${esc(tx.cats[r.cat])} · ⏱️ ${r.time} ${esc(tx.min)} · 💶 ${esc(money(info(r).per))} ${esc(tx.perP)}</span><span class="k-tags">${badges(r)}</span><span class="btn btn-primary">${esc(tx.open)}</span></a>` : ""}
       ${m3 && m3.length ? `<div class="k-grid">${m3.map((x) => card(x)).join("")}</div>` : ""}
       ${ui.surprise === "" ? `<div class="empty">${esc(tx.noResult)}</div>` : ""}`;
@@ -309,8 +335,8 @@
   /* ----- 📚 Recettes ----- */
   function viewRecipes() {
     const q = norm(ui.q);
-    const list = D.recipes.filter((r) => ok(r, filters()) && (!q || norm(r.name).includes(q) || r.items.some((it) => norm(ING(it.id).name).includes(q))))
-      .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    const list = D.recipes.filter((r) => ok(r, filters()) && (!q || norm(r.name + " " + rname(r)).includes(q) || r.items.some((it) => norm(ING(it.id).name + " " + iname(ING(it.id))).includes(q))))
+      .sort((a, b) => rname(a).localeCompare(rname(b), L));
     return `<div class="panel"><div class="k-search"><input type="search" id="kQ" placeholder="${esc(tx.searchR)}" value="${esc(ui.q)}" aria-label="${esc(tx.searchR)}"></div>${catChips()}${filterSelects()}
       <p class="card-meta">${esc(fmt(tx.count, { n: list.length }))}</p></div>${grid(list)}`;
   }
@@ -357,7 +383,7 @@
   }
   function listLine(x) {
     if (!x.id) return x.name;
-    const g = ING(x.id); return `${g.name} — ${qtyText({ id: x.id, qty: x.qty }, 1)}`;
+    const g = ING(x.id); return `${iname(g)} — ${qtyText({ id: x.id, qty: x.qty }, 1)}`;
   }
   function listText() { return st.list.filter((x) => !x.done).map((x) => "• " + listLine(x)).join("\n"); }
   function viewList() {
@@ -384,16 +410,16 @@
   /* ----- ⚙️ Mes goûts ----- */
   function viewPrefs() {
     const p = st.prefs, q = norm(ui.dq);
-    const cand = Object.values(D.ingredients).filter((g) => !g.staple && (!q || norm(g.name).includes(q))).slice(0, q ? 40 : 0);
+    const cand = Object.values(D.ingredients).filter((g) => !g.staple && (!q || norm(g.name + " " + (g.en || "")).includes(q))).slice(0, q ? 40 : 0);
     return `<div class="panel form"><h2>⚙️ ${esc(tx.prefsT)}</h2>
       <fieldset class="ww-set"><legend>${esc(tx.dietT)}</legend>${Object.entries(tx.diets).map(([k, v]) => `<label class="ww-opt ${p.diet === k ? "is-on" : ""}"><input type="radio" name="kdiet" value="${k}" ${p.diet === k ? "checked" : ""}><span><strong>${esc(v)}</strong></span></label>`).join("")}</fieldset>
       <label class="check k-noalc"><input type="checkbox" id="kNoAlc" ${p.noAlcohol ? "checked" : ""}> ${esc(tx.noAlcohol)}</label>
       <fieldset class="ww-set"><legend>${esc(tx.allergT)}</legend><p class="card-meta">${esc(tx.allergH)}</p>
         <div class="k-allerg">${Object.entries(tx.allergens).map(([k, v]) => `<label class="check"><input type="checkbox" data-kal="${k}" ${p.allergens.includes(k) ? "checked" : ""}> ${esc(v)}</label>`).join("")}</div></fieldset>
       <fieldset class="ww-set"><legend>${esc(tx.dislikeT)}</legend><p class="card-meta">${esc(tx.dislikeH)}</p>
-        <p>${p.dislikes.map((id) => ING(id)).filter(Boolean).map((g) => `<button type="button" class="k-ing is-off" data-kdis="${g.id}">${g.emoji} ${esc(g.name)} ✕</button>`).join("")}</p>
+        <p>${p.dislikes.map((id) => ING(id)).filter(Boolean).map((g) => `<button type="button" class="k-ing is-off" data-kdis="${g.id}">${g.emoji} ${esc(iname(g))} ✕</button>`).join("")}</p>
         <div class="k-search"><input type="search" id="kDq" placeholder="${esc(tx.search)}" value="${esc(ui.dq)}" aria-label="${esc(tx.search)}"></div>
-        <div>${cand.filter((g) => !p.dislikes.includes(g.id)).map((g) => `<button type="button" class="k-ing" data-kdis="${g.id}">${g.emoji} ${esc(g.name)}</button>`).join("")}</div></fieldset>
+        <div>${cand.filter((g) => !p.dislikes.includes(g.id)).map((g) => `<button type="button" class="k-ing" data-kdis="${g.id}">${g.emoji} ${esc(iname(g))}</button>`).join("")}</div></fieldset>
       <p class="card-meta">${esc(tx.warn)}</p></div>`;
   }
 
@@ -406,12 +432,12 @@
     const n = want || r.serves; factor = n / r.serves;
     const i = info(r), fav = st.favs.includes(r.id);
     const conflict = i.allergens.filter((a) => st.prefs.allergens.includes(a));
-    const dis = r.items.filter((it) => st.prefs.dislikes.includes(it.id)).map((it) => ING(it.id).name);
+    const dis = r.items.filter((it) => st.prefs.dislikes.includes(it.id)).map((it) => iname(ING(it.id)));
     const m = fridgeMatch(r);
     root().innerHTML = `<div class="k-recipe">
       <p><a href="#/cuisine/${esc(ui.tab)}" class="btn btn-sm" id="kBack">${esc(tx.back)}</a></p>
       <div class="panel k-head"><span class="k-hero" aria-hidden="true">${r.emoji}</span>
-        <div><h2>${esc(r.name)}</h2>
+        <div><h2>${esc(rname(r))}</h2>
         <p class="k-meta">${esc(tx.cats[r.cat])} · ⏱️ ${r.time} ${esc(tx.min)} · ${esc(tx.diff[r.diff])}${r.occ.length ? " · " + r.occ.map((o) => esc(tx.occ[o])).join(" · ") : ""}</p>
         <p class="k-tags">${badges(r)}</p>
         <p class="k-price">💶 ${esc(fmt(tx.price, { x: money(i.price * factor), y: money(i.per) }))}</p>
@@ -425,11 +451,11 @@
       <div class="k-cols">
         <div class="panel"><h3>${esc(tx.ingredients)}</h3>
           <div class="ww-step k-serv"><button class="btn btn-sm" type="button" data-kserv="-1">−</button><output>${esc(fmt(tx.serves, { n }))}</output><button class="btn btn-sm" type="button" data-kserv="1">+</button></div>
-          <ul class="k-ingl">${r.items.map((it) => { const g = ING(it.id); const has = st.fridge.includes(it.id) && !g.staple; return `<li class="${has ? "is-have" : ""}"><span>${g.emoji} ${esc(g.name)}</span><strong>${esc(qtyText(it, factor))}</strong>${has ? `<small>✓ ${esc(tx.inFridge)}</small>` : ""}</li>`; }).join("")}</ul>
+          <ul class="k-ingl">${r.items.map((it) => { const g = ING(it.id); const has = st.fridge.includes(it.id) && !g.staple; return `<li class="${has ? "is-have" : ""}"><span>${g.emoji} ${esc(iname(g))}</span><strong>${esc(qtyText(it, factor))}</strong>${has ? `<small>✓ ${esc(tx.inFridge)}</small>` : ""}</li>`; }).join("")}</ul>
           <div class="btn-row"><button type="button" class="btn btn-sm" id="kToList">${esc(st.fridge.length && m.missing.length < m.need ? tx.toList : tx.toListAll)}</button></div></div>
         <div class="panel"><h3>${esc(tx.steps)}</h3>
-          <ol class="k-steps">${r.steps.map((s, k) => `<li><label><input type="checkbox"> <span>${esc(s)}</span></label>${timerBtn(s)}</li>`).join("")}</ol>
-          ${r.tip ? `<p class="notice">${esc(tx.tip)} : ${esc(r.tip)}</p>` : ""}
+          <ol class="k-steps">${rsteps(r).map((s, k) => `<li><label><input type="checkbox"> <span>${esc(s)}</span></label>${timerBtn(s)}</li>`).join("")}</ol>
+          ${rtip(r) ? `<p class="notice">${esc(tx.tip)} : ${esc(rtip(r))}</p>` : ""}
           <p class="card-meta">${esc(tx.warn)}</p></div></div></div>`;
     bindRecipe(r);
     window.scrollTo(0, 0);
@@ -468,12 +494,12 @@
     const key = (e) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") show(ui.cookIdx + 1); if (e.key === "ArrowLeft") show(ui.cookIdx - 1); };
     document.addEventListener("keydown", key);
     function show(i) {
-      const n = r.steps.length; ui.cookIdx = Math.max(0, Math.min(n, i));
-      const end = ui.cookIdx === n, s = r.steps[ui.cookIdx];
-      dlg.innerHTML = `<div class="k-cook-in"><div class="k-cook-top"><strong>${r.emoji} ${esc(r.name)}</strong><button type="button" class="btn btn-sm" data-kc="close">${esc(tx.close)}</button></div>
+      const steps = rsteps(r), n = steps.length; ui.cookIdx = Math.max(0, Math.min(n, i));
+      const end = ui.cookIdx === n, s = steps[ui.cookIdx];
+      dlg.innerHTML = `<div class="k-cook-in"><div class="k-cook-top"><strong>${r.emoji} ${esc(rname(r))}</strong><button type="button" class="btn btn-sm" data-kc="close">${esc(tx.close)}</button></div>
         <div class="k-cook-bar"><i style="width:${Math.round(ui.cookIdx / n * 100)}%"></i></div>
         ${end ? `<p class="k-cook-step">${esc(tx.done)}</p>` : `<p class="card-meta">${esc(fmt(tx.step, { i: ui.cookIdx + 1, n }))}</p><p class="k-cook-step">${esc(s)}</p>${timerBtn(s)}`}
-        ${ui.cookIdx === 0 ? `<details class="k-cook-ing"><summary>${esc(tx.ingredients)}</summary><ul>${r.items.map((it) => `<li>${ING(it.id).emoji} ${esc(ING(it.id).name)} — ${esc(qtyText(it, factor))}</li>`).join("")}</ul></details>` : ""}
+        ${ui.cookIdx === 0 ? `<details class="k-cook-ing"><summary>${esc(tx.ingredients)}</summary><ul>${r.items.map((it) => `<li>${ING(it.id).emoji} ${esc(iname(ING(it.id)))} — ${esc(qtyText(it, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="k-cook-nav"><button type="button" class="btn" data-kc="prev" ${ui.cookIdx === 0 ? "disabled" : ""}>${esc(tx.prev)}</button>
           ${end ? `<button type="button" class="btn btn-primary" data-kc="close">${esc(tx.close)}</button>` : `<button type="button" class="btn btn-primary" data-kc="next">${esc(tx.next)}</button>`}</div></div>`;
     }
@@ -498,9 +524,10 @@
     sel("#kMaxT", "maxTime"); sel("#kMaxP", "maxPrice");
     const keepFocus = (id, k) => { const s = c.$(id); if (!s) return; s.oninput = () => { ui[k] = s.value; const pos = s.selectionStart; draw(); const n = c.$(id); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* ignore */ } }; };
     keepFocus("#kFq", "fq"); keepFocus("#kQ", "q"); keepFocus("#kDq", "dq");
-    r.querySelectorAll("[data-king]").forEach((b) => b.onclick = () => {
-      const id = b.dataset.king; st.fridge = st.fridge.includes(id) ? st.fridge.filter((x) => x !== id) : [...st.fridge, id]; save(); draw();
-    });
+    r.onclick = (e) => { const b = e.target.closest("[data-king]"); if (b && r.contains(b)) { e.preventDefault(); toggleFridge(b.dataset.king); } };
+    r.querySelectorAll("details[data-kg]").forEach((d) => d.addEventListener("toggle", () => {
+      const k = d.dataset.kg; ui.openG = d.open ? [...new Set([...ui.openG, k])] : ui.openG.filter((x) => x !== k);
+    }));
     const on = (id, fn) => { const b = c.$(id); if (b) b.onclick = fn; };
     on("#kClearF", () => { st.fridge = []; save(); draw(); });
     on("#kRoll", () => { roll(); draw(); });
@@ -518,7 +545,7 @@
     on("#kMealList", () => { mealRecipes().forEach(([, x]) => { if (x) addToList(x.items, st.meal.people / x.serves); }); c.toast(tx.added); draw(); });
     on("#kMealShare", () => {
       const url = location.href.split("#")[0] + "#/cuisine/recette/";
-      shareText(`${tx.mealShareT}\n${mealRecipes().filter(([, x]) => x).map(([cat, x]) => `${tx.cats[cat]} : ${x.name}\n${url}${x.id}`).join("\n")}`);
+      shareText(`${tx.mealShareT}\n${mealRecipes().filter(([, x]) => x).map(([cat, x]) => `${tx.cats[cat]} : ${rname(x)}\n${url}${x.id}`).join("\n")}`);
     });
     on("#kGen", () => { genWeek(); draw(); });
     const wn = c.$("#kWN"); if (wn) wn.onchange = () => { st.weekN = +wn.value; save(); };
@@ -552,7 +579,7 @@
     on("#kCooked", () => { st.cooked[r.id] = (st.cooked[r.id] || 0) + 1; save(); renderRecipe(r.id); });
     on("#kShare", () => {
       const url = location.href.split("#")[0] + "#/cuisine/recette/" + r.id;
-      shareText(`${fmt(tx.shareText, { x: r.name })}\n${r.items.map((it) => "• " + ING(it.id).name + " — " + qtyText(it, factor)).join("\n")}\n${url}`);
+      shareText(`${fmt(tx.shareText, { x: rname(r) })}\n${r.items.map((it) => "• " + iname(ING(it.id)) + " — " + qtyText(it, factor)).join("\n")}\n${url}`);
     });
     on("#kToList", () => {
       const items = st.fridge.length ? r.items.filter((it) => !st.fridge.includes(it.id)) : r.items;
