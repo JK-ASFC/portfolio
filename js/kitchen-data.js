@@ -484,5 +484,9 @@ glace|Glace vanille|🍨|ml|5|cre|anim lai oeu
     id, name: n, emoji: e, cat: c, occ: o, time: t, diff: d, serves: s, steps: st, tip: tip || "",
     items: i.split(/\s+/).map((x) => { const [k, q] = x.split(":"); return { id: k, qty: +q }; }).filter((x) => ingredients[x.id])
   }));
+  // versions anglaises : window.LEONE_KITCHEN_EN = { id: [nom, [étapes], astuce] }, window.LEONE_KITCHEN_EN_ING = { id: "name" }
+  const EN = window.LEONE_KITCHEN_EN || {}, ENI = window.LEONE_KITCHEN_EN_ING || {};
+  Object.values(ingredients).forEach((g) => { if (ENI[g.id]) g.en = ENI[g.id]; });
+  recipes.forEach((r) => { const e = EN[r.id]; if (e) r.en = { name: e[0], steps: e[1] || [], tip: e[2] || "" }; });
   window.LEONE_KITCHEN_DATA = { ingredients, recipes };
 })();
