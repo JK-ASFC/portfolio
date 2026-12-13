@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.ru = {
+  "nav.toybox": "Коробка игр",
   "nav.werewolf": "Оборотень",
   "meta.title": "LEONE · События", "skip": "Перейти к содержимому", "nav.label": "Навигация",
   "nav.events": "События", "nav.propose": "Предложить", "nav.pot": "Общая касса", "nav.infos": "Объявления", "nav.more": "Ещё", "nav.inventory": "Инвентарь", "nav.guide": "Инструкция",

@@ -1,0 +1,105 @@
+/* LEONE — 🎲 Boîte à Jeux : tous les jeux d'ambiance de la résidence au même endroit.
+   Jeux en ligne (chacun son téléphone) : L'Imposteur, Loup Garou (cartes & voix, et l'appli).
+   Mini-jeux sur un seul téléphone : repris d'AniGame (github.com/JK-ASFC/anigame), dans le dossier boite/. */
+(function () {
+  "use strict";
+  const TX = {
+    fr: {
+      title: "Boîte à Jeux", lead: "Les jeux d'ambiance de la résidence : à plusieurs autour d'une table, chacun sur son téléphone ou sur un seul.",
+      online: "🔥 Entre voisins, chacun son téléphone", phone: "📱 Mini-jeux sur un seul téléphone", phoneLead: "Posez un téléphone au milieu, ou passez-le de main en main.",
+      more: "🏆 Aussi dans Jeux", play: "Jouer", open: "Ouvrir ↗", isNew: "Nouveau", search: "Chercher un jeu…", none: "Aucun jeu ne correspond.",
+      filters: { all: "Tous", party: "🎉 Ambiance", words: "💬 Mots", teams: "👥 Équipes", quick: "⚡ Rapides" }
+    },
+    en: {
+      title: "Game box", lead: "The residence's party games: around a table, each on their own phone or on just one.",
+      online: "🔥 With neighbours, everyone on their phone", phone: "📱 Mini-games on one phone", phoneLead: "Put a phone in the middle, or pass it around. (Mini-games are in French.)",
+      more: "🏆 Also in Games", play: "Play", open: "Open ↗", isNew: "New", search: "Find a game…", none: "No game matches.",
+      filters: { all: "All", party: "🎉 Party", words: "💬 Words", teams: "👥 Teams", quick: "⚡ Quick" }
+    }
+  };
+  // [emoji, titre FR, titre EN, description FR, description EN, joueurs, lien, couleur, catégories]
+  const ONLINE = [
+    ["🕵️", "L'Imposteur", "The Impostor", "Tout le monde a le même mot… sauf l'imposteur. Classique, Undercover, Mr White, Questions, Chaos. Partie en ligne avec un code.",
+      "Everyone has the same word… except the impostor. Classic, Undercover, Mr White, Questions, Chaos. Online game with a code.", "3-20", "#/imposteur", "#ff5a1f", "party words", true],
+    ["🃏", "Loup Garou : cartes & voix", "Werewolf: cards & voice", "Chacun tire sa carte sur son téléphone, puis une voix mène la nuit et le jour.",
+      "Everyone draws their card on their phone, then a voice runs the night and the day.", "4-30", "#/loup-garou", "#8b5cf6", "party"],
+    ["🐺", "Loup Garou : l'appli", "Werewolf: the app", "L'appli complète du Loup-Garou, avec tous les rôles.", "The full Werewolf app, with every role.", "6+",
+      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"]
+  ];
+  const PHONE = [
+    ["🤳", "Sur le front", "Heads up", "Fais deviner le mot sur ton front", "Get your team to guess the word on your forehead", "4+", "front", "#ffc93c", "words teams"],
+    ["💣", "La bombe à mots", "Word bomb", "Le téléphone explose… pas chez toi !", "The phone explodes… hopefully not in your hands!", "3+", "bombe", "#ff8c2b", "words quick"],
+    ["⏱️", "5 secondes chrono", "5-second rule", "3 réponses en 5 secondes, sous pression", "3 answers in 5 seconds, under pressure", "2-12", "cinq-secondes", "#33c26b", "words quick"],
+    ["🤔", "Tu préfères…", "Would you rather…", "Des dilemmes impossibles à trancher", "Impossible dilemmas", "2+", "tu-preferes", "#2f8df5", "party quick"],
+    ["👉", "Qui pourrait le plus…", "Most likely to…", "Pointez la personne qui correspond", "Point at the person who fits", "4+", "qui-pourrait", "#ff4f8b", "party"],
+    ["🎡", "La roue des défis", "Wheel of dares", "Chante, imite, raconte… la roue décide", "Sing, impersonate, tell… the wheel decides", "2+", "roue", "#9a63ff", "party"],
+    ["✏️", "Dessin express", "Quick draw", "Dessine sur le téléphone, ton équipe devine", "Draw on the phone, your team guesses", "4+", "dessin", "#a6e05a", "teams"],
+    ["🧠", "Synchro", "In sync", "Pensez-vous la même chose ?", "Are you thinking the same thing?", "2+", "synchro", "#c08bff", "words"],
+    ["🚫", "Mots interdits", "Taboo words", "Fais deviner sans dire les mots bannis", "Describe without saying the banned words", "4+", "mots-interdits", "#2f8df5", "words teams"],
+    ["🎭", "Mime express", "Charades", "60 s pour faire deviner un max de mimes", "60 s to get as many mimes guessed as possible", "4+", "cartes?jeu=mimes", "#ff6fb1", "teams"],
+    ["🧩", "Devinettes & énigmes", "Riddles", "40 devinettes avec la réponse cachée", "40 riddles with hidden answers", "2+", "cartes?jeu=devinettes", "#ffd02b", "words"],
+    ["✅", "Vrai ou faux ?", "True or false?", "Des affirmations surprenantes à départager", "Surprising statements to settle", "2+", "cartes?jeu=vrai-faux", "#33c26b", "quick"],
+    ["🤪", "Défis rigolos", "Silly dares", "Des défis gentils, on peut toujours passer", "Friendly dares, you can always pass", "3+", "cartes?jeu=defis", "#ff8c2b", "party"],
+    ["🙋", "Je n'ai jamais…", "Never have I ever…", "Pour mieux se connaître entre voisins", "Get to know your neighbours", "4+", "cartes?jeu=je-n-ai-jamais", "#5ccfff", "party"],
+    ["🎤", "Débats express", "Quick debates", "45 s pour défendre un sujet absurde", "45 s to defend an absurd topic", "4+", "cartes?jeu=debats", "#9a63ff", "party words"],
+    ["😱", "Dis-le avec émotion", "Say it with feeling", "Une phrase banale, une émotion à deviner", "A plain sentence, an emotion to guess", "3+", "cartes?jeu=emotions", "#ff5a1f", "party"],
+    ["📖", "L'histoire à mots imposés", "Story with set words", "Continue l'histoire avec le mot tiré", "Continue the story with the drawn word", "2+", "cartes?jeu=histoire", "#a6e05a", "words"],
+    ["📏", "Le plus proche gagne", "Closest wins", "Questions chiffrées : qui s'approche le plus ?", "Number questions: who gets closest?", "2+", "cartes?jeu=estimations", "#2f8df5", "quick"],
+    ["🕵️", "Qui suis-je ?", "Who am I?", "Trouve avec le moins d'indices possible", "Find it with as few clues as possible", "2+", "cartes?jeu=qui-suis-je", "#c08bff", "words"],
+    ["👆", "Le doigt du destin", "Finger of fate", "Qui commence ? Le destin choisit !", "Who goes first? Fate decides!", "2-10", "doigt", "#5ccfff", "quick"],
+    ["⚡", "Réflexes", "Reflexes", "Touche au vert le plus vite possible", "Tap on green as fast as you can", "1-12", "reflexes", "#ffc93c", "quick"],
+    ["🔐", "Code secret", "Secret code", "Trouve le code de 4 couleurs en 10 essais", "Crack the 4-colour code in 10 tries", "1+", "code-secret", "#19b5a5", "quick"]
+  ];
+  let c, L, tx, filter = "all", q = "";
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]);
+  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+  function tile(g, online) {
+    const [emoji, fr, en, dfr, den, players, link, color, , isNew] = g;
+    const ext = /^https:/.test(link);
+    const href = online ? link : `boite/${link.replace("?", ".html?").replace(/^([a-z-]+)$/, "$1.html")}`;
+    return `<a class="tb-tile ${online ? "is-big" : ""}" href="${esc(href)}" style="--tb:${esc(color)}" ${ext ? 'target="_blank" rel="noopener"' : ""}>
+      <span class="tb-emoji" aria-hidden="true">${emoji}</span>
+      <span class="tb-body"><strong>${esc(L === "en" ? en : fr)}${isNew ? ` <em class="tb-new">${esc(tx.isNew)}</em>` : ""}</strong>
+        <small>${esc(L === "en" ? den : dfr)}</small><span class="tb-players">👥 ${esc(players)}</span></span>
+      <span class="tb-go" aria-hidden="true">${ext ? "↗" : "▶"}</span></a>`;
+  }
+  function phoneList() {
+    const nq = norm(q);
+    return PHONE.filter((g) => (filter === "all" || g[8].split(" ").includes(filter)) && (!nq || norm(g[1] + " " + g[2] + " " + g[3] + " " + g[4]).includes(nq)));
+  }
+  function drawPhone() {
+    const list = phoneList();
+    c.$("#tbPhone").innerHTML = list.length ? list.map((g) => tile(g, false)).join("") : `<div class="empty">${esc(tx.none)}</div>`;
+  }
+
+  function render(ctx) {
+    c = ctx;
+    L = c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "fr" : "en";
+    tx = TX[L];
+    c.$("#tbTitle").textContent = tx.title;
+    c.$("#tbLead").textContent = tx.lead;
+    c.$("#tbRoot").innerHTML = `
+      <h2 class="tb-h">${esc(tx.online)}</h2>
+      <div class="tb-grid is-big">${ONLINE.map((g) => tile(g, true)).join("")}</div>
+      <h2 class="tb-h">${esc(tx.phone)}</h2>
+      <p class="card-meta">${esc(tx.phoneLead)}</p>
+      <div class="tb-tools">
+        <input type="search" id="tbSearch" placeholder="${esc(tx.search)}" value="${esc(q)}" aria-label="${esc(tx.search)}">
+        <div class="tb-filters" role="group">${Object.entries(tx.filters).map(([k, v]) => `<button type="button" class="chip ${filter === k ? "is-active" : ""}" data-tbf="${k}" aria-pressed="${filter === k}">${esc(v)}</button>`).join("")}</div>
+      </div>
+      <div class="tb-grid" id="tbPhone"></div>
+      <h2 class="tb-h">${esc(tx.more)}</h2>
+      <div class="btn-row"><a class="btn" href="#/jeux">🏆 ${esc(c.t("nav.games"))}</a><a class="btn" href="#/paris">🎯 ${esc(c.t("nav.bets"))}</a></div>`;
+    drawPhone();
+    c.$("#tbSearch").oninput = (e) => { q = e.target.value; drawPhone(); };
+    c.$("#tbRoot").querySelectorAll("[data-tbf]").forEach((b) => b.onclick = () => {
+      filter = b.dataset.tbf;
+      c.$("#tbRoot").querySelectorAll("[data-tbf]").forEach((x) => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
+      drawPhone();
+    });
+  }
+
+  window.LEONE_TOYBOX = { render, PHONE, ONLINE };
+})();

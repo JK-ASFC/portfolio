@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>5 secondes chrono · LEONE</title>
+  <meta name="theme-color" content="#14123a">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="tel.css">
+  <style>body { --c: #33c26b; }</style>
+</head>
+<body>
+  <header class="barre">
+    <a href="../index.html#/boite" class="leone"><i aria-hidden="true"></i>Boîte à Jeux</a>
+    <h1>⏱️ 5 secondes chrono</h1>
+    <button class="regles" type="button" aria-label="Règles">?</button>
+  </header>
+  <main id="jeu"></main>
+  <dialog id="dlg">
+    <h2>⏱️ Règles</h2>
+    <p class="doux">2 à 12 joueurs</p>
+    <ol><li>À ton tour, appuie sur « Je suis prêt·e » : la question s'affiche.</li><li>Tu as 5 secondes pour citer 3 réponses à voix haute.</li><li>Le groupe valide ou non.</li><li>Le premier ou la première à atteindre le score gagne.</li></ol>
+    <form method="dialog"><button class="b">Compris !</button></form>
+  </dialog>
+  <script src="contenus.js"></script>
+  <script src="tel.js"></script>
+  <script src="page.js"></script>
+  <script src="cinq-secondes.js"></script>
+</body>
+</html>

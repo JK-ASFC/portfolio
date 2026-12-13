@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.tr = {
+  "nav.toybox": "Oyun kutusu",
   "nav.werewolf": "Kurt Adam",
   "meta.title": "LEONE · Etkinlikler", "skip": "İçeriğe geç", "nav.label": "Gezinme",
   "nav.events": "Etkinlikler", "nav.propose": "Öner", "nav.pot": "Ortak kasa", "nav.infos": "Duyurular", "nav.more": "Daha fazla", "nav.inventory": "Envanter", "nav.guide": "Kılavuz",

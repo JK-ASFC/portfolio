@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Mots interdits · LEONE</title>
+  <meta name="theme-color" content="#14123a">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="tel.css">
+  <style>body { --c: #2f8df5; }</style>
+</head>
+<body>
+  <header class="barre">
+    <a href="../index.html#/boite" class="leone"><i aria-hidden="true"></i>Boîte à Jeux</a>
+    <h1>🚫 Mots interdits</h1>
+    <button class="regles" type="button" aria-label="Règles">?</button>
+  </header>
+  <main id="jeu"></main>
+  <dialog id="dlg">
+    <h2>🚫 Règles</h2>
+    <p class="doux">4+ joueurs</p>
+    <ol><li>Une équipe fait deviner, une personne de l'autre équipe surveille l'écran.</li><li>Fais deviner le mot en bleu sans prononcer les mots interdits.</li><li>Trouvé = +1, mot interdit prononcé = −1, passer = 0.</li><li>On joue en manches d'une minute, puis on change d'équipe.</li></ol>
+    <form method="dialog"><button class="b">Compris !</button></form>
+  </dialog>
+  <script src="contenus.js"></script>
+  <script src="tel.js"></script>
+  <script src="page.js"></script>
+  <script src="mots-interdits.js"></script>
+</body>
+</html>

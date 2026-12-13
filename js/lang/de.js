@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.de = {
+  "nav.toybox": "Spielekiste",
   "nav.werewolf": "Werwolf",
   "meta.title": "LEONE · Veranstaltungen", "skip": "Zum Inhalt springen", "nav.label": "Navigation",
   "nav.events": "Events", "nav.propose": "Vorschlagen", "nav.pot": "Gemeinschaftskasse", "nav.infos": "Infos", "nav.more": "Mehr", "nav.inventory": "Inventar", "nav.guide": "Anleitung",

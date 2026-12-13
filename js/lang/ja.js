@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.ja = {
+  "nav.toybox": "ゲームボックス",
   "nav.werewolf": "人狼ゲーム",
   "meta.title": "LEONE · イベント", "skip": "本文へ移動", "nav.label": "ナビゲーション",
   "nav.events": "イベント", "nav.propose": "提案", "nav.pot": "共同基金", "nav.infos": "お知らせ", "nav.more": "その他", "nav.inventory": "備品リスト", "nav.guide": "利用ガイド",

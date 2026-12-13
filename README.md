@@ -55,6 +55,32 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 
 Il faut relancer `supabase.sql` pour activer le cinéma.
 
+## 🎲 Boîte à Jeux
+
+Menu **Plus → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de la résidence au même endroit.
+
+- **Entre voisins, chacun son téléphone** : 🕵️ **L'Imposteur** (`#/imposteur`, voir ci-dessous), 🃏 **Loup Garou : cartes & voix** (`#/loup-garou`) et 🐺 l'appli **Loup Garou**.
+- **Mini-jeux sur un seul téléphone** (dossier `boite/`) : Sur le front, La bombe à mots, 5 secondes chrono, Tu préfères…, Qui pourrait le plus…, La roue des défis, Dessin express, Synchro, Mots interdits, Mime express, Devinettes, Vrai ou faux, Défis rigolos, Je n'ai jamais…, Débats express, Dis-le avec émotion, L'histoire à mots imposés, Le plus proche gagne, Qui suis-je ?, Le doigt du destin, Réflexes, Code secret. Recherche et filtres (Ambiance, Mots, Équipes, Rapides).
+- Les mini-jeux viennent d'[AniGame](https://github.com/JK-ASFC/anigame) : mêmes règles, aux couleurs de LEONE, contenus adaptés à la résidence (`boite/contenus.js`, `boite/cartes-contenus.js`). Ils sont en français.
+
+### 🕵️ L'Imposteur
+
+Tout le monde reçoit le même mot secret… sauf l'imposteur. Chacun donne un indice, on débat, on vote.
+
+- **Chacun son téléphone** : l'hôte crée une partie (code de 4 lettres, lien `#/imposteur/CODE`), les autres la rejoignent. Le **serveur tire le mot** : même l'hôte ne le connaît pas, et chaque téléphone ne reçoit que le sien.
+- **Un seul téléphone** : on se passe le téléphone pour découvrir son mot, puis on joue autour de la table (aussi sans la base).
+- **Variantes** :
+  - 🕵️ **Classique** : l'imposteur n'a pas de mot (option : il connaît le thème) ;
+  - 🎭 **Undercover** : il a un mot proche (« Chat » / « Lion ») et ne sait pas qu'il est l'imposteur ;
+  - 👻 **Undercover + Mr White** : en plus, Mr White n'a aucun mot ;
+  - ❓ **Questions** : chacun répond à une question, l'imposteur en a reçu une autre ;
+  - 🌀 **Chaos** (option) : nombre d'imposteurs secret, peut-être zéro (vote « Il n'y a pas d'imposteur »).
+- Réglages : 1 à 4 imposteurs, 0 à 2 Mr White, thème (10 thèmes, 188 paires en français et en anglais), indices **écrits** sur les téléphones (dévoilés quand tout le monde a répondu) ou **à voix haute** (ordre de parole qui tourne), chrono du débat, rôle dévoilé ou non à l'élimination.
+- Déroulé : indices → vote sur les téléphones (égalité = personne) → élimination → l'imposteur classique ou Mr White démasqué peut **deviner le mot** pour gagner quand même → tour suivant jusqu'à la victoire d'un camp.
+- **Points** cumulés d'une manche à l'autre : civils gagnants +2, imposteurs gagnants +3, bonne devinette +2.
+- Banque de mots : `js/imposter-words.js`. Après l'avoir modifiée, lancer `node tools/imposter-sql.js` pour la recopier dans `supabase.sql` (table `imp_words`), puis relancer `supabase.sql`.
+- Parties effacées au bout de 2 jours. Nécessite d'avoir relancé `supabase.sql` (tables `imp_*`).
+
 ## Loup Garou : cartes & voix
 
 Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa carte, puis la partie se joue sans rien toucher.
