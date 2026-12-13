@@ -1416,6 +1416,26 @@
     $("#creditLine").hidden = false;
   }
 
+  /* ---------------- Online status badge ---------------- */
+  let onlineBadge = null;
+  function updateOnlineStatus() {
+    if (!onlineBadge) {
+      onlineBadge = document.createElement("div");
+      onlineBadge.className = "network-status-badge";
+      onlineBadge.hidden = true;
+      document.body.appendChild(onlineBadge);
+    }
+    if (navigator.onLine) {
+      onlineBadge.hidden = true;
+    } else {
+      onlineBadge.textContent = "Hors ligne";
+      onlineBadge.hidden = false;
+    }
+  }
+  window.addEventListener("online", updateOnlineStatus);
+  window.addEventListener("offline", updateOnlineStatus);
+  updateOnlineStatus();
+
   window.addEventListener("hashchange", () => route());
   LEONE_COMM.initPwa(ctx);
   // langue d'abord (chargée si besoin, repli sur l'anglais), puis la page, puis les messages pop-up
