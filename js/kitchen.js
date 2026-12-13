@@ -12,7 +12,7 @@
   const TX = {
     fr: {
       title: "Cuisine", lead: "Dis-moi ce qu'il y a dans ton frigo, je te trouve une recette. Bon, pas chère et selon tes goûts.",
-      tabs: { frigo: "🧊 Mon frigo", surprise: "🎲 Surprise", recettes: "📚 Recettes", fetes: "🎉 Fêtes", menu: "🗓️ Menu de la semaine", courses: "🛒 Courses", favoris: "❤️ Favoris", gouts: "⚙️ Mes goûts" },
+      tabs: { frigo: "🧊 Mon frigo", repas: "🍽️ Composer un repas", surprise: "🎲 Surprise", recettes: "📚 Recettes", fetes: "🎉 Fêtes", menu: "🗓️ Menu de la semaine", courses: "🛒 Courses", favoris: "❤️ Favoris", gouts: "⚙️ Mes goûts" },
       cats: { all: "Tout", apero: "🥂 Apéro", entree: "🥗 Entrée", plat: "🍝 Plat", dessert: "🍰 Dessert", boisson: "🍹 Boisson", petitdej: "🥣 Petit-déj & goûter" },
       occ: { noel: "🎄 Noël", nouvelan: "🥂 Jour de l'an", galette: "👑 Galette des rois", chandeleur: "🥞 Chandeleur", mardigras: "🎭 Mardi gras", stvalentin: "💘 Saint-Valentin",
              paques: "🐣 Pâques", ramadan: "🌙 Ramadan & Aïd", ete: "☀️ Été & barbecue", halloween: "🎃 Halloween", thanksgiving: "🦃 Thanksgiving", anniv: "🎂 Anniversaire", cine: "🍿 Soirée ciné" },
@@ -33,15 +33,19 @@
       share: "📤 Partager", copy: "📋 Copier", copied: "Copié ✓", estimated: "Estimation : {x}",
       favT: "Mes favoris", favEmpty: "Pas encore de favori : touche ❤️ sur une recette.", cookedT: "Déjà cuisiné",
       prefsT: "Mes goûts", allergT: "🚫 Mes allergies / intolérances", allergH: "Les recettes qui en contiennent sont cachées.", dietT: "🥗 Mon régime", dislikeT: "👎 Les aliments que je n'aime pas",
-      dislikeH: "Les recettes qui en contiennent sont cachées.", saved: "Enregistré ✓", warn: "⚠️ Vérifie toujours les étiquettes : les allergènes sont indicatifs (traces possibles).",
+      noAlcohol: "🚫🍷 Sans alcool (ni boisson alcoolisée, ni vin dans les plats)", dislikeH: "Les recettes qui en contiennent sont cachées.", saved: "Enregistré ✓", warn: "⚠️ Vérifie toujours les étiquettes : les allergènes sont indicatifs (traces possibles).",
       ingredients: "Ingrédients", steps: "Préparation", tip: "💡 Astuce", fav: "❤️ Favori", unfav: "💔 Retirer des favoris", cookMode: "👨‍🍳 Mode cuisine", cooked: "✓ J'ai cuisiné ça", cookedN: "Cuisiné {n} fois",
       toList: "🛒 Ajouter ce qui manque aux courses", toListAll: "🛒 Ajouter aux courses", inFridge: "dans ton frigo", toTaste: "à volonté", contains: "Contient : {x}", conflict: "⚠️ Attention : contient {x}",
       price: "≈ {x} au total · {y} par personne", back: "← Retour", step: "Étape {i} / {n}", prev: "← Précédent", next: "Suivant →", done: "Bon appétit ! 😋", close: "Fermer", timer: "⏱️ Minuteur {x}", timerEnd: "⏰ Minuteur terminé !",
+      mealT: "Composer un repas", mealH: "Le site compose un repas complet selon tes goûts. Relance un plat qui ne te plaît pas, ou verrouille ceux que tu gardes.",
+      mealSlots: "Au menu", mealOcc: "Occasion", noOcc: "Aucune (tous les jours)", mealGo: "🎲 Composer mon repas", mealAgain: "🔄 Tout relancer (sauf 🔒)",
+      reroll: "🔄 Autre", lock: "🔒 Garder", unlock: "🔓 Gardé", mealTotal: "Total pour {n} pers. : {x} · {y} par personne", mealTime: "Temps de préparation cumulé : {x}",
+      mealList: "🛒 Tout ajouter aux courses", mealShare: "📤 Partager le menu", mealNone: "Pas de recette pour « {x} » avec tes goûts et filtres.", mealShareT: "🍽️ Notre menu",
       shareText: "🍳 Recette « {x} » sur LEONE", frOnly: "", units: { cs: "c. à soupe", cc: "c. à café" }, staples: "Placard (sel, poivre, huile…)"
     },
     en: {
       title: "Kitchen", lead: "Tell me what's in your fridge and I'll find you a recipe. Tasty, cheap and to your taste. (Recipes are in French.)",
-      tabs: { frigo: "🧊 My fridge", surprise: "🎲 Surprise", recettes: "📚 Recipes", fetes: "🎉 Holidays", menu: "🗓️ Weekly menu", courses: "🛒 Shopping", favoris: "❤️ Favourites", gouts: "⚙️ My tastes" },
+      tabs: { frigo: "🧊 My fridge", repas: "🍽️ Meal builder", surprise: "🎲 Surprise", recettes: "📚 Recipes", fetes: "🎉 Holidays", menu: "🗓️ Weekly menu", courses: "🛒 Shopping", favoris: "❤️ Favourites", gouts: "⚙️ My tastes" },
       cats: { all: "All", apero: "🥂 Nibbles", entree: "🥗 Starter", plat: "🍝 Main", dessert: "🍰 Dessert", boisson: "🍹 Drink", petitdej: "🥣 Breakfast & snack" },
       occ: { noel: "🎄 Christmas", nouvelan: "🥂 New Year", galette: "👑 Epiphany (galette)", chandeleur: "🥞 Candlemas (crêpes)", mardigras: "🎭 Mardi Gras", stvalentin: "💘 Valentine's Day",
              paques: "🐣 Easter", ramadan: "🌙 Ramadan & Eid", ete: "☀️ Summer & BBQ", halloween: "🎃 Halloween", thanksgiving: "🦃 Thanksgiving", anniv: "🎂 Birthday", cine: "🍿 Movie night" },
@@ -62,16 +66,21 @@
       share: "📤 Share", copy: "📋 Copy", copied: "Copied ✓", estimated: "Estimate: {x}",
       favT: "My favourites", favEmpty: "No favourite yet: tap ❤️ on a recipe.", cookedT: "Already cooked",
       prefsT: "My tastes", allergT: "🚫 My allergies / intolerances", allergH: "Recipes containing them are hidden.", dietT: "🥗 My diet", dislikeT: "👎 Foods I don't like",
-      dislikeH: "Recipes containing them are hidden.", saved: "Saved ✓", warn: "⚠️ Always check labels: allergens are indicative (traces possible).",
+      noAlcohol: "🚫🍷 No alcohol (no alcoholic drinks, no wine in dishes)", dislikeH: "Recipes containing them are hidden.", saved: "Saved ✓", warn: "⚠️ Always check labels: allergens are indicative (traces possible).",
       ingredients: "Ingredients", steps: "Method", tip: "💡 Tip", fav: "❤️ Favourite", unfav: "💔 Remove from favourites", cookMode: "👨‍🍳 Cooking mode", cooked: "✓ I cooked this", cookedN: "Cooked {n} times",
       toList: "🛒 Add missing items to the list", toListAll: "🛒 Add to the list", inFridge: "in your fridge", toTaste: "to taste", contains: "Contains: {x}", conflict: "⚠️ Careful: contains {x}",
       price: "≈ {x} in total · {y} per person", back: "← Back", step: "Step {i} / {n}", prev: "← Previous", next: "Next →", done: "Enjoy your meal! 😋", close: "Close", timer: "⏱️ Timer {x}", timerEnd: "⏰ Timer done!",
+      mealT: "Meal builder", mealH: "The site builds a full meal to your taste. Reroll a dish you don't fancy, or lock the ones you keep.",
+      mealSlots: "On the menu", mealOcc: "Occasion", noOcc: "None (any day)", mealGo: "🎲 Build my meal", mealAgain: "🔄 Reroll all (except 🔒)",
+      reroll: "🔄 Another", lock: "🔒 Keep", unlock: "🔓 Kept", mealTotal: "Total for {n}: {x} · {y} per person", mealTime: "Total prep time: {x}",
+      mealList: "🛒 Add everything to the list", mealShare: "📤 Share the menu", mealNone: "No recipe for “{x}” with your tastes and filters.", mealShareT: "🍽️ Our menu",
       shareText: "🍳 Recipe “{x}” on LEONE", units: { cs: "tbsp", cc: "tsp" }, staples: "Pantry (salt, pepper, oil…)"
     }
   };
   const OCC_ORDER = ["noel", "nouvelan", "galette", "chandeleur", "mardigras", "stvalentin", "paques", "ramadan", "ete", "halloween", "thanksgiving", "anniv", "cine"];
   const CATS = ["apero", "entree", "plat", "dessert", "boisson", "petitdej"];
   // accompagnements : pas proposés seuls dans le menu de la semaine
+  const ALCOHOL = ["vinblanc", "vinrouge", "cidre", "cremant", "cassis", "rhum", "amer", "gin", "vodka", "biere"];
   const SIDES = ["puree-patdouce", "haricots-amandes", "gratin-dauphinois", "raclette"];
 
   let c, L = "fr", tx = TX.fr, D = null, st = null;
@@ -88,7 +97,7 @@
   function load() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { s = {}; }
-    return { prefs: { allergens: [], dislikes: [], diet: "all", ...(s.prefs || {}) }, fridge: s.fridge || [], favs: s.favs || [], cooked: s.cooked || {}, list: s.list || [], week: s.week || null, weekN: s.weekN || 5, weekP: s.weekP || 2, servings: s.servings || {} };
+    return { prefs: { allergens: [], dislikes: [], diet: "all", ...(s.prefs || {}) }, fridge: s.fridge || [], favs: s.favs || [], cooked: s.cooked || {}, list: s.list || [], week: s.week || null, weekN: s.weekN || 5, weekP: s.weekP || 2, servings: s.servings || {}, meal: { include: ["apero", "entree", "plat", "dessert"], occ: "", people: 4, picks: {}, locks: [], ...(s.meal || {}) } };
   }
   function save() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* ignore */ } }
 
@@ -112,6 +121,7 @@
     if (p.diet === "vegan" && !inf.vegan) return false;
     if (p.allergens.some((a) => inf.allergens.includes(a))) return false;
     if (p.dislikes.some((d) => r.items.some((it) => it.id === d))) return false;
+    if (p.noAlcohol && r.items.some((it) => ALCOHOL.includes(it.id))) return false;
     if (f.cat && f.cat !== "all" && r.cat !== f.cat) return false;
     if (f.maxTime && r.time > f.maxTime) return false;
     if (f.maxPrice && inf.per > f.maxPrice) return false;
@@ -180,6 +190,7 @@
     const p = st.prefs, bits = [];
     if (p.diet !== "all") bits.push(tx.diets[p.diet]);
     if (p.allergens.length) bits.push("🚫 " + p.allergens.map((a) => tx.allergens[a]).join(", "));
+    if (p.noAlcohol) bits.push(tx.noAlcohol.split(" (")[0]);
     if (p.dislikes.length) bits.push("👎 " + p.dislikes.map((d) => (ING(d) || {}).name).filter(Boolean).join(", "));
     return bits.length ? `<p class="card-meta k-prefs">${esc(fmt(tx.respects, { x: bits.join(" · ") }))} · <a href="#/cuisine/gouts" data-ktab="gouts">⚙️</a></p>` : "";
   }
@@ -204,8 +215,8 @@
   function grid(list, extra) { return list.length ? `<div class="k-grid">${list.map((r) => card(r, extra ? extra(r) : "")).join("")}</div>` : `<div class="empty">${esc(tx.noResult)}</div>`; }
 
   function draw() {
-    const views = { frigo: viewFridge, surprise: viewSurprise, recettes: viewRecipes, fetes: viewOcc, menu: viewMenu, courses: viewList, favoris: viewFavs, gouts: viewPrefs };
-    root().innerHTML = `${tabsHTML()}${ui.tab !== "gouts" ? prefsLine() : ""}${["frigo", "surprise", "recettes"].includes(ui.tab) ? seasonHTML() : ""}<div class="k-view">${(views[ui.tab] || viewFridge)()}</div>`;
+    const views = { frigo: viewFridge, repas: viewMeal, surprise: viewSurprise, recettes: viewRecipes, fetes: viewOcc, menu: viewMenu, courses: viewList, favoris: viewFavs, gouts: viewPrefs };
+    root().innerHTML = `${tabsHTML()}${ui.tab !== "gouts" ? prefsLine() : ""}${["frigo", "repas", "surprise", "recettes"].includes(ui.tab) ? seasonHTML() : ""}<div class="k-view">${(views[ui.tab] || viewFridge)()}</div>`;
     bind();
   }
 
@@ -231,6 +242,45 @@
         : `<p class="empty">${esc(tx.nothingMatch)}</p>`}`;
   }
 
+  /* ----- 🍽️ Composer un repas ----- */
+  const MEAL_SLOTS = ["apero", "entree", "plat", "dessert", "boisson"];
+  function pickFor(cat, avoid) {
+    const m = st.meal, f = { cat, maxTime: ui.maxTime, maxPrice: ui.maxPrice };
+    let pool = D.recipes.filter((r) => ok(r, f) && !avoid.includes(r.id) && !(cat === "plat" && SIDES.includes(r.id)));
+    if (m.occ) { const occPool = pool.filter((r) => r.occ.includes(m.occ)); if (occPool.length) pool = occPool; }
+    // éviter que l'entrée et le plat reposent sur le même ingrédient principal
+    const mains = Object.entries(m.picks).filter(([k]) => k !== cat).map(([, id]) => { const r = D.recipes.find((x) => x.id === id); return r && r.items[0] && r.items[0].id; });
+    const varied = pool.filter((r) => !mains.includes(r.items[0] && r.items[0].id));
+    if (varied.length) pool = varied;
+    return pool.length ? pick(pool).id : "";
+  }
+  function compose(only) {
+    const m = st.meal;
+    (only ? [only] : m.include).forEach((cat) => {
+      if (!only && m.locks.includes(cat) && m.picks[cat]) return;
+      const avoid = [m.picks[cat]].filter(Boolean);
+      m.picks[cat] = pickFor(cat, avoid);
+    });
+    Object.keys(m.picks).forEach((k) => { if (!m.include.includes(k)) delete m.picks[k]; });
+    save();
+  }
+  function mealRecipes() { const m = st.meal; return m.include.map((cat) => [cat, D.recipes.find((r) => r.id === m.picks[cat])]); }
+  function viewMeal() {
+    const m = st.meal, rows = mealRecipes(), has = rows.some(([, r]) => r);
+    const total = rows.reduce((t, [, r]) => t + (r ? info(r).per * m.people : 0), 0);
+    const time = rows.reduce((t, [, r]) => t + (r ? r.time : 0), 0);
+    return `<div class="panel"><h2>🍽️ ${esc(tx.mealT)}</h2><p class="card-meta">${esc(tx.mealH)}</p>
+      <fieldset class="ww-set"><legend>${esc(tx.mealSlots)}</legend><div class="k-chips">${MEAL_SLOTS.map((k) => `<label class="chip k-slot ${m.include.includes(k) ? "is-active" : ""}"><input type="checkbox" data-kslot="${k}" ${m.include.includes(k) ? "checked" : ""}> ${esc(tx.cats[k])}</label>`).join("")}</div></fieldset>
+      <div class="k-filters"><label>${esc(tx.mealOcc)} <select id="kMOcc"><option value="">${esc(tx.noOcc)}</option>${OCC_ORDER.map((o) => `<option value="${o}" ${m.occ === o ? "selected" : ""}>${esc(tx.occ[o])}</option>`).join("")}</select></label>
+        <label>${esc(tx.people)} <select id="kMP">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map((v) => `<option ${m.people === v ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
+      ${filterSelects()}
+      <div class="btn-row"><button type="button" class="btn btn-primary" id="kCompose">${esc(has ? tx.mealAgain : tx.mealGo)}</button></div></div>
+      ${has ? `<ol class="k-meal">${rows.map(([cat, r]) => `<li><span class="k-day">${esc(tx.cats[cat])}</span>${r ? card(r) : `<div class="empty">${esc(fmt(tx.mealNone, { x: tx.cats[cat] }))}</div>`}
+          <span class="k-meal-act"><button type="button" class="btn btn-sm" data-kre="${cat}">${esc(tx.reroll)}</button><button type="button" class="btn btn-sm ${m.locks.includes(cat) ? "btn-primary" : ""}" data-klock="${cat}" aria-pressed="${m.locks.includes(cat)}">${esc(m.locks.includes(cat) ? tx.unlock : tx.lock)}</button></span></li>`).join("")}</ol>
+        <p class="notice">${esc(fmt(tx.mealTotal, { n: m.people, x: money(total), y: money(total / m.people) }))}<br>${esc(fmt(tx.mealTime, { x: time >= 60 ? Math.floor(time / 60) + " h " + String(time % 60).padStart(2, "0") : time + " " + tx.min }))}</p>
+        <div class="btn-row"><button type="button" class="btn btn-primary" id="kMealList">${esc(tx.mealList)}</button><button type="button" class="btn" id="kMealShare">${esc(tx.mealShare)}</button></div>` : ""}`;
+  }
+
   /* ----- 🎲 Surprise ----- */
   function catChips(sel) {
     return `<div class="k-chips" role="group">${Object.entries(tx.cats).map(([k, v]) => `<button type="button" class="chip ${ui.cat === k ? "is-active" : ""}" data-kcat="${k}" aria-pressed="${ui.cat === k}">${esc(v)}</button>`).join("")}</div>`;
@@ -254,12 +304,6 @@
   function roll() {
     const list = D.recipes.filter((r) => ok(r, filters()) && r.id !== ui.surprise);
     ui.menu3 = null; ui.surprise = list.length ? pick(list).id : "";
-  }
-  function roll3() {
-    const f = { maxTime: ui.maxTime, maxPrice: ui.maxPrice };
-    ui.surprise = null;
-    ui.menu3 = ["entree", "plat", "dessert"].map((cat) => { const l = D.recipes.filter((r) => ok(r, { ...f, cat })); return l.length ? pick(l).id : null; }).filter(Boolean);
-    if (!ui.menu3.length) ui.surprise = "";
   }
 
   /* ----- 📚 Recettes ----- */
@@ -343,6 +387,7 @@
     const cand = Object.values(D.ingredients).filter((g) => !g.staple && (!q || norm(g.name).includes(q))).slice(0, q ? 40 : 0);
     return `<div class="panel form"><h2>⚙️ ${esc(tx.prefsT)}</h2>
       <fieldset class="ww-set"><legend>${esc(tx.dietT)}</legend>${Object.entries(tx.diets).map(([k, v]) => `<label class="ww-opt ${p.diet === k ? "is-on" : ""}"><input type="radio" name="kdiet" value="${k}" ${p.diet === k ? "checked" : ""}><span><strong>${esc(v)}</strong></span></label>`).join("")}</fieldset>
+      <label class="check k-noalc"><input type="checkbox" id="kNoAlc" ${p.noAlcohol ? "checked" : ""}> ${esc(tx.noAlcohol)}</label>
       <fieldset class="ww-set"><legend>${esc(tx.allergT)}</legend><p class="card-meta">${esc(tx.allergH)}</p>
         <div class="k-allerg">${Object.entries(tx.allergens).map(([k, v]) => `<label class="check"><input type="checkbox" data-kal="${k}" ${p.allergens.includes(k) ? "checked" : ""}> ${esc(v)}</label>`).join("")}</div></fieldset>
       <fieldset class="ww-set"><legend>${esc(tx.dislikeT)}</legend><p class="card-meta">${esc(tx.dislikeH)}</p>
@@ -459,7 +504,22 @@
     const on = (id, fn) => { const b = c.$(id); if (b) b.onclick = fn; };
     on("#kClearF", () => { st.fridge = []; save(); draw(); });
     on("#kRoll", () => { roll(); draw(); });
-    on("#kRoll3", () => { roll3(); draw(); });
+    on("#kRoll3", () => { st.meal.include = ["entree", "plat", "dessert"]; compose(); go("repas"); });
+    r.querySelectorAll("[data-kslot]").forEach((b) => b.onchange = () => {
+      const k = b.dataset.kslot; st.meal.include = MEAL_SLOTS.filter((x) => (x === k ? b.checked : st.meal.include.includes(x)));
+      if (b.checked && Object.keys(st.meal.picks).length) compose(k); else { delete st.meal.picks[k]; save(); }
+      draw();
+    });
+    const mo = c.$("#kMOcc"); if (mo) mo.onchange = () => { st.meal.occ = mo.value; st.meal.locks = []; compose(); draw(); };
+    const mp = c.$("#kMP"); if (mp) mp.onchange = () => { st.meal.people = +mp.value; save(); draw(); };
+    on("#kCompose", () => { compose(); draw(); });
+    r.querySelectorAll("[data-kre]").forEach((b) => b.onclick = () => { compose(b.dataset.kre); draw(); });
+    r.querySelectorAll("[data-klock]").forEach((b) => b.onclick = () => { const k = b.dataset.klock; st.meal.locks = st.meal.locks.includes(k) ? st.meal.locks.filter((x) => x !== k) : [...st.meal.locks, k]; save(); draw(); });
+    on("#kMealList", () => { mealRecipes().forEach(([, x]) => { if (x) addToList(x.items, st.meal.people / x.serves); }); c.toast(tx.added); draw(); });
+    on("#kMealShare", () => {
+      const url = location.href.split("#")[0] + "#/cuisine/recette/";
+      shareText(`${tx.mealShareT}\n${mealRecipes().filter(([, x]) => x).map(([cat, x]) => `${tx.cats[cat]} : ${x.name}\n${url}${x.id}`).join("\n")}`);
+    });
     on("#kGen", () => { genWeek(); draw(); });
     const wn = c.$("#kWN"); if (wn) wn.onchange = () => { st.weekN = +wn.value; save(); };
     const wp = c.$("#kWP"); if (wp) wp.onchange = () => { st.weekP = +wp.value; save(); draw(); };
@@ -476,6 +536,7 @@
     on("#kCopyL", async () => { try { await navigator.clipboard.writeText(listText()); c.toast(tx.copied); } catch (e) { prompt(tx.copy, listText()); } });
     on("#kShareL", () => shareText(`🛒 ${tx.listT}\n${listText()}`));
     r.querySelectorAll("input[name=kdiet]").forEach((b) => b.onchange = () => { st.prefs.diet = b.value; save(); c.toast(tx.saved); draw(); });
+    const na = c.$("#kNoAlc"); if (na) na.onchange = () => { st.prefs.noAlcohol = na.checked; save(); c.toast(tx.saved); };
     r.querySelectorAll("[data-kal]").forEach((b) => b.onchange = () => { const a = b.dataset.kal; st.prefs.allergens = b.checked ? [...st.prefs.allergens, a] : st.prefs.allergens.filter((x) => x !== a); save(); c.toast(tx.saved); });
     r.querySelectorAll("[data-kdis]").forEach((b) => b.onclick = () => { const id = b.dataset.kdis; st.prefs.dislikes = st.prefs.dislikes.includes(id) ? st.prefs.dislikes.filter((x) => x !== id) : [...st.prefs.dislikes, id]; ui.dq = ""; save(); draw(); });
   }
