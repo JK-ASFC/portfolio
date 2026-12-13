@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Dessin express · LEONE</title>
+  <meta name="theme-color" content="#14123a">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="tel.css">
+  <style>body { --c: #a6e05a; }</style>
+</head>
+<body>
+  <header class="barre">
+    <a href="../index.html#/boite" class="leone"><i aria-hidden="true"></i>Boîte à Jeux</a>
+    <h1>✏️ Dessin express</h1>
+    <button class="regles" type="button" aria-label="Règles">?</button>
+  </header>
+  <main id="jeu"></main>
+  <dialog id="dlg">
+    <h2>✏️ Règles</h2>
+    <p class="doux">4+ joueurs</p>
+    <ol><li>Le dessinateur ou la dessinatrice regarde le mot en secret.</li><li>Il ou elle dessine sur l'écran pendant que son équipe propose des réponses.</li><li>Interdit d'écrire des lettres ou des chiffres, de parler ou de mimer.</li><li>Mot trouvé avant la fin du chrono = 1 point pour l'équipe.</li></ol>
+    <form method="dialog"><button class="b">Compris !</button></form>
+  </dialog>
+  <script src="contenus.js"></script>
+  <script src="tel.js"></script>
+  <script src="page.js"></script>
+  <script src="dessin.js"></script>
+</body>
+</html>

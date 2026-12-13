@@ -350,7 +350,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -1275,6 +1275,17 @@
     async wwDeal(code, roles) { return rpc("ww_deal", { p_code: code, p_device: device(), p_roles: roles }); },
     async wwReset(code) { return rpc("ww_reset", { p_code: code, p_device: device() }); },
     async wwLeave(code, playerId) { return rpc("ww_leave", { p_code: code, p_device: device(), p_player: playerId || null }); },
+    /* ----- L'Imposteur (Boîte à Jeux) ----- */
+    async impCreate(name, lang) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("imp_create", { p_device: device(), p_name: name, p_lang: lang === "en" ? "en" : "fr" }); },
+    async impJoin(code, name) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("imp_join", { p_code: code, p_device: device(), p_name: name }); },
+    async impState(code) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("imp_state", { p_code: code, p_device: device() }); },
+    async impStart(code, settings) { return rpc("imp_start", { p_code: code, p_device: device(), p_settings: settings }); },
+    async impClue(code, text) { return rpc("imp_clue", { p_code: code, p_device: device(), p_text: text }); },
+    async impVote(code, target) { return rpc("imp_vote", { p_code: code, p_device: device(), p_target: target }); },
+    async impGuess(code, text) { return rpc("imp_guess", { p_code: code, p_device: device(), p_text: text }); },
+    async impNext(code, action) { return rpc("imp_next", { p_code: code, p_device: device(), p_action: action }); },
+    async impReset(code, scores) { return rpc("imp_reset", { p_code: code, p_device: device(), p_scores: Boolean(scores) }); },
+    async impLeave(code, playerId) { return rpc("imp_leave", { p_code: code, p_device: device(), p_player: playerId || null }); },
 
     /* ----- Secret Santa ----- */
     // Chaque participant ne voit que la personne à qui il offre ; l'organisateur ne voit jamais les paires.

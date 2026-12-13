@@ -1,5 +1,6 @@
 window.I18N = window.I18N || {};
 window.I18N.zh = {
+  "nav.toybox": "游戏盒",
   "nav.werewolf": "狼人杀",
   "meta.title": "LEONE · 活动", "skip": "跳到内容", "nav.label": "导航",
   "nav.events": "活动", "nav.propose": "提议", "nav.pot": "公共基金", "nav.infos": "通知", "nav.more": "更多", "nav.inventory": "物品清单", "nav.guide": "使用指南",

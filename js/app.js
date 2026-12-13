@@ -1308,7 +1308,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer"];
+  const MORE_VIEWS = ["toybox", "imposter", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1324,14 +1324,16 @@
     if (name === "tv") { location.replace("tv.html"); return; } // écran TV de la salle commune
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
     if (name === "loup-garou") parts[0] = "werewolf";
+    if (name === "boite" || name === "boite-a-jeux" || name === "toybox") parts[0] = "toybox";
+    if (name === "imposteur" || name === "impostor" || name === "imposter") parts[0] = "imposter";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     if (name === "imprimante" || name === "print") parts[0] = "printer";
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
-    const navKey = v === "event" ? "home" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
+    const navKey = v === "event" ? "home" : ["imposter", "werewolf"].includes(v) ? "toybox" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
     setMore(false);
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
@@ -1366,6 +1368,8 @@
       if (v === "games") await LEONE_GAMES.render(ctx, parts[1]);
       if (v === "search") await LEONE_SEARCH.render(ctx);
       if (v === "printer") await LEONE_PRINTER.render(ctx);
+      if (v === "toybox") LEONE_TOYBOX.render(ctx);
+      if (v === "imposter") await LEONE_IMP.render(ctx, sub);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

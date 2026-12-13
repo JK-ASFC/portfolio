@@ -1515,6 +1515,634 @@ begin
 end $$;
 
 -- =============================================================
+-- L'IMPOSTEUR (Boîte à Jeux) : partie en ligne, chacun son téléphone
+-- Une partie = un code de 4 lettres. Le serveur tire le mot (table imp_words) : personne,
+-- pas même l'hôte, ne le connaît à l'avance. Chaque téléphone ne reçoit que SON mot.
+-- Variantes : classic (l'imposteur n'a pas de mot), undercover (il a un mot proche et ne le sait pas),
+-- white (undercover + Mr White sans mot), questions (question différente), + option chaos
+-- (nombre d'imposteurs secret, peut-être zéro). Parties effacées au bout de 2 jours.
+-- =============================================================
+create table if not exists public.imp_words (
+  id serial primary key, cat text not null, emoji text not null default '', cat_fr text not null, cat_en text not null,
+  fr_a text not null, fr_b text not null, en_a text not null, en_b text not null
+);
+create table if not exists public.imp_questions (
+  id serial primary key, fr_a text not null, fr_b text not null, en_a text not null, en_b text not null
+);
+alter table public.imp_words enable row level security;
+alter table public.imp_questions enable row level security;
+revoke all on public.imp_words from anon, authenticated;
+revoke all on public.imp_questions from anon, authenticated;
+
+-- imp_words:début (généré par tools/imposter-sql.js : ne pas modifier à la main)
+delete from public.imp_words;
+insert into public.imp_words (cat, emoji, cat_fr, cat_en, fr_a, fr_b, en_a, en_b) values
+('food', '🍕', 'Bouffe', 'Food', 'Pizza', 'Tarte flambée', 'Pizza', 'Flatbread'),
+('food', '🍕', 'Bouffe', 'Food', 'Sushi', 'Maki', 'Sushi', 'Poke bowl'),
+('food', '🍕', 'Bouffe', 'Food', 'Crêpe', 'Gaufre', 'Pancake', 'Waffle'),
+('food', '🍕', 'Bouffe', 'Food', 'Tacos', 'Burrito', 'Taco', 'Burrito'),
+('food', '🍕', 'Bouffe', 'Food', 'Raclette', 'Fondue', 'Raclette', 'Fondue'),
+('food', '🍕', 'Bouffe', 'Food', 'Burger', 'Hot-dog', 'Burger', 'Hot dog'),
+('food', '🍕', 'Bouffe', 'Food', 'Croissant', 'Pain au chocolat', 'Croissant', 'Brioche'),
+('food', '🍕', 'Bouffe', 'Food', 'Spaghetti', 'Lasagnes', 'Spaghetti', 'Lasagna'),
+('food', '🍕', 'Bouffe', 'Food', 'Glace', 'Sorbet', 'Ice cream', 'Sorbet'),
+('food', '🍕', 'Bouffe', 'Food', 'Frites', 'Chips', 'Fries', 'Crisps'),
+('food', '🍕', 'Bouffe', 'Food', 'Couscous', 'Tajine', 'Couscous', 'Tagine'),
+('food', '🍕', 'Bouffe', 'Food', 'Kebab', 'Shawarma', 'Kebab', 'Shawarma'),
+('food', '🍕', 'Bouffe', 'Food', 'Pop-corn', 'Chips', 'Popcorn', 'Nachos'),
+('food', '🍕', 'Bouffe', 'Food', 'Chocolat chaud', 'Café', 'Hot chocolate', 'Coffee'),
+('food', '🍕', 'Bouffe', 'Food', 'Baguette', 'Pain de mie', 'Baguette', 'Sliced bread'),
+('food', '🍕', 'Bouffe', 'Food', 'Ramen', 'Pho', 'Ramen', 'Pho'),
+('food', '🍕', 'Bouffe', 'Food', 'Omelette', 'Œuf au plat', 'Omelette', 'Fried egg'),
+('food', '🍕', 'Bouffe', 'Food', 'Paella', 'Risotto', 'Paella', 'Risotto'),
+('food', '🍕', 'Bouffe', 'Food', 'Nutella', 'Confiture', 'Nutella', 'Jam'),
+('food', '🍕', 'Bouffe', 'Food', 'Barbe à papa', 'Chamallow', 'Cotton candy', 'Marshmallow'),
+('food', '🍕', 'Bouffe', 'Food', 'Fromage', 'Yaourt', 'Cheese', 'Yogurt'),
+('food', '🍕', 'Bouffe', 'Food', 'Banane', 'Mangue', 'Banana', 'Mango'),
+('food', '🍕', 'Bouffe', 'Food', 'Fraise', 'Framboise', 'Strawberry', 'Raspberry'),
+('food', '🍕', 'Bouffe', 'Food', 'Citron', 'Orange', 'Lemon', 'Orange'),
+('places', '📍', 'Lieux', 'Places', 'Plage', 'Piscine', 'Beach', 'Swimming pool'),
+('places', '📍', 'Lieux', 'Places', 'Cinéma', 'Théâtre', 'Cinema', 'Theatre'),
+('places', '📍', 'Lieux', 'Places', 'Hôpital', 'Pharmacie', 'Hospital', 'Pharmacy'),
+('places', '📍', 'Lieux', 'Places', 'Aéroport', 'Gare', 'Airport', 'Train station'),
+('places', '📍', 'Lieux', 'Places', 'Bibliothèque', 'Librairie', 'Library', 'Bookshop'),
+('places', '📍', 'Lieux', 'Places', 'Supermarché', 'Marché', 'Supermarket', 'Market'),
+('places', '📍', 'Lieux', 'Places', 'Prison', 'Commissariat', 'Prison', 'Police station'),
+('places', '📍', 'Lieux', 'Places', 'Château', 'Palais', 'Castle', 'Palace'),
+('places', '📍', 'Lieux', 'Places', 'Zoo', 'Ferme', 'Zoo', 'Farm'),
+('places', '📍', 'Lieux', 'Places', 'Stade', 'Gymnase', 'Stadium', 'Gym'),
+('places', '📍', 'Lieux', 'Places', 'Boulangerie', 'Pâtisserie', 'Bakery', 'Cake shop'),
+('places', '📍', 'Lieux', 'Places', 'Fête foraine', 'Parc d''attractions', 'Funfair', 'Theme park'),
+('places', '📍', 'Lieux', 'Places', 'Désert', 'Savane', 'Desert', 'Savanna'),
+('places', '📍', 'Lieux', 'Places', 'Volcan', 'Montagne', 'Volcano', 'Mountain'),
+('places', '📍', 'Lieux', 'Places', 'Igloo', 'Chalet', 'Igloo', 'Chalet'),
+('places', '📍', 'Lieux', 'Places', 'Station de ski', 'Patinoire', 'Ski resort', 'Ice rink'),
+('places', '📍', 'Lieux', 'Places', 'Musée', 'Galerie d''art', 'Museum', 'Art gallery'),
+('places', '📍', 'Lieux', 'Places', 'Camping', 'Auberge de jeunesse', 'Campsite', 'Hostel'),
+('places', '📍', 'Lieux', 'Places', 'Discothèque', 'Bar', 'Nightclub', 'Bar'),
+('places', '📍', 'Lieux', 'Places', 'Laverie', 'Pressing', 'Laundromat', 'Dry cleaner'),
+('places', '📍', 'Lieux', 'Places', 'Bureau', 'Salle de classe', 'Office', 'Classroom'),
+('places', '📍', 'Lieux', 'Places', 'Église', 'Cathédrale', 'Church', 'Cathedral'),
+('places', '📍', 'Lieux', 'Places', 'Île', 'Presqu''île', 'Island', 'Peninsula'),
+('places', '📍', 'Lieux', 'Places', 'Restaurant', 'Cantine', 'Restaurant', 'Canteen'),
+('objects', '🎒', 'Objets', 'Objects', 'Parapluie', 'Imperméable', 'Umbrella', 'Raincoat'),
+('objects', '🎒', 'Objets', 'Objects', 'Brosse à dents', 'Dentifrice', 'Toothbrush', 'Toothpaste'),
+('objects', '🎒', 'Objets', 'Objects', 'Télécommande', 'Manette', 'Remote control', 'Game controller'),
+('objects', '🎒', 'Objets', 'Objects', 'Trottinette', 'Vélo', 'Scooter', 'Bike'),
+('objects', '🎒', 'Objets', 'Objects', 'Casque audio', 'Écouteurs', 'Headphones', 'Earbuds'),
+('objects', '🎒', 'Objets', 'Objects', 'Bougie', 'Lampe', 'Candle', 'Lamp'),
+('objects', '🎒', 'Objets', 'Objects', 'Valise', 'Sac à dos', 'Suitcase', 'Backpack'),
+('objects', '🎒', 'Objets', 'Objects', 'Miroir', 'Fenêtre', 'Mirror', 'Window'),
+('objects', '🎒', 'Objets', 'Objects', 'Aspirateur', 'Balai', 'Vacuum cleaner', 'Broom'),
+('objects', '🎒', 'Objets', 'Objects', 'Ventilateur', 'Climatiseur', 'Fan', 'Air conditioner'),
+('objects', '🎒', 'Objets', 'Objects', 'Montre', 'Réveil', 'Watch', 'Alarm clock'),
+('objects', '🎒', 'Objets', 'Objects', 'Chargeur', 'Batterie externe', 'Charger', 'Power bank'),
+('objects', '🎒', 'Objets', 'Objects', 'Oreiller', 'Couverture', 'Pillow', 'Blanket'),
+('objects', '🎒', 'Objets', 'Objects', 'Sèche-cheveux', 'Lisseur', 'Hair dryer', 'Straightener'),
+('objects', '🎒', 'Objets', 'Objects', 'Clé USB', 'Disque dur', 'USB stick', 'Hard drive'),
+('objects', '🎒', 'Objets', 'Objects', 'Cadenas', 'Clé', 'Padlock', 'Key'),
+('objects', '🎒', 'Objets', 'Objects', 'Tente', 'Sac de couchage', 'Tent', 'Sleeping bag'),
+('objects', '🎒', 'Objets', 'Objects', 'Stylo', 'Crayon', 'Pen', 'Pencil'),
+('objects', '🎒', 'Objets', 'Objects', 'Ciseaux', 'Couteau', 'Scissors', 'Knife'),
+('objects', '🎒', 'Objets', 'Objects', 'Lunettes', 'Lentilles', 'Glasses', 'Contact lenses'),
+('objects', '🎒', 'Objets', 'Objects', 'Téléphone', 'Tablette', 'Phone', 'Tablet'),
+('objects', '🎒', 'Objets', 'Objects', 'Frigo', 'Congélateur', 'Fridge', 'Freezer'),
+('objects', '🎒', 'Objets', 'Objects', 'Canapé', 'Fauteuil', 'Sofa', 'Armchair'),
+('objects', '🎒', 'Objets', 'Objects', 'Douche', 'Baignoire', 'Shower', 'Bathtub'),
+('animals', '🐾', 'Animaux', 'Animals', 'Chat', 'Lion', 'Cat', 'Lion'),
+('animals', '🐾', 'Animaux', 'Animals', 'Chien', 'Loup', 'Dog', 'Wolf'),
+('animals', '🐾', 'Animaux', 'Animals', 'Dauphin', 'Requin', 'Dolphin', 'Shark'),
+('animals', '🐾', 'Animaux', 'Animals', 'Aigle', 'Faucon', 'Eagle', 'Falcon'),
+('animals', '🐾', 'Animaux', 'Animals', 'Grenouille', 'Crapaud', 'Frog', 'Toad'),
+('animals', '🐾', 'Animaux', 'Animals', 'Abeille', 'Guêpe', 'Bee', 'Wasp'),
+('animals', '🐾', 'Animaux', 'Animals', 'Cheval', 'Âne', 'Horse', 'Donkey'),
+('animals', '🐾', 'Animaux', 'Animals', 'Tortue', 'Escargot', 'Turtle', 'Snail'),
+('animals', '🐾', 'Animaux', 'Animals', 'Lapin', 'Hamster', 'Rabbit', 'Hamster'),
+('animals', '🐾', 'Animaux', 'Animals', 'Pingouin', 'Manchot', 'Penguin', 'Puffin'),
+('animals', '🐾', 'Animaux', 'Animals', 'Crocodile', 'Alligator', 'Crocodile', 'Alligator'),
+('animals', '🐾', 'Animaux', 'Animals', 'Papillon', 'Libellule', 'Butterfly', 'Dragonfly'),
+('animals', '🐾', 'Animaux', 'Animals', 'Singe', 'Gorille', 'Monkey', 'Gorilla'),
+('animals', '🐾', 'Animaux', 'Animals', 'Vache', 'Chèvre', 'Cow', 'Goat'),
+('animals', '🐾', 'Animaux', 'Animals', 'Hibou', 'Chouette', 'Owl', 'Bat'),
+('animals', '🐾', 'Animaux', 'Animals', 'Éléphant', 'Rhinocéros', 'Elephant', 'Rhino'),
+('animals', '🐾', 'Animaux', 'Animals', 'Girafe', 'Zèbre', 'Giraffe', 'Zebra'),
+('animals', '🐾', 'Animaux', 'Animals', 'Serpent', 'Lézard', 'Snake', 'Lizard'),
+('animals', '🐾', 'Animaux', 'Animals', 'Poule', 'Canard', 'Chicken', 'Duck'),
+('animals', '🐾', 'Animaux', 'Animals', 'Ours', 'Panda', 'Bear', 'Panda'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Médecin', 'Infirmier', 'Doctor', 'Nurse'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Pompier', 'Policier', 'Firefighter', 'Police officer'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Boulanger', 'Pâtissier', 'Baker', 'Pastry chef'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Pilote', 'Hôtesse de l''air', 'Pilot', 'Flight attendant'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Professeur', 'Directeur d''école', 'Teacher', 'Head teacher'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Cuisinier', 'Serveur', 'Chef', 'Waiter'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Avocat', 'Juge', 'Lawyer', 'Judge'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Coiffeur', 'Barbier', 'Hairdresser', 'Barber'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Plombier', 'Électricien', 'Plumber', 'Electrician'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Astronaute', 'Pilote de chasse', 'Astronaut', 'Fighter pilot'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Acteur', 'Chanteur', 'Actor', 'Singer'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Dentiste', 'Opticien', 'Dentist', 'Optician'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Journaliste', 'Écrivain', 'Journalist', 'Writer'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Facteur', 'Livreur', 'Postman', 'Delivery driver'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Vétérinaire', 'Éleveur', 'Vet', 'Farmer'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Footballeur', 'Arbitre', 'Footballer', 'Referee'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Architecte', 'Maçon', 'Architect', 'Builder'),
+('jobs', '💼', 'Métiers', 'Jobs', 'Influenceur', 'Youtubeur', 'Influencer', 'YouTuber'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Football', 'Rugby', 'Football', 'Rugby'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Tennis', 'Badminton', 'Tennis', 'Badminton'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Basket', 'Handball', 'Basketball', 'Handball'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Natation', 'Plongée', 'Swimming', 'Diving'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Ski', 'Snowboard', 'Skiing', 'Snowboarding'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Boxe', 'Judo', 'Boxing', 'Judo'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Yoga', 'Pilates', 'Yoga', 'Pilates'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Vélo', 'Course à pied', 'Cycling', 'Running'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Échecs', 'Dames', 'Chess', 'Checkers'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Bowling', 'Billard', 'Bowling', 'Pool'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Karaoké', 'Blind-test', 'Karaoke', 'Music quiz'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Surf', 'Skate', 'Surfing', 'Skateboarding'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Escalade', 'Randonnée', 'Climbing', 'Hiking'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Danse', 'Zumba', 'Dancing', 'Zumba'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Pétanque', 'Mölkky', 'Pétanque', 'Mölkky'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Jeux vidéo', 'Jeux de société', 'Video games', 'Board games'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Golf', 'Mini-golf', 'Golf', 'Mini golf'),
+('sports', '⚽', 'Sports & loisirs', 'Sports & hobbies', 'Ping-pong', 'Baby-foot', 'Table tennis', 'Table football'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Salle cinéma', 'Salle commune', 'Cinema room', 'Common room'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Laverie', 'Séchoir', 'Laundry room', 'Drying rack'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Ascenseur', 'Escalier', 'Lift', 'Stairs'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Colocataire', 'Voisin', 'Flatmate', 'Neighbour'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Soirée pizza', 'Apéro', 'Pizza night', 'Drinks party'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Wi-Fi', 'Box internet', 'Wi-Fi', 'Router'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Boîte aux lettres', 'Colis', 'Letterbox', 'Parcel'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Badge', 'Clé', 'Key fob', 'Key'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Projecteur', 'Télévision', 'Projector', 'TV'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Imprimante', 'Scanner', 'Printer', 'Scanner'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Poubelle', 'Tri sélectif', 'Bin', 'Recycling'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Parking', 'Garage à vélos', 'Car park', 'Bike shed'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Sapin de Noël', 'Guirlande', 'Christmas tree', 'Fairy lights'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Secret Santa', 'Calendrier de l''Avent', 'Secret Santa', 'Advent calendar'),
+('residence', '🏠', 'La résidence', 'Residence life', 'Gardien', 'Propriétaire', 'Caretaker', 'Landlord'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Titanic', 'Avatar', 'Titanic', 'Avatar'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Harry Potter', 'Le Seigneur des anneaux', 'Harry Potter', 'The Lord of the Rings'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Star Wars', 'Star Trek', 'Star Wars', 'Star Trek'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Le Roi Lion', 'Le Livre de la jungle', 'The Lion King', 'The Jungle Book'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'La Reine des neiges', 'Raiponce', 'Frozen', 'Tangled'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Batman', 'Spider-Man', 'Batman', 'Spider-Man'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Friends', 'How I Met Your Mother', 'Friends', 'How I Met Your Mother'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Stranger Things', 'Mercredi', 'Stranger Things', 'Wednesday'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Squid Game', 'Alice in Borderland', 'Squid Game', 'Alice in Borderland'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'La Casa de Papel', 'Lupin', 'Money Heist', 'Lupin'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Shrek', 'L''Âge de glace', 'Shrek', 'Ice Age'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Les Simpson', 'Les Griffin', 'The Simpsons', 'Family Guy'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Toy Story', 'Cars', 'Toy Story', 'Cars'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Jurassic Park', 'King Kong', 'Jurassic Park', 'King Kong'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Pirates des Caraïbes', 'Indiana Jones', 'Pirates of the Caribbean', 'Indiana Jones'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Game of Thrones', 'The Witcher', 'Game of Thrones', 'The Witcher'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Le Loup-Garou (émission)', 'Koh-Lanta', 'Werewolf (TV show)', 'Survivor'),
+('movies', '🎬', 'Films & séries', 'Films & series', 'Barbie', 'Oppenheimer', 'Barbie', 'Oppenheimer'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Père Noël', 'Lutin', 'Santa Claus', 'Elf'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Sapin', 'Houx', 'Christmas tree', 'Holly'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Bûche', 'Galette des rois', 'Yule log', 'King cake'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Cadeau', 'Chaussette', 'Present', 'Stocking'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Renne', 'Traîneau', 'Reindeer', 'Sleigh'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Bonhomme de neige', 'Igloo', 'Snowman', 'Igloo'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Réveillon', 'Nouvel an', 'Christmas Eve', 'New Year''s Eve'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Champagne', 'Vin chaud', 'Champagne', 'Mulled wine'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Guirlande', 'Boule de Noël', 'Tinsel', 'Bauble'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Halloween', 'Carnaval', 'Halloween', 'Carnival'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Feu d''artifice', 'Pétard', 'Fireworks', 'Firecracker'),
+('christmas', '🎄', 'Noël & fêtes', 'Christmas & holidays', 'Pâques', 'Chasse aux œufs', 'Easter', 'Egg hunt'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Instagram', 'TikTok', 'Instagram', 'TikTok'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'WhatsApp', 'Messenger', 'WhatsApp', 'Messenger'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Netflix', 'Disney+', 'Netflix', 'Disney+'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'McDonald''s', 'Burger King', 'McDonald''s', 'Burger King'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Coca-Cola', 'Pepsi', 'Coca-Cola', 'Pepsi'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Nike', 'Adidas', 'Nike', 'Adidas'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Apple', 'Samsung', 'Apple', 'Samsung'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Google', 'Wikipédia', 'Google', 'Wikipedia'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Spotify', 'Deezer', 'Spotify', 'Apple Music'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Uber', 'Taxi', 'Uber', 'Taxi'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Amazon', 'Vinted', 'Amazon', 'eBay'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Lego', 'Playmobil', 'Lego', 'Playmobil'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'PlayStation', 'Xbox', 'PlayStation', 'Xbox'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'IKEA', 'Leroy Merlin', 'IKEA', 'B&Q'),
+('brands', '🏷️', 'Marques & apps', 'Brands & apps', 'Starbucks', 'Costa', 'Starbucks', 'Costa');
+delete from public.imp_questions;
+insert into public.imp_questions (fr_a, fr_b, en_a, en_b) values
+('Combien d''heures dors-tu par nuit ?', 'Combien d''heures passes-tu sur ton téléphone par jour ?', 'How many hours do you sleep a night?', 'How many hours a day do you spend on your phone?'),
+('Quel est ton plat préféré ?', 'Quel plat ne mangerais-tu jamais ?', 'What''s your favourite dish?', 'What dish would you never eat?'),
+('Dans quel pays rêves-tu de vivre ?', 'Dans quel pays as-tu déjà été en vacances ?', 'Which country would you love to live in?', 'Which country have you been to on holiday?'),
+('À quel âge as-tu eu ton premier téléphone ?', 'À quel âge aimerais-tu prendre ta retraite ?', 'How old were you when you got your first phone?', 'At what age would you like to retire?'),
+('Quel animal serais-tu ?', 'Quel animal te fait le plus peur ?', 'Which animal would you be?', 'Which animal scares you the most?'),
+('Combien de cafés bois-tu par jour ?', 'Combien de fois par semaine fais-tu du sport ?', 'How many coffees do you drink a day?', 'How many times a week do you exercise?'),
+('Quel super-pouvoir voudrais-tu ?', 'Quel métier rêvais-tu de faire enfant ?', 'Which superpower would you like?', 'What job did you dream of as a kid?'),
+('Quelle est ta saison préférée ?', 'À quelle saison es-tu né·e ?', 'What''s your favourite season?', 'Which season were you born in?'),
+('Quel film pourrais-tu revoir 10 fois ?', 'Quel est le dernier film que tu as vu ?', 'Which film could you watch 10 times?', 'What''s the last film you watched?'),
+('Quelle couleur porterais-tu toute ta vie ?', 'Quelle est la couleur de ta brosse à dents ?', 'Which colour would you wear all your life?', 'What colour is your toothbrush?'),
+('Combien de personnes inviterais-tu à ton anniversaire ?', 'Combien de contacts as-tu dans ton téléphone (en centaines) ?', 'How many people would you invite to your birthday?', 'How many contacts are in your phone (in hundreds)?'),
+('Quelle est ta chanson pour danser ?', 'Quelle chanson chantes-tu sous la douche ?', 'What''s your song to dance to?', 'What song do you sing in the shower?'),
+('Qu''emportes-tu sur une île déserte ?', 'Qu''oublies-tu toujours en partant de chez toi ?', 'What would you take to a desert island?', 'What do you always forget when you leave home?'),
+('À quelle heure te lèves-tu le week-end ?', 'À quelle heure manges-tu le soir ?', 'What time do you get up at weekends?', 'What time do you have dinner?'),
+('Quel est ton emoji préféré ?', 'Quel emoji utilises-tu pour te moquer ?', 'What''s your favourite emoji?', 'Which emoji do you use to tease people?'),
+('Note ta cuisine sur 10', 'Note ton chant sur 10', 'Rate your cooking out of 10', 'Rate your singing out of 10'),
+('Quel est le meilleur endroit de la résidence ?', 'Où ranges-tu tes clés ?', 'What''s the best spot in the residence?', 'Where do you keep your keys?'),
+('Quel prénom donnerais-tu à un chat ?', 'Quel est le prénom de ton premier amour ?', 'What name would you give a cat?', 'What was your first crush''s name?'),
+('Combien de temps tiens-tu sans sucre ?', 'Combien de temps tiens-tu sans parler ?', 'How long can you last without sugar?', 'How long can you last without talking?'),
+('Quel est ton jeu de société préféré ?', 'À quel jeu triches-tu le plus ?', 'What''s your favourite board game?', 'Which game do you cheat at the most?');
+-- imp_words:fin
+
+create table if not exists public.imp_games (
+  code        text primary key check (code ~ '^[A-Z]{4}$'),
+  host_hash   text not null,
+  lang        text not null default 'fr' check (lang in ('fr', 'en')),
+  status      text not null default 'lobby' check (status in ('lobby', 'clues', 'vote', 'guess', 'result', 'over')),
+  settings    jsonb not null default '{}'::jsonb,
+  secret      jsonb,
+  round       int not null default 0,
+  phase_at    timestamptz not null default now(),
+  last        jsonb,
+  winner      text,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.imp_players (
+  id          uuid primary key default gen_random_uuid(),
+  game_code   text not null references public.imp_games(code) on delete cascade,
+  name        text not null check (length(name) between 1 and 30),
+  name_key    text not null,
+  device_hash text not null,
+  role        text check (role in ('civil', 'imposter', 'undercover', 'white')),
+  word        text,
+  alive       boolean not null default true,
+  clues       jsonb not null default '[]'::jsonb,
+  vote        text,
+  score       int not null default 0,
+  joined_at   timestamptz not null default now(),
+  unique (game_code, device_hash),
+  unique (game_code, name_key)
+);
+alter table public.imp_games enable row level security;
+alter table public.imp_players enable row level security;
+revoke all on public.imp_games from anon, authenticated;
+revoke all on public.imp_players from anon, authenticated;
+
+-- mot sans accents, minuscules, sans ponctuation (pour la devinette de l'imposteur / Mr White)
+create or replace function public.leone_imp_norm(t text) returns text language sql immutable as $$
+  select regexp_replace(translate(lower(coalesce(t, '')), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœæ', 'aaaaaaceeeeiiiinooooouuuuyyoa'), '[^a-z0-9]', '', 'g');
+$$;
+
+create or replace function public.leone_imp_game(p_code text) returns public.imp_games
+language sql stable as $$ select * from public.imp_games where code = upper(trim(coalesce(p_code, ''))) $$;
+
+-- Erreurs : INVALID, RATE_LIMIT
+create or replace function public.imp_create(p_device text, p_name text, p_lang text default 'fr')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare c text; alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ'; i int; dev text; iph text := public.leone_client_ip_hash();
+        nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(nm) not between 1 and 30 or public.leone_name_key(nm) = '' then
+    raise exception 'INVALID';
+  end if;
+  delete from imp_games where created_at < now() - interval '2 days';
+  if iph is not null and (select count(*) from imp_games where ip_hash = iph and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  dev := public.leone_hash(p_device);
+  loop
+    c := '';
+    for i in 1..4 loop c := c || substr(alpha, 1 + floor(random() * 23)::int, 1); end loop;
+    exit when not exists (select 1 from imp_games where code = c) and not exists (select 1 from ww_games where code = c);
+  end loop;
+  insert into imp_games (code, host_hash, lang, ip_hash) values (c, dev, case when p_lang = 'en' then 'en' else 'fr' end, iph);
+  insert into imp_players (game_code, name, name_key, device_hash) values (c, nm, public.leone_name_key(nm), dev);
+  return jsonb_build_object('code', c);
+end;
+$$;
+
+-- Erreurs : INVALID, IMP_NOT_FOUND, IMP_STARTED, IMP_FULL, IMP_NAME
+create or replace function public.imp_join(p_code text, p_device text, p_name text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games; dev text; nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(nm) not between 1 and 30 or public.leone_name_key(nm) = '' then
+    raise exception 'INVALID';
+  end if;
+  select * into g from imp_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  dev := public.leone_hash(p_device);
+  if exists (select 1 from imp_players where game_code = g.code and device_hash = dev) then
+    if exists (select 1 from imp_players o where o.game_code = g.code and o.name_key = public.leone_name_key(nm) and o.device_hash <> dev) then
+      raise exception 'IMP_NAME';
+    end if;
+    update imp_players set name = nm, name_key = public.leone_name_key(nm) where game_code = g.code and device_hash = dev;
+    return true;
+  end if;
+  if g.status <> 'lobby' then raise exception 'IMP_STARTED'; end if;
+  if (select count(*) from imp_players where game_code = g.code) >= 20 then raise exception 'IMP_FULL'; end if;
+  if exists (select 1 from imp_players where game_code = g.code and name_key = public.leone_name_key(nm)) then raise exception 'IMP_NAME'; end if;
+  insert into imp_players (game_code, name, name_key, device_hash) values (g.code, nm, public.leone_name_key(nm), dev);
+  return true;
+end;
+$$;
+
+-- état vu par ce téléphone : son mot seulement ; tout est révélé à la fin de la manche
+create or replace function public.imp_state(p_code text, p_device text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare g imp_games; dev text; me imp_players; s jsonb; mode text; over boolean; showclues boolean; known boolean;
+begin
+  g := public.leone_imp_game(p_code);
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  dev := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) else '' end;
+  select * into me from imp_players where game_code = g.code and device_hash = dev;
+  s := g.settings; mode := coalesce(s->>'mode', 'classic'); over := g.status = 'over';
+  -- l'imposteur « classique » et Mr White savent qui ils sont ; l'undercover et l'imposteur des questions, non
+  known := me.role in ('imposter', 'white') and mode <> 'questions';
+  return jsonb_build_object(
+    'code', g.code, 'lang', g.lang, 'status', g.status, 'host', g.host_hash = dev, 'settings', s, 'round', g.round,
+    'phaseAt', g.phase_at, 'now', now(), 'last', g.last, 'winner', g.winner,
+    'category', case when g.secret is not null and (mode <> 'classic' or coalesce((s->>'hint')::boolean, true) or me.role is distinct from 'imposter' or over)
+                     then g.secret->'cat' end,
+    'question', case when mode = 'questions' and g.status in ('vote', 'guess', 'result', 'over') then g.secret->>'a' end,
+    'players', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', p.id, 'name', p.name, 'me', p.device_hash = dev, 'alive', p.alive, 'score', p.score,
+        'clued', exists (select 1 from jsonb_array_elements(p.clues) e where (e->>'r')::int = g.round),
+        'voted', p.vote is not null,
+        -- indices écrits : visibles quand tout le monde a répondu (fin de la phase « indices »)
+        'clues', (select coalesce(jsonb_agg(e->>'t' order by (e->>'r')::int), '[]'::jsonb) from jsonb_array_elements(p.clues) e
+                  where (e->>'r')::int < g.round or g.status <> 'clues' or p.device_hash = dev),
+        'role', case when over or (not p.alive and coalesce((s->>'reveal')::boolean, true)) then p.role end,
+        'word', case when over then p.word end) order by p.joined_at)
+      from imp_players p where p.game_code = g.code), '[]'::jsonb),
+    'me', case when me.id is null then null else jsonb_build_object(
+        'id', me.id, 'name', me.name, 'alive', me.alive, 'word', me.word, 'vote', me.vote,
+        'role', case when known or over then me.role end,
+        'guesser', g.status = 'guess' and (g.last->>'id') = me.id::text) end,
+    'secret', case when over then jsonb_build_object('a', g.secret->>'a', 'b', g.secret->>'b') end);
+end;
+$$;
+
+-- lancer une manche (hôte). Réglages : mode, imps (1-4), whites (0-2), hint, chaos, cat, clueMode, timer, reveal
+-- Erreurs : AUTH, IMP_NOT_FOUND, IMP_COUNT, INVALID
+create or replace function public.imp_start(p_code text, p_device text, p_settings jsonb)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games; s jsonb; mode text; imps int; whites int; n int; ids uuid[]; w imp_words; qq imp_questions;
+        a text; b text; v_cat jsonb; i int; bad int; cat_id text;
+begin
+  select * into g from imp_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if p_device is null or g.host_hash <> public.leone_hash(p_device) then raise exception 'AUTH'; end if;
+  if g.status not in ('lobby', 'over') then raise exception 'IMP_STARTED'; end if;
+  mode := coalesce(p_settings->>'mode', 'classic');
+  if mode not in ('classic', 'undercover', 'white', 'questions') then raise exception 'INVALID'; end if;
+  imps := least(4, greatest(1, coalesce((p_settings->>'imps')::int, 1)));
+  whites := case when mode = 'white' then least(2, greatest(0, coalesce((p_settings->>'whites')::int, 1))) else 0 end;
+  cat_id := left(coalesce(p_settings->>'cat', 'random'), 20);
+  s := jsonb_build_object('mode', mode, 'imps', imps, 'whites', whites,
+         'hint', coalesce((p_settings->>'hint')::boolean, true), 'chaos', coalesce((p_settings->>'chaos')::boolean, false),
+         'cat', cat_id, 'clueMode', case when p_settings->>'clueMode' = 'oral' then 'oral' else 'written' end,
+         'timer', case when (p_settings->>'timer') ~ '^\d+$' then least(600, (p_settings->>'timer')::int) else 0 end,
+         'reveal', coalesce((p_settings->>'reveal')::boolean, true));
+  select array_agg(id order by gen_random_uuid()) into ids from imp_players where game_code = g.code;
+  n := coalesce(array_length(ids, 1), 0);
+  -- il faut toujours plus de civils que d'imposteurs
+  if n < 3 or imps + whites >= n - (imps + whites) then raise exception 'IMP_COUNT'; end if;
+  if (s->>'chaos')::boolean then imps := floor(random() * (imps + 1))::int; end if;   -- de 0 au maximum choisi, en secret
+  bad := imps + whites;
+  if mode = 'questions' then
+    select * into qq from imp_questions order by random() limit 1;
+    if qq.id is null then raise exception 'INVALID'; end if;
+    a := case when g.lang = 'en' then qq.en_a else qq.fr_a end; b := case when g.lang = 'en' then qq.en_b else qq.fr_b end;
+    v_cat := null;
+  else
+    select * into w from imp_words where cat_id = 'random' or imp_words.cat = cat_id order by random() limit 1;
+    if w.id is null then select * into w from imp_words order by random() limit 1; end if;
+    if w.id is null then raise exception 'INVALID'; end if;
+    -- un tirage sur deux, on inverse la paire : le « mot proche » n'est pas toujours le même
+    if random() < .5 then
+      a := case when g.lang = 'en' then w.en_a else w.fr_a end; b := case when g.lang = 'en' then w.en_b else w.fr_b end;
+    else
+      a := case when g.lang = 'en' then w.en_b else w.fr_b end; b := case when g.lang = 'en' then w.en_a else w.fr_a end;
+    end if;
+    v_cat := jsonb_build_object('id', w.cat, 'emoji', w.emoji, 'name', case when g.lang = 'en' then w.cat_en else w.cat_fr end);
+  end if;
+  update imp_players set role = 'civil', word = a, alive = true, clues = '[]'::jsonb, vote = null where game_code = g.code;
+  for i in 1..bad loop
+    update imp_players set
+      role = case when i <= imps then case mode when 'classic' then 'imposter' when 'questions' then 'imposter' else 'undercover' end else 'white' end,
+      word = case when i > imps then null when mode = 'classic' then null else b end
+    where id = ids[i];
+  end loop;
+  update imp_games set status = 'clues', settings = s, round = 1, phase_at = now(), last = null, winner = null,
+    secret = jsonb_build_object('a', a, 'b', b, 'cat', v_cat, 'bad', bad)
+  where code = g.code;
+  return true;
+end;
+$$;
+
+-- fin de manche : qui a gagné ? (interne)
+create or replace function public.leone_imp_check(p_code text, p_force text default null)
+returns text language plpgsql security definer set search_path = public as $$
+declare bad_alive int; civ_alive int; w text := p_force; g imp_games;
+begin
+  select * into g from imp_games where code = p_code;
+  if w is null then
+    select count(*) filter (where role <> 'civil'), count(*) filter (where role = 'civil') into bad_alive, civ_alive
+      from imp_players where game_code = p_code and alive;
+    if bad_alive = 0 and coalesce((g.secret->>'bad')::int, 0) > 0 then w := 'civils';
+    elsif bad_alive > 0 and bad_alive >= civ_alive then w := 'imposters';
+    end if;
+  end if;
+  if w is null then
+    update imp_games set status = 'result', phase_at = now() where code = p_code;
+    return null;
+  end if;
+  -- points : civils +2 chacun ; imposteurs / undercovers / Mr White +3 chacun ; devinette réussie +2 en plus
+  if w = 'civils' then update imp_players set score = score + 2 where game_code = p_code and role = 'civil';
+  elsif w in ('imposters', 'guess') then update imp_players set score = score + 3 where game_code = p_code and role <> 'civil';
+  end if;
+  if w = 'guess' then update imp_players set score = score + 2 where game_code = p_code and id::text = (g.last->>'id'); end if;
+  update imp_games set status = 'over', phase_at = now(), winner = case when w = 'guess' then 'imposters' else w end where code = p_code;
+  return w;
+end;
+$$;
+
+-- dépouillement du vote (interne)
+create or replace function public.leone_imp_tally(p_code text)
+returns void language plpgsql security definer set search_path = public as $$
+declare g imp_games; top text; topn int; second int; votes jsonb; v imp_players; mode text;
+begin
+  select * into g from imp_games where code = p_code;
+  mode := g.settings->>'mode';
+  select coalesce(jsonb_object_agg(t, n), '{}'::jsonb) into votes
+    from (select vote t, count(*) n from imp_players where game_code = p_code and alive and vote is not null group by vote) x;
+  select t, n into top, topn from (select vote t, count(*) n from imp_players where game_code = p_code and alive and vote is not null group by vote) x order by n desc limit 1;
+  select n into second from (select vote t, count(*) n from imp_players where game_code = p_code and alive and vote is not null group by vote) x order by n desc offset 1 limit 1;
+  if top is null or topn = second then
+    update imp_games set last = jsonb_build_object('tie', true, 'votes', votes) where code = p_code;
+    perform public.leone_imp_check(p_code);
+    return;
+  end if;
+  if top = 'none' then
+    update imp_games set last = jsonb_build_object('none', true, 'votes', votes) where code = p_code;
+    -- « pas d'imposteur » : les civils gagnent s'il n'y en avait vraiment aucun
+    if coalesce((g.secret->>'bad')::int, 0) = 0 then perform public.leone_imp_check(p_code, 'civils');
+    else perform public.leone_imp_check(p_code); end if;
+    return;
+  end if;
+  select * into v from imp_players where game_code = p_code and id::text = top;
+  update imp_players set alive = false where id = v.id;
+  update imp_games set last = jsonb_build_object('id', v.id, 'name', v.name, 'role', v.role, 'votes', votes) where code = p_code;
+  if coalesce((g.secret->>'bad')::int, 0) = 0 then
+    perform public.leone_imp_check(p_code, 'nobody');   -- chaos : il n'y avait aucun imposteur et on a éliminé un innocent
+  elsif v.role = 'white' or (v.role = 'imposter' and mode = 'classic') then
+    update imp_games set status = 'guess', phase_at = now() where code = p_code;   -- dernière chance : deviner le mot
+  else
+    perform public.leone_imp_check(p_code);
+  end if;
+end;
+$$;
+
+-- donner son indice (mode écrit) ou sa réponse (variante questions)
+create or replace function public.imp_clue(p_code text, p_device text, p_text text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games; me imp_players; t text := left(regexp_replace(trim(coalesce(p_text, '')), '\s+', ' ', 'g'), 80);
+begin
+  select * into g from imp_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if g.status <> 'clues' or t = '' then raise exception 'INVALID'; end if;
+  select * into me from imp_players where game_code = g.code and device_hash = public.leone_hash(coalesce(p_device, ''));
+  if me.id is null or not me.alive then raise exception 'AUTH'; end if;
+  update imp_players set clues = (select coalesce(jsonb_agg(e), '[]'::jsonb) from jsonb_array_elements(clues) e where (e->>'r')::int <> g.round)
+                                 || jsonb_build_array(jsonb_build_object('r', g.round, 't', t))
+   where id = me.id;
+  if not exists (select 1 from imp_players p where p.game_code = g.code and p.alive
+                   and not exists (select 1 from jsonb_array_elements(p.clues) e where (e->>'r')::int = g.round)) then
+    update imp_games set status = 'vote', phase_at = now() where code = g.code;
+  end if;
+  return true;
+end;
+$$;
+
+-- voter (uuid d'un joueur en vie, ou « none » en mode chaos)
+create or replace function public.imp_vote(p_code text, p_device text, p_target text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games; me imp_players;
+begin
+  select * into g from imp_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if g.status <> 'vote' then raise exception 'INVALID'; end if;
+  select * into me from imp_players where game_code = g.code and device_hash = public.leone_hash(coalesce(p_device, ''));
+  if me.id is null or not me.alive then raise exception 'AUTH'; end if;
+  if not ((p_target = 'none' and coalesce((g.settings->>'chaos')::boolean, false))
+          or exists (select 1 from imp_players where game_code = g.code and alive and id::text = p_target and id <> me.id)) then
+    raise exception 'INVALID';
+  end if;
+  update imp_players set vote = p_target where id = me.id;
+  if not exists (select 1 from imp_players where game_code = g.code and alive and vote is null) then
+    perform public.leone_imp_tally(g.code);
+  end if;
+  return true;
+end;
+$$;
+
+-- dernière chance de l'imposteur démasqué / de Mr White : deviner le mot des civils
+create or replace function public.imp_guess(p_code text, p_device text, p_text text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare g imp_games; me imp_players; ok boolean;
+begin
+  select * into g from imp_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if g.status <> 'guess' then raise exception 'INVALID'; end if;
+  select * into me from imp_players where game_code = g.code and device_hash = public.leone_hash(coalesce(p_device, ''));
+  if me.id is null or me.id::text <> (g.last->>'id') then raise exception 'AUTH'; end if;
+  ok := public.leone_imp_norm(p_text) <> '' and public.leone_imp_norm(p_text) = public.leone_imp_norm(g.secret->>'a');
+  update imp_games set last = last || jsonb_build_object('guess', left(trim(coalesce(p_text, '')), 40), 'guessOk', ok) where code = g.code;
+  if ok then perform public.leone_imp_check(g.code, 'guess'); else perform public.leone_imp_check(g.code); end if;
+  return jsonb_build_object('ok', ok);
+end;
+$$;
+
+-- actions de l'hôte : vote (fin des indices), tally (fin du vote), round (manche suivante), skipguess, end (tout révéler)
+create or replace function public.imp_next(p_code text, p_device text, p_action text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games;
+begin
+  select * into g from imp_games where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if p_device is null or g.host_hash <> public.leone_hash(p_device) then raise exception 'AUTH'; end if;
+  if p_action = 'vote' and g.status = 'clues' then
+    update imp_games set status = 'vote', phase_at = now() where code = g.code;
+  elsif p_action = 'tally' and g.status = 'vote' then
+    perform public.leone_imp_tally(g.code);
+  elsif p_action = 'round' and g.status = 'result' then
+    update imp_players set vote = null where game_code = g.code;
+    update imp_games set status = 'clues', round = round + 1, phase_at = now() where code = g.code;
+  elsif p_action = 'skipguess' and g.status = 'guess' then
+    perform public.leone_imp_check(g.code);
+  elsif p_action = 'end' and g.status in ('clues', 'vote', 'guess', 'result') then
+    update imp_games set status = 'over', phase_at = now(), winner = null where code = g.code;
+  else
+    raise exception 'INVALID';
+  end if;
+  return true;
+end;
+$$;
+
+-- retour au salon avec les mêmes joueurs (les points restent) ; p_scores = true remet aussi les points à zéro
+create or replace function public.imp_reset(p_code text, p_device text, p_scores boolean default false)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games;
+begin
+  g := public.leone_imp_game(p_code);
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if p_device is null or g.host_hash <> public.leone_hash(p_device) then raise exception 'AUTH'; end if;
+  update imp_players set role = null, word = null, alive = true, clues = '[]'::jsonb, vote = null,
+    score = case when p_scores then 0 else score end where game_code = g.code;
+  update imp_games set status = 'lobby', secret = null, round = 0, last = null, winner = null, phase_at = now() where code = g.code;
+  return true;
+end;
+$$;
+
+-- quitter (joueur) ou retirer un joueur (hôte), au salon seulement
+create or replace function public.imp_leave(p_code text, p_device text, p_player uuid default null)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare g imp_games; dev text;
+begin
+  g := public.leone_imp_game(p_code);
+  if g.code is null then raise exception 'IMP_NOT_FOUND'; end if;
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if g.status not in ('lobby', 'over') then raise exception 'IMP_STARTED'; end if;
+  if p_player is null then
+    if g.host_hash = dev then delete from imp_games where code = g.code; return true; end if;   -- l'hôte part : la partie est fermée
+    delete from imp_players where game_code = g.code and device_hash = dev;
+  elsif g.host_hash = dev then
+    delete from imp_players where game_code = g.code and id = p_player and device_hash <> dev;
+  else raise exception 'AUTH'; end if;
+  return found;
+end;
+$$;
+
+-- liste des thèmes (pour le choix de l'hôte)
+create or replace function public.imp_categories()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', cat, 'emoji', emoji, 'fr', cat_fr, 'en', cat_en, 'n', n) order by min_id), '[]'::jsonb)
+  from (select cat, emoji, cat_fr, cat_en, count(*) n, min(id) min_id from imp_words group by cat, emoji, cat_fr, cat_en) x;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['leone_imp_check(text, text)', 'leone_imp_tally(text)', 'leone_imp_game(text)'] loop
+    execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
+  foreach f in array array['imp_create(text, text, text)', 'imp_join(text, text, text)', 'imp_state(text, text)', 'imp_start(text, text, jsonb)',
+                           'imp_clue(text, text, text)', 'imp_vote(text, text, text)', 'imp_guess(text, text, text)', 'imp_next(text, text, text)',
+                           'imp_reset(text, text, boolean)', 'imp_leave(text, text, uuid)', 'imp_categories()'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- =============================================================
 -- CINÉMA : séances, avant-séance (bandes-annonces + pubs), régie du projecteur
 -- =============================================================
 create table if not exists public.cinema_sessions (
