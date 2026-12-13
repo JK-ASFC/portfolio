@@ -473,15 +473,17 @@ glace|Glace vanille|🍨|ml|5|cre|anim lai oeu
   const X = window.LEONE_KITCHEN_EXTRA || { ing: "", recipes: [] };
   R.push(...X.recipes);
   const ingredients = {};
-  (ING.trim() + "\n" + X.ing.trim()).trim().split("\n").forEach((line) => {
+  (ING.trim() + "\n" + X.ing.trim()).trim().split("\n").filter((l) => l.trim()).forEach((line) => {
     const [id, name, emoji, unit, price, group, flags = ""] = line.split("|");
     const f = flags.split(/\s+/).filter(Boolean);
     ingredients[id] = { id, name, emoji, unit, price: +price, group, staple: f.includes("staple"), meat: f.includes("meat"), fish: f.includes("fish"),
       // lait, œuf, poisson, crustacés, mollusques = produit animal (pas vegan), même en traces
       anim: f.some((x) => ["anim", "meat", "fish", "lai", "oeu", "poi", "cru", "mol"].includes(x)), allergens: f.filter((x) => /^(glu|cru|oeu|poi|ara|soj|lai|noi|cel|mou|ses|sul|lup|mol)$/.test(x)) };
   });
-  const recipes = R.map(([id, n, e, c, o, t, d, s, i, st, tip]) => ({
+  // une recette peut porter sa version anglaise à la suite : [..., astuce, nom EN, [étapes EN], astuce EN]
+  const recipes = R.map(([id, n, e, c, o, t, d, s, i, st, tip, enN, enSt, enTip]) => ({
     id, name: n, emoji: e, cat: c, occ: o, time: t, diff: d, serves: s, steps: st, tip: tip || "",
+    en: enN ? { name: enN, steps: enSt || [], tip: enTip || "" } : undefined,
     items: i.split(/\s+/).map((x) => { const [k, q] = x.split(":"); return { id: k, qty: +q }; }).filter((x) => ingredients[x.id])
   }));
   // versions anglaises : window.LEONE_KITCHEN_EN = { id: [nom, [étapes], astuce] }, window.LEONE_KITCHEN_EN_ING = { id: "name" }
