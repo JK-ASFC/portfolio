@@ -2937,19 +2937,41 @@ returns text language sql stable set search_path = public as $$
 $$;
 revoke all on function public.bets_player_key(text) from public, anon, authenticated;
 
-create or replace function public.bets_issue_code(p_device text)
-returns text language plpgsql security definer set search_path = public as $$
-declare dev text; secret text;
+create or replace function public.bets_new_recovery_code(p_player text)
+returns text language plpgsql set search_path = public as $$
+declare secret text := encode(extensions.gen_random_bytes(12), 'hex');
 begin
-  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  dev := public.bets_player_key(p_device);
-  if not exists (select 1 from bet_players where device_hash = dev and bets_ok) then raise exception 'BET_JOIN'; end if;
-  secret := encode(extensions.gen_random_bytes(12), 'hex');
-  insert into bet_recovery values (dev, public.leone_hash(secret))
+  insert into bet_recovery values (p_player, public.leone_hash(secret))
     on conflict (player) do update set code_hash = excluded.code_hash;
   return secret;
 end;
 $$;
+revoke all on function public.bets_new_recovery_code(text) from public, anon, authenticated;
+
+create or replace function public.bets_issue_code(p_device text)
+returns text language plpgsql security definer set search_path = public as $$
+declare dev text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.bets_player_key(p_device);
+  if not exists (select 1 from bet_players where device_hash = dev and bets_ok) then raise exception 'BET_JOIN'; end if;
+  return public.bets_new_recovery_code(dev);
+end;
+$$;
+
+create or replace function public.bets_admin_issue_code(p_pseudo text)
+returns text language plpgsql security definer set search_path = public as $$
+declare target text;
+begin
+  if public.is_admin() is not true then raise exception 'AUTH'; end if;
+  select device_hash into target from bet_players
+    where bets_ok and lower(pseudo) = lower(trim(p_pseudo)) for update;
+  if target is null then raise exception 'NOT_FOUND'; end if;
+  return public.bets_new_recovery_code(target);
+end;
+$$;
+revoke all on function public.bets_admin_issue_code(text) from public, anon;
+grant execute on function public.bets_admin_issue_code(text) to authenticated;
 
 create or replace function public.bets_recover(p_device text, p_code text)
 returns boolean language plpgsql security definer set search_path = public as $$

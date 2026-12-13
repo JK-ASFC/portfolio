@@ -1143,6 +1143,7 @@
     /* ----- Paris & pronos (base partagée uniquement) ----- */
     async betsPublic(league) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_public", { p_device: device(), p_league: league }); },
     async betsJoin(pseudo, code) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_join", { p_device: device(), p_pseudo: pseudo, p_code: code || null }); },
+    async betsAdminIssueCode(pseudo) { return rpc("bets_admin_issue_code", { p_pseudo: pseudo }, true); },
     async betsIssueCode() { return rpc("bets_issue_code", { p_device: device() }); },
     async betsRecover(code) { return rpc("bets_recover", { p_device: device(), p_code: code }); },
     async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },

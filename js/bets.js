@@ -34,6 +34,7 @@
       cats: { role: "🎭 Les rôles", event: "⚡ Les événements", outcome: "🏆 L'issue du jeu", "": "🎯 Paris" },
       catShort: { role: "Rôle", event: "Événement", outcome: "Issue du jeu", "": "" },
       online: "Les paris demandent la base partagée du site.",
+      adminRecovery: "Récupérer le compte d’un joueur", adminRecoveryHelp: "Saisis son pseudo exact. Transmets le nouveau code en privé au joueur. Il remplace son ancien code.", codeFor: "Code pour {p}",
       recovery: "Mon code de récupération", issue: "Générer un code personnel", saveCode: "Garde ce code pour retrouver ton pseudo, tes pronostics et tes points sur un autre appareil. Générer un nouveau code remplace le précédent.", restore: "Reprendre mon pseudo", personal: "Code personnel", restored: "Pseudo et pronostics récupérés.",
       joinT: "Rejoins la partie", pseudo: "Pseudo", pseudoPh: "ex. LoupSolitaire", join: "Je joue 🎯", pseudoHint: "Ton pseudo apparaît dans le classement : évite ton nom de famille et ton numéro d'appartement.",
       privateT: "🔒 Partie privée", privateHelp: "Entre le code donné par l'organisateur (ou ouvre le lien d'invitation).", code: "Code de la partie", codePh: "ex. LOUP42",
@@ -153,6 +154,7 @@
       cats: { role: "🎭 Roles", event: "⚡ Events", outcome: "🏆 Outcome", "": "🎯 Bets" },
       catShort: { role: "Role", event: "Event", outcome: "Outcome", "": "" },
       online: "Bets need the site's shared database.",
+      adminRecovery: "Recover a player’s account", adminRecoveryHelp: "Enter the exact nickname. Send the new code privately to the player. It replaces their previous code.", codeFor: "Code for {p}",
       recovery: "My recovery code", issue: "Generate a personal code", saveCode: "Save this code to restore your nickname, predictions and points on another device. Generating a new code replaces the previous one.", restore: "Restore my nickname", personal: "Personal code", restored: "Your nickname and predictions have been restored.",
       joinT: "Join the game", pseudo: "Nickname", pseudoPh: "e.g. LoneWolf", join: "I'm in 🎯", pseudoHint: "Your nickname shows on the leaderboard: avoid your surname and your apartment number.",
       privateT: "🔒 Private game", privateHelp: "Enter the code from the organiser (or open the invitation link).", code: "Game code", codePh: "e.g. WOLF42",
@@ -672,6 +674,13 @@
             <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.aSave)}</button>${e ? `<button class="btn" type="button" id="bfCancel">${c.esc(L.aCancelEdit)}</button>` : ""}</div>
           </form></section>
 
+        ${league === "lg" && Store.adminRole === "admin" ? `<section class="panel"><h2>${c.esc(L.adminRecovery)}</h2>
+          <p class="card-meta">${c.esc(L.adminRecoveryHelp)}</p>
+          <form id="btAdminRecover"><label for="btAdminPseudo">${c.esc(L.pseudo)}</label>
+            <div class="rg-open"><input id="btAdminPseudo" name="pseudo" required minlength="2" maxlength="20" autocomplete="off">
+            <button type="submit" class="btn">${c.esc(L.issue)}</button></div>
+            <output aria-live="polite"></output></form></section>` : ""}
+
         <section class="panel"><h2>${c.esc(L.aCodeT)}</h2><p class="card-meta">${c.esc(L.aCodeHelp)}</p>
           <form class="rg-open" id="btCode" novalidate><input type="text" id="bt_code_a" maxlength="12" value="${c.esc(code)}" placeholder="${c.esc(L.codePh)}" autocapitalize="characters" aria-label="${c.esc(L.code)}"><button class="btn" type="submit">${c.esc(L.aCodeSave)}</button></form>
           ${link ? `<p class="bt-link"><span class="card-meta">${c.esc(L.aCodeLink)} :</span> <code>${c.esc(link)}</code> <button class="btn btn-sm" type="button" id="btCopy" data-link="${c.esc(link)}">${c.esc(L.aCopy)}</button></p>` : ""}
@@ -727,6 +736,24 @@
   function bindAdmin(c, L, tabs, list, set, tpls, groups, st) {
     const root = c.$("#adminRoot");
     const again = () => renderAdmin(c, tabs);
+    const recovery = c.$("#btAdminRecover");
+    if (recovery) {
+      const output = recovery.querySelector("output");
+      recovery.oninput = () => { output.textContent = ""; };
+      recovery.onsubmit = async (e) => {
+        e.preventDefault();
+        const pseudo = recovery.pseudo.value.trim();
+        const button = recovery.querySelector("button");
+        button.disabled = true;
+        recovery.pseudo.readOnly = true;
+        output.textContent = "";
+        try {
+          const code = await Store.betsAdminIssueCode(pseudo);
+          output.textContent = fill(L.codeFor, { p: pseudo }) + " · " + code;
+        } catch (err) { c.toast(errTxt(c, err)); }
+        finally { button.disabled = false; recovery.pseudo.readOnly = false; }
+      };
+    }
     const lgf = c.$("#btLgForm");
     if (lgf) lgf.onsubmit = async (ev) => {
       ev.preventDefault();
