@@ -34,6 +34,7 @@
       cats: { role: "🎭 Les rôles", event: "⚡ Les événements", outcome: "🏆 L'issue du jeu", "": "🎯 Paris" },
       catShort: { role: "Rôle", event: "Événement", outcome: "Issue du jeu", "": "" },
       online: "Les paris demandent la base partagée du site.",
+      recovery: "Mon code de récupération", issue: "Générer un code personnel", saveCode: "Garde ce code pour retrouver ton pseudo, tes pronostics et tes points sur un autre appareil. Générer un nouveau code remplace le précédent.", restore: "Reprendre mon pseudo", personal: "Code personnel", restored: "Pseudo et pronostics récupérés.",
       joinT: "Rejoins la partie", pseudo: "Pseudo", pseudoPh: "ex. LoupSolitaire", join: "Je joue 🎯", pseudoHint: "Ton pseudo apparaît dans le classement : évite ton nom de famille et ton numéro d'appartement.",
       privateT: "🔒 Partie privée", privateHelp: "Entre le code donné par l'organisateur (ou ouvre le lien d'invitation).", code: "Code de la partie", codePh: "ex. LOUP42",
       rank: "{r}ᵉ sur {n}", rank1: "1ᵉʳ sur {n}", noRank: "Pas encore classé",
@@ -65,7 +66,7 @@
       early: "⏩ anticipation +{n}", baro: "📊 Baromètre : {p} % misent sur « {o} »", baroN: "{n} joueur(s)",
       statRoles: "rôles trouvés", statEarly: "anticipation", bestT: "💡 Mes meilleures intuitions", bestLine: "seulement {p} % avaient trouvé", noBest: "Tes coups de génie apparaîtront ici.",
       rolesT: "Rôle(s)", outOn: "{f} · {r}",
-      err: { BET_PSEUDO: "Ce pseudo est déjà pris : choisis-en un autre.", BET_JOIN: "Rejoins d'abord la partie.", BET_CODE: "Code de partie incorrect.", CLOSED: "Trop tard : les pronostics sont bloqués.", NOT_STARTED: "Ce pronostic n'est pas encore ouvert." },
+      err: { BET_RECOVERY: "Ce code personnel est incorrect.", BET_DEVICE: "Cet appareil a déjà un profil.", BET_PSEUDO: "Ce pseudo est déjà pris : choisis-en un autre.", BET_JOIN: "Rejoins d'abord la partie.", BET_CODE: "Code de partie incorrect.", CLOSED: "Trop tard : les pronostics sont bloqués.", NOT_STARTED: "Ce pronostic n'est pas encore ouvert." },
       // organisateur
       aNewLg: "＋ Nouvelle ligue", aLgHelp: "Une ligue de pronos pour une autre émission ou un événement : Koh-Lanta, Star Academy, matchs de foot, Eurovision… Elle a son propre classement et compte dans le classement de l'année.",
       aLgEmoji: "Emoji", aLgName: "Nom", aLgNamePh: "ex. Koh-Lanta", aLgLead: "Phrase d'accroche (facultatif)", aLgCreate: "Créer la ligue", aLgCreated: "Ligue créée ✓",
@@ -152,6 +153,7 @@
       cats: { role: "🎭 Roles", event: "⚡ Events", outcome: "🏆 Outcome", "": "🎯 Bets" },
       catShort: { role: "Role", event: "Event", outcome: "Outcome", "": "" },
       online: "Bets need the site's shared database.",
+      recovery: "My recovery code", issue: "Generate a personal code", saveCode: "Save this code to restore your nickname, predictions and points on another device. Generating a new code replaces the previous one.", restore: "Restore my nickname", personal: "Personal code", restored: "Your nickname and predictions have been restored.",
       joinT: "Join the game", pseudo: "Nickname", pseudoPh: "e.g. LoneWolf", join: "I'm in 🎯", pseudoHint: "Your nickname shows on the leaderboard: avoid your surname and your apartment number.",
       privateT: "🔒 Private game", privateHelp: "Enter the code from the organiser (or open the invitation link).", code: "Game code", codePh: "e.g. WOLF42",
       rank: "#{r} of {n}", rank1: "#1 of {n}", noRank: "Not ranked yet",
@@ -183,7 +185,7 @@
       early: "⏩ early call +{n}", baro: "📊 Barometer: {p}% bet on “{o}”", baroN: "{n} player(s)",
       statRoles: "roles found", statEarly: "early calls", bestT: "💡 My best calls", bestLine: "only {p}% got it", noBest: "Your strokes of genius will show here.",
       rolesT: "Role(s)", outOn: "{f} · {r}",
-      err: { BET_PSEUDO: "This nickname is taken: pick another one.", BET_JOIN: "Join the game first.", BET_CODE: "Wrong game code.", CLOSED: "Too late: predictions are locked.", NOT_STARTED: "This prediction isn't open yet." },
+      err: { BET_RECOVERY: "Incorrect personal code.", BET_DEVICE: "This device already has a profile.", BET_PSEUDO: "This nickname is taken: pick another one.", BET_JOIN: "Join the game first.", BET_CODE: "Wrong game code.", CLOSED: "Too late: predictions are locked.", NOT_STARTED: "This prediction isn't open yet." },
       aNewLg: "＋ New league", aLgHelp: "A predictions league for another show or event: Survivor, Star Academy, football matches, Eurovision… It has its own leaderboard and counts in the yearly ranking.",
       aLgEmoji: "Emoji", aLgName: "Name", aLgNamePh: "e.g. Survivor", aLgLead: "Tagline (optional)", aLgCreate: "Create the league", aLgCreated: "League created ✓",
       aLgDel: "🗑️ Remove this league from the site", aLgDelConfirm: "Remove this league? Bets stay saved but are no longer shown.", aLgDeleted: "League removed",
@@ -317,6 +319,12 @@
     root.innerHTML = `${lgTabs}
       <p class="lead-sm">${c.esc(lgLead(L, league))}${league === "lg" && set.season ? ` <strong>${c.esc(set.season)}</strong>` : ""}</p>
       ${head}
+      ${league !== "lg" ? "" : me ? `<details class="panel" id="btRecovery"><summary>${c.esc(L.recovery)}</summary>
+        <p>${c.esc(L.saveCode)}</p><button class="btn" type="button" id="btIssue">${c.esc(L.issue)}</button>
+        <output aria-live="polite" id="btSecret"></output></details>`
+        : `<form class="panel" id="btRecover"><label for="btPersonal">${c.esc(L.personal)}</label>
+          <div class="rg-open"><input id="btPersonal" name="personal" required autocomplete="off" spellcheck="false">
+          <button class="btn" type="submit">${c.esc(L.restore)}</button></div></form>`}
       ${d.private ? "" : `<nav class="bt-views" role="tablist">${views.map((v) => `<button type="button" role="tab" class="bt-view ${view === v ? "is-on" : ""}" aria-selected="${view === v}" data-view="${v}">${c.esc(L.views[v])}${v === "pronos" && nOpen ? ` <span class="bt-count">${nOpen}</span>` : ""}</button>`).join("")}</nav>
       <div class="bt-pane">${view === "cast" ? castView(c, L, bets, set)
         : view === "board" ? boardView(c, L, d)
@@ -330,7 +338,7 @@
     liveTimer = setInterval(() => {
       const sec = root.closest(".view");
       if (!document.body.contains(root) || (sec && sec.hidden)) { clearInterval(liveTimer); return; }
-      if (document.hidden || root.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (root.querySelector("#btRecovery[open]") || document.hidden || root.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
       render(c);
     }, 30e3);
   }
@@ -359,6 +367,20 @@
       if (c.sensitiveOk && !c.sensitiveOk(p)) return;
       const code = join.code ? join.code.value.trim() : "";
       try { await Store.betsJoin(p, code); try { sessionStorage.removeItem("leone.betsCode"); } catch (x) { /* ignore */ } c.toast(fill(L.joined, { p })); again(); } catch (err) { c.toast(errTxt(c, err)); }
+    };
+    const issue = c.$("#btIssue");
+    if (issue) issue.onclick = async () => {
+      issue.disabled = true;
+      const output = c.$("#btSecret");
+      try { output.textContent = await Store.betsIssueCode(); }
+      catch (err) { c.toast(errTxt(c, err)); }
+      finally { issue.disabled = false; }
+    };
+    const recover = c.$("#btRecover");
+    if (recover) recover.onsubmit = async (e) => {
+      e.preventDefault();
+      try { await Store.betsRecover(recover.personal.value.trim()); c.toast(L.restored); again(); }
+      catch (err) { c.toast(errTxt(c, err)); }
     };
     const ren = c.$("#btRename");
     if (ren) ren.onsubmit = async (e) => {
