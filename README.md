@@ -55,6 +55,20 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 
 Il faut relancer `supabase.sql` pour activer le cinéma.
 
+## ⚡ Thème « Doomsday » (jusqu'au 18 décembre 2026)
+
+Hommage de fans pour la sortie d'Avengers: Doomsday (`js/doomsday.js`, `css/doomsday.css`), sans logo ni image officielle : soleil et logo vert énergie, étincelles, pastille « J-x » en bas de l'écran. Le thème de Noël se met en pause et revient tout seul le 19 décembre. Réglage `doomsday` dans `js/config.js` (`"auto"`, `"on"`, `"off"`), aperçu avec `?doom=1`.
+
+<details><summary>🥚 Easter eggs (spoilers)</summary>
+
+- Mots à taper n'importe où (aussi dans la recherche, pratique sur téléphone) : `doom`, `snap` / `thanos`, `hulk`, `thor`, `groot`, `spider`, `jarvis`, `wakanda`, `ironman` / `stark`, `avengers` / `assemble`, `strange`, `loki`, `shawarma`, `excelsior`, `cap`.
+- Code Konami (↑↑↓↓←→←→BA).
+- 7 clics rapides sur le logo, appui long sur le soleil, double-clic sur le titre LEONE, 5 clics sur la pastille du compte à rebours.
+- 6 gemmes cachées (accueil, Cinéma, Boîte à Jeux, Imprimante, Agenda, Guide) : toutes les trouver fait apparaître le bouton « 🫰 Claquer des doigts ».
+- Scène post-générique : rester tout en bas de la page quelques secondes.
+- Un message dans la console du navigateur.
+</details>
+
 ## 🎲 Boîte à Jeux
 
 Menu **Plus → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de la résidence au même endroit.

@@ -1,0 +1,95 @@
+/* LEONE — thème « Doomsday » (activé par js/doomsday.js : classe .doom sur <html>).
+   Hommage de fans : vert énergie, métal sombre, étincelles. Aucun logo ni image officielle. */
+:root { --doom: #38ff8b; --doom-2: #12b85a; --doom-dark: #0b1a12; --doom-steel: #8fa3a0; }
+
+/* ---------- Ambiance générale ---------- */
+html.doom .topbar { box-shadow: 0 0 0 2px var(--doom-dark), 0 0 22px rgba(56, 255, 139, .35); }
+html.doom .logo-sun { background: radial-gradient(circle at 35% 30%, #d8ffe9, var(--doom) 35%, var(--doom-2) 60%, var(--doom-dark)) !important; box-shadow: 0 0 12px rgba(56, 255, 139, .7); }
+html.doom .hero .sun { background: linear-gradient(180deg, #d8ffe9 5%, var(--doom) 35%, var(--doom-2) 62%, #24402f 95%); box-shadow: 0 0 60px rgba(56, 255, 139, .45), 0 0 140px rgba(18, 184, 90, .25); }
+html.doom:not(.doom-still) .hero .sun { animation: sunrise 1.6s var(--ease) both, doom-pulse 3.2s ease-in-out 1.6s infinite; }
+@keyframes doom-pulse { 50% { box-shadow: 0 0 90px rgba(56, 255, 139, .7), 0 0 200px rgba(18, 184, 90, .35); filter: saturate(1.3); } }
+html.doom .hero-grid { filter: hue-rotate(95deg) saturate(1.4); }
+html.doom .hero-title { text-shadow: 0 0 18px rgba(56, 255, 139, .55); }
+html.doom .btn-primary { box-shadow: 3px 3px 0 var(--ink), 0 0 14px rgba(56, 255, 139, .35); }
+
+/* ---------- Bandeau compte à rebours ---------- */
+.doom-bar { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 48; display: flex; flex-wrap: wrap; gap: 6px 12px;
+  align-items: center; justify-content: center; width: max-content; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 999px;
+  background: linear-gradient(100deg, #0b1a12, #15291d 45%, #0b1a12); color: #d8ffe9; border: 2px solid var(--doom-dark);
+  box-shadow: inset 0 0 0 1px rgba(56, 255, 139, .35), 0 6px 18px rgba(11, 26, 18, .35), 0 0 18px rgba(56, 255, 139, .25); font-weight: 700; font-size: .88rem; cursor: default; user-select: none; overflow: hidden; }
+.doom-x { font: inherit; line-height: 1; border: 0; background: transparent; color: #d8ffe9; opacity: .7; cursor: pointer; padding: 0 2px; font-size: 1rem; }
+.doom-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(56, 255, 139, .18) 50%, transparent 70%); transform: translateX(-100%); pointer-events: none; }
+html.doom:not(.doom-still) .doom-bar::after { animation: doom-sweep 4.5s ease-in-out infinite; }
+@keyframes doom-sweep { 60%, 100% { transform: translateX(100%); } }
+.doom-bar-tag { font-family: var(--f-display); letter-spacing: .12em; color: var(--doom); text-shadow: 0 0 10px rgba(56, 255, 139, .8); }
+.doom-bar-txt { font-size: .95rem; }
+.doom-bar-short { display: none; }
+.doom-bar-gems { font-family: var(--f-mono); font-size: .8rem; background: rgba(56, 255, 139, .12); border: 1px solid rgba(56, 255, 139, .4); border-radius: 999px; padding: 2px 10px; }
+.doom-snap { font: inherit; font-weight: 800; border: 2px solid var(--doom); background: var(--doom); color: var(--doom-dark); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+@media (max-width: 760px) { .doom-bar { font-size: .76rem; padding: 6px 12px; border-radius: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); } .doom-bar-tag, .doom-bar-txt { display: none; } .doom-bar-short { display: inline; color: var(--doom); } }
+
+/* ---------- Étincelles ---------- */
+.doom-sparks { position: fixed; inset: 0; pointer-events: none; z-index: 44; }
+
+/* ---------- Gemmes cachées ---------- */
+.doom-gem { position: absolute; left: var(--gx, 70%); top: 8px; width: 18px; height: 18px; padding: 0; border: 0; cursor: pointer; z-index: 5;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--gc) 45%, color-mix(in srgb, var(--gc) 60%, #000)); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  opacity: .55; filter: drop-shadow(0 0 4px var(--gc)); transition: opacity .2s, transform .2s; }
+.doom-gem:hover, .doom-gem:focus-visible, .doom-gem.is-hint { opacity: 1; transform: scale(1.4); }
+html.doom:not(.doom-still) .doom-gem { animation: doom-twinkle 2.4s ease-in-out infinite; }
+@keyframes doom-twinkle { 50% { opacity: .9; } }
+.doom-gem.is-taken { transform: scale(3) rotate(40deg) !important; opacity: 0 !important; transition: transform .5s, opacity .5s; }
+.page-head, .hero-content { position: relative; }
+
+/* ---------- Effets des easter eggs ---------- */
+.doom-fx { position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden; }
+.doom-say { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.8); z-index: 9999; max-width: min(92vw, 640px); text-align: center; pointer-events: none;
+  padding: 14px 22px; border-radius: 18px; background: rgba(11, 26, 18, .92); color: #eafff2; border: 2px solid var(--doom); font-weight: 800; font-size: 1.15rem;
+  box-shadow: 0 0 30px rgba(56, 255, 139, .45); opacity: 0; transition: opacity .25s, transform .25s; }
+.doom-say.is-on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.doom-say.is-big { font-family: var(--f-display); font-weight: 400; font-size: clamp(1.4rem, 5vw, 2.4rem); }
+.doom-say.is-doom { color: var(--doom); text-shadow: 0 0 12px rgba(56, 255, 139, .8); }
+.doom-say.is-hulk { background: #1c4d1f; border-color: #6bff6b; font-family: var(--f-display); font-weight: 400; font-size: clamp(1.3rem, 5vw, 2rem); }
+.doom-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, var(--fc), transparent 70%); animation: doom-flash .9s ease-out forwards; }
+@keyframes doom-flash { from { opacity: .85; } to { opacity: 0; } }
+.doom-bolt { position: absolute; top: 0; width: 90px; height: 100vh; fill: #eafff2; filter: drop-shadow(0 0 12px var(--doom)) drop-shadow(0 0 30px #7dffb2); animation: doom-bolt .8s steps(4) forwards; }
+@keyframes doom-bolt { 0%, 50% { opacity: 1; } 25%, 75% { opacity: .2; } 100% { opacity: 0; } }
+.doom-drop { position: absolute; top: -60px; animation: doom-fall linear forwards; }
+@keyframes doom-fall { to { transform: translateY(110vh) rotate(360deg); } }
+.doom-ring { position: absolute; left: 50%; top: 45%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 6px solid var(--rc); box-shadow: 0 0 20px var(--rc); animation: doom-ring 1.8s ease-out forwards; opacity: 0; }
+@keyframes doom-ring { 0% { opacity: 1; transform: scale(.2); } 100% { opacity: 0; transform: scale(30); } }
+.doom-portal { position: absolute; left: 50%; top: 45%; width: min(70vw, 420px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #ff9a2b 0 4deg, transparent 4deg 12deg); -webkit-mask: radial-gradient(circle, transparent 54%, #000 56%, #000 64%, transparent 66%); mask: radial-gradient(circle, transparent 54%, #000 56%, #000 64%, transparent 66%);
+  filter: drop-shadow(0 0 16px #ff9a2b); animation: doom-portal 3.2s ease-in-out forwards; }
+@keyframes doom-portal { 0% { transform: translate(-50%, -50%) scale(0) rotate(0); opacity: 0; } 20%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(360deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.2) rotate(720deg); } }
+.doom-web { position: absolute; right: 0; top: 0; width: min(55vw, 320px); stroke: rgba(240, 240, 240, .9); stroke-width: 1.4; fill: none; filter: drop-shadow(0 0 2px #000); animation: doom-flash 6s ease-in forwards reverse; }
+.doom-hud { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%); width: min(92vw, 460px); padding: 14px 18px; border-radius: 14px;
+  background: rgba(8, 20, 30, .88); border: 1px solid #49d3ff; box-shadow: 0 0 24px rgba(73, 211, 255, .4); color: #bff1ff; font-family: var(--f-mono); font-size: .9rem; }
+.doom-hud p { margin: 4px 0; animation: doom-type .4s steps(12) both; }
+@keyframes doom-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* snap : poussière puis retour */
+.doom-dust { animation: doom-dust 1.6s ease-in forwards; pointer-events: none; }
+@keyframes doom-dust { to { opacity: 0; filter: blur(6px) sepia(1) saturate(.3); transform: translate(40px, -24px) skewX(-8deg); } }
+.doom-gone { visibility: hidden; }
+.doom-back { animation: doom-back 1.1s ease-out; }
+@keyframes doom-back { from { opacity: 0; filter: blur(6px); transform: translate(40px, -24px); } }
+
+/* hulk / loki */
+body.doom-smash main { animation: doom-shake .12s linear 10; }
+@keyframes doom-shake { 25% { transform: translate(-6px, 3px) rotate(-.4deg); } 75% { transform: translate(6px, -3px) rotate(.4deg); } }
+body.doom-smash main { filter: hue-rotate(70deg) saturate(1.4); }
+body.doom-loki main { transform: rotate(180deg); transition: transform .8s ease-in-out; }
+main { transition: transform .8s ease-in-out; }
+
+/* titre LEONE → DOOM */
+.doom-glitch { color: var(--doom) !important; text-shadow: 3px 0 #e8283c, -3px 0 #2f8df5, 0 0 24px var(--doom) !important; animation: doom-glitch .25s steps(2) infinite; }
+@keyframes doom-glitch { 50% { transform: translate(2px, -1px) skewX(4deg); } }
+
+/* scène post-générique */
+.doom-post { margin: 18px auto 60px; max-width: 520px; padding: 14px 18px; border-radius: 14px; border: 1px dashed var(--doom); color: #d8ffe9; background: rgba(56, 255, 139, .08); animation: doom-back 1.2s ease-out; }
+.doom-post p { margin: 6px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .doom-ring, .doom-portal, .doom-drop, .doom-bolt { animation-duration: .01s !important; }
+}
