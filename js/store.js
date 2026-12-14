@@ -350,7 +350,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_RECOVERY", "BET_DEVICE", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -1143,6 +1143,9 @@
     /* ----- Paris & pronos (base partagée uniquement) ----- */
     async betsPublic(league) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_public", { p_device: device(), p_league: league }); },
     async betsJoin(pseudo, code) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_join", { p_device: device(), p_pseudo: pseudo, p_code: code || null }); },
+    async betsAdminIssueCode(pseudo) { return rpc("bets_admin_issue_code", { p_pseudo: pseudo }, true); },
+    async betsIssueCode() { return rpc("bets_issue_code", { p_device: device() }); },
+    async betsRecover(code) { return rpc("bets_recover", { p_device: device(), p_code: code }); },
     async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },
     async betsLeave() { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_leave", { p_device: device() }); },
     async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc.nullsfirst&limit=300`, {}, true); },

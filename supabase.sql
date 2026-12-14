@@ -2918,12 +2918,87 @@ revoke all on public.bet_config from anon;
 
 -- choisir / changer son pseudo (code de la partie demandé à l'inscription si la partie est privée)
 drop function if exists public.bets_join(text, text);
+-- Le code personnel rattache uniquement les pronostics du nouvel appareil.
+create table if not exists public.bet_recovery (
+  player text primary key references public.bet_players(device_hash) on delete cascade,
+  code_hash text not null unique
+);
+create table if not exists public.bet_devices (
+  device_hash text primary key,
+  player text not null references public.bet_players(device_hash) on delete cascade
+);
+alter table public.bet_recovery enable row level security;
+alter table public.bet_devices enable row level security;
+revoke all on public.bet_recovery, public.bet_devices from public, anon, authenticated;
+
+create or replace function public.bets_player_key(p_device text)
+returns text language sql stable set search_path = public as $$
+  select coalesce((select player from bet_devices where device_hash = public.leone_hash(p_device)), public.leone_hash(p_device));
+$$;
+revoke all on function public.bets_player_key(text) from public, anon, authenticated;
+
+create or replace function public.bets_new_recovery_code(p_player text)
+returns text language plpgsql set search_path = public as $$
+declare secret text := encode(extensions.gen_random_bytes(12), 'hex');
+begin
+  insert into bet_recovery values (p_player, public.leone_hash(secret))
+    on conflict (player) do update set code_hash = excluded.code_hash;
+  return secret;
+end;
+$$;
+revoke all on function public.bets_new_recovery_code(text) from public, anon, authenticated;
+
+create or replace function public.bets_issue_code(p_device text)
+returns text language plpgsql security definer set search_path = public as $$
+declare dev text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.bets_player_key(p_device);
+  if not exists (select 1 from bet_players where device_hash = dev and bets_ok) then raise exception 'BET_JOIN'; end if;
+  return public.bets_new_recovery_code(dev);
+end;
+$$;
+
+create or replace function public.bets_admin_issue_code(p_pseudo text)
+returns text language plpgsql security definer set search_path = public as $$
+declare target text;
+begin
+  if public.is_admin() is not true then raise exception 'AUTH'; end if;
+  select device_hash into target from bet_players
+    where bets_ok and lower(pseudo) = lower(trim(p_pseudo)) for update;
+  if target is null then raise exception 'NOT_FOUND'; end if;
+  return public.bets_new_recovery_code(target);
+end;
+$$;
+revoke all on function public.bets_admin_issue_code(text) from public, anon;
+grant execute on function public.bets_admin_issue_code(text) to authenticated;
+
+create or replace function public.bets_recover(p_device text, p_code text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare dev text; target text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_device, 0));
+  dev := public.leone_hash(p_device);
+  select r.player into target from bet_recovery r join bet_players p on p.device_hash = r.player
+    where r.code_hash = public.leone_hash(lower(trim(p_code))) and p.bets_ok;
+  if target is null then raise exception 'BET_RECOVERY'; end if;
+  if dev = target then return true; end if;
+  if exists (select 1 from bet_players where device_hash = dev) then raise exception 'BET_DEVICE'; end if;
+  insert into bet_devices values (dev, target) on conflict (device_hash) do nothing;
+  if public.bets_player_key(p_device) <> target then raise exception 'BET_DEVICE'; end if;
+  return true;
+end;
+$$;
+grant execute on function public.bets_issue_code(text), public.bets_recover(text,text) to anon, authenticated;
+
 create or replace function public.bets_join(p_device text, p_pseudo text, p_code text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; ps text := regexp_replace(trim(coalesce(p_pseudo, '')), '\s+', ' ', 'g'); iph text := public.leone_client_ip_hash(); cfg text;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or length(ps) not between 2 and 20 or ps ~ '[<>"]' then raise exception 'INVALID'; end if;
-  dev := public.leone_hash(p_device);
+  perform pg_advisory_xact_lock(hashtextextended(p_device, 0));
+  dev := public.bets_player_key(p_device);
   select code into cfg from bet_config where id;
   if coalesce(cfg, '') <> '' and not exists (select 1 from bet_players where device_hash = dev and bets_ok)
      and upper(trim(coalesce(p_code, ''))) <> cfg then
@@ -2946,7 +3021,7 @@ returns boolean language plpgsql security definer set search_path = public as $$
 declare b bets; dev text;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_choice is null then raise exception 'INVALID'; end if;
-  dev := public.leone_hash(p_device);
+  dev := public.bets_player_key(p_device);
   if not exists (select 1 from bet_players where device_hash = dev and bets_ok) then raise exception 'BET_JOIN'; end if;
   select * into b from bets where id = p_bet;
   if b.id is null or b.cancelled then raise exception 'NOT_FOUND'; end if;
@@ -2963,7 +3038,7 @@ $$;
 -- quitter le jeu : pseudo et paris effacés (RGPD)
 create or replace function public.bets_leave(p_device text)
 returns boolean language sql security definer set search_path = public as $$
-  delete from bet_players where p_device ~ '^[0-9a-f]{32,128}$' and device_hash = public.leone_hash(p_device) returning true;
+  delete from bet_players where p_device ~ '^[0-9a-f]{32,128}$' and device_hash = public.bets_player_key(p_device) returning true;
 $$;
 
 -- points de chaque pronostic tranché :
@@ -3018,7 +3093,7 @@ revoke all on function public.bets_board(text, text) from public, anon, authenti
 drop function if exists public.bets_public(text, text);
 create or replace function public.bets_public(p_device text, p_league text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end;
+declare dev text := case when p_device ~ '^[0-9a-f]{32,128}$' then public.bets_player_key(p_device) end;
         me jsonb; list jsonb; board jsonb; rounds jsonb; cfg text; my jsonb;
 begin
   if p_league !~ '^[a-z0-9]{2,12}$' then raise exception 'INVALID'; end if;
