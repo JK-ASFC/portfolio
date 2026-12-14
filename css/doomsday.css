@@ -24,22 +24,10 @@ html.doom:not(.doom-still) .doom-bar::after { animation: doom-sweep 4.5s ease-in
 .doom-bar-tag { font-family: var(--f-display); letter-spacing: .12em; color: var(--doom); text-shadow: 0 0 10px rgba(56, 255, 139, .8); }
 .doom-bar-txt { font-size: .95rem; }
 .doom-bar-short { display: none; }
-.doom-bar-gems { font-family: var(--f-mono); font-size: .8rem; background: rgba(56, 255, 139, .12); border: 1px solid rgba(56, 255, 139, .4); border-radius: 999px; padding: 2px 10px; }
-.doom-snap { font: inherit; font-weight: 800; border: 2px solid var(--doom); background: var(--doom); color: var(--doom-dark); border-radius: 999px; padding: 4px 14px; cursor: pointer; }
 @media (max-width: 760px) { .doom-bar { font-size: .76rem; padding: 6px 12px; border-radius: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); } .doom-bar-tag, .doom-bar-txt { display: none; } .doom-bar-short { display: inline; color: var(--doom); } }
 
 /* ---------- Étincelles ---------- */
 .doom-sparks { position: fixed; inset: 0; pointer-events: none; z-index: 44; }
-
-/* ---------- Gemmes cachées ---------- */
-.doom-gem { position: absolute; left: var(--gx, 70%); top: 8px; width: 18px; height: 18px; padding: 0; border: 0; cursor: pointer; z-index: 5;
-  background: radial-gradient(circle at 35% 30%, #fff, var(--gc) 45%, color-mix(in srgb, var(--gc) 60%, #000)); clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
-  opacity: .55; filter: drop-shadow(0 0 4px var(--gc)); transition: opacity .2s, transform .2s; }
-.doom-gem:hover, .doom-gem:focus-visible, .doom-gem.is-hint { opacity: 1; transform: scale(1.4); }
-html.doom:not(.doom-still) .doom-gem { animation: doom-twinkle 2.4s ease-in-out infinite; }
-@keyframes doom-twinkle { 50% { opacity: .9; } }
-.doom-gem.is-taken { transform: scale(3) rotate(40deg) !important; opacity: 0 !important; transition: transform .5s, opacity .5s; }
-.page-head, .hero-content { position: relative; }
 
 /* ---------- Effets des easter eggs ---------- */
 .doom-fx { position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden; }

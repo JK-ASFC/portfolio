@@ -7,21 +7,17 @@
      wakanda, ironman / stark, avengers / assemble, strange, loki, shawarma, excelsior, cap ;
    • code Konami (↑↑↓↓←→←→BA) ;
    • 7 clics rapides sur le logo, appui long sur le soleil, double-clic sur le titre LEONE, 5 clics sur le compte à rebours ;
-   • 6 gemmes cachées dans 6 pages du site : toutes les trouver débloque le claquement de doigts ;
    • scène post-générique tout en bas de la page. */
 (function () {
   "use strict";
   const END = { month: 12, day: 18 };
   const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const LS_GEMS = "leone.doom.gems", LS_POST = "leone.doom.post";
+  const LS_POST = "leone.doom.post";
   const FR = () => String(document.documentElement.lang || "fr").toLowerCase().startsWith("fr") || String(document.documentElement.lang).startsWith("gcf");
 
   const T = {
     fr: {
       bar: "⚡ DOOMSDAY", left: "J-{n} avant la sortie d'Avengers: Doomsday au cinéma", today: "C'est aujourd'hui : Avengers: Doomsday sort au cinéma !",
-      hunt: "💎 Gemmes {n}/6", huntHint: "6 gemmes sont cachées sur le site…", gem: "💎 Gemme {x} trouvée ! ({n}/6)",
-      gauntlet: "🧤 Tu as les 6 gemmes ! Claque des doigts…", snapBtn: "🫰 Claquer des doigts",
-      gems: ["de l'Espace", "de l'Esprit", "de la Réalité", "du Pouvoir", "du Temps", "de l'Âme"],
       doom: ["Doom n'est pas impressionné.", "Doom vous observe depuis Latvérie 👁️", "À genoux devant Doom… ou au moins devant la salle ciné."],
       snap1: "Je suis… inévitable. 🫰", snap2: "…et nous, on est la résidence. Tout revient ! ✨",
       hulk: "HULK… RANGE… LA LAVERIE ! 💚", thor: "⚡ Le marteau a trouvé quelqu'un de digne !", groot: "Je s'appelle Groot. 🌱",
@@ -29,16 +25,13 @@
       wakanda: "Wakanda forever 🙅🏾", iron: "Je suis… LEONE. 🦾", assemble: "RASSEMBLEMENT ! 🛡️", strange: "🌀 Le Sorcier Suprême ouvre un portail…",
       loki: "🐍 Loki est passé par là. Tout est à l'envers.", shawarma: "🥙 Après la bataille : shawarma pour tout le monde ?", excelsior: "Excelsior ! 🕶️ Merci Stan.",
       cap: "🛡️ « Je pourrais faire ça toute la journée. »", konami: "↑↑↓↓←→←→BA : mode héros débloqué ! 🦸",
-      portal: "🌀 7 clics : un portail s'ouvre sur le multivers…", sun: "☀️ Le soleil de LEONE cache des gemmes : cherche dans 6 pages !",
+      portal: "🌀 7 clics : un portail s'ouvre sur le multivers…", sun: "☀️ Même pendant Doomsday, le soleil de LEONE brille toujours !",
       title: "DOOM", impatient: "Doom s'impatiente : {x}", post: "🎬 Scène post-générique",
       postText: "Il reste toujours quelqu'un après le générique… Rendez-vous à la salle ciné pour Doomsday. 🍿",
       console: "Bien joué, tu as ouvert la console ! Essaie de taper « jarvis » sur la page… 🤖"
     },
     en: {
       bar: "⚡ DOOMSDAY", left: "{n} days until Avengers: Doomsday hits cinemas", today: "It's today: Avengers: Doomsday is out in cinemas!",
-      hunt: "💎 Gems {n}/6", huntHint: "6 gems are hidden around the site…", gem: "💎 Gem of {x} found! ({n}/6)",
-      gauntlet: "🧤 You've got all 6 gems! Snap your fingers…", snapBtn: "🫰 Snap",
-      gems: ["Space", "Mind", "Reality", "Power", "Time", "Soul"],
       doom: ["Doom is not impressed.", "Doom is watching you from Latveria 👁️", "Kneel before Doom… or at least before the cinema room."],
       snap1: "I am… inevitable. 🫰", snap2: "…and we are the residence. Everything comes back! ✨",
       hulk: "HULK… TIDY… LAUNDRY ROOM! 💚", thor: "⚡ The hammer found someone worthy!", groot: "I am Groot. 🌱",
@@ -46,7 +39,7 @@
       wakanda: "Wakanda forever 🙅🏾", iron: "I am… LEONE. 🦾", assemble: "ASSEMBLE! 🛡️", strange: "🌀 The Sorcerer Supreme opens a portal…",
       loki: "🐍 Loki was here. Everything's upside down.", shawarma: "🥙 After the battle: shawarma for everyone?", excelsior: "Excelsior! 🕶️ Thank you, Stan.",
       cap: "🛡️ “I could do this all day.”", konami: "↑↑↓↓←→←→BA: hero mode unlocked! 🦸",
-      portal: "🌀 7 clicks: a portal opens to the multiverse…", sun: "☀️ LEONE's sun hides gems: look on 6 pages!",
+      portal: "🌀 7 clicks: a portal opens to the multiverse…", sun: "☀️ Even during Doomsday, LEONE's sun keeps shining!",
       title: "DOOM", impatient: "Doom is getting impatient: {x}", post: "🎬 Post-credits scene",
       postText: "There's always someone after the credits… See you in the cinema room for Doomsday. 🍿",
       console: "Nice, you opened the console! Try typing “jarvis” on the page… 🤖"
@@ -169,49 +162,16 @@
   };
   function assemble() { rings(["#e8283c", "#2f8df5", "#ffd23f", "#43d15e", "#a970ff", "#ff8c2b"]); flash("#ffffff"); say(tx().assemble, "is-big"); rain(["🛡️", "🔨", "🕸️", "🏹", "⚡", "🦾"], 22); }
 
-  /* ---------- 6 gemmes cachées ---------- */
-  const GEMS = [
-    { id: "space", color: "#2f8df5", sel: ".hero .hero-content" },
-    { id: "mind", color: "#ffd23f", sel: '[data-view="cinema"] .page-head' },
-    { id: "reality", color: "#e8283c", sel: '[data-view="toybox"] .page-head' },
-    { id: "power", color: "#a970ff", sel: '[data-view="printer"] .page-head' },
-    { id: "time", color: "#2fbf6f", sel: '[data-view="agenda"] .page-head' },
-    { id: "soul", color: "#ff8c2b", sel: '[data-view="guide"] .page-head' }
-  ];
-  function placeGems() {
-    if (!on) return;
-    const got = lsGet(LS_GEMS, []);
-    GEMS.forEach((g, i) => {
-      if (got.includes(g.id)) return;
-      const host = document.querySelector(g.sel);
-      if (!host || host.querySelector(".doom-gem")) return;
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "doom-gem"; b.style.setProperty("--gc", g.color);
-      b.setAttribute("aria-label", "💎"); b.style.setProperty("--gx", 8 + ((i * 37) % 80) + "%");
-      b.onclick = (e) => {
-        e.preventDefault(); e.stopPropagation();
-        const list = lsGet(LS_GEMS, []); if (!list.includes(g.id)) list.push(g.id); lsSet(LS_GEMS, list);
-        b.classList.add("is-taken"); setTimeout(() => b.remove(), 600);
-        flash(g.color); say(fmt(tx().gem, { x: tx().gems[i], n: list.length }));
-        updateBar();
-        if (list.length === 6) setTimeout(() => { say(tx().gauntlet, "is-big"); rings(GEMS.map((x) => x.color)); }, 1400);
-      };
-      host.appendChild(b);
-    });
-  }
-
   /* ---------- Bandeau compte à rebours ---------- */
   let barClicks = 0, barT = 0;
   function barHTML() {
-    const n = daysLeft(), t = tx(), got = lsGet(LS_GEMS, []).length;
+    const n = daysLeft(), t = tx();
     return `<span class="doom-bar-tag">${t.bar}</span><span class="doom-bar-txt">${n > 0 ? fmt(t.left, { n }) : t.today}</span><span class="doom-bar-short">${n > 0 ? `⚡ J-${n} · Doomsday` : "⚡ Doomsday !"}</span>
-      <span class="doom-bar-gems" title="${t.huntHint}">${fmt(t.hunt, { n: got })}</span>${got >= 6 ? `<button type="button" class="doom-snap" id="doomSnap">${t.snapBtn}</button>` : ""}
       <button type="button" class="doom-x" id="doomX" aria-label="${FR() ? "Masquer" : "Hide"}">×</button>`;
   }
   function updateBar() {
     const b = document.getElementById("doomBar"); if (!b) return;
     b.innerHTML = barHTML();
-    const s = document.getElementById("doomSnap"); if (s) s.onclick = (e) => { e.stopPropagation(); snap(); };
     const x = document.getElementById("doomX"); if (x) x.onclick = (e) => { e.stopPropagation(); b.hidden = true; try { sessionStorage.setItem("leone.doom.bar", "0"); } catch (er) { /* ignore */ } };
     try { if (sessionStorage.getItem("leone.doom.bar") === "0") b.hidden = true; } catch (er) { /* ignore */ }
   }
@@ -286,7 +246,7 @@
   }
   function onDown(e) {
     if (!on || !e.target.closest(".hero .sun, .hero-sky")) return;
-    clearTimeout(pressT); pressT = setTimeout(() => { rings(GEMS.map((g) => g.color)); say(tx().sun); document.querySelectorAll(".doom-gem").forEach((g) => g.classList.add("is-hint")); }, 1500);
+    clearTimeout(pressT); pressT = setTimeout(() => { rings(["#2f8df5", "#ffd23f", "#e8283c", "#a970ff", "#2fbf6f", "#ff8c2b"]); say(tx().sun); }, 1500);
   }
   const onUp = () => clearTimeout(pressT);
   // scène post-générique : rester tout en bas de la page quelques secondes
@@ -302,29 +262,23 @@
     }, 3500);
   }
 
-  let obs = null;
   function enable() {
     if (on) return; on = true;
     const root = document.documentElement; root.classList.add("doom"); if (REDUCED) root.classList.add("doom-still");
-    const main = document.querySelector("main") || document.body;
     const bar = document.createElement("div"); bar.className = "doom-bar"; bar.id = "doomBar"; document.body.appendChild(bar); updateBar();
     stopSparks = sparks();
     addEventListener("keydown", onKey); document.addEventListener("input", onInput, true); document.addEventListener("click", onClick, true);
     document.addEventListener("dblclick", onDbl); document.addEventListener("pointerdown", onDown); document.addEventListener("pointerup", onUp); document.addEventListener("pointercancel", onUp);
     addEventListener("scroll", onScroll, { passive: true });
-    // les pages se dessinent après coup : on (re)pose les gemmes quand le contenu change
-    obs = new MutationObserver(() => { clearTimeout(obs.t); obs.t = setTimeout(placeGems, 300); });
-    obs.observe(main, { childList: true, subtree: true });
-    addEventListener("hashchange", () => { updateBar(); setTimeout(placeGems, 500); });
-    setTimeout(placeGems, 800);
+    addEventListener("hashchange", updateBar);
     try { console.log("%c⚡ LEONE × DOOMSDAY ⚡", "font: 700 22px sans-serif; color: #38ff8b; background: #0b1a12; padding: 6px 12px; border-radius: 8px"); console.log(tx().console); } catch (e) { /* ignore */ }
   }
   function disable() {
     if (!on) return; on = false;
     document.documentElement.classList.remove("doom", "doom-still");
     ["doomBar", "doomSay", "doomPost"].forEach((id) => { const el = document.getElementById(id); if (el) el.remove(); });
-    document.querySelectorAll(".doom-gem, .doom-fx").forEach((el) => el.remove());
-    if (stopSparks) stopSparks(); if (obs) obs.disconnect();
+    document.querySelectorAll(".doom-fx").forEach((el) => el.remove());
+    if (stopSparks) stopSparks();
     removeEventListener("keydown", onKey); document.removeEventListener("input", onInput, true); document.removeEventListener("click", onClick, true);
     document.removeEventListener("dblclick", onDbl); document.removeEventListener("pointerdown", onDown);
     removeEventListener("scroll", onScroll);
