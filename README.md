@@ -80,10 +80,11 @@ Hommage de fans pour la sortie d'Avengers: Doomsday (`js/doomsday.js`, `css/doom
 - Mots à taper n'importe où (aussi dans la recherche, pratique sur téléphone) : `doom`, `snap` / `thanos`, `hulk`, `thor`, `groot`, `spider`, `jarvis`, `wakanda`, `ironman` / `stark`, `avengers` / `assemble`, `strange`, `loki`, `shawarma`, `excelsior`, `cap`.
 - Code Konami (↑↑↓↓←→←→BA).
 - 7 clics rapides sur le logo, appui long sur le soleil, double-clic sur le titre LEONE, 5 clics sur la pastille du compte à rebours.
-- 6 gemmes cachées (accueil, Cinéma, Boîte à Jeux, Imprimante, Agenda, Guide) : toutes les trouver fait apparaître le bouton « 🫰 Claquer des doigts ».
 - Scène post-générique : rester tout en bas de la page quelques secondes.
 - Un message dans la console du navigateur.
 </details>
+
+**🎟️ Easter egg toute l'année** (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recherche du site (majuscules, espaces et accents n'ont pas d'importance) déclenche une explosion de confettis et le message « Félicitations, tu viens de remporter une place de cinéma de ton choix ! », avec la date et l'heure du gain pour la capture d'écran.
 
 ## 🎲 Boîte à Jeux
 
