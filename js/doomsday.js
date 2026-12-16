@@ -1,6 +1,10 @@
-/* LEONE — thème « Doomsday » (hommage de fans, sans logo ni image officielle) jusqu'au 18 décembre,
-   jour de sortie d'Avengers: Doomsday au cinéma. Pendant ce temps, le thème de Noël se met en pause.
-   Réglage : LEONE_CONFIG.doomsday = "auto" (défaut) | "on" | "off". Aperçu : ?doom=1 (ou ?doom=0).
+/* LEONE — « Doomsday » (hommage de fans, sans logo ni image officielle) : Avengers: Doomsday sort au cinéma
+   le 16 décembre 2026.
+   • Grand final : jusqu'au 17 décembre à 12 h (heure de Paris), chaque visiteur voit UNE seule fois une énorme
+     animation qui chamboule le site, puis le thème de Noël revient. Après le 17 à midi, plus rien de Doomsday.
+     Revoir le final : ?doomfinale=1.
+   • Le thème complet (vert, étincelles, easter eggs) ne s'affiche plus qu'à la demande :
+     LEONE_CONFIG.doomsday = "on", ou ?doom=1. "off" (ou ?doom=0) coupe tout, final compris.
 
    🥚 Easter eggs (à garder secrets… ou pas) :
    • mots à taper n'importe où (même dans la recherche) : doom, snap / thanos, hulk, thor, groot, spider, jarvis,
@@ -10,14 +14,16 @@
    • scène post-générique tout en bas de la page. */
 (function () {
   "use strict";
-  const END = { month: 12, day: 18 };
+  const RELEASE = { month: 12, day: 16 }; // sortie au cinéma
+  const FINALE_END = Date.parse("2026-12-17T12:00:00+01:00"); // fin du grand final (heure de Paris)
   const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const LS_POST = "leone.doom.post";
+  const LS_POST = "leone.doom.post", LS_FINALE = "leone.doom.finale";
   const FR = () => String(document.documentElement.lang || "fr").toLowerCase().startsWith("fr") || String(document.documentElement.lang).startsWith("gcf");
 
   const T = {
     fr: {
-      bar: "⚡ DOOMSDAY", left: "J-{n} avant la sortie d'Avengers: Doomsday au cinéma", today: "C'est aujourd'hui : Avengers: Doomsday sort au cinéma !",
+      bar: "⚡ DOOMSDAY", left: "J-{n} avant la sortie d'Avengers: Doomsday au cinéma", today: "Avengers: Doomsday est sorti : il est au cinéma !",
+      f1: "⚠️ ALERTE MULTIVERS", f2: "Le site est envahi…", f3: "AVENGERS: DOOMSDAY", f4: "est au cinéma depuis aujourd'hui !", f5: "« Je suis… inévitable. » 🫰", f6: "…mais LEONE résiste. Joyeux Noël ! 🎄", skip: "Passer ⏭",
       doom: ["Doom n'est pas impressionné.", "Doom vous observe depuis Latvérie 👁️", "À genoux devant Doom… ou au moins devant la salle ciné."],
       snap1: "Je suis… inévitable. 🫰", snap2: "…et nous, on est la résidence. Tout revient ! ✨",
       hulk: "HULK… RANGE… LA LAVERIE ! 💚", thor: "⚡ Le marteau a trouvé quelqu'un de digne !", groot: "Je s'appelle Groot. 🌱",
@@ -31,7 +37,8 @@
       console: "Bien joué, tu as ouvert la console ! Essaie de taper « jarvis » sur la page… 🤖"
     },
     en: {
-      bar: "⚡ DOOMSDAY", left: "{n} days until Avengers: Doomsday hits cinemas", today: "It's today: Avengers: Doomsday is out in cinemas!",
+      bar: "⚡ DOOMSDAY", left: "{n} days until Avengers: Doomsday hits cinemas", today: "Avengers: Doomsday is out: it's in cinemas now!",
+      f1: "⚠️ MULTIVERSE ALERT", f2: "The site is under attack…", f3: "AVENGERS: DOOMSDAY", f4: "is in cinemas as of today!", f5: "“I am… inevitable.” 🫰", f6: "…but LEONE stands strong. Merry Christmas! 🎄", skip: "Skip ⏭",
       doom: ["Doom is not impressed.", "Doom is watching you from Latveria 👁️", "Kneel before Doom… or at least before the cinema room."],
       snap1: "I am… inevitable. 🫰", snap2: "…and we are the residence. Everything comes back! ✨",
       hulk: "HULK… TIDY… LAUNDRY ROOM! 💚", thor: "⚡ The hammer found someone worthy!", groot: "I am Groot. 🌱",
@@ -65,12 +72,18 @@
     const mode = String((window.LEONE_CONFIG || {}).doomsday || "auto");
     if (mode === "on") return true;
     if (mode === "off") return false;
-    const { y, m, d } = parisNow();
-    return y === 2026 && m === END.month && d <= END.day;
+    return false; // le thème complet est terminé : seul le grand final (une fois) reste, jusqu'au 17 à midi
+  }
+  function finaleWanted() {
+    const q = new URLSearchParams(location.search);
+    if (q.get("doom") === "0" || String((window.LEONE_CONFIG || {}).doomsday || "auto") === "off") return false;
+    if (q.get("doomfinale") === "1") return true;
+    if (Date.now() >= FINALE_END) return false;
+    return !lsGet(LS_FINALE, false);
   }
   function daysLeft() {
     const { y, m, d } = parisNow();
-    const a = Date.UTC(y, m - 1, d), b = Date.UTC(2026, END.month - 1, END.day);
+    const a = Date.UTC(y, m - 1, d), b = Date.UTC(2026, RELEASE.month - 1, RELEASE.day);
     return Math.round((b - a) / 86400000);
   }
 
@@ -232,8 +245,9 @@
       barClicks++; clearTimeout(barT); barT = setTimeout(() => (barClicks = 0), 2500);
       if (barClicks >= 5) {
         barClicks = 0;
-        const end = Date.UTC(2026, 11, 17, 23, 0, 0); // 18 décembre 0 h, heure de Paris
+        const end = Date.UTC(2026, 11, 15, 23, 0, 0); // 16 décembre 0 h, heure de Paris
         const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+        if (!s) { bolt(); say(tx().today, "is-doom"); return; }
         const txt = `${Math.floor(s / 86400)} j ${Math.floor(s % 86400 / 3600)} h ${Math.floor(s % 3600 / 60)} min ${s % 60} s`;
         bolt(); say(fmt(tx().impatient, { x: txt }), "is-doom");
       }
@@ -262,6 +276,60 @@
     }, 3500);
   }
 
+
+  /* ---------- Grand final : une seule fois par visiteur, puis retour à Noël ---------- */
+  let finaleOn = false;
+  function finale() {
+    if (finaleOn || on) return;
+    finaleOn = true;
+    lsSet(LS_FINALE, true); // une seule fois, même si on quitte la page en cours de route
+    const t = tx(), root = document.documentElement;
+    enable();
+    const bar = document.getElementById("doomBar"); if (bar) bar.hidden = true;
+    if (window.LEONE_XMAS) window.LEONE_XMAS.check(); // Noël s'efface pendant l'invasion
+    root.classList.add("doom-takeover");
+    const stage = document.createElement("div"); stage.className = "doom-stage"; stage.setAttribute("role", "status");
+    stage.innerHTML = `<div class="doom-stage-txt"><small></small><strong></strong><em></em></div><button type="button" class="doom-skip">${t.skip}</button>`;
+    document.body.appendChild(stage);
+    const sm = stage.querySelector("small"), big = stage.querySelector("strong"), em = stage.querySelector("em");
+    const show = (a, b, c, cls = "") => { stage.className = "doom-stage is-on " + cls; sm.textContent = a || ""; big.textContent = b || ""; em.textContent = c || ""; };
+    const timers = []; const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    // tout ce qui se voit à l'écran se met à valser
+    const victims = [...document.querySelectorAll(".topbar, #nav a, .hero-title, .hero .sun, main .panel, main .card, main article, main h1, main h2, main .btn, main li, main img, .footer")]
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight * 1.3; }).slice(0, 60);
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    victims.forEach((el) => {
+      el.style.setProperty("--dx", rnd(-160, 160) + "px"); el.style.setProperty("--dy", rnd(-120, 120) + "px");
+      el.style.setProperty("--dr", rnd(-35, 35) + "deg"); el.style.setProperty("--dr2", rnd(-540, 540) + "deg");
+      el.style.setProperty("--dd", rnd(0, .5) + "s");
+    });
+    let ended = false;
+    function restore() {
+      if (ended) return; ended = true;
+      timers.forEach(clearTimeout);
+      victims.forEach((el) => { el.classList.remove("doom-tumble", "doom-crash"); el.classList.add("doom-back"); setTimeout(() => el.classList.remove("doom-back"), 1200); });
+      document.body.classList.remove("doom-quake", "doom-smash");
+      root.classList.remove("doom-takeover", "doom-glitching");
+      show("", t.f6, "", "is-xmas");
+      flash("#ffffff");
+      setTimeout(() => {
+        disable(); finaleOn = false; // le thème de Noël revient (disable() relance LEONE_XMAS.check)
+        rain(["❄️", "🎄", "🎁", "⭐"], REDUCED ? 6 : 30);
+      }, 300);
+      setTimeout(() => { stage.classList.remove("is-on"); setTimeout(() => stage.remove(), 700); }, 2600);
+    }
+    stage.querySelector(".doom-skip").onclick = restore;
+    if (REDUCED) { show(t.f1, t.f3, t.f4); at(3500, restore); return; }
+    show(t.f1, "", t.f2, "is-alert");
+    root.classList.add("doom-glitching"); flash("#38ff8b"); bolt();
+    at(500, () => { bolt(); setTimeout(bolt, 150); document.body.classList.add("doom-quake"); });
+    at(1300, () => { victims.forEach((el) => el.classList.add("doom-tumble")); flash("#e8283c"); rings(["#38ff8b", "#12b85a", "#e8283c"]); });
+    at(2600, () => { show("", t.f3, t.f4, "is-title"); rain(["⚡", "💚", "🛡️", "🔨", "🕸️", "🦾"], 40, 4200); bolt(); setTimeout(bolt, 200); });
+    at(5200, () => { victims.forEach((el) => el.classList.add("doom-crash")); document.body.classList.add("doom-smash"); flash("#38ff8b"); });
+    at(6800, () => { show("", t.f5, "", "is-snap"); portal(); });
+    at(8600, restore);
+  }
+
   function enable() {
     if (on) return; on = true;
     const root = document.documentElement; root.classList.add("doom"); if (REDUCED) root.classList.add("doom-still");
@@ -284,10 +352,17 @@
     removeEventListener("scroll", onScroll);
     if (window.LEONE_XMAS) window.LEONE_XMAS.check(); // Noël reprend
   }
-  function check() { if (wanted()) enable(); else disable(); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check); else check();
+  function check() { if (wanted()) enable(); else if (!finaleOn) disable(); }
+  function startFinale() {
+    if (!finaleWanted()) return;
+    const go = () => setTimeout(() => { if (finaleWanted() || new URLSearchParams(location.search).get("doomfinale") === "1") finale(); }, 1400);
+    if (document.visibilityState === "visible") go();
+    else { const v = () => { if (document.visibilityState === "visible") { document.removeEventListener("visibilitychange", v); go(); } }; document.addEventListener("visibilitychange", v); }
+  }
+  function boot() { check(); startFinale(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
   setInterval(check, 10 * 60 * 1000);
   // la langue change sans recharger : on réécrit le bandeau
   new MutationObserver(updateBar).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  window.LEONE_DOOM = { isOn: () => on || wanted(), check, WORDS, snap };
+  window.LEONE_DOOM = { isOn: () => on || wanted(), check, WORDS, snap, finale };
 })();

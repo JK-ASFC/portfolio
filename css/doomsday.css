@@ -81,3 +81,24 @@ main { transition: transform .8s ease-in-out; }
 @media (prefers-reduced-motion: reduce) {
   .doom-ring, .doom-portal, .doom-drop, .doom-bolt { animation-duration: .01s !important; }
 }
+
+/* ---------- Grand final (une fois par visiteur) : le site est chamboulé puis Noël revient ---------- */
+html.doom-takeover, html.doom-takeover body { overflow-x: hidden; }
+html.doom-glitching body { animation: doom-glitchall .18s steps(2) 8; }
+@keyframes doom-glitchall { 50% { filter: hue-rotate(120deg) saturate(2) contrast(1.3); transform: translateX(3px) skewX(-1deg); } }
+body.doom-quake { animation: doom-shake .1s linear 24; }
+.doom-tumble { transform: translate(var(--dx), var(--dy)) rotate(var(--dr)) !important; transition: transform 1s cubic-bezier(.3, 1.6, .5, 1) var(--dd, 0s) !important; }
+.doom-tumble.doom-crash { transform: translate(var(--dx), 120vh) rotate(var(--dr2)) !important; transition: transform 1.3s cubic-bezier(.55, 0, .9, .4) var(--dd, 0s) !important; }
+.doom-stage { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 16px; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.doom-stage.is-on { opacity: 1; }
+.doom-stage-txt { text-align: center; max-width: min(92vw, 760px); padding: 20px 26px; border-radius: 22px; background: rgba(11, 26, 18, .86); border: 2px solid var(--doom); box-shadow: 0 0 40px rgba(56, 255, 139, .5); color: #eafff2; }
+.doom-stage-txt small { display: block; font-family: var(--f-mono); font-weight: 700; letter-spacing: .2em; color: #ff5a5a; font-size: clamp(.9rem, 3.5vw, 1.2rem); }
+.doom-stage-txt strong { display: block; font-family: var(--f-display); font-size: clamp(1.8rem, 8vw, 4.2rem); line-height: 1.05; color: var(--doom); text-shadow: 3px 0 #e8283c, -3px 0 #2f8df5, 0 0 30px var(--doom); }
+.doom-stage-txt em { display: block; font-style: normal; font-weight: 700; font-size: clamp(1rem, 4vw, 1.5rem); margin-top: 6px; }
+.doom-stage-txt small:empty, .doom-stage-txt strong:empty, .doom-stage-txt em:empty { display: none; }
+.doom-stage.is-alert .doom-stage-txt { animation: doom-glitch .2s steps(2) infinite; }
+.doom-stage.is-title strong { animation: doom-glitch .25s steps(2) 6; }
+.doom-stage.is-xmas .doom-stage-txt { background: rgba(20, 18, 58, .9); border-color: #ffd23f; box-shadow: 0 0 40px rgba(255, 210, 63, .5); }
+.doom-stage.is-xmas strong { color: #fffaf0; text-shadow: 0 0 24px #ffd23f; font-size: clamp(1.4rem, 6vw, 3rem); }
+.doom-skip { position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); pointer-events: auto; font: inherit; font-weight: 800; border: 2px solid var(--doom); background: var(--doom-dark); color: var(--doom); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.doom-stage.is-xmas .doom-skip { display: none; }

@@ -73,7 +73,10 @@ Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans
 
 ## ⚡ Thème « Doomsday » (jusqu'au 18 décembre 2026)
 
-Hommage de fans pour la sortie d'Avengers: Doomsday (`js/doomsday.js`, `css/doomsday.css`), sans logo ni image officielle : soleil et logo vert énergie, étincelles, pastille « J-x » en bas de l'écran. Le thème de Noël se met en pause et revient tout seul le 19 décembre. Réglage `doomsday` dans `js/config.js` (`"auto"`, `"on"`, `"off"`), aperçu avec `?doom=1`.
+Hommage de fans pour la sortie d'Avengers: Doomsday au cinéma le 16 décembre 2026 (`js/doomsday.js`, `css/doomsday.css`), sans logo ni image officielle.
+
+- **Grand final** : jusqu'au **17 décembre à 12 h** (heure de Paris), chaque visiteur voit **une seule fois** une grosse animation qui chamboule le site (éclairs, écran qui tremble, éléments qui volent puis tombent, « Je suis… inévitable »), puis le thème de Noël revient. Un bouton « Passer » permet de la couper. Après le 17 à midi, plus rien de Doomsday. Revoir le final : `?doomfinale=1`.
+- Le thème complet (vert, étincelles, pastille en bas de l'écran, easter eggs ci-dessous) ne s'affiche plus qu'à la demande : réglage `doomsday: "on"` dans `js/config.js` ou `?doom=1`. `"off"` (ou `?doom=0`) coupe tout, grand final compris.
 
 <details><summary>🥚 Easter eggs (spoilers)</summary>
 
