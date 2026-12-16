@@ -21,7 +21,7 @@
     const q = new URLSearchParams(location.search).get("noel");
     if (q === "1") return true;
     if (q === "0") return false;
-    if (window.LEONE_DOOM && window.LEONE_DOOM.isOn()) return false; // thème Doomsday jusqu'au 18 décembre
+    if (window.LEONE_DOOM && window.LEONE_DOOM.isOn()) return false; // pendant le thème ou le grand final Doomsday
     const mode = String((window.LEONE_CONFIG || {}).christmas || "auto");
     if (mode === "on") return true;
     if (mode === "off") return false;
