@@ -71,23 +71,9 @@ Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans
 - **👨‍🍳 Mode cuisine** : une étape à la fois en grand, minuteurs, écran qui reste allumé.
 - Données : `js/kitchen-data.js`, `js/kitchen-more-*.js` et `js/kitchen-plus-*.js` (ingrédients avec prix indicatifs, allergènes, régime ; recettes par catégorie). Le régime et les allergènes d'une recette sont calculés à partir de ses ingrédients. Les recettes et les ingrédients sont traduits en anglais (`js/kitchen-en-*.js`, ou directement dans les fichiers `kitchen-plus-*.js`) : l'onglet s'affiche dans la langue choisie sur le site.
 
-## ⚡ Thème « Doomsday » (jusqu'au 18 décembre 2026)
+## 🎟️ Easter egg
 
-Hommage de fans pour la sortie d'Avengers: Doomsday au cinéma le 16 décembre 2026 (`js/doomsday.js`, `css/doomsday.css`), sans logo ni image officielle.
-
-- **Grand final** : jusqu'au **17 décembre à 12 h** (heure de Paris), chaque visiteur voit **une seule fois** une grosse animation qui chamboule le site (éclairs, écran qui tremble, éléments qui volent puis tombent, « Je suis… inévitable »), puis le thème de Noël revient. Un bouton « Passer » permet de la couper. Après le 17 à midi, plus rien de Doomsday. Revoir le final : `?doomfinale=1`.
-- Le thème complet (vert, étincelles, pastille en bas de l'écran, easter eggs ci-dessous) ne s'affiche plus qu'à la demande : réglage `doomsday: "on"` dans `js/config.js` ou `?doom=1`. `"off"` (ou `?doom=0`) coupe tout, grand final compris.
-
-<details><summary>🥚 Easter eggs (spoilers)</summary>
-
-- Mots à taper n'importe où (aussi dans la recherche, pratique sur téléphone) : `doom`, `snap` / `thanos`, `hulk`, `thor`, `groot`, `spider`, `jarvis`, `wakanda`, `ironman` / `stark`, `avengers` / `assemble`, `strange`, `loki`, `shawarma`, `excelsior`, `cap`.
-- Code Konami (↑↑↓↓←→←→BA).
-- 7 clics rapides sur le logo, appui long sur le soleil, double-clic sur le titre LEONE, 5 clics sur la pastille du compte à rebours.
-- Scène post-générique : rester tout en bas de la page quelques secondes.
-- Un message dans la console du navigateur.
-</details>
-
-**🎟️ Easter egg toute l'année** (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recherche du site (majuscules, espaces et accents n'ont pas d'importance) déclenche une explosion de confettis et le message « Félicitations, tu viens de remporter une place de cinéma de ton choix ! », avec la date et l'heure du gain pour la capture d'écran.
+Toute l'année (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recherche du site (majuscules, espaces et accents n'ont pas d'importance) déclenche une explosion de confettis et le message « Félicitations, tu viens de remporter une place de cinéma de ton choix ! », avec la date et l'heure du gain pour la capture d'écran.
 
 ## 🎲 Boîte à Jeux
 
