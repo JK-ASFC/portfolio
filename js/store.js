@@ -350,7 +350,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_RECOVERY", "BET_DEVICE", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED"];
+      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_RECOVERY", "BET_DEVICE", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED", "HORS_LIGNE", "TOO_BIG", "QUOTA"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -1273,6 +1273,18 @@
     /** 📊 utilisation de la salle (heures par appli, jour, heure) */
     async cinemaUsageStats(days) { if (!REMOTE) return null; return rpc("cinema_usage_stats", { p_days: days || 30 }); },
     /** 📱 télécommande des résidents (code affiché sur l'écran d'accueil du projecteur) */
+    /* ---------- 🎉 Soirée de la passerelle (blind test, quiz, karaoké) et dépôt de médias : tout passe par la base ---------- */
+    async soireeEtat(ver) { if (!REMOTE) return { online: false }; return rpc("soiree_etat", { p_ver: ver == null ? -1 : ver }); },
+    async soireeKara() { if (!REMOTE) return { items: [] }; return rpc("soiree_kara", {}); },
+    async soireeSend(op, arg) { if (!REMOTE) throw fail("HORS_LIGNE"); return rpc("soiree_envoyer", { p_dev: device(), p_op: op, p_arg: arg || {} }); },
+    async soireePid() {
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(device()));
+      return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+    },
+    async soireeDepotDebut(f) { if (!REMOTE) throw fail("HORS_LIGNE"); return rpc("soiree_depot_debut", { p_dev: device(), p_nom: f.nom, p_taille: f.taille, p_de: f.de || "", p_note: f.note || "", p_dossier: f.dossier || "" }); },
+    async soireeDepotMorceau(id, n, b64) { return rpc("soiree_depot_morceau", { p_id: id, p_dev: device(), p_n: n, p_data: b64 }); },
+    async soireeDepotEtat(id) { return rpc("soiree_depot_etat", { p_id: id, p_dev: device() }); },
+    async soireeDepotAnnuler(id) { return rpc("soiree_depot_annuler", { p_id: id, p_dev: device() }); },
     async cinemaRemote(code, cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_remote", { p_code: code, p_cmd: cmd, p_arg: arg || "" }); },
     async cinemaRemoteState(code, id) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_remote_state", { p_code: code, p_id: id || null }); },
     async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },

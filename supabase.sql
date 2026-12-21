@@ -5453,3 +5453,245 @@ end;
 $$;
 revoke all on function public.cinema_remote_state(text, bigint) from public;
 grant execute on function public.cinema_remote_state(text, bigint) to anon, authenticated;
+
+-- =============================================================
+-- SOIRÉE (blind test, quiz, karaoké) et DÉPÔT DE MÉDIAS : pont entre le site et la passerelle de la résidence
+-- Le site (HTTPS) ne peut pas joindre la passerelle (réseau local, HTTP) : tout passe par ces tables.
+-- La passerelle s'authentifie avec la clé de régie (cinema_regie), le site en anonyme avec l'identifiant de l'appareil.
+-- =============================================================
+create table if not exists public.soiree_live (
+  k text primary key check (k in ('etat', 'kara')),
+  data jsonb not null default '{}'::jsonb,
+  ver bigint not null default 0,
+  at timestamptz not null default now()
+);
+create table if not exists public.soiree_inbox (
+  id bigserial primary key,
+  at timestamptz not null default clock_timestamp(),
+  pid text not null,
+  op text not null,
+  arg jsonb not null default '{}'::jsonb
+);
+create index if not exists soiree_inbox_pid_at on public.soiree_inbox (pid, at);
+create table if not exists public.soiree_depot (
+  id uuid primary key default gen_random_uuid(),
+  dev_hash text not null,
+  nom text not null,
+  taille bigint not null,
+  de text not null default '',
+  note text not null default '',
+  dossier text not null default '',
+  morceaux int not null,
+  recus int not null default 0,
+  lus int not null default 0,
+  etat text not null default 'envoi' check (etat in ('envoi', 'recu', 'erreur', 'annule')),
+  created_at timestamptz not null default now(),
+  at timestamptz not null default now()
+);
+create index if not exists soiree_depot_dev on public.soiree_depot (dev_hash, created_at);
+create table if not exists public.soiree_depot_morceau (
+  depot uuid not null references public.soiree_depot (id) on delete cascade,
+  n int not null,
+  data bytea not null,
+  primary key (depot, n)
+);
+alter table public.soiree_live enable row level security;
+alter table public.soiree_inbox enable row level security;
+alter table public.soiree_depot enable row level security;
+alter table public.soiree_depot_morceau enable row level security;
+revoke all on public.soiree_live, public.soiree_inbox, public.soiree_depot, public.soiree_depot_morceau from anon, authenticated;
+
+create or replace function public.soiree_hub_ok(p_key text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_key is not null and length(p_key) >= 32
+    and exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key));
+$$;
+
+create or replace function public.soiree_online() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from soiree_live where k = 'etat' and at > now() - interval '30 seconds');
+$$;
+
+-- État public de la soirée (aucune réponse avant la révélation : c'est la passerelle qui filtre)
+create or replace function public.soiree_etat(p_ver bigint default -1) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select case when l.ver = p_ver
+      then jsonb_build_object('ver', l.ver, 'same', true, 'online', l.at > now() - interval '30 seconds')
+      else l.data || jsonb_build_object('ver', l.ver, 'online', l.at > now() - interval '30 seconds',
+                                        'srv', extract(epoch from now()))
+    end
+    from soiree_live l where l.k = 'etat'), jsonb_build_object('online', false));
+$$;
+
+create or replace function public.soiree_kara() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select data from soiree_live where k = 'kara'), '{"items": []}'::jsonb);
+$$;
+
+-- Identifiant public d'un appareil (le secret ne quitte jamais la base)
+create or replace function public.soiree_pid(p_dev text) returns text
+language sql immutable set search_path = public as $$
+  select left(encode(sha256(convert_to(p_dev, 'UTF8')), 'hex'), 16);
+$$;
+
+create or replace function public.soiree_envoyer(p_dev text, p_op text, p_arg jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_pid text;
+begin
+  if coalesce(p_dev, '') !~ '^[0-9a-f]{64}$' or p_op not in ('rejoindre', 'buzz', 'repondre', 'kara_ajout', 'kara_retirer')
+     or p_arg is null or jsonb_typeof(p_arg) <> 'object' or length(p_arg::text) > 300 then
+    raise exception 'INVALID';
+  end if;
+  if not public.soiree_online() then raise exception 'HORS_LIGNE'; end if;
+  v_pid := public.soiree_pid(p_dev);
+  if (select count(*) from soiree_inbox where pid = v_pid and at > now() - interval '10 seconds') >= 15 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  insert into soiree_inbox (pid, op, arg) values (v_pid, p_op, p_arg);
+  return jsonb_build_object('ok', true, 'pid', v_pid);
+end;
+$$;
+
+-- La passerelle : publie l'état (si changé), le catalogue karaoké (si changé), et récupère les actions des joueurs
+create or replace function public.soiree_hub(p_key text, p_after bigint, p_etat jsonb default null, p_kara jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.soiree_hub_ok(p_key) then raise exception 'AUTH'; end if;
+  if p_etat is not null then
+    if length(p_etat::text) > 200000 then raise exception 'INVALID'; end if;
+    insert into soiree_live (k, data, ver, at) values ('etat', p_etat, 1, now())
+      on conflict (k) do update set data = excluded.data, ver = soiree_live.ver + 1, at = now();
+  else
+    insert into soiree_live (k, at) values ('etat', now()) on conflict (k) do update set at = now();
+  end if;
+  if p_kara is not null then
+    if length(p_kara::text) > 3000000 then raise exception 'INVALID'; end if;
+    insert into soiree_live (k, data, ver, at) values ('kara', p_kara, 1, now())
+      on conflict (k) do update set data = excluded.data, ver = soiree_live.ver + 1, at = now();
+  end if;
+  delete from soiree_inbox where at < now() - interval '10 minutes';
+  return jsonb_build_object(
+    'now', extract(epoch from clock_timestamp()),
+    'msgs', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'at', extract(epoch from at), 'pid', pid, 'op', op, 'arg', arg) order by id)
+                      from (select * from soiree_inbox where id > coalesce(p_after, 0) order by id limit 300) s), '[]'::jsonb),
+    'last', coalesce((select max(id) from soiree_inbox), 0),
+    'depot', exists (select 1 from soiree_depot_morceau));
+end;
+$$;
+
+-- La passerelle s'arrête : la soirée passe hors ligne tout de suite
+create or replace function public.soiree_hub_fin(p_key text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.soiree_hub_ok(p_key) then raise exception 'AUTH'; end if;
+  update soiree_live set at = now() - interval '1 hour' where k = 'etat';
+  return true;
+end;
+$$;
+
+-- ---------- Dépôt de médias par morceaux de 2 Mo (le résident envoie, la passerelle récupère et efface aussitôt)
+create or replace function public.soiree_depot_debut(p_dev text, p_nom text, p_taille bigint, p_de text default '', p_note text default '', p_dossier text default '')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_id uuid; v_h text; v_n int; c_chunk constant int := 2097152;
+begin
+  if coalesce(p_dev, '') !~ '^[0-9a-f]{64}$' or coalesce(p_nom, '') = '' or length(p_nom) > 120 or p_nom ~ '[\x00-\x1f/\\<>:"|?*]'
+     or lower(p_nom) !~ '\.(mp4|m4v|webm|mkv|mov|jpg|jpeg|png|gif|webp|heic|mp3|m4a|aac|ogg|opus|flac|wav)$' then
+    raise exception 'INVALID';
+  end if;
+  if p_taille is null or p_taille < 1 or p_taille > 1073741824 then raise exception 'TOO_BIG'; end if;
+  if not public.soiree_online() then raise exception 'HORS_LIGNE'; end if;
+  v_h := public.soiree_pid(p_dev);
+  if (select count(*) from soiree_depot where dev_hash = v_h and created_at > now() - interval '1 day') >= 40 then
+    raise exception 'RATE_LIMIT';
+  end if;
+  if (select coalesce(sum(taille), 0) from soiree_depot where created_at > now() - interval '1 day' and etat <> 'annule') + p_taille > 4294967296 then
+    raise exception 'QUOTA';
+  end if;
+  v_n := ceil(p_taille::numeric / c_chunk)::int;
+  insert into soiree_depot (dev_hash, nom, taille, de, note, dossier, morceaux)
+    values (v_h, p_nom, p_taille, left(coalesce(p_de, ''), 30), left(coalesce(p_note, ''), 200),
+            case when p_dossier in ('Videos', 'Photos', 'Musique', 'Blind-test', 'Jeux', 'Karaoke') then p_dossier else '' end, v_n)
+    returning id into v_id;
+  return jsonb_build_object('id', v_id, 'morceau', c_chunk, 'morceaux', v_n);
+end;
+$$;
+
+create or replace function public.soiree_depot_morceau(p_id uuid, p_dev text, p_n int, p_data text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d soiree_depot; b bytea; c_chunk constant int := 2097152;
+begin
+  select * into d from soiree_depot where id = p_id and dev_hash = public.soiree_pid(coalesce(p_dev, '')) for update;
+  if not found or d.etat <> 'envoi' then raise exception 'NOT_FOUND'; end if;
+  if p_n < d.recus then return jsonb_build_object('ok', true, 'recus', d.recus); end if;   -- déjà reçu (nouvel essai)
+  if p_n <> d.recus or p_n >= d.morceaux then raise exception 'INVALID'; end if;
+  -- au plus 6 morceaux en attente pour cet envoi et 30 au total (la passerelle doit suivre)
+  if (select count(*) from soiree_depot_morceau where depot = p_id) >= 6 or (select count(*) from soiree_depot_morceau) >= 30 then
+    return jsonb_build_object('wait', true, 'recus', d.recus);
+  end if;
+  b := decode(p_data, 'base64');
+  if length(b) <> (case when p_n = d.morceaux - 1 then d.taille - p_n::bigint * c_chunk else c_chunk end) then
+    raise exception 'INVALID';
+  end if;
+  insert into soiree_depot_morceau (depot, n, data) values (p_id, p_n, b);
+  update soiree_depot set recus = p_n + 1, at = now() where id = p_id;
+  return jsonb_build_object('ok', true, 'recus', p_n + 1);
+end;
+$$;
+
+create or replace function public.soiree_depot_etat(p_id uuid, p_dev text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce((select jsonb_build_object('recus', recus, 'lus', lus, 'morceaux', morceaux, 'etat', etat)
+    from soiree_depot where id = p_id and dev_hash = public.soiree_pid(coalesce(p_dev, ''))), jsonb_build_object('etat', 'inconnu'));
+$$;
+
+create or replace function public.soiree_depot_annuler(p_id uuid, p_dev text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update soiree_depot set etat = 'annule', at = now() where id = p_id and dev_hash = public.soiree_pid(coalesce(p_dev, '')) and etat = 'envoi';
+  delete from soiree_depot_morceau where depot = p_id and exists (select 1 from soiree_depot where id = p_id and etat = 'annule');
+  return true;
+end;
+$$;
+
+-- La passerelle : confirme le morceau écrit sur son disque (p_ack/p_ack_n), puis reçoit le suivant
+create or replace function public.soiree_hub_depot(p_key text, p_ack uuid default null, p_ack_n int default -1, p_fin text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  if not public.soiree_hub_ok(p_key) then raise exception 'AUTH'; end if;
+  if p_ack is not null then
+    delete from soiree_depot_morceau where depot = p_ack and n <= p_ack_n;
+    update soiree_depot set lus = greatest(lus, p_ack_n + 1), at = now(),
+      etat = case when p_fin in ('recu', 'erreur') then p_fin else etat end
+      where id = p_ack;
+    if p_fin = 'erreur' then delete from soiree_depot_morceau where depot = p_ack; end if;
+  end if;
+  -- envois abandonnés (page fermée) : effacés au bout d'une heure ; historique gardé 7 jours
+  update soiree_depot set etat = 'erreur' where etat = 'envoi' and at < now() - interval '1 hour';
+  delete from soiree_depot_morceau m using soiree_depot d where m.depot = d.id and d.etat <> 'envoi';
+  delete from soiree_depot where created_at < now() - interval '7 days';
+  select m.depot, m.n, m.data, d.nom, d.taille, d.de, d.note, d.dossier, d.morceaux, d.lus, d.created_at into r
+    from soiree_depot_morceau m join soiree_depot d on d.id = m.depot
+    where d.etat = 'envoi' order by d.created_at, m.n limit 1;
+  if not found then
+    return jsonb_build_object('rien', true, 'annules', coalesce((select jsonb_agg(id) from soiree_depot where etat in ('annule', 'erreur') and at > now() - interval '2 hours'), '[]'::jsonb));
+  end if;
+  return jsonb_build_object('id', r.depot, 'n', r.n, 'data', encode(r.data, 'base64'), 'nom', r.nom, 'taille', r.taille,
+    'de', r.de, 'note', r.note, 'dossier', r.dossier, 'morceaux', r.morceaux, 'lus', r.lus, 'date', to_char(r.created_at at time zone 'Europe/Paris', 'YYYY-MM-DD HH24:MI:SS'));
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['soiree_etat(bigint)', 'soiree_kara()', 'soiree_envoyer(text, text, jsonb)', 'soiree_hub(text, bigint, jsonb, jsonb)',
+    'soiree_hub_fin(text)', 'soiree_depot_debut(text, text, bigint, text, text, text)', 'soiree_depot_morceau(uuid, text, int, text)',
+    'soiree_depot_etat(uuid, text)', 'soiree_depot_annuler(uuid, text)', 'soiree_hub_depot(text, uuid, int, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+  foreach f in array array['soiree_hub_ok(text)', 'soiree_online()', 'soiree_pid(text)'] loop
+    execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;
