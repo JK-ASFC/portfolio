@@ -1,2 +1,7 @@
 printer/hub/config.json
 printer/hub/__pycache__/
+tools/cinema-regie/regie.config.json
+tools/cinema-regie/regie.config*.json
+!tools/cinema-regie/regie.config.example.json
+tools/cinema-regie/regie.state.json
+tools/cinema-regie/__pycache__/

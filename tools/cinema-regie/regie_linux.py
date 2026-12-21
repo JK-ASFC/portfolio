@@ -1,0 +1,1231 @@
+#!/usr/bin/env python3
+"""LEONE — Régie du cinéma, version Linux (Python 3.8+, aucune bibliothèque à installer).
+
+Même rôle et même protocole que regie.ps1 (Windows) :
+  • à « début du film − avant-séance » : ouvre l'avant-séance LEONE sur le projecteur ;
+  • à l'heure du film : lance le film sur la plateforme (Disney+, Netflix, Prime Video, YouTube) ;
+  • exécute les boutons de la télécommande du site (Organiser → Régie).
+
+Il lit le même fichier regie.config.json (à côté du script, ou chemin donné par --config
+ou par la variable LEONE_REGIE_CONFIG) et garde sa mémoire dans regie.state.json.
+
+Utilisation :
+  regie_linux.py              → régie automatique (c'est ce que lance le service systemd)
+  regie_linux.py --menu       → menu interactif (comme lancer-regie.bat)
+  regie_linux.py --check      → vérifie adb, le projecteur, les applis et le site
+  regie_linux.py --test [--session ID]  → avant-séance de 90 s puis le film de la prochaine séance
+  regie_linux.py --film       → lance tout de suite le film de la prochaine séance
+  regie_linux.py --pair       → associe au projecteur (« Débogage sans fil », Android 11+)
+  regie_linux.py --wake / --sleep       → allume / met en veille le projecteur
+  regie_linux.py --adblock    → installe / met à jour YouTube sans pub (SmartTube)
+
+adb : paquet Debian « adb » (sudo apt install adb), ou chemin dans "adbPath".
+Capture d'écran : réduite en JPEG avec python3-pil ou ImageMagick s'ils sont présents.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# ---------------------------------------------------------------- journal
+_COLORS = {"Gray": "", "White": "\033[1m", "Green": "\033[32m", "Yellow": "\033[33m", "Red": "\033[31m",
+           "Cyan": "\033[36m", "Magenta": "\033[35m", "DarkGray": "\033[90m"}
+_TTY = sys.stdout.isatty()
+
+
+def log(m, color="Gray"):
+    line = "[%s] %s" % (datetime.now().strftime("%d/%m %H:%M:%S"), m)
+    if _TTY and _COLORS.get(color):
+        line = _COLORS[color] + line + "\033[0m"
+    print(line, flush=True)
+
+
+def now():
+    return datetime.now().astimezone()
+
+
+def parse_dt(v):
+    s = str(v).strip().replace("Z", "+00:00")
+    # Postgres peut renvoyer « 2026-12-21 20:30:00+00 » ou des fractions de 1 à 6 chiffres
+    s = s.replace(" ", "T", 1)
+    m = re.match(r"^(.*T\d\d:\d\d:\d\d)(\.\d+)?([+-]\d\d)(:?\d\d)?$", s)
+    if m:
+        frac = (m.group(2) or "")[:7].ljust(7, "0") if m.group(2) else ""
+        s = m.group(1) + frac + m.group(3) + ":" + (m.group(4) or "00").lstrip(":")
+    d = datetime.fromisoformat(s)
+    if d.tzinfo is None:
+        d = d.astimezone()
+    return d.astimezone()
+
+
+class Regie:
+    def __init__(self, config_path):
+        self.config_path = config_path
+        self.state_path = os.path.join(os.path.dirname(config_path), "regie.state.json")
+        self.load_config()
+        self.adb_exe = self.find_adb()
+        self.serial = "%s:%s" % (self.projector_ip, self.adb_port)
+        self.last_connect = 0.0
+        self.yt_cache = None
+        self.yt_cache_at = 0.0
+        self.saved_vol = 8
+        self.detect_ok = False
+        self.live = None
+        self.alert = None
+        self.sleep_at = None
+        self.pending_film = None
+        self.last_adupd = 0.0
+        self.done = {}
+        if os.path.exists(self.state_path):
+            try:
+                with open(self.state_path, encoding="utf-8-sig") as f:
+                    self.done = json.load(f) or {}
+            except Exception:
+                self.done = {}
+
+    # ------------------------------------------------------------ configuration
+    def load_config(self):
+        with open(self.config_path, encoding="utf-8-sig") as f:   # utf-8-sig : accepte un fichier écrit par Windows
+            self.cfg = json.load(f)
+        o = self.opt
+        self.projector_ip = o("projectorIp", "192.168.1.52")
+        self.adb_port = int(o("adbPort", 5555))
+        self.site_url = str(o("siteUrl", "https://jk-asfc.github.io/portfolio/")).rstrip("/") + "/"
+        self.supabase = str(o("supabaseUrl", "")).rstrip("/")
+        self.anon_key = o("anonKey", "")
+        self.regie_key = o("regieKey", "")
+        self.browser = o("browserPackage", "de.ozerov.fully")
+        self.play_delay = int(o("playKeyDelaySec", 12))
+        self.poll_sec = int(o("pollSeconds", 2))
+        self.test_sec = 90
+        self.auto_sleep = bool(o("autoSleep", True))
+        self.end_screen_min = int(o("endScreenMinutes", 3))
+        self.adblock_on = bool(o("adBlock", True))
+        self.pkg = {"disney": "com.disney.disneyplus", "netflix": "com.netflix.ninja",
+                    "prime": "com.amazon.amazonvideo.livingroom", "youtube": "com.google.android.youtube.tv", "other": ""}
+        self.pkg.update({k: str(v) for k, v in (self.cfg.get("packages") or {}).items()})
+        self.press_play = {"disney": True, "prime": True, "netflix": False, "youtube": False, "other": False}
+        self.press_play.update({k: bool(v) for k, v in (self.cfg.get("pressPlay") or {}).items()})
+
+    def opt(self, name, default):
+        v = self.cfg.get(name)
+        if v is None or str(v) == "":
+            return default
+        return v
+
+    def save_cfg_value(self, key, value):
+        try:
+            with open(self.config_path, encoding="utf-8-sig") as f:
+                j = json.load(f)
+            j[key] = value
+            tmp = self.config_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(j, f, ensure_ascii=False, indent=2)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, self.config_path)
+            self.cfg[key] = value
+        except Exception as e:
+            log("Impossible d'enregistrer %s dans la configuration : %s" % (key, e), "Yellow")
+
+    # ------------------------------------------------------------ ADB
+    def find_adb(self):
+        c = self.opt("adbPath", "")
+        if c and os.path.exists(c) and not c.lower().endswith(".exe"):
+            return c
+        for p in (os.path.join(HERE, "platform-tools", "adb"), "/usr/lib/android-sdk/platform-tools/adb"):
+            if os.access(p, os.X_OK):
+                return p
+        return shutil.which("adb")
+
+    def adb(self, args, timeout=60):
+        try:
+            r = subprocess.run([self.adb_exe] + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               timeout=timeout)
+            return r.stdout.decode("utf-8", "replace").strip()
+        except subprocess.TimeoutExpired:
+            return "error: adb timeout"
+        except OSError as e:
+            return "error: %s" % e
+
+    def find_wireless_port(self):
+        out = self.adb(["mdns", "services"], timeout=15)
+        for line in out.splitlines():
+            if "_adb-tls-connect" in line:
+                m = re.search(re.escape(self.projector_ip) + r":(\d+)", line)
+                if m:
+                    return int(m.group(1))
+        return None
+
+    def try_connect(self, serial):
+        out = self.adb(["connect", serial], timeout=20)
+        if "connected" not in out:
+            return out
+        time.sleep(0.8)
+        state = self.adb(["-s", serial, "get-state"], timeout=10)
+        if state.startswith("device"):
+            return "OK"
+        if "unauthorized" in state:
+            return "UNAUTHORIZED"
+        return state
+
+    def ensure_connected(self, force=False):
+        state = self.adb(["-s", self.serial, "get-state"], timeout=10)
+        if state.startswith("device"):
+            return True
+        if not force and time.time() - self.last_connect < 20:
+            return False
+        self.last_connect = time.time()
+        r = self.try_connect(self.serial)
+        if r not in ("OK", "UNAUTHORIZED"):
+            port = self.find_wireless_port()
+            if port and "%s:%s" % (self.projector_ip, port) != self.serial:
+                log("Débogage sans fil : nouveau port trouvé (%s)" % port, "Cyan")
+                self.serial = "%s:%s" % (self.projector_ip, port)
+                r = self.try_connect(self.serial)
+                if r == "OK":
+                    self.save_cfg_value("adbPort", port)
+        if r == "OK":
+            log("Projecteur connecté (%s)" % self.serial, "Green")
+            return True
+        if r == "UNAUTHORIZED":
+            log("Le projecteur demande l'autorisation : accepte « Autoriser le débogage » sur l'écran (coche « Toujours autoriser »).", "Yellow")
+            return False
+        log("Connexion ADB impossible (%s) : %s" % (self.serial, r), "Yellow")
+        log("  → Si le projecteur est en « Débogage sans fil » et que c'est la première fois : lance --pair.", "Yellow")
+        return False
+
+    def pair(self):
+        log("Sur le projecteur : Options pour les développeurs > Débogage sans fil > « Associer l'appareil avec un code d'association ».", "Cyan")
+        log("Une fenêtre affiche une adresse (ex. 192.168.1.52:41234) et un code à 6 chiffres. Laisse-la ouverte.", "Cyan")
+        addr = input("Adresse et port affichés dans cette fenêtre : ").strip()
+        if re.fullmatch(r"\d+", addr):
+            addr = "%s:%s" % (self.projector_ip, addr)
+        code = input("Code à 6 chiffres : ").strip()
+        out = self.adb(["pair", addr, code], timeout=30)
+        log(out)
+        if "Successfully paired" not in out:
+            log("Association refusée : vérifie l'adresse, le port et le code (le code change à chaque fois).", "Red")
+            return
+        log("Association réussie ✓", "Green")
+        time.sleep(2)
+        port = self.find_wireless_port()
+        if not port:
+            p = input("Port de connexion affiché sur l'écran « Débogage sans fil » (sous « Adresse IP et port ») : ").strip()
+            m = re.search(r"(\d+)$", p)
+            if m:
+                port = int(m.group(1))
+        if port:
+            self.serial = "%s:%s" % (self.projector_ip, port)
+            r = self.try_connect(self.serial)
+            if r == "OK":
+                self.save_cfg_value("adbPort", port)
+                log("Projecteur connecté (%s) ✓ — c'est réglé." % self.serial, "Green")
+            else:
+                log("Connexion : %s" % r, "Yellow")
+
+    def shell(self, cmd, timeout=30):
+        return self.adb(["-s", self.serial, "shell", cmd], timeout=timeout)
+
+    def key(self, code):
+        self.shell("input keyevent " + code)
+
+    def open_url(self, url, pkg):
+        if "'" in url:
+            raise RuntimeError("Adresse invalide (apostrophe) : %s" % url)
+        # -f 0x10008000 = nouvelle tâche + on vide l'ancienne : l'appli ouvre bien CE lien même si elle était déjà ouverte
+        c = "am start -a android.intent.action.VIEW -f 0x10008000 -d '%s'" % url
+        if pkg:
+            c += " -p " + pkg
+        out = self.shell(c)
+        if re.search(r"Error|Exception|unable", out) and "brought to the front" not in out:
+            log("  ↳ " + out, "Yellow")
+        return out
+
+    def packages(self):
+        return [l.replace("package:", "").strip() for l in self.shell("pm list packages").splitlines() if l.strip()]
+
+    # ------------------------------------------------------------ YouTube sans pub (SmartTube)
+    SMARTTUBE_REPO = "yuliskov/SmartTube"
+
+    def smarttube_pkg(self):
+        pk = self.packages()
+        for want in ("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.liskovsoft.smarttubetv"):
+            if want in pk:
+                return want
+        for p in pk:
+            if re.search(r"smarttube|videomanager", p):
+                return p
+        return None
+
+    def yt_pkg(self):
+        if not self.adblock_on:
+            return self.pkg["youtube"]
+        if time.time() - self.yt_cache_at > 600:
+            self.yt_cache = None
+            try:
+                self.yt_cache = self.smarttube_pkg()
+            except Exception:
+                pass
+            self.yt_cache_at = time.time()
+        return self.yt_cache or self.pkg["youtube"]
+
+    def pkg_for(self, platform):
+        if platform == "youtube":
+            return self.yt_pkg()
+        return self.pkg.get(platform or "other", "")
+
+    def open_youtube(self, url):
+        yt = self.yt_pkg()
+        out = self.open_url(url, yt)
+        if yt != self.pkg["youtube"] and re.search(r"Error|unable|No Activity|not found", out):
+            log("  ↳ SmartTube n'a pas ouvert le lien : appli YouTube officielle", "Yellow")
+            out = self.open_url(url, self.pkg["youtube"])
+        return out
+
+    def app_version(self, pkg):
+        m = re.search(r"versionName=(\S+)", self.shell("dumpsys package %s | grep versionName" % pkg))
+        return m.group(1) if m else ""
+
+    def install_smarttube(self, quiet=False):
+        abi = self.shell("getprop ro.product.cpu.abi").strip()
+        abi_re = "arm64-v8a" if "arm64" in abi else ("x86" if "x86" in abi else "armeabi-v7a")
+        hdr = {"User-Agent": "LEONE-regie", "Accept": "application/vnd.github+json"}
+        req = urllib.request.Request("https://api.github.com/repos/%s/releases?per_page=20" % self.SMARTTUBE_REPO, headers=hdr)
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rels = json.loads(r.read().decode("utf-8"))
+        prefix = "https://github.com/%s/releases/download/" % self.SMARTTUBE_REPO
+        asset = None
+        for rel in rels:
+            if rel.get("draft"):
+                continue
+            apks = [a for a in rel.get("assets", []) if re.search(r"(?i)stable.*\.apk$", a.get("name", ""))
+                    and str(a.get("browser_download_url", "")).startswith(prefix)]
+            if not apks:
+                continue
+            asset = next((a for a in apks if abi_re in a["name"]), None)
+            if not asset and abi_re == "arm64-v8a":
+                asset = next((a for a in apks if "armeabi-v7a" in a["name"]), None)
+            if not asset:
+                asset = next((a for a in apks if not re.search(r"x86|arm", a["name"])), None)
+            if asset:
+                break
+        if not asset:
+            raise RuntimeError("aucune version stable de SmartTube trouvée sur GitHub")
+        m = re.search(r"(\d+(\.\d+)+)", asset["name"])
+        new_ver = m.group(1) if m else ""
+        cur = self.smarttube_pkg()
+        cur_ver = self.app_version(cur) if cur else ""
+        if cur and new_ver and cur_ver.startswith(new_ver):
+            if not quiet:
+                log("✓ YouTube sans pub (SmartTube %s) est déjà à jour" % cur_ver, "Green")
+            return "à jour (%s)" % cur_ver
+        log("⬇️  Téléchargement de SmartTube %s (%s)…" % (new_ver, asset["name"]), "Cyan")
+        fd, apk = tempfile.mkstemp(suffix=".apk", prefix="smarttube-")
+        os.close(fd)
+        try:
+            req = urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": "LEONE-regie"})
+            with urllib.request.urlopen(req, timeout=300) as r, open(apk, "wb") as f:
+                shutil.copyfileobj(r, f)
+            if os.path.getsize(apk) < 3 * 1024 * 1024:
+                raise RuntimeError("fichier téléchargé trop petit")
+            dg = re.match(r"^sha256:([0-9a-f]{64})$", str(asset.get("digest") or ""))
+            if dg:
+                h = hashlib.sha256()
+                with open(apk, "rb") as f:
+                    for chunk in iter(lambda: f.read(1 << 20), b""):
+                        h.update(chunk)
+                if h.hexdigest() != dg.group(1):
+                    raise RuntimeError("empreinte SHA-256 différente : fichier refusé")
+            log("📲 Installation sur le projecteur (1 à 2 minutes)…", "Cyan")
+            out = self.adb(["-s", self.serial, "install", "-r", apk], timeout=600)
+            if "Success" not in out:
+                raise RuntimeError("installation refusée : " + out)
+        finally:
+            try:
+                os.remove(apk)
+            except OSError:
+                pass
+        self.yt_cache_at = 0.0
+        log("✓ YouTube sans pub installé : SmartTube %s (%s)" % (new_ver, self.smarttube_pkg()), "Green")
+        return "installé (%s)" % new_ver
+
+    # ------------------------------------------------------------ Site (Supabase)
+    def _http(self, url, body=None, timeout=20):
+        hdr = {"apikey": self.anon_key, "Authorization": "Bearer " + self.anon_key, "User-Agent": "LEONE-regie-linux"}
+        data = None
+        if body is not None:
+            data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+            hdr["Content-Type"] = "application/json; charset=utf-8"
+        req = urllib.request.Request(url, data=data, headers=hdr, method="POST" if body is not None else "GET")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw = r.read().decode("utf-8")
+        return json.loads(raw) if raw.strip() else None
+
+    def api_get(self, path):
+        return self._http("%s/rest/v1/%s" % (self.supabase, path))
+
+    def api_rpc(self, fn, body):
+        return self._http("%s/rest/v1/rpc/%s" % (self.supabase, fn), body)
+
+    def get_sessions(self):
+        since = urllib.parse.quote((datetime.now(timezone.utc) - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        return list(self.api_get("cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.%s&order=starts_at" % since) or [])
+
+    def get_session_by_id(self, sid):
+        if not re.fullmatch(r"[0-9a-fA-F-]{8,64}", str(sid)):
+            return None
+        r = self.api_get("cinema_sessions?select=*&id=eq.%s" % sid) or []
+        return r[0] if r else None
+
+    @staticmethod
+    def start_of(s):
+        return parse_dt(s["starts_at"])
+
+    def next_session(self, sessions=None):
+        n = now()
+        for s in (sessions if sessions is not None else self.get_sessions()):
+            if self.start_of(s) + timedelta(minutes=int(s.get("duration_min") or 0)) > n:
+                return s
+        return None
+
+    # ------------------------------------------------------------ mémoire (ne rien lancer deux fois)
+    def _save_state(self):
+        tmp = self.state_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.done, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, self.state_path)
+
+    def mark(self, k, t=None):
+        self.done[k] = (t or now()).isoformat()
+        self._save_state()
+
+    def is_done(self, k):
+        return bool(self.done.get(k))
+
+    # ------------------------------------------------------------ actions cinéma
+    def start_preshow(self, s, is_test):
+        self.key("KEYCODE_WAKEUP")
+        u = "%scinema.html#preshow/%s" % (self.site_url, s["id"])
+        if is_test:
+            u += "/test"
+        log("🎞️  Avant-séance « %s »%s" % (s.get("title"), " (test 90 s)" if is_test else ""), "Cyan")
+        self.open_url(u, self.browser)
+
+    def get_plan(self, s):
+        kind = s.get("kind")
+        parts = s.get("parts") or []
+        if kind and kind != "film" and isinstance(parts, list) and parts:
+            lst = parts
+        else:
+            lst = [{"title": s.get("title"), "url": s.get("watch_url"), "duration": s.get("duration_min")}]
+        br = int(s.get("break_min") or 0) if (kind and kind != "film") else 0
+        t = self.start_of(s)
+        plan = []
+        for i, p in enumerate(lst):
+            ovr = self.done.get("ovr:%s:%s" % (s["id"], i))
+            st = parse_dt(ovr) if ovr else t
+            en = st + timedelta(minutes=int(p.get("duration") or 0))
+            plan.append({"i": i, "n": len(lst), "title": str(p.get("title") or ""), "url": str(p.get("url") or ""),
+                         "start": st, "end": en, "brk": br, "duration": int(p.get("duration") or 0)})
+            t = en + timedelta(minutes=br)
+        return plan
+
+    def start_part(self, s, part, no_mark=False):
+        platform = s.get("platform") or "other"
+        app_pkg = self.pkg_for(platform)
+        url = part.get("url") or str(s.get("watch_url") or "")
+        self.key("KEYCODE_WAKEUP")
+        label = ("partie %d/%d « %s »" % (part["i"] + 1, part["n"], part["title"])) if part["n"] > 1 else "« %s »" % s.get("title")
+        log("🎬 Lancement %s sur %s" % (label, platform), "Cyan")
+        if url and platform == "youtube":
+            self.open_youtube(url)
+        elif url:
+            self.open_url(url, app_pkg)
+        elif app_pkg:
+            self.shell("monkey -p %s -c android.intent.category.LEANBACK_LAUNCHER 1" % app_pkg)
+        if self.press_play.get(platform):
+            time.sleep(self.play_delay)
+            self.key("KEYCODE_DPAD_CENTER")
+            log("  ↳ appui sur OK (lecture)")
+        if not no_mark:   # un test ne compte pas comme séance lancée
+            self.mark("film:%s:%s" % (s["id"], part["i"]))
+            self.start_watch(s, part)
+        return label
+
+    def start_film(self, s, no_mark=False):
+        return self.start_part(s, self.get_plan(s)[0], no_mark)
+
+    def start_intermission(self, s, next_index, at=None):
+        log("☕ Entracte avant la partie %d" % (next_index + 1), "Cyan")
+        u = "%scinema.html#intermission/%s/%d" % (self.site_url, s["id"], next_index)
+        if at:
+            u += "/at/%d" % int(at.timestamp() * 1000)
+        self.open_url(u, self.browser)
+
+    def start_next_part(self, s):
+        for p in self.get_plan(s):
+            if not self.is_done("film:%s:%s" % (s["id"], p["i"])) and not (p["i"] == 0 and self.is_done("film:%s" % s["id"])):
+                self.mark("ovr:%s:%s" % (s["id"], p["i"]))
+                return self.start_part(s, self.get_plan(s)[p["i"]])
+        raise RuntimeError("toutes les parties ont déjà été lancées")
+
+    def show_lobby(self):
+        self.open_url(self.site_url + "cinema.html", self.browser)
+        log("🖥️  Écran « Prochaine séance »", "Cyan")
+
+    def run_test(self, s):
+        if not s:
+            log("Aucune séance à venir pour le test. Ajoute-en une dans Organiser > Cinéma.", "Yellow")
+            return
+        self.start_preshow(s, True)
+        i = self.test_sec
+        while i > 0:
+            log("   … film dans %d s" % i)
+            time.sleep(min(10, i))
+            i -= 10
+        self.start_film(s, True)
+
+    # ------------------------------------------------------------ son et état du projecteur
+    def get_volume(self):
+        for c in ("cmd media_session volume --stream 3 --get", "media volume --stream 3 --get"):
+            o = self.shell(c)
+            m = re.search(r"volume is (\d+) in range \[(\d+)\.\.(\d+)\]", o)
+            if m:
+                r = {"vol": int(m.group(1)), "max": int(m.group(3)), "muted": False, "src": c.split(" ")[0]}
+                if "Muted: true" in self.shell("dumpsys audio | grep -A 6 -m 1 'STREAM_MUSIC:' | grep -m 1 Muted"):
+                    r["muted"] = True
+                return r
+        o = self.shell("dumpsys audio | grep -A 12 -m 1 'STREAM_MUSIC:'")
+        m = re.search(r"Max: (\d+)", o)
+        if m:
+            mx = int(m.group(1))
+            muted = "Muted: true" in o
+            dm = re.search(r"Devices: ([^\s,]+)", o)
+            dev = dm.group(1) if dm else ""
+            vol = None
+            for mm in re.finditer(r"\d+ \(([^)]+)\): (\d+)", o):
+                if vol is None:
+                    vol = int(mm.group(2))
+                if dev and dev in mm.group(1):
+                    vol = int(mm.group(2))
+            if vol is not None:
+                return {"vol": vol, "max": mx, "muted": muted, "src": "dumpsys"}
+        return None
+
+    def press_many(self, code, n):
+        if n <= 0:
+            return
+        o = self.shell("input keyevent " + " ".join([code] * n))
+        if re.search(r"Error|Exception|usage", o):
+            for _ in range(n):
+                self.key(code)
+
+    def set_volume(self, v):
+        cur = self.get_volume()
+        if not cur:
+            self.press_many("KEYCODE_VOLUME_DOWN", 30)
+            self.press_many("KEYCODE_VOLUME_UP", max(0, v))
+            return "volume réglé à l'aveugle sur %d (lecture du volume impossible)" % v
+        v = max(0, min(cur["max"], v))
+        if cur["muted"] and v > 0:
+            self.key("KEYCODE_VOLUME_MUTE")
+        self.shell("cmd media_session volume --stream 3 --set %d --show" % v)
+        nw = self.get_volume()
+        if not nw or nw["vol"] != v:
+            base = nw["vol"] if nw else cur["vol"]
+            if v > base:
+                self.press_many("KEYCODE_VOLUME_UP", v - base)
+            else:
+                self.press_many("KEYCODE_VOLUME_DOWN", base - v)
+            nw = self.get_volume()
+        return "volume %d → %s / %d" % (cur["vol"], nw["vol"] if nw else "?", cur["max"])
+
+    def step_volume(self, delta):
+        self.press_many("KEYCODE_VOLUME_UP" if delta > 0 else "KEYCODE_VOLUME_DOWN", abs(delta))
+        v = self.get_volume()
+        if v:
+            return "volume %d / %d" % (v["vol"], v["max"])
+        return "volume " + ("+" if delta > 0 else "−")
+
+    def do_mute(self):
+        cur = self.get_volume()
+        if cur and cur["vol"] > 0:
+            self.saved_vol = cur["vol"]
+        if cur and cur["muted"]:
+            return "déjà muet"
+        self.key("KEYCODE_VOLUME_MUTE")
+        time.sleep(0.3)
+        nw = self.get_volume()
+        if nw and (nw["muted"] or nw["vol"] == 0):
+            return "muet ✓"
+        return "muet (" + self.set_volume(0) + ")"
+
+    def do_unmute(self):
+        cur = self.get_volume()
+        if cur and cur["muted"]:
+            self.key("KEYCODE_VOLUME_MUTE")
+            time.sleep(0.3)
+            cur = self.get_volume()
+        if not cur or cur["vol"] == 0:
+            return "son rétabli (" + self.set_volume(self.saved_vol) + ")"
+        return "son rétabli (volume %d / %d)" % (cur["vol"], cur["max"])
+
+    STATE_NAMES = {0: "aucun", 1: "arrêt", 2: "pause", 3: "lecture", 6: "chargement", 7: "erreur", 8: "connexion"}
+
+    def get_playback(self):
+        o = self.shell("dumpsys media_session | grep -E 'package=|active=|state=PlaybackState'")
+        best = cur = None
+        for line in o.splitlines():
+            m = re.match(r"^\s*package=([a-zA-Z0-9_.]+)", line)
+            if m:
+                cur = {"pkg": m.group(1), "active": False, "state": -1, "pos": 0}
+                continue
+            if not cur:
+                continue
+            if "active=true" in line:
+                cur["active"] = True
+            m = re.search(r"state=PlaybackState \{state=(\d+), position=(-?\d+)", line)
+            if m:
+                cur["state"] = int(m.group(1))
+                cur["pos"] = int(m.group(2))
+                if (not best or (cur["state"] == 3 and best["state"] != 3)
+                        or (cur["active"] and not best["active"] and best["state"] != 3)):
+                    best = dict(cur)
+        return best
+
+    def get_device_state(self):
+        st = {"adb": True}
+        m = re.search(r"mWakefulness=(\w+)", self.shell("dumpsys power | grep -m1 mWakefulness="))
+        if m:
+            st["screen"] = m.group(1)
+        m = re.search(r"\{[^ ]+ [^ ]+ ([a-zA-Z0-9_.]+)/", self.shell("dumpsys window | grep -m1 mCurrentFocus"))
+        if m:
+            st["app"] = m.group(1)
+        v = self.get_volume()
+        if v:
+            st.update(vol=v["vol"], max=v["max"], muted=bool(v["muted"]))
+        pb = self.get_playback()
+        if pb:
+            st["play"] = self.STATE_NAMES.get(pb["state"]) or "état %d" % pb["state"]
+        return st
+
+    def launch_app(self, name):
+        if name == "browser":
+            self.show_lobby()
+            return "écran LEONE ouvert"
+        app_pkg = self.pkg_for(name)
+        if not app_pkg:
+            return "appli inconnue"
+        o = self.shell("monkey -p %s -c android.intent.category.LEANBACK_LAUNCHER 1" % app_pkg)
+        if "No activities found" in o:
+            o = self.shell("monkey -p %s -c android.intent.category.LAUNCHER 1" % app_pkg)
+        if re.search(r"No activities found|not found", o):
+            return "%s n'est pas installé (%s)" % (name, app_pkg)
+        return "%s ouvert" % name
+
+    # ------------------------------------------------------------ surveillance de la lecture
+    def raise_alert(self, msg):
+        self.alert = {"msg": msg, "at": datetime.now().strftime("%H:%M")}
+        log("🚨 ALERTE : " + msg, "Red")
+
+    def start_watch(self, s, part):
+        t = now()
+        self.live = {"s": s, "part": part, "at": t, "played": 0.0, "last": t, "seen": False, "idle_since": None,
+                     "retry": 0, "alerted": False, "pkg": self.pkg_for(s.get("platform"))}
+        self.sleep_at = None
+
+    def end_show(self, s):
+        log("🎉 Fin de la séance « %s » : écran de fin" % s.get("title"), "Cyan")
+        self.open_url("%scinema.html#end/%s" % (self.site_url, s["id"]), self.browser)
+        self.mark("end:%s" % s["id"])
+        if self.auto_sleep:
+            self.sleep_at = now() + timedelta(minutes=self.end_screen_min)
+
+    def part_ended(self):
+        L = self.live
+        s, i, n = L["s"], int(L["part"]["i"]), int(L["part"]["n"])
+        self.live = None
+        log("🏁 Fin réelle de la partie %d/%d « %s » (%d min vues)" % (i + 1, n, L["part"]["title"], round(L["played"] / 60)), "Cyan")
+        if i < n - 1:
+            brk = int(L["part"]["brk"])
+            if brk > 0:
+                at = now() + timedelta(minutes=brk)
+                self.mark("ovr:%s:%d" % (s["id"], i + 1), at)   # la partie suivante démarrera après l'entracte
+                self.start_intermission(s, i + 1, at)
+                self.mark("inter:%s:%d" % (s["id"], i + 1))
+            else:
+                self.mark("ovr:%s:%d" % (s["id"], i + 1))
+                self.start_part(s, self.get_plan(s)[i + 1])
+        else:
+            self.end_show(s)
+
+    def watch_tick(self, t):
+        L = self.live
+        if not L:
+            return
+        pb = self.get_playback()
+        dt = (t - L["last"]).total_seconds()
+        L["last"] = t
+        playing = bool(pb and pb["state"] == 3 and (not L["pkg"] or pb["pkg"] == L["pkg"]))
+        if playing:
+            L["played"] += dt
+            L["idle_since"] = None
+            if not L["seen"]:
+                L["seen"] = True
+                self.detect_ok = True
+                self.alert = None
+                log("▶ Lecture détectée", "Green")
+        elif not L["idle_since"]:
+            L["idle_since"] = t
+        since = (t - L["at"]).total_seconds()
+        if not L["seen"]:
+            if since > 75 and L["retry"] == 0:
+                L["retry"] = 1
+                self.key("KEYCODE_DPAD_CENTER")
+                log("↻ Lecture pas démarrée : appui sur OK", "Yellow")
+            elif since > 150 and L["retry"] == 1:
+                L["retry"] = 2
+                log("↻ Relance du film", "Yellow")
+                self.start_part(L["s"], L["part"], True)
+            elif since > 240 and not L["alerted"]:
+                L["alerted"] = True
+                self.raise_alert("« %s » ne démarre pas (écran « Qui regarde ? », appli bloquée…). Vérifie avec la capture d'écran." % L["part"]["title"])
+            if since > 1800:
+                self.live = None
+            return
+        dur = int(L["part"]["duration"]) * 60
+        idle = (t - L["idle_since"]).total_seconds() if L["idle_since"] else 0
+        gone = (not pb) or (L["pkg"] and pb["pkg"] != L["pkg"]) or pb["state"] in (0, 1, 7)
+        # la plateforme a enchaîné toute seule l'épisode suivant
+        if playing and L["played"] >= dur + 120 and L["part"]["i"] < L["part"]["n"] - 1:
+            s = L["s"]
+            nx = self.get_plan(s)[L["part"]["i"] + 1]
+            log("⏭ La plateforme enchaîne toute seule : partie %d/%d" % (nx["i"] + 1, nx["n"]), "Cyan")
+            self.mark("ovr:%s:%s" % (s["id"], nx["i"]))
+            self.mark("film:%s:%s" % (s["id"], nx["i"]))
+            old = L["played"] - dur
+            self.start_watch(s, nx)
+            self.live["seen"] = True
+            self.live["played"] = old
+            return
+        if L["played"] >= dur * 0.85 and (gone or idle >= 90):
+            self.part_ended()
+
+    # ------------------------------------------------------------ capture d'écran
+    def take_screenshot(self):
+        fd, png = tempfile.mkstemp(suffix=".png", prefix="leone-capture-")
+        os.close(fd)
+        jpg = png[:-4] + ".jpg"
+        try:
+            with open(png, "wb") as f:
+                r = subprocess.run([self.adb_exe, "-s", self.serial, "exec-out", "screencap", "-p"],
+                                   stdout=f, stderr=subprocess.DEVNULL, timeout=40)
+            if r.returncode != 0 or os.path.getsize(png) < 100:
+                raise RuntimeError("capture impossible")
+            data = None
+            try:
+                from PIL import Image   # python3-pil (facultatif)
+                im = Image.open(png).convert("RGB")
+                w = 768
+                im = im.resize((w, max(1, int(im.height * w / max(1, im.width)))), Image.LANCZOS)
+                im.save(jpg, "JPEG", quality=70)
+                data = open(jpg, "rb").read()
+            except ImportError:
+                conv = shutil.which("convert")
+                if conv:
+                    subprocess.run([conv, png, "-resize", "768x", "-quality", "70", jpg], timeout=60, check=True)
+                    data = open(jpg, "rb").read()
+            if data is None:
+                raise RuntimeError("capture prise mais impossible à réduire : installe python3-pil (sudo apt install python3-pil)")
+            b64 = base64.b64encode(data).decode("ascii")
+        finally:
+            for p in (png, jpg):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+        self.api_rpc("cinema_regie_shot", {"p_key": self.regie_key, "p_img": "data:image/jpeg;base64," + b64})
+        return "capture envoyée (%d Ko)" % round(len(b64) / 1024)
+
+    # ------------------------------------------------------------ allumage à distance
+    def projector_mac(self):
+        m = str(self.opt("projectorMac", ""))
+        return m if re.fullmatch(r"([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}", m) else None
+
+    def learn_mac(self):
+        if self.projector_mac():
+            return
+        mac = None
+        try:
+            with open("/proc/net/arp") as f:
+                for line in f.read().splitlines()[1:]:
+                    p = line.split()
+                    if len(p) >= 4 and p[0] == self.projector_ip and p[3] != "00:00:00:00:00:00":
+                        mac = p[3]
+        except OSError:
+            pass
+        if not mac:
+            m = re.search(r"(([0-9a-f]{2}:){5}[0-9a-f]{2})", self.shell("cat /sys/class/net/wlan0/address /sys/class/net/eth0/address 2>/dev/null"))
+            if m and m.group(1) != "02:00:00:00:00:00":
+                mac = m.group(1)
+        if mac:
+            mac = mac.upper().replace("-", ":")
+            self.save_cfg_value("projectorMac", mac)
+            log("Adresse matérielle du projecteur mémorisée : %s (pour l'allumer à distance)" % mac, "Green")
+
+    def send_wol(self, mac):
+        raw = bytes(int(x, 16) for x in re.split(r"[:-]", mac))
+        packet = b"\xff" * 6 + raw * 16
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        targets = ["255.255.255.255", ".".join(self.projector_ip.split(".")[:3]) + ".255", self.projector_ip]
+        for t in targets:
+            for port in (9, 7):
+                try:
+                    sock.sendto(packet, (t, port))
+                except OSError:
+                    pass
+        sock.close()
+
+    def wake(self):
+        if self.ensure_connected(force=True):
+            self.key("KEYCODE_WAKEUP")
+            time.sleep(0.8)
+            if "Awake" in self.shell("dumpsys power | grep -m1 mWakefulness="):
+                return "allumé ✓"
+            self.key("KEYCODE_POWER")
+            time.sleep(1)
+            return "allumé (touche marche)"
+        mac = self.projector_mac()
+        if not mac:
+            raise RuntimeError("projecteur injoignable et adresse matérielle inconnue : allume-le une fois à la main, la régie la mémorisera")
+        log("💡 Réveil par le réseau (Wake-on-LAN → %s)…" % mac, "Cyan")
+        for _ in range(8):
+            self.send_wol(mac)
+            time.sleep(5)
+            if self.ensure_connected(force=True):
+                self.key("KEYCODE_WAKEUP")
+                return "allumé par le réseau ✓"
+        raise RuntimeError("pas de réponse après le réveil réseau : active « Wake on LAN / veille réseau » dans les réglages du projecteur, ou rallume-le à la main")
+
+    def sleep_projector(self):
+        if not self.ensure_connected(force=True):
+            raise RuntimeError("projecteur injoignable")
+        self.key("KEYCODE_SLEEP")
+        return "en veille"
+
+    # ------------------------------------------------------------ modes
+    def check(self):
+        log("ADB : " + (self.adb(["version"]).splitlines() or ["?"])[0])
+        ok_all = True
+        if self.ensure_connected(force=True):
+            log("Modèle : %s · Android %s" % (self.shell("getprop ro.product.model"), self.shell("getprop ro.build.version.release")))
+            pk = self.packages()
+            hints = {"disney": "disney", "netflix": "netflix", "prime": "amazon|primevideo", "youtube": "youtube"}
+            for k in ("disney", "netflix", "prime", "youtube"):
+                want = self.pkg[k]
+                if want in pk:
+                    log("  ✓ %s : %s" % (k, want), "Green")
+                else:
+                    guess = [p for p in pk if re.search(hints[k], p)]
+                    log("  ✗ %s : %s absent%s" % (k, want, (" — trouvé : " + ", ".join(guess) + " (à mettre dans packages)") if guess else ""), "Yellow")
+            v = self.get_volume()
+            if v:
+                log("  ✓ son : volume %d / %d%s (lu par %s)" % (v["vol"], v["max"], ", muet" if v["muted"] else "", v["src"]), "Green")
+            else:
+                log("  ✗ son : volume illisible — la régie utilisera les touches volume de la télécommande", "Yellow")
+            self.learn_mac()
+            if self.projector_mac():
+                log("  ✓ allumage à distance : adresse matérielle %s" % self.projector_mac(), "Green")
+            else:
+                log("  ✗ allumage à distance : adresse matérielle inconnue", "Yellow")
+            st = self.smarttube_pkg()
+            if st:
+                log("  ✓ YouTube sans pub : SmartTube %s (%s)%s" % (self.app_version(st), st, "" if self.adblock_on else " — désactivé (adBlock: false)"), "Green")
+            else:
+                log("  ✗ YouTube sans pub : SmartTube absent — lance --adblock", "Yellow")
+            if self.browser in pk:
+                log("  ✓ navigateur de l'avant-séance : %s" % self.browser, "Green")
+            else:
+                found = [p for p in pk if re.search(r"browser|chrome|fully|tvbro|webview|firefox|opera", p)]
+                log("  ✗ navigateur %s absent — navigateurs trouvés : %s" % (self.browser, ", ".join(found)), "Yellow")
+        else:
+            ok_all = False
+            log("Projecteur injoignable : normal si tu n'es pas sur le réseau de la résidence.", "Yellow")
+        try:
+            ss = self.get_sessions()
+            log("Site : %d séance(s) à venir" % len(ss), "Green")
+            for s in ss[:3]:
+                log("   · %s  %s (%s)" % (self.start_of(s).strftime("%d/%m %H:%M"), s.get("title"), s.get("platform")))
+        except Exception as e:
+            ok_all = False
+            log("Site injoignable : %s" % e, "Red")
+        try:
+            self.api_rpc("cinema_regie_poll", {"p_key": self.regie_key, "p_status": "verification"})
+            log("Clé de régie : OK (la télécommande du site est active)", "Green")
+        except Exception:
+            ok_all = False
+            log("Clé de régie refusée : génère-en une dans Organiser > Cinéma.", "Red")
+        return ok_all
+
+    def send_reminders(self):
+        r = self._http("%s/functions/v1/notify" % self.supabase, {"mode": "cinema", "key": self.regie_key}, timeout=30) or {}
+        if int(r.get("sessions") or 0) > 0:
+            log("🔔 Rappel 1 h avant envoyé à %s téléphone(s)" % r.get("sent"), "Cyan")
+
+    def adblock_tick(self):
+        if not self.adblock_on or time.time() - self.last_adupd < 20 * 3600:
+            return
+        if self.live or (datetime.now().hour >= 9 and self.last_adupd != 0.0):
+            return   # jamais pendant un film ; la nuit (avant 9 h) après le 1er passage
+        self.last_adupd = time.time()
+        try:
+            if self.ensure_connected() and self.smarttube_pkg():
+                self.install_smarttube(quiet=True)
+        except Exception as e:
+            log("YouTube sans pub (mise à jour) : %s" % e, "Yellow")
+
+    KEYS = {"playpause": "KEYCODE_MEDIA_PLAY_PAUSE", "stop": "KEYCODE_MEDIA_STOP", "rewind": "KEYCODE_MEDIA_REWIND",
+            "forward": "KEYCODE_MEDIA_FAST_FORWARD", "up": "KEYCODE_DPAD_UP", "down": "KEYCODE_DPAD_DOWN",
+            "left": "KEYCODE_DPAD_LEFT", "right": "KEYCODE_DPAD_RIGHT", "ok": "KEYCODE_DPAD_CENTER",
+            "back": "KEYCODE_BACK", "home": "KEYCODE_HOME", "menu": "KEYCODE_MENU", "wake": "KEYCODE_WAKEUP",
+            "sleep": "KEYCODE_SLEEP"}
+    LABELS = {"playpause": "lecture/pause", "stop": "stop", "rewind": "retour rapide", "forward": "avance rapide",
+              "up": "haut", "down": "bas", "left": "gauche", "right": "droite", "ok": "OK", "back": "retour",
+              "home": "accueil", "menu": "menu", "wake": "allumé", "sleep": "veille"}
+
+    def run_command(self, c, ok, nxt):
+        cmd, arg = c.get("cmd"), c.get("arg")
+        if cmd != "wake":
+            if not ok:
+                ok = self.ensure_connected(force=True)
+            if not ok:
+                raise RuntimeError("projecteur injoignable (ADB) — éteint ? essaie 💡 Allumer")
+        sess = None
+        if cmd in ("preshow", "test", "film", "next"):
+            if arg:
+                sess = self.get_session_by_id(arg)
+            sess = sess or nxt
+            if not sess:
+                raise RuntimeError("aucune séance à venir")
+        if cmd == "preshow":
+            self.start_preshow(sess, False)
+            return "avant-séance : %s" % sess.get("title")
+        if cmd == "test":
+            self.start_preshow(sess, True)
+            self.pending_film = {"at": now() + timedelta(seconds=self.test_sec), "s": sess}
+            return "test : film dans %d s" % self.test_sec
+        if cmd == "film":
+            return "lancé : " + self.start_film(sess)
+        if cmd == "next":
+            return "lancé : " + self.start_next_part(sess)
+        if cmd == "lobby":
+            self.show_lobby()
+            return "écran « Prochaine séance »"
+        if cmd == "volup":
+            return self.step_volume(1)
+        if cmd == "voldown":
+            return self.step_volume(-1)
+        if cmd == "volset":
+            return self.set_volume(int(arg))
+        if cmd == "wake":
+            return self.wake()
+        if cmd == "screenshot":
+            return self.take_screenshot()
+        if cmd == "endscreen":
+            es = self.get_session_by_id(arg) if arg else nxt
+            if not es:
+                raise RuntimeError("aucune séance")
+            self.live = None
+            self.end_show(es)
+            return "écran de fin" + (", veille dans %d min" % self.end_screen_min if self.auto_sleep else "")
+        if cmd == "sleep":
+            return self.sleep_projector()
+        if cmd == "mute":
+            return self.do_mute()
+        if cmd == "unmute":
+            return self.do_unmute()
+        if cmd == "app":
+            return self.launch_app(arg)
+        if cmd == "openurl":
+            u = str(arg or "")
+            if re.search(r"youtube\.com|youtu\.be", u):
+                self.open_youtube(u)
+                return "vidéo YouTube ouverte" + (" (sans pub)" if self.yt_pkg() != self.pkg["youtube"] else "")
+            self.open_url(u, self.browser)
+            return "page ouverte"
+        if cmd in self.KEYS:
+            self.key(self.KEYS[cmd])
+            return self.LABELS[cmd]
+        raise RuntimeError("commande inconnue")
+
+    def loop(self):
+        log("Régie en marche (Ctrl+C pour arrêter).", "Green")
+        log("La télécommande du site (Organiser > Régie) répond en 2 à 3 secondes.", "Green")
+        last_sched = last_info = last_remind = 0.0
+        remind_off = False
+        sessions, nxt, dev, done_list = [], None, {"adb": False}, []
+        while True:
+            try:
+                t = now()
+                ok = self.ensure_connected()
+                if time.time() - last_sched >= 5:
+                    last_sched = time.time()
+                    sessions = self.get_sessions()
+                    nxt = self.next_session(sessions)
+                    for s in sessions:
+                        start = self.start_of(s)
+                        pre_min = int(s.get("preshow_min") or 0)
+                        pre = start - timedelta(minutes=pre_min)
+                        if ok and pre_min > 0 and pre <= t < start - timedelta(seconds=30) and not self.is_done("pre:%s" % s["id"]):
+                            self.start_preshow(s, False)
+                            self.mark("pre:%s" % s["id"])
+                        plan = self.get_plan(s)
+                        for p in plan:
+                            sid = s["id"]
+                            is_done = self.is_done("film:%s:%s" % (sid, p["i"])) or (p["i"] == 0 and self.is_done("film:%s" % sid))
+                            dyn = self.detect_ok and p["i"] > 0 and not self.is_done("ovr:%s:%s" % (sid, p["i"]))
+                            if ok and not is_done and not dyn and p["start"] <= t < p["start"] + timedelta(minutes=10):
+                                self.start_part(s, p)
+                            if not self.detect_ok and p["i"] < p["n"] - 1 and p["brk"] > 0:
+                                nx = plan[p["i"] + 1]
+                                if ok and p["end"] <= t < nx["start"] - timedelta(seconds=30) and not self.is_done("inter:%s:%s" % (sid, p["i"] + 1)):
+                                    self.start_intermission(s, p["i"] + 1)
+                                    self.mark("inter:%s:%s" % (sid, p["i"] + 1))
+                # rappels 1 h avant (chaque minute) ; si la fonction n'est pas installée, on arrête d'essayer
+                if not remind_off and time.time() - last_remind >= 60:
+                    last_remind = time.time()
+                    try:
+                        self.send_reminders()
+                    except urllib.error.HTTPError as e:
+                        if e.code in (404, 500):
+                            remind_off = True
+                            log("Rappels 1 h avant désactivés : la fonction « notify » n'est pas déployée ou les clés de notification manquent.", "DarkGray")
+                    except Exception:
+                        pass
+                if ok and self.live and (t - self.live["last"]).total_seconds() >= 4:
+                    self.watch_tick(t)
+                if self.sleep_at and t >= self.sleep_at:
+                    self.sleep_at = None
+                    soon = [x for x in sessions if t < self.start_of(x) and self.start_of(x) - timedelta(minutes=int(x.get("preshow_min") or 0) + 30) < t]
+                    if ok and not soon:
+                        self.key("KEYCODE_SLEEP")
+                        log("🌙 Veille automatique après la séance", "Cyan")
+                if self.pending_film and t >= self.pending_film["at"]:
+                    f = self.pending_film["s"]
+                    self.pending_film = None
+                    if ok:
+                        self.start_film(f, True)
+                if time.time() - last_info >= 10:
+                    last_info = time.time()
+                    dev = self.get_device_state() if ok else {"adb": False}
+                    if ok and not self.projector_mac():
+                        self.learn_mac()
+                info = {"v": 2, "adb": bool(ok), "port": self.serial.split(":")[-1]}
+                for k in ("screen", "app", "vol", "max", "muted", "play"):
+                    if k in dev:
+                        info[k] = dev[k]
+                if nxt:
+                    info["next"] = "%s %s" % (nxt.get("title"), self.start_of(nxt).strftime("%d/%m %H:%M"))
+                    np_ = self.get_plan(nxt)
+                    if len(np_) > 1:
+                        cp = next((p for p in np_ if p["start"] <= t < p["end"]), None)
+                        if cp:
+                            info["part"] = "%d/%d %s" % (cp["i"] + 1, cp["n"], cp["title"])
+                if self.pending_film:
+                    info["test"] = self.pending_film["at"].strftime("%H:%M:%S")
+                if self.live:
+                    info["live"] = "%d/%d %s · %d min vues" % (self.live["part"]["i"] + 1, self.live["part"]["n"], self.live["part"]["title"], self.live["played"] // 60)
+                if self.alert:
+                    info["alert"] = self.alert["msg"]
+                    info["alertAt"] = self.alert["at"]
+                if self.sleep_at:
+                    info["sleepAt"] = self.sleep_at.strftime("%H:%M")
+                r = self.api_rpc("cinema_regie_poll", {"p_key": self.regie_key,
+                                                       "p_status": json.dumps(info, ensure_ascii=False, separators=(",", ":")),
+                                                       "p_done": done_list}) or {}
+                done_list = []
+                for c in r.get("commands") or []:
+                    if not c.get("cmd"):
+                        continue
+                    good = True
+                    try:
+                        msg = self.run_command(c, ok, nxt)
+                        last_info = 0.0   # état rafraîchi juste après
+                    except Exception as e:
+                        good, msg = False, str(e)
+                    log("📡 %s %s → %s" % (c.get("cmd"), c.get("arg") or "", msg), "Magenta" if good else "Yellow")
+                    done_list.append({"id": c.get("id"), "ok": good, "msg": msg})
+            except KeyboardInterrupt:
+                raise
+            except urllib.error.HTTPError as e:
+                detail = ""
+                try:
+                    detail = e.read().decode("utf-8", "replace")[:200]
+                except Exception:
+                    pass
+                log("Erreur du site : HTTP %s %s" % (e.code, detail), "Red")
+                if "AUTH" in detail:
+                    log("  → clé de régie refusée : génère-en une nouvelle dans Organiser > Cinéma.", "Red")
+                    time.sleep(30)
+            except Exception as e:
+                log("Erreur : %s" % e, "Red")
+            self.adblock_tick()
+            time.sleep(self.poll_sec)
+
+
+MENU = """
+  ==============================================
+     LEONE  -  Régie du cinéma (Linux)
+  ==============================================
+
+    1.  Vérifier  (projecteur, applis, site)
+    2.  Tester    (avant-séance 90 s puis le film)
+    3.  Lancer le film de la prochaine séance
+    4.  Associer le projecteur (débogage sans fil, 1re fois)
+    5.  Allumer le projecteur
+    6.  Mettre le projecteur en veille
+    7.  Installer / mettre à jour YouTube sans pub
+    8.  État du service automatique
+    9.  Quitter
+
+  (La régie automatique tourne déjà en service : leone-regie.)
+"""
+
+
+def find_config(arg):
+    if arg:
+        return arg
+    env = os.environ.get("LEONE_REGIE_CONFIG")
+    if env:
+        return env
+    p = os.path.join(HERE, "regie.config.json")
+    if not os.path.exists(p):
+        for name in sorted(os.listdir(HERE)):
+            if re.fullmatch(r"regie\.config.*\.json", name) and name != "regie.config.example.json":
+                os.rename(os.path.join(HERE, name), p)
+                log("Fichier de configuration trouvé : %s → regie.config.json" % name, "Green")
+                break
+    return p
+
+
+def main():
+    ap = argparse.ArgumentParser(description="LEONE — régie du cinéma (Linux)")
+    ap.add_argument("--config")
+    for f in ("check", "test", "film", "pair", "wake", "sleep", "adblock", "menu"):
+        ap.add_argument("--" + f, action="store_true")
+    ap.add_argument("--session", default="")
+    a = ap.parse_args()
+
+    path = find_config(a.config)
+    if not os.path.exists(path):
+        log("Fichier regie.config.json introuvable (%s)." % path, "Red")
+        log("Sur le site : Organiser > Cinéma > « Générer une clé de régie », puis « ⬇️ regie.config.json ».", "Yellow")
+        sys.exit(1)
+    try:
+        r = Regie(path)
+    except (OSError, ValueError) as e:
+        log("regie.config.json illisible : %s" % e, "Red")
+        sys.exit(1)
+    if not r.adb_exe:
+        log("adb introuvable : sudo apt install adb", "Red")
+        sys.exit(1)
+    log("LEONE · Régie du cinéma (Linux) — projecteur %s — site %s" % (r.serial, r.site_url), "White")
+    if not r.supabase or not r.anon_key:
+        log("supabaseUrl / anonKey manquants dans regie.config.json.", "Red")
+        sys.exit(1)
+
+    def do(fn):
+        try:
+            fn()
+        except KeyboardInterrupt:
+            print()
+        except Exception as e:
+            log(str(e), "Red")
+
+    if a.menu:
+        while True:
+            print(MENU)
+            ch = input("   Tape le numéro de ton choix : ").strip()
+            if ch == "1":
+                do(r.check)
+            elif ch == "2":
+                do(lambda: r.ensure_connected(force=True) and r.run_test(r.next_session()))
+            elif ch == "3":
+                do(lambda: r.ensure_connected(force=True) and (r.start_film(r.next_session()) if r.next_session() else log("Aucune séance à venir.", "Yellow")))
+            elif ch == "4":
+                do(r.pair)
+            elif ch == "5":
+                do(lambda: log("💡 " + r.wake(), "Green"))
+            elif ch == "6":
+                do(lambda: log("🌙 " + r.sleep_projector(), "Green"))
+            elif ch == "7":
+                do(lambda: r.ensure_connected(force=True) and r.install_smarttube())
+            elif ch == "8":
+                subprocess.run(["systemctl", "--no-pager", "status", "leone-regie"])
+            elif ch in ("9", "q", ""):
+                return
+            input("\n   Entrée pour revenir au menu… ")
+    if a.pair:
+        r.pair()
+        return
+    if a.wake:
+        try:
+            log("💡 " + r.wake(), "Green")
+        except Exception as e:
+            log(str(e), "Red")
+            sys.exit(1)
+        return
+    if a.sleep:
+        try:
+            log("🌙 " + r.sleep_projector(), "Green")
+        except Exception as e:
+            log(str(e), "Red")
+            sys.exit(1)
+        return
+    if a.adblock:
+        if not r.ensure_connected(force=True):
+            sys.exit(1)
+        try:
+            r.install_smarttube()
+        except Exception as e:
+            log("YouTube sans pub : %s" % e, "Red")
+            sys.exit(1)
+        log("Sur le projecteur, ouvre SmartTube une fois pour te connecter à ton compte YouTube (facultatif) et régler SponsorBlock.", "Cyan")
+        return
+    if a.check:
+        sys.exit(0 if r.check() else 2)
+    if a.test or a.film:
+        if not r.ensure_connected(force=True):
+            sys.exit(1)
+        s = r.get_session_by_id(a.session) if a.session else r.next_session()
+        if a.film:
+            if s:
+                r.start_film(s)
+            else:
+                log("Aucune séance à venir.", "Yellow")
+        else:
+            r.run_test(s)
+        return
+    try:
+        r.loop()
+    except KeyboardInterrupt:
+        log("Régie arrêtée.", "White")
+
+
+if __name__ == "__main__":
+    main()
