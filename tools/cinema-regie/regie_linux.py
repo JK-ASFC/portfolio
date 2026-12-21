@@ -812,6 +812,9 @@ class Regie:
         if self.live or self.pending_film or self.sleep_at or self.soon_session(sessions, t):
             self.idle_since = None
             return
+        if self.soiree_active():   # blind test, quiz ou karaoké affiché par la passerelle (service leone-soiree)
+            self.idle_since = None
+            return
         if not self.idle_since:
             self.idle_since = t
             return
@@ -826,6 +829,14 @@ class Regie:
             self.lobby_auto = True
             self.show_lobby()
             log("🖥️  Projecteur sur le menu depuis %d min : écran d'accueil LEONE" % mins, "Cyan")
+
+    def soiree_active(self):
+        """Une soirée (blind test, quiz, karaoké) est-elle affichée sur le projecteur ? (service local, port 8085)"""
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8085/api/actif", timeout=2) as r:
+                return bool(json.load(r).get("actif"))
+        except Exception:
+            return False
 
     def remote_tick(self, ok, dev):
         """Code de la télécommande des résidents : nouveau à chaque allumage (et toutes les 6 h), effacé à la mise en veille."""
