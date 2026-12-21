@@ -52,6 +52,7 @@ supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 
   Avec `/test`, elle est raccourcie à 90 secondes.
 - **La régie** (`tools/cinema-regie/`, voir son LISEZMOI) : un script Windows qui pilote le projecteur JMGO par ADB. Il ouvre l'avant-séance à l'heure prévue, puis lance le film dans Disney+, Netflix, Prime Video ou YouTube. Il exécute aussi la télécommande du site.
+  - **Version Linux** : `tools/cinema-regie/regie_linux.py` (Python, mêmes fonctions et même `regie.config.json`). Sur la **passerelle** de la résidence (PC portable Debian, `tools/passerelle/`, voir son LISEZMOI), elle tourne en service `leone-regie` à côté du hub de l'imprimante.
 
 Il faut relancer `supabase.sql` pour activer le cinéma.
 
@@ -539,7 +540,7 @@ résidents par lien email.
   - Sources : `printer/windows/` (`installer.ps1`, `installer.c`) ; reconstruction avec `printer/windows/build.sh` (mingw-w64).
 - **iPhone / iPad / Mac** : `printer/LEONE-Imprimante.mobileconfig` (profil AirPrint qui ajoute l'imprimante).
 - **Android** : Mopria Print Service (ou le service d'impression intégré) et l'app Canon PRINT.
-- **Hub de la résidence** (`printer/hub/`, voir son README) : petit programme Python à faire tourner sur un appareil toujours allumé du Wi-Fi « Leone R+1 ».
+- **Hub de la résidence** (`printer/hub/`, voir son README) : petit programme Python à faire tourner sur un appareil toujours allumé du Wi-Fi « Leone R+1 ». Sur la passerelle Debian, `tools/passerelle/install.sh` l'installe en service `leone-hub` (dans `/opt/leone/hub`).
   - Il envoie l'état de l'imprimante au site (fonction `printer_report`, clé créée dans Organiser).
   - Il propose une page de scan dans le navigateur : PDF / JPEG, ou envoi par mail depuis l'adresse générique des scans.
 - **Notifications** : encre basse, plus de papier, bourrage, capot ouvert, hors ligne, mise à jour installée.
