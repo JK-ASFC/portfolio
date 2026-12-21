@@ -40,9 +40,6 @@ window.LEONE_CONFIG = {
   // Thème de Noël : "auto" = du 1er au 26 décembre ; "on" = toujours ; "off" = jamais
   christmas: "auto",
 
-  // Thème « Doomsday » (sortie d'Avengers: Doomsday) : "auto" = jusqu'au 18 décembre 2026 ; "on" ; "off"
-  doomsday: "auto",
-
   // Clé TMDB (themoviedb.org, gratuite, lecture seule) : fiches de films / séries automatiques.
   // Peut être remplacée dans Organiser → Cinéma → « Clé TMDB ».
   tmdbKey: "49aec74617d2396707d98322312764d6",
