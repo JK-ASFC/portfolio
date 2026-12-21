@@ -34,12 +34,34 @@
 
   /* ---------------- Onglet public ---------------- */
   let tab = "prog";
+  // 🔴 Salle en cours de visionnage : la régie signale que le projecteur est allumé sur une appli
+  function onAirHTML(c, st) {
+    if (!st || !st.live) return "";
+    const f = fr(c);
+    const sub = [st.app ? (f ? "sur " : "on ") + st.app : "", st.paused ? (f ? "en pause" : "paused") : "",
+      st.seance ? (f ? "séance du programme" : "scheduled screening") : ""].filter(Boolean).join(" · ");
+    return `<a class="santa-banner cine-onair" href="#/cinema" role="status">
+      <span class="onair-dot" aria-hidden="true"></span>
+      <span><strong>${c.esc(f ? "Salle en cours de visionnage" : "Screening room in use")}</strong>${sub ? `<small>${c.esc(sub)}</small>` : ""}</span>
+      <span class="onair-tag" aria-hidden="true">ON AIR</span></a>`;
+  }
+  let onAirTimer = null;
+  function mountOnAir(c, el) {
+    if (!el || !Store.remote || !Store.cinemaSalleLive) return;
+    const tick = () => {
+      if (!el.isConnected) { clearInterval(onAirTimer); onAirTimer = null; return; }
+      Store.cinemaSalleLive().then((st) => { if (el.isConnected) el.innerHTML = onAirHTML(c, st); }).catch(() => {});
+    };
+    clearInterval(onAirTimer); tick(); onAirTimer = setInterval(tick, 30000);
+  }
+
   async function render(c, sub) {
     if (sub === "propose" || sub === "room") sub = "plan"; // anciens liens
     tab = ["prog", "mine", "plan", "votes", "hist"].includes(sub) ? sub : "prog";
     const root = c.$("#cinemaRoot");
     const CC = window.LEONE_CINECOM, L = CC.T(c);
-    root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
+    root.innerHTML = `<div data-onair></div><nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
+    mountOnAir(c, root.querySelector("[data-onair]"));
     root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; history.replaceState(null, "", tab === "prog" ? "#/cinema" : "#/cinema/" + tab); render(c, tab); } };
     const body = c.$("#cineBody");
     if (tab === "plan") return CC.renderPropose(c, body);
@@ -194,6 +216,9 @@
   async function renderHome(c, sel) {
     const box = c.$(sel);
     if (!box) return;
+    let oa = box.previousElementSibling;
+    if (!oa || !oa.hasAttribute("data-onair")) { oa = document.createElement("div"); oa.setAttribute("data-onair", ""); box.before(oa); }
+    mountOnAir(c, oa);
     let list = [];
     try { list = await Store.cinemaList(); } catch (e) { box.innerHTML = ""; return; }
     const now = Date.now();
