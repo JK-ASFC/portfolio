@@ -2093,3 +2093,12 @@ html[data-theme="dark"] .cine-chip-kids { background: #12443a; color: #c9f5e6; }
 .k-meal-act { display: flex; flex-direction: column; gap: 6px; }
 @media (max-width: 600px) { .k-meal li { grid-template-columns: 1fr; } .k-meal-act { flex-direction: row; } }
 .k-noalc { display: flex; gap: 8px; align-items: center; font-weight: 700; margin: 4px 0 14px; }
+
+/* 🔴 Salle en cours de visionnage (état envoyé par la régie) */
+.cine-onair { background: linear-gradient(90deg, #9b1020, #e63946); color: #fff; margin-bottom: 14px; }
+.cine-onair strong { color: #fff; }
+.cine-onair small { color: rgba(255, 255, 255, .88); }
+.onair-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); animation: onair 1.4s ease-in-out infinite; }
+@keyframes onair { 50% { background: var(--sun); box-shadow: 0 0 0 7px rgba(255, 255, 255, .25); } }
+.cine-onair .onair-tag { font: 700 .72rem/1 var(--f-mono); letter-spacing: .14em; padding: 6px 9px; border-radius: 8px; border: 2px solid #fff; background: rgba(0, 0, 0, .2); }
+@media (prefers-reduced-motion: reduce) { .onair-dot { animation: none; } }
