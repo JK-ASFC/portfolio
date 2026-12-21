@@ -1,5 +1,7 @@
 # LEONE · Régie du cinéma
 
+> **Linux (passerelle de la résidence)** : `regie_linux.py` fait exactement la même chose, avec le même `regie.config.json`. Installation et commandes : voir `tools/passerelle/LISEZMOI.md`. Options : `--check`, `--test [--session ID]`, `--film`, `--pair`, `--wake`, `--sleep`, `--adblock`, `--menu`. **Une seule régie à la fois** (Windows *ou* Linux).
+
 La régie est un petit programme Windows qui pilote le projecteur **JMGO N1S Ultra 4K** grâce au mode développeur (ADB). Il doit tourner sur un PC (ou un mini-PC) branché **sur le même réseau** que le projecteur.
 
 | Quand | Ce que fait la régie |

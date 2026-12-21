@@ -1329,6 +1329,7 @@
     if (name === "cuisine" || name === "kitchen" || name === "recettes" || name === "recipes") parts[0] = "kitchen";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     if (name === "imprimante" || name === "print") parts[0] = "printer";
+    if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
     const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
@@ -1362,7 +1363,7 @@
       if (v === "app") await LEONE_COMM.renderApp(ctx);
       if (v === "legal") LEONE_LEGAL.render(ctx);
       if (v === "santa") await LEONE_SANTA.render(ctx);
-      if (v === "cinema") await LEONE_CINEMA.render(ctx, sub);
+      if (v === "cinema") await LEONE_CINEMA.render(ctx, parts[1], parts[2]);
       if (v === "bets") await LEONE_BETS.render(ctx, sub, id);
       if (v === "werewolf") await LEONE_WW.render(ctx, sub);
       if (v === "agenda") await LEONE_AGENDA.render(ctx);

@@ -34,12 +34,17 @@
 
   /* ---------------- Onglet public ---------------- */
   let tab = "prog";
-  async function render(c, sub) {
+  async function render(c, sub, id) {
     if (sub === "propose" || sub === "room") sub = "plan"; // anciens liens
-    tab = ["prog", "mine", "plan", "votes", "hist"].includes(sub) ? sub : "prog";
     const root = c.$("#cinemaRoot");
+    if (sub === "remote" && window.LEONE_SALLE) { // 📱 télécommande des résidents
+      root.innerHTML = `<p class="cine-guide"><a href="#/cinema">← ${c.esc(fr(c) ? "Programme du cinéma" : "Cinema programme")}</a></p><div id="cineBody"></div>`;
+      return LEONE_SALLE.renderRemote(c, c.$("#cineBody"), id);
+    }
+    tab = ["prog", "mine", "plan", "votes", "hist"].includes(sub) ? sub : "prog";
     const CC = window.LEONE_CINECOM, L = CC.T(c);
-    root.innerHTML = `<nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
+    root.innerHTML = `<div data-onair></div><nav class="cine-tabs" role="tablist">${Object.keys(L.tabs).map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-ctab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav><p class="cine-guide"><a href="#/guide">${c.esc(L.guide)}</a></p><div id="cineBody"></div>`;
+    if (window.LEONE_SALLE) LEONE_SALLE.mountOnAir(c, root.querySelector("[data-onair]"));
     root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-ctab]"); if (b && b.dataset.ctab !== tab) { tab = b.dataset.ctab; history.replaceState(null, "", tab === "prog" ? "#/cinema" : "#/cinema/" + tab); render(c, tab); } };
     const body = c.$("#cineBody");
     if (tab === "plan") return CC.renderPropose(c, body);
@@ -49,7 +54,11 @@
       return CC.renderVotes(c, c.$("#cineVotesBox"));
     }
     if (tab === "hist") return LEONE_CINEHIST.render(c, body);
-    if (tab === "mine") return LEONE_CINEMINE.render(c, body);
+    if (tab === "mine") {
+      await LEONE_CINEMINE.render(c, body);
+      if (window.LEONE_SALLE) { const html = await LEONE_SALLE.statsHTML(c); if (html && body.isConnected && tab === "mine") body.insertAdjacentHTML("beforeend", html); }
+      return;
+    }
     return renderProg(c, body);
   }
   // Programme : planning façon CGR (jours → films → horaires avec la version) ou affiches
@@ -194,6 +203,11 @@
   async function renderHome(c, sel) {
     const box = c.$(sel);
     if (!box) return;
+    if (window.LEONE_SALLE) { // 🔴 salle en cours de visionnage
+      let oa = box.previousElementSibling;
+      if (!oa || !oa.hasAttribute("data-onair")) { oa = document.createElement("div"); oa.setAttribute("data-onair", ""); box.before(oa); }
+      LEONE_SALLE.mountOnAir(c, oa);
+    }
     let list = [];
     try { list = await Store.cinemaList(); } catch (e) { box.innerHTML = ""; return; }
     const now = Date.now();

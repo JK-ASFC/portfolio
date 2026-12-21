@@ -27,6 +27,8 @@ Les scans restent seulement en mémoire 30 minutes, jamais sur le disque, jamais
 
 ## Démarrage automatique
 
+**Passerelle LEONE (PC portable Debian)** : `tools/passerelle/install.sh` fait tout (dossier `/opt/leone/hub`, utilisateur `leone`, service `leone-hub`), puis `leone cle-hub` pour coller la clé.
+
 **Raspberry Pi / Linux** — fichier `/etc/systemd/system/leone-hub.service` :
 
 ```ini
