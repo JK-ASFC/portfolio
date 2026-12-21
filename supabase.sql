@@ -5208,3 +5208,248 @@ begin
 end $$;
 revoke execute on function public.printer_report(text, jsonb) from public;
 grant execute on function public.printer_report(text, jsonb) to anon, authenticated;
+
+-- =============================================================
+-- PROJECTEUR + : bandeau enrichi (titre, progression), statistiques d'utilisation de la salle,
+-- télécommande des résidents (code affiché sur l'écran d'accueil du projecteur), rappel d'entretien.
+-- =============================================================
+
+-- état de la régie plus détaillé (titre, position, heures d'allumage…)
+alter table public.cinema_regie drop constraint if exists cinema_regie_status_check;
+alter table public.cinema_regie add constraint cinema_regie_status_check check (length(status) <= 1500);
+alter table public.cinema_regie add column if not exists remote_hash text;
+alter table public.cinema_regie add column if not exists remote_until timestamptz;
+alter table public.cinema_regie add column if not exists remote_fail int not null default 0;
+alter table public.cinema_regie add column if not exists remote_fail_at timestamptz;
+
+-- commandes : origine (organisateur ou télécommande des résidents) + « entretien fait »
+alter table public.cinema_commands add column if not exists src text not null default 'admin';
+alter table public.cinema_commands drop constraint if exists cinema_commands_src_check;
+alter table public.cinema_commands add constraint cinema_commands_src_check check (src in ('admin', 'remote'));
+alter table public.cinema_commands drop constraint if exists cinema_commands_cmd_check;
+alter table public.cinema_commands add constraint cinema_commands_cmd_check check (cmd in (
+  'preshow', 'test', 'film', 'lobby',
+  'playpause', 'stop', 'rewind', 'forward', 'up', 'down', 'left', 'right', 'ok', 'back', 'home', 'menu',
+  'volup', 'voldown', 'volset', 'mute', 'unmute', 'wake', 'sleep', 'app', 'openurl', 'next', 'screenshot', 'endscreen',
+  'maintdone'));
+
+-- nom lisible d'une appli Android (bandeau, statistiques)
+create or replace function public.cinema_app_label(p_app text)
+returns text language sql immutable set search_path = public as $$
+  select case
+    when a like '%netflix%' then 'Netflix'
+    when a like '%disney%' then 'Disney+'
+    when a like '%amazon%' or a like '%primevideo%' then 'Prime Video'
+    when a like '%youtube%' or a like '%smarttube%' or a like '%videomanager%' then 'YouTube'
+    when a like '%jellyfin%' then 'Médiathèque LEONE'
+    when a like '%canal%' then 'Canal+'
+    when a like '%crunchyroll%' then 'Crunchyroll'
+    when a like '%molotov%' then 'Molotov'
+    when a like '%twitch%' then 'Twitch'
+    when a like '%spotify%' then 'Spotify'
+    when a like '%vlc%' then 'VLC'
+    when a like '%kodi%' or a like '%xbmc%' then 'Kodi'
+    when a like '%fully%' then 'Écran LEONE'
+    when a like '%chrome%' or a like '%browser%' or a like '%webview%' then 'Navigateur'
+    when a ~ '(launcher|systemui|settings|setupwizard|screensaver|dream|packageinstaller|^android$)' then 'Menu'
+    else 'Autre' end
+  from (select lower(coalesce(p_app, '')) as a) x;
+$$;
+
+-- régie : signe de vie (état jusqu'à 1500 caractères) ; les commandes partent avec leur origine
+create or replace function public.cinema_regie_poll(p_key text, p_status text default '', p_done jsonb default '[]'::jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare cmds jsonb;
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  update cinema_regie set last_seen = now(), status = left(coalesce(p_status, ''), 1500) where id;
+  if exists (select 1 from cinema_polls where status = 'open' and closes_at <= now()) then perform public.cinema_polls_close(); end if;
+  begin perform public.cinema_auto_tick(false); exception when undefined_function then null; end;
+  if jsonb_typeof(p_done) = 'array' then
+    update cinema_commands c set done_at = now(), ok = coalesce((d->>'ok')::boolean, true), result = left(coalesce(d->>'msg', ''), 200)
+      from jsonb_array_elements(p_done) d
+     where d ? 'id' and c.id = (d->>'id')::bigint and c.done_at is null;
+  end if;
+  with t as (
+    update cinema_commands set taken_at = now()
+     where taken_at is null and created_at > now() - interval '2 minutes'
+    returning id, cmd, arg, src)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'cmd', cmd, 'arg', arg, 'src', src) order by id), '[]'::jsonb) into cmds from t;
+  return jsonb_build_object('commands', cmds, 'now', now());
+end;
+$$;
+
+-- 🔴 salle en cours de visionnage : + titre (si la régie l'autorise), position, durée prévue
+create or replace function public.cinema_salle_live()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare r record; s jsonb; app text; lbl text; res jsonb;
+begin
+  select last_seen, status into r from cinema_regie where id;
+  if r.last_seen is null or r.last_seen < now() - interval '90 seconds' then
+    return jsonb_build_object('live', false, 'online', false);
+  end if;
+  begin s := r.status::jsonb; exception when others then s := '{}'::jsonb; end;
+  if jsonb_typeof(s) <> 'object' or coalesce(s->>'adb', 'false') <> 'true' or coalesce(s->>'screen', '') <> 'Awake' then
+    return jsonb_build_object('live', false, 'online', true);
+  end if;
+  app := lower(coalesce(s->>'app', ''));
+  lbl := public.cinema_app_label(app);
+  -- menu du projecteur ou écran d'accueil LEONE : salle allumée mais libre
+  if app = '' or lbl in ('Menu', 'Écran LEONE') then
+    return jsonb_build_object('live', false, 'online', true, 'awake', true);
+  end if;
+  res := jsonb_build_object('live', true, 'online', true, 'app', nullif(lbl, 'Autre'),
+    'paused', coalesce(s->>'play', '') ilike '%pause%', 'seance', s ? 'live', 'at', r.last_seen);
+  if s ? 't' and coalesce(s->>'pt', '1') <> '0' then
+    res := res || jsonb_build_object('title', left(s->>'t', 90));
+    if coalesce(s->>'pos', '') ~ '^[0-9]{1,6}$' then res := res || jsonb_build_object('pos', (s->>'pos')::int); end if;
+  end if;
+  if coalesce(s->>'dur', '') ~ '^[0-9]{1,6}$' then res := res || jsonb_build_object('dur', (s->>'dur')::int); end if;
+  return res;
+end;
+$$;
+revoke all on function public.cinema_salle_live() from public;
+grant execute on function public.cinema_salle_live() to anon, authenticated;
+
+-- 📊 utilisation de la salle : secondes d'allumage par jour, heure et appli (envoyées par la régie)
+create table if not exists public.cinema_usage (
+  day  date not null,
+  hour smallint not null check (hour between 0 and 23),
+  app  text not null check (app ~ '^[A-Za-z0-9_.]{1,120}$'),
+  sec  int not null default 0 check (sec between 0 and 3600),
+  primary key (day, hour, app)
+);
+alter table public.cinema_usage enable row level security;
+revoke all on public.cinema_usage from anon, authenticated;
+
+create or replace function public.cinema_regie_usage(p_key text, p_rows jsonb)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int := 0; d jsonb;
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 500 then raise exception 'INVALID'; end if;
+  for d in select * from jsonb_array_elements(p_rows) loop
+    if coalesce(d->>'d', '') !~ '^\d{4}-\d{2}-\d{2}$' or coalesce(d->>'h', '') !~ '^\d{1,2}$'
+       or coalesce(d->>'app', '') !~ '^[A-Za-z0-9_.]{1,120}$' or coalesce(d->>'s', '') !~ '^\d{1,6}$' then continue; end if;
+    if (d->>'d')::date not between current_date - 30 and current_date + 1 or (d->>'h')::int > 23 then continue; end if;
+    insert into cinema_usage (day, hour, app, sec) values ((d->>'d')::date, (d->>'h')::int, d->>'app', least(3600, (d->>'s')::int))
+      on conflict (day, hour, app) do update set sec = least(3600, cinema_usage.sec + excluded.sec);
+    n := n + 1;
+  end loop;
+  delete from cinema_usage where day < current_date - 400;
+  return n;
+end;
+$$;
+revoke all on function public.cinema_regie_usage(text, jsonb) from public;
+grant execute on function public.cinema_regie_usage(text, jsonb) to anon, authenticated;
+
+-- public : chiffres agrégés seulement (jamais qui regarde)
+create or replace function public.cinema_usage_stats(p_days int default 30)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare dd int := greatest(7, least(coalesce(p_days, 30), 365));
+begin
+  return (with u as (
+      select day, hour, public.cinema_app_label(app) as lbl, sec from cinema_usage where day > current_date - dd)
+    select jsonb_build_object(
+      'days', dd,
+      'hours', round(coalesce(sum(sec), 0) / 3600.0, 1),
+      'activeDays', count(distinct day),
+      'apps', coalesce((select jsonb_agg(jsonb_build_object('app', lbl, 'h', h) order by h desc) from (
+          select lbl, round(sum(sec) / 3600.0, 1) as h from u where lbl not in ('Menu', 'Écran LEONE') group by lbl having sum(sec) >= 360) a), '[]'::jsonb),
+      'dow', coalesce((select jsonb_agg(jsonb_build_object('d', dw, 'h', h) order by dw) from (
+          select extract(isodow from day)::int as dw, round(sum(sec) / 3600.0, 1) as h from u group by 1) w), '[]'::jsonb),
+      'hour', coalesce((select jsonb_agg(jsonb_build_object('hr', hour, 'h', h) order by hour) from (
+          select hour, round(sum(sec) / 3600.0, 1) as h from u group by hour) x), '[]'::jsonb))
+    from u);
+end;
+$$;
+revoke all on function public.cinema_usage_stats(int) from public;
+grant execute on function public.cinema_usage_stats(int) to anon, authenticated;
+
+-- 📱 télécommande des résidents : la régie dépose l'empreinte du code affiché sur le projecteur (vide = désactivée)
+create or replace function public.cinema_regie_remote(p_key text, p_code text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_key is null or length(p_key) < 32 or not exists (select 1 from cinema_regie where key_hash = public.leone_hash('regie:' || p_key)) then
+    raise exception 'AUTH';
+  end if;
+  if coalesce(p_code, '') = '' then
+    update cinema_regie set remote_hash = null, remote_until = null where id;
+  elsif p_code ~ '^\d{6}$' then
+    update cinema_regie set remote_hash = public.leone_hash('remote:' || p_code), remote_until = now() + interval '6 hours',
+      remote_fail = 0 where id;
+  else
+    raise exception 'INVALID';
+  end if;
+  return true;
+end;
+$$;
+revoke all on function public.cinema_regie_remote(text, text) from public;
+grant execute on function public.cinema_regie_remote(text, text) to anon, authenticated;
+
+-- vérifie le code (10 essais ratés → bloqué 15 min pour tout le monde) ; renvoie '' si bon, sinon le motif
+-- (pas d'exception : le compteur d'essais ratés doit rester enregistré)
+create or replace function public.cinema_remote_check(p_code text)
+returns text language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  select * into r from cinema_regie where id for update;
+  if r.remote_fail >= 10 and r.remote_fail_at > now() - interval '15 minutes' then return 'LOCKED'; end if;
+  if r.last_seen is null or r.last_seen < now() - interval '60 seconds' then return 'OFFLINE'; end if;
+  if r.remote_hash is null or r.remote_until < now() then return 'NO_REMOTE'; end if;
+  if coalesce(p_code, '') !~ '^\d{6}$' or public.leone_hash('remote:' || p_code) <> r.remote_hash then
+    update cinema_regie set remote_fail = case when remote_fail_at > now() - interval '15 minutes' then remote_fail + 1 else 1 end,
+      remote_fail_at = now() where id;
+    return 'BAD_CODE';
+  end if;
+  return '';
+end;
+$$;
+revoke all on function public.cinema_remote_check(text) from public;
+revoke all on function public.cinema_remote_check(text) from anon, authenticated;
+
+create or replace function public.cinema_remote(p_code text, p_cmd text, p_arg text default '')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare a text := coalesce(p_arg, ''); rid bigint; err text;
+begin
+  err := public.cinema_remote_check(p_code);
+  if err <> '' then return jsonb_build_object('error', err); end if;
+  if p_cmd not in ('playpause', 'stop', 'rewind', 'forward', 'up', 'down', 'left', 'right', 'ok', 'back', 'home', 'menu',
+                   'volup', 'voldown', 'mute', 'unmute', 'sleep', 'app') then raise exception 'INVALID'; end if;
+  if p_cmd = 'app' and a not in ('disney', 'netflix', 'prime', 'youtube') then raise exception 'INVALID'; end if;
+  if p_cmd <> 'app' then a := ''; end if;
+  if (select count(*) from cinema_commands where src = 'remote' and created_at > now() - interval '1 minute') >= 40 then
+    return jsonb_build_object('error', 'RATE');
+  end if;
+  delete from cinema_commands where created_at < now() - interval '1 day';
+  insert into cinema_commands (cmd, arg, src) values (p_cmd, a, 'remote') returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+revoke all on function public.cinema_remote(text, text, text) from public;
+grant execute on function public.cinema_remote(text, text, text) to anon, authenticated;
+
+-- état pour la télécommande (avec le bon code seulement) + résultat d'une commande envoyée
+create or replace function public.cinema_remote_state(p_code text, p_id bigint default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare s jsonb; res jsonb; c record; err text;
+begin
+  err := public.cinema_remote_check(p_code);
+  if err <> '' then return jsonb_build_object('error', err); end if;
+  begin s := (select status from cinema_regie where id)::jsonb; exception when others then s := '{}'::jsonb; end;
+  res := jsonb_build_object('ok', true, 'screen', s->>'screen', 'app', public.cinema_app_label(s->>'app'),
+    'vol', s->'vol', 'max', s->'max', 'muted', s->'muted', 'play', s->>'play', 'seance', s ? 'live',
+    'title', case when coalesce(s->>'pt', '1') <> '0' then s->>'t' end);
+  if p_id is not null then
+    select done_at, ok, result into c from cinema_commands where id = p_id and src = 'remote';
+    if found then res := res || jsonb_build_object('cmd', jsonb_build_object('done', c.done_at is not null, 'ok', c.ok, 'msg', c.result)); end if;
+  end if;
+  return res;
+end;
+$$;
+revoke all on function public.cinema_remote_state(text, bigint) from public;
+grant execute on function public.cinema_remote_state(text, bigint) to anon, authenticated;

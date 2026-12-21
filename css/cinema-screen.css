@@ -209,3 +209,19 @@ img.cs-media { animation: cs-kb 12s ease-out both; }
   100% { transform: translate(var(--dx, 0), -105vh) scale(.9) rotate(12deg); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cs-quiz-bar i { animation: none; } .cs-react span { animation-duration: 2s; } }
+
+/* 📱 télécommande des résidents (code donné par la régie) */
+.cs-qrs { display: flex; align-items: flex-end; gap: 40px; }
+.cs-qr.cs-remote { grid-template-columns: auto auto; align-items: center; justify-items: start; text-align: left; gap: 18px; }
+.cs-remote span { display: grid; gap: 2px; font-size: 22px; min-width: 200px; }
+.cs-remote strong { font-size: 28px; color: var(--gold); }
+.cs-remote em { font-style: normal; font-family: var(--f-mono); font-size: 30px; letter-spacing: .08em; }
+.cs-empty .cs-qrs { align-items: center; }
+.cs-lobby.is-tight .cs-info { gap: 14px; }
+.cs-lobby.is-tight .cs-title { font-size: 88px; }
+.cs-lobby.is-tight .cs-time { font-size: 80px; }
+.cs-lobby.is-tight .cs-day { font-size: 42px; }
+.cs-lobby.is-tight .cs-syn { font-size: 27px; -webkit-line-clamp: 2; }
+.cs-lobby.is-tight .cs-chips { font-size: 24px; gap: 10px; }
+.cs-lobby.is-tight .cs-count { font-size: 32px; }
+.cs-lobby.is-tight .cs-count strong { font-size: 44px; }

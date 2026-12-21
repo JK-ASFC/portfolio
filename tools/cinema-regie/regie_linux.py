@@ -4,7 +4,13 @@
 Même rôle et même protocole que regie.ps1 (Windows) :
   • à « début du film − avant-séance » : ouvre l'avant-séance LEONE sur le projecteur ;
   • à l'heure du film : lance le film sur la plateforme (Disney+, Netflix, Prime Video, YouTube) ;
-  • exécute les boutons de la télécommande du site (Organiser → Régie).
+  • exécute les boutons de la télécommande du site (Organiser → Régie) et ceux de la
+    télécommande des résidents (code affiché sur l'écran d'accueil du projecteur) ;
+  • allume le projecteur quelques minutes avant une séance (Wake-on-LAN s'il dort) ;
+  • met le projecteur en veille s'il reste inutilisé (30 min) ou la nuit (après 2 h) ;
+  • affiche l'écran d'accueil LEONE quand le projecteur reste sur le menu (10 min) ;
+  • compte les heures d'allumage (rappel d'entretien) et l'utilisation par appli (statistiques du site) ;
+  • retrouve tout seul le port du « Débogage sans fil » quand il change (mDNS, puis scan nmap).
 
 Il lit le même fichier regie.config.json (à côté du script, ou chemin donné par --config
 ou par la variable LEONE_REGIE_CONFIG) et garde sa mémoire dans regie.state.json.
@@ -23,6 +29,8 @@ adb : paquet Debian « adb » (sudo apt install adb), ou chemin dans "adbPath".
 Capture d'écran : réduite en JPEG avec python3-pil ou ImageMagick s'ils sont présents.
 """
 import argparse
+import random
+import threading
 import base64
 import hashlib
 import json
@@ -90,6 +98,27 @@ class Regie:
         self.pending_film = None
         self.last_adupd = 0.0
         self.done = {}
+        # nouveautés : veille auto, écran d'accueil, compteur d'heures, statistiques, télécommande résidents
+        self.stats_path = os.path.join(os.path.dirname(config_path), "regie.stats.json")
+        self.stats = {"awake": 0.0, "maint": 0.0, "pend": {}}
+        try:
+            with open(self.stats_path, encoding="utf-8") as f:
+                self.stats.update(json.load(f) or {})
+        except (OSError, ValueError):
+            pass
+        self.idle_since = None
+        self.lobby_auto = False
+        self.last_track = None
+        self.last_usage_push = 0.0
+        self.adb_lost_since = None
+        self.conn_alert = None
+        self.last_scan = 0.0
+        self.last_ping = (0.0, False)
+        self.prev_screen = None
+        self.remote_code = None
+        self.remote_at = 0.0
+        self.remote_sent = None
+        self.waking = False
         if os.path.exists(self.state_path):
             try:
                 with open(self.state_path, encoding="utf-8-sig") as f:
@@ -115,6 +144,14 @@ class Regie:
         self.auto_sleep = bool(o("autoSleep", True))
         self.end_screen_min = int(o("endScreenMinutes", 3))
         self.adblock_on = bool(o("adBlock", True))
+        self.idle_sleep_min = int(o("idleSleepMinutes", 30))       # 0 = jamais
+        self.lobby_after_min = int(o("lobbyAfterMinutes", 10))     # 0 = jamais
+        self.night_hour = int(o("nightSleepHour", 2))              # -1 = jamais
+        self.night_idle_min = int(o("nightIdleMinutes", 10))
+        self.maint_hours = int(o("maintenanceHours", 300))         # 0 = pas de rappel
+        self.wake_before_min = int(o("wakeBeforeMinutes", 3))      # -1 = pas d'allumage auto
+        self.public_title = bool(o("publicTitle", True))           # titre visible dans le bandeau du site
+        self.resident_remote = bool(o("residentRemote", True))     # télécommande des résidents (code à l'écran)
         self.pkg = {"disney": "com.disney.disneyplus", "netflix": "com.netflix.ninja",
                     "prime": "com.amazon.amazonvideo.livingroom", "youtube": "com.google.android.youtube.tv", "other": ""}
         self.pkg.update({k: str(v) for k, v in (self.cfg.get("packages") or {}).items()})
@@ -170,6 +207,32 @@ class Regie:
                     return int(m.group(1))
         return None
 
+    def projector_pings(self):
+        """Le projecteur répond-il au ping ? (résultat gardé 60 s)"""
+        at, res = self.last_ping
+        if time.time() - at < 60:
+            return res
+        try:
+            r = subprocess.run(["ping", "-c", "1", "-W", "1", self.projector_ip], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=5)
+            res = r.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            res = False
+        self.last_ping = (time.time(), res)
+        return res
+
+    def scan_ports(self):
+        """Ports TCP ouverts du projecteur entre 30000 et 49999 (le « Débogage sans fil » en choisit un au hasard)."""
+        nm = shutil.which("nmap")
+        if not nm:
+            return []
+        try:
+            r = subprocess.run([nm, "-n", "-Pn", "-T4", "--min-rate", "3000", "-p", "30000-49999", "--open", "-oG", "-",
+                                self.projector_ip], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=90)
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+        return [int(x) for x in re.findall(r"(\d+)/open/tcp", r.stdout.decode("utf-8", "replace"))][:6]
+
     def try_connect(self, serial):
         out = self.adb(["connect", serial], timeout=20)
         if "connected" not in out:
@@ -198,6 +261,18 @@ class Regie:
                 r = self.try_connect(self.serial)
                 if r == "OK":
                     self.save_cfg_value("adbPort", port)
+            # mDNS muet : si le projecteur répond au ping, on cherche le port nous-mêmes (au plus toutes les 5 min)
+            if r not in ("OK", "UNAUTHORIZED") and time.time() - self.last_scan > 300 and self.projector_pings():
+                self.last_scan = time.time()
+                for port in self.scan_ports():
+                    serial = "%s:%s" % (self.projector_ip, port)
+                    if serial == self.serial:
+                        continue
+                    if self.try_connect(serial) == "OK":
+                        log("Débogage sans fil : port retrouvé par scan (%s)" % port, "Cyan")
+                        self.serial, r = serial, "OK"
+                        self.save_cfg_value("adbPort", port)
+                        break
         if r == "OK":
             log("Projecteur connecté (%s)" % self.serial, "Green")
             return True
@@ -484,7 +559,10 @@ class Regie:
         raise RuntimeError("toutes les parties ont déjà été lancées")
 
     def show_lobby(self):
-        self.open_url(self.site_url + "cinema.html", self.browser)
+        u = self.site_url + "cinema.html"
+        if self.resident_remote and self.remote_code:
+            u += "#lobby/" + self.remote_code
+        self.open_url(u, self.browser)
         log("🖥️  Écran « Prochaine séance »", "Cyan")
 
     def run_test(self, s):
@@ -587,12 +665,18 @@ class Regie:
     STATE_NAMES = {0: "aucun", 1: "arrêt", 2: "pause", 3: "lecture", 6: "chargement", 7: "erreur", 8: "connexion"}
 
     def get_playback(self):
-        o = self.shell("dumpsys media_session | grep -E 'package=|active=|state=PlaybackState'")
-        best = cur = None
+        o = self.shell("dumpsys media_session | grep -E 'package=|active=|state=PlaybackState|metadata:'; echo UPTIME; cat /proc/uptime")
+        up = None
+        if "UPTIME" in o:
+            o, _, tail = o.partition("UPTIME")
+            m = re.search(r"([0-9.]+)", tail)
+            up = float(m.group(1)) * 1000 if m else None
+        sessions, cur = [], None
         for line in o.splitlines():
             m = re.match(r"^\s*package=([a-zA-Z0-9_.]+)", line)
             if m:
-                cur = {"pkg": m.group(1), "active": False, "state": -1, "pos": 0}
+                cur = {"pkg": m.group(1), "active": False, "state": -1, "pos": 0, "title": ""}
+                sessions.append(cur)
                 continue
             if not cur:
                 continue
@@ -602,9 +686,21 @@ class Regie:
             if m:
                 cur["state"] = int(m.group(1))
                 cur["pos"] = int(m.group(2))
-                if (not best or (cur["state"] == 3 and best["state"] != 3)
-                        or (cur["active"] and not best["active"] and best["state"] != 3)):
-                    best = dict(cur)
+                mu = re.search(r"speed=(-?[0-9.]+), updated=(\d+)", line)
+                if mu and up and cur["state"] == 3:   # position extrapolée jusqu'à maintenant
+                    cur["pos"] += int(max(0.0, up - int(mu.group(2))) * float(mu.group(1)))
+            m = re.search(r"metadata: size=\d+, description=(.*)$", line)
+            if m:
+                d = m.group(1).strip()
+                t = re.split(r", (?=[^,]*, [^,]*$)", d)[0] if d.count(", ") >= 2 else d.split(", ")[0]
+                cur["title"] = "" if t in ("null", "") else t[:120]
+        best = None
+        for cur in sessions:
+            if cur["state"] < 0:
+                continue
+            if (not best or (cur["state"] == 3 and best["state"] != 3)
+                    or (cur["active"] and not best["active"] and best["state"] != 3)):
+                best = dict(cur)
         return best
 
     def get_device_state(self):
@@ -621,7 +717,160 @@ class Regie:
         pb = self.get_playback()
         if pb:
             st["play"] = self.STATE_NAMES.get(pb["state"]) or "état %d" % pb["state"]
+            st["pstate"] = pb["state"]
+            st["ppkg"] = pb["pkg"]
+            if pb.get("title") and pb["pkg"] != self.browser:
+                st["title"] = pb["title"]
+                if pb["pos"] > 0:
+                    st["pos"] = int(pb["pos"] // 1000)
         return st
+
+    # ------------------------------------------------------------ veille auto, écran d'accueil, heures, statistiques
+    IDLE_APPS = re.compile(r"launcher|systemui|settings|setupwizard|screensaver|dream|^android$")
+
+    def _save_stats(self):
+        try:
+            tmp = self.stats_path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.stats, f, ensure_ascii=False)
+            os.replace(tmp, self.stats_path)
+        except OSError as e:
+            log("Statistiques non enregistrées : %s" % e, "Yellow")
+
+    def maint_due(self):
+        return self.maint_hours > 0 and (self.stats["awake"] - self.stats["maint"]) >= self.maint_hours * 3600
+
+    def track(self, dev):
+        """Toutes les ~10 s : heures d'allumage + temps passé par appli (envoyé au site toutes les 5 min)."""
+        t = time.time()
+        dt = 0.0 if self.last_track is None else min(60.0, t - self.last_track)
+        self.last_track = t
+        if dev.get("screen") == "Awake" and dt > 0:
+            before = self.maint_due()
+            self.stats["awake"] += dt
+            app = str(dev.get("app") or "inconnu")[:120]
+            k = "%s|%s" % (datetime.now().strftime("%Y-%m-%d|%H"), app)
+            self.stats["pend"][k] = self.stats["pend"].get(k, 0) + dt
+            if not before and self.maint_due():
+                log("🧽 Entretien conseillé : %d h d'allumage depuis le dernier (dépoussiérer la grille, le filtre et l'objectif)"
+                    % (self.maint_hours), "Yellow")
+        if t - self.last_usage_push >= 300:
+            self.last_usage_push = t
+            self.push_usage()
+            self._save_stats()
+
+    def push_usage(self):
+        pend = self.stats.get("pend") or {}
+        rows = []
+        for k, sec in list(pend.items())[:400]:
+            try:
+                d, h, app = k.split("|", 2)
+            except ValueError:
+                pend.pop(k, None)
+                continue
+            if sec >= 1:
+                rows.append({"d": d, "h": int(h), "app": app, "s": int(round(sec))})
+        if not rows:
+            return
+        try:
+            self.api_rpc("cinema_regie_usage", {"p_key": self.regie_key, "p_rows": rows})
+            for r in rows:
+                pend.pop("%s|%02d|%s" % (r["d"], r["h"], r["app"]), None)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:   # fonction pas encore installée sur le site : on garde 7 jours max
+                lim = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
+                for k in [k for k in pend if k < lim]:
+                    pend.pop(k, None)
+        except Exception:
+            pass
+
+    def soon_session(self, sessions, t, margin_min=30):
+        for x in sessions:
+            st = self.start_of(x)
+            pre = int(x.get("preshow_min") or 0)
+            end = st + timedelta(minutes=int(x.get("duration_min") or 0) + 30)
+            if st - timedelta(minutes=pre + margin_min) <= t <= end:
+                return x
+        return None
+
+    def idle_tick(self, t, ok, dev, sessions):
+        """Projecteur allumé mais inutilisé : écran d'accueil LEONE, puis veille ; la nuit, veille plus tôt."""
+        if not ok or dev.get("screen") != "Awake":
+            self.idle_since, self.lobby_auto = None, False
+            return
+        app = str(dev.get("app") or "")
+        ps = dev.get("pstate")
+        on_menu = bool(self.IDLE_APPS.search(app))
+        on_lobby = app == self.browser and self.lobby_auto
+        paused = ps in (0, 1, 2, 7) and dev.get("ppkg") == app
+        idle = on_menu or on_lobby or paused or (app == self.browser and ps != 3)
+        if not idle or ps == 3:
+            self.idle_since = None
+            if app != self.browser:
+                self.lobby_auto = False
+            return
+        if self.live or self.pending_film or self.sleep_at or self.soon_session(sessions, t):
+            self.idle_since = None
+            return
+        if not self.idle_since:
+            self.idle_since = t
+            return
+        mins = (t - self.idle_since).total_seconds() / 60
+        night = self.night_hour >= 0 and self.night_hour <= t.astimezone().hour < 7
+        if (self.idle_sleep_min > 0 and mins >= self.idle_sleep_min) or (night and mins >= self.night_idle_min):
+            self.key("KEYCODE_SLEEP")
+            log("🌙 Veille automatique : projecteur inutilisé depuis %d min%s" % (mins, " (nuit)" if night else ""), "Cyan")
+            self.idle_since, self.lobby_auto = None, False
+            return
+        if on_menu and self.lobby_after_min > 0 and mins >= self.lobby_after_min and not self.lobby_auto:
+            self.lobby_auto = True
+            self.show_lobby()
+            log("🖥️  Projecteur sur le menu depuis %d min : écran d'accueil LEONE" % mins, "Cyan")
+
+    def remote_tick(self, ok, dev):
+        """Code de la télécommande des résidents : nouveau à chaque allumage (et toutes les 6 h), effacé à la mise en veille."""
+        if not self.resident_remote:
+            return
+        awake = ok and dev.get("screen") == "Awake"
+        if awake and (self.prev_screen != "Awake" or not self.remote_code or time.time() - self.remote_at > 6 * 3600):
+            self.remote_code = "%06d" % random.SystemRandom().randrange(1000000)
+            self.remote_at = time.time()
+        if not awake and self.prev_screen == "Awake":
+            self.remote_code = None
+        self.prev_screen = dev.get("screen") if ok else None
+        want = self.remote_code or ""
+        if want != self.remote_sent:
+            try:
+                self.api_rpc("cinema_regie_remote", {"p_key": self.regie_key, "p_code": want})
+                self.remote_sent = want
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    self.remote_sent = want   # fonction absente du site : on n'insiste pas
+            except Exception:
+                pass
+
+    def conn_tick(self, ok):
+        """Projecteur allumé (il répond au ping) mais régie déconnectée depuis 3 min : alerte dans Organiser."""
+        if ok:
+            if self.conn_alert:
+                log("✓ Régie reconnectée au projecteur", "Green")
+            self.adb_lost_since, self.conn_alert = None, None
+            return
+        if not self.adb_lost_since:
+            self.adb_lost_since = time.time()
+        if not self.conn_alert and time.time() - self.adb_lost_since > 180 and self.projector_pings():
+            self.conn_alert = {"msg": "Le projecteur est allumé mais la régie ne s'y connecte plus : vérifie que « Débogage sans fil » est activé (Options pour les développeurs).",
+                               "at": datetime.now().strftime("%H:%M")}
+            log("🚨 " + self.conn_alert["msg"], "Red")
+
+    def _bg_wake(self, title):
+        try:
+            log("⏰ Séance « %s » bientôt : allumage du projecteur" % title, "Cyan")
+            log("  ↳ " + self.wake(), "Green")
+        except Exception as e:
+            log("  ↳ allumage impossible : %s" % e, "Yellow")
+        finally:
+            self.waking = False
 
     def launch_app(self, name):
         if name == "browser":
@@ -908,8 +1157,23 @@ class Regie:
               "up": "haut", "down": "bas", "left": "gauche", "right": "droite", "ok": "OK", "back": "retour",
               "home": "accueil", "menu": "menu", "wake": "allumé", "sleep": "veille"}
 
+    REMOTE_OK = {"playpause", "stop", "rewind", "forward", "up", "down", "left", "right", "ok", "back", "home", "menu",
+                 "volup", "voldown", "mute", "unmute", "sleep", "app"}
+    REMOTE_SHOW = {"playpause", "volup", "voldown", "mute", "unmute"}
+
     def run_command(self, c, ok, nxt):
         cmd, arg = c.get("cmd"), c.get("arg")
+        if c.get("src") == "remote":
+            if not self.resident_remote or cmd not in self.REMOTE_OK:
+                raise RuntimeError("télécommande des résidents désactivée pour ce bouton")
+            if (self.live or self.pending_film) and cmd not in self.REMOTE_SHOW:
+                raise RuntimeError("séance du programme en cours : seuls le son et la pause sont permis")
+            if cmd == "app" and arg not in ("disney", "netflix", "prime", "youtube"):
+                raise RuntimeError("appli non permise")
+        if cmd == "maintdone":
+            self.stats["maint"] = self.stats["awake"]
+            self._save_stats()
+            return "entretien noté (%d h d'allumage au total)" % (self.stats["awake"] // 3600)
         if cmd != "wake":
             if not ok:
                 ok = self.ensure_connected(force=True)
@@ -991,6 +1255,16 @@ class Regie:
                         start = self.start_of(s)
                         pre_min = int(s.get("preshow_min") or 0)
                         pre = start - timedelta(minutes=pre_min)
+                        # allumage automatique quelques minutes avant l'avant-séance (ou le film)
+                        wk = pre - timedelta(minutes=max(0, self.wake_before_min))
+                        if self.wake_before_min >= 0 and wk <= t < start and not self.is_done("wake:%s" % s["id"]):
+                            self.mark("wake:%s" % s["id"])
+                            if not ok and not self.waking:
+                                self.waking = True
+                                threading.Thread(target=self._bg_wake, args=(s.get("title"),), daemon=True).start()
+                            elif ok and dev.get("screen") not in (None, "Awake"):
+                                self.key("KEYCODE_WAKEUP")
+                                log("⏰ Séance « %s » bientôt : projecteur réveillé" % s.get("title"), "Cyan")
                         if ok and pre_min > 0 and pre <= t < start - timedelta(seconds=30) and not self.is_done("pre:%s" % s["id"]):
                             self.start_preshow(s, False)
                             self.mark("pre:%s" % s["id"])
@@ -1035,10 +1309,29 @@ class Regie:
                     dev = self.get_device_state() if ok else {"adb": False}
                     if ok and not self.projector_mac():
                         self.learn_mac()
-                info = {"v": 2, "adb": bool(ok), "port": self.serial.split(":")[-1]}
+                    self.conn_tick(ok)
+                    self.track(dev)
+                    self.remote_tick(ok, dev)
+                    self.idle_tick(t, ok, dev, sessions)
+                info = {"v": 3, "adb": bool(ok), "port": self.serial.split(":")[-1]}
                 for k in ("screen", "app", "vol", "max", "muted", "play"):
                     if k in dev:
                         info[k] = dev[k]
+                if dev.get("title"):
+                    info["t"] = dev["title"][:90]
+                    if not self.public_title:
+                        info["pt"] = 0
+                    if "pos" in dev:
+                        info["pos"] = dev["pos"]
+                if self.live:
+                    info["dur"] = int(self.live["part"]["duration"]) * 60
+                info["hrs"] = int(self.stats["awake"] // 3600)
+                if self.maint_due():
+                    info["maint"] = int((self.stats["awake"] - self.stats["maint"]) // 3600)
+                if self.remote_code:
+                    info["rc"] = self.remote_code
+                if self.idle_since and not self.live:
+                    info["idle"] = int((t - self.idle_since).total_seconds() // 60)
                 if nxt:
                     info["next"] = "%s %s" % (nxt.get("title"), self.start_of(nxt).strftime("%d/%m %H:%M"))
                     np_ = self.get_plan(nxt)
@@ -1050,9 +1343,10 @@ class Regie:
                     info["test"] = self.pending_film["at"].strftime("%H:%M:%S")
                 if self.live:
                     info["live"] = "%d/%d %s · %d min vues" % (self.live["part"]["i"] + 1, self.live["part"]["n"], self.live["part"]["title"], self.live["played"] // 60)
-                if self.alert:
-                    info["alert"] = self.alert["msg"]
-                    info["alertAt"] = self.alert["at"]
+                al = self.alert or self.conn_alert
+                if al:
+                    info["alert"] = al["msg"]
+                    info["alertAt"] = al["at"]
                 if self.sleep_at:
                     info["sleepAt"] = self.sleep_at.strftime("%H:%M")
                 r = self.api_rpc("cinema_regie_poll", {"p_key": self.regie_key,

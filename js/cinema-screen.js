@@ -111,6 +111,9 @@
   let lobbyList = [], lobbyTick = 0;
   async function lobby() {
     keepAwake();
+    // 📱 code de la télécommande des résidents (donné par la régie dans l'adresse : #lobby/123456)
+    const rcode = (/^#lobby\/(\d{6})$/.exec(location.hash) || [])[1];
+    const remoteQR = () => (rcode ? `<div class="cs-qr is-small cs-remote">${qr(SITE + "#/telecommande/" + rcode)}<span><strong>📱 Télécommande</strong>Scanne-moi · code <em>${rcode.replace(/(\d{3})(\d{3})/, "$1 $2")}</em></span></div>` : "");
     let rot = 0, shown = null, books = {};
     const load = async () => {
       try { lobbyList = await Store.cinemaList({ sinceHours: 8 }); } catch (e) { /* garde l'ancienne liste */ }
@@ -128,7 +131,7 @@
       shown = cur;
       if (!cur) {
         stage.innerHTML = `<div class="cs-lobby cs-empty">${logo(true)}<h1>Prochaines séances bientôt</h1><p>Upcoming screenings soon</p>
-          <div class="cs-qr">${qr(SITE + "#/cinema")}<span>Le programme sur le site · Programme on the website</span></div></div>`;
+          <div class="cs-qrs"><div class="cs-qr">${qr(SITE + "#/cinema")}<span>Le programme sur le site · Programme on the website</span></div>${remoteQR()}</div></div>`;
         return;
       }
       const live = new Date(cur.startsAt).getTime() <= now;
@@ -166,12 +169,15 @@
           </main>
           <footer class="cs-foot">
             ${later.length ? `<div class="cs-later"><span class="cs-later-t">ENSUITE · LATER</span>${later.map((s) => `<span class="cs-later-i"><strong>${esc(hhmm(s.startsAt))}</strong> ${esc(dayFr(s.startsAt)[0])} · ${esc(s.title)}</span>`).join("")}</div>` : "<div></div>"}
-            <div class="cs-qr is-small cs-come">${qr(SITE + "#/cinema")}<span><strong>🙋 Je viens !</strong>Réserve ta place${seats ? `<em>${esc(seats)}</em>` : ""}</span></div>
+            <div class="cs-qrs">${remoteQR()}<div class="cs-qr is-small cs-come">${qr(SITE + "#/cinema")}<span><strong>🙋 Je viens !</strong>Réserve ta place${seats ? `<em>${esc(seats)}</em>` : ""}</span></div></div>
           </footer>
         </div>`;
       const fresh = stage.querySelector(".cs-bgtrailer");
       if (keep && fresh && keep.dataset.yt === fresh.dataset.yt) fresh.replaceWith(keep); // la bande-annonce continue
       C.bindPosters(stage);
+      // fiche trop haute (long synopsis, série…) : version compacte pour ne pas passer sous les QR codes du bas
+      const fe = stage.querySelector(".cs-feature"), inf = stage.querySelector(".cs-info");
+      if (fe && inf && inf.scrollHeight > fe.clientHeight + 4) stage.querySelector(".cs-lobby").classList.add("is-tight");
     }
     await load();
     setInterval(load, 60e3);
