@@ -27,7 +27,7 @@
       keyT: "Clé créée ! Télécharge le fichier et range-le dans le dossier de la régie (avec regie.ps1 et lancer-regie.bat).", keyOnce: "Ce bouton disparaît si tu quittes la page.",
       steps: ["Crée un dossier « Regie LEONE » sur le PC branché au même réseau que le projecteur.", "Télécharge dedans regie.ps1 et lancer-regie.bat (boutons ci-dessous).", "Génère une clé, puis télécharge regie.config.json dans le même dossier.", "Double-clique sur lancer-regie.bat : 5 = associer le projecteur (1re fois), 1 = vérifier, 2 = tester, 3 = démarrer, 4 = démarrage automatique avec Windows, 6 = allumer, 7 = veille.", "Pour allumer d'un double-clic depuis ton PC portable (sur le même réseau), mets allumer-projecteur.bat dans le même dossier et crée un raccourci sur le Bureau. De n'importe où, utilise 💡 Allumer ci-dessus (la régie doit tourner à la résidence)."],
       guide: "📖 Mode d'emploi complet", demo: "La régie demande la base partagée du site.",
-      labels: { screenshot: "Capture", endscreen: "Écran de fin", next: "Partie suivante", preshow: "Avant-séance", test: "Test 90 s", film: "Film", lobby: "Écran prochaine séance", playpause: "Lecture / pause", stop: "Stop", rewind: "Retour rapide", forward: "Avance rapide", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Retour", home: "Accueil", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Muet", unmute: "Son", wake: "Allumer", sleep: "Veille", app: "Appli", openurl: "Ouvrir" }
+      labels: { maintdone: "Entretien fait", screenshot: "Capture", endscreen: "Écran de fin", next: "Partie suivante", preshow: "Avant-séance", test: "Test 90 s", film: "Film", lobby: "Écran prochaine séance", playpause: "Lecture / pause", stop: "Stop", rewind: "Retour rapide", forward: "Avance rapide", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Retour", home: "Accueil", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Muet", unmute: "Son", wake: "Allumer", sleep: "Veille", app: "Appli", openurl: "Ouvrir" }
     },
     en: {
       title: "Cinema control room", on: "Controller connected", off: "Controller stopped", never: "never connected", ago: "{x} ago",
@@ -44,7 +44,7 @@
       keyT: "Key created! Download the file and put it in the controller folder (with regie.ps1 and lancer-regie.bat).", keyOnce: "This button disappears if you leave the page.",
       steps: ["Create a “Regie LEONE” folder on a PC on the same network as the projector.", "Download regie.ps1 and lancer-regie.bat into it (buttons below).", "Generate a key, then download regie.config.json into the same folder.", "Double-click lancer-regie.bat: 5 = pair the projector (first time), 1 = check, 2 = test, 3 = start, 4 = start with Windows, 6 = wake, 7 = sleep.", "To wake it with a double-click from your laptop (same network), put allumer-projecteur.bat in the same folder and make a desktop shortcut. From anywhere, use 💡 Wake above (the controller must be running at the residence)."],
       guide: "📖 Full guide", demo: "The controller needs the site's shared database.",
-      labels: { screenshot: "Screenshot", endscreen: "End screen", next: "Next part", preshow: "Pre-show", test: "90 s test", film: "Film", lobby: "Next screening screen", playpause: "Play / pause", stop: "Stop", rewind: "Rewind", forward: "Fast forward", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Back", home: "Home", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Mute", unmute: "Unmute", wake: "Wake", sleep: "Sleep", app: "App", openurl: "Open" }
+      labels: { maintdone: "Maintenance done", screenshot: "Screenshot", endscreen: "End screen", next: "Next part", preshow: "Pre-show", test: "90 s test", film: "Film", lobby: "Next screening screen", playpause: "Play / pause", stop: "Stop", rewind: "Rewind", forward: "Fast forward", up: "▲", down: "▼", left: "◀", right: "▶", ok: "OK", back: "Back", home: "Home", menu: "Menu", volup: "Volume +", voldown: "Volume −", volset: "Volume", mute: "Mute", unmute: "Unmute", wake: "Wake", sleep: "Sleep", app: "App", openurl: "Open" }
     }
   };
   const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : ""));
@@ -145,6 +145,10 @@
       </div>
       ${online && st.alert ? `<p class="notice rg-alert">🚨 <strong>${c.esc(st.alertAt || "")}</strong> ${c.esc(st.alert)}</p>` : ""}
       ${online && st.sleepAt ? `<p class="card-meta">🌙 ${c.esc(fill(L.sleepAt, { x: st.sleepAt }))}</p>` : ""}
+      ${online && st.t ? `<p class="card-meta">🎞️ ${c.esc(st.t)}${st.pos != null ? ` · ${c.esc(Math.floor(st.pos / 3600) + " h " + String(Math.floor(st.pos % 3600 / 60)).padStart(2, "0"))}` : ""}${st.pt === 0 ? (fr(c) ? " (titre masqué sur le site)" : " (title hidden on the site)") : ""}</p>` : ""}
+      ${online && st.idle != null ? `<p class="card-meta">💤 ${c.esc(fr(c) ? `Projecteur inutilisé depuis ${st.idle} min (écran d'accueil à 10 min, veille à 30 min)` : `Projector idle for ${st.idle} min (welcome screen at 10 min, sleep at 30 min)`)}</p>` : ""}
+      ${online && st.rc ? `<details class="rg-remote"><summary>📱 ${c.esc(fr(c) ? "Télécommande des résidents : code" : "Residents' remote: code")} <strong>${c.esc(String(st.rc).replace(/(\d{3})(\d{3})/, "$1 $2"))}</strong></summary><div class="rg-remote-qr">${window.LEONE_QR ? LEONE_QR.svg(siteBase() + "#/telecommande/" + st.rc, { dark: "#000", light: "#fff" }) : ""}<p class="card-meta">${c.esc(fr(c) ? "Affiché aussi sur l'écran d'accueil du projecteur. Il change à chaque allumage et s'efface à la mise en veille. Pendant une séance du programme, seuls le son et la pause répondent." : "Also shown on the projector's welcome screen. It changes every time the projector wakes and is cleared when it sleeps. During a scheduled screening, only sound and pause respond.")}</p></div></details>` : ""}
+      ${st.hrs != null ? `<p class="card-meta">⏱️ ${c.esc(fr(c) ? `${st.hrs} h d'allumage au total` : `${st.hrs} h switched on in total`)}${st.maint ? ` — <strong>🧽 ${c.esc(fr(c) ? `entretien conseillé (${st.maint} h depuis le dernier) : dépoussiérer la grille d'aération, le filtre et l'objectif` : `maintenance due (${st.maint} h since the last one): dust the vents, filter and lens`)}</strong> <button type="button" class="btn btn-sm" data-rg="maintdone">${c.esc(fr(c) ? "✓ Entretien fait" : "✓ Done")}</button>` : ""}</p>` : ""}
       ${!online ? `<p class="notice rg-warn">⚠️ ${c.esc(L.offHelp)}</p>` : st.legacy ? `<p class="notice rg-warn">ℹ️ ${c.esc(L.oldHelp)}</p>` : ""}
       ${st.test ? `<p class="card-meta">⚡ ${c.esc(fill(L.testAt, { x: st.test }))}</p>` : ""}`;
   }
@@ -169,7 +173,11 @@
     let reg = null;
     try { reg = await Store.regieStatus(); } catch (e) { return; }
     const a = document.getElementById("rgStatus"), b = document.getElementById("rgLog");
-    if (a) a.innerHTML = statusHTML(c, L, reg);
+    if (a) {
+      const open = !!a.querySelector(".rg-remote[open]");
+      a.innerHTML = statusHTML(c, L, reg);
+      const d = a.querySelector(".rg-remote"); if (d && open) d.open = true;
+    }
     if (b) b.innerHTML = logHTML(c, L, reg);
     const v = document.getElementById("rgVol"), out = document.getElementById("rgVolOut");
     if (v && lastVol && document.activeElement !== v) { v.max = lastVol.max; v.value = lastVol.vol; if (out) out.textContent = `${lastVol.vol} / ${lastVol.max}`; }

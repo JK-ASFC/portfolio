@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+# LEONE · outil de la passerelle (installé dans /usr/local/bin/leone par install.sh)
+# Tape « leone » tout seul pour voir la liste des commandes.
+set -uo pipefail
+
+PREFIX=/opt/leone
+DATA=/var/lib/leone
+RCFG="$DATA/regie/regie.config.json"
+HCFG="$PREFIX/hub/config.json"
+REGIE="$PREFIX/regie/regie_linux.py"
+HUB="$PREFIX/hub/leone_printer_hub.py"
+
+vert() { printf '\033[32m%s\033[0m\n' "$*"; }
+jaune() { printf '\033[33m%s\033[0m\n' "$*"; }
+rouge() { printf '\033[31m%s\033[0m\n' "$*"; }
+titre() { printf '\n\033[1;36m== %s ==\033[0m\n' "$*"; }
+root() { [ "$(id -u)" -eq 0 ] || { rouge "Cette commande doit être lancée en root."; exit 1; }; }
+en_leone() { runuser -u leone -- env HOME="$DATA" LEONE_REGIE_CONFIG="$RCFG" PYTHONIOENCODING=utf-8 "$@"; }
+
+aide() {
+  cat <<'EOF'
+LEONE · passerelle de la résidence
+
+  leone etat            services, réseau, adresse IP
+  leone journal [regie|hub]   les derniers messages (Ctrl+C pour quitter)
+  leone verifier        teste la régie (site, clé, projecteur) et le hub (imprimante, page de scan)
+  leone regie           menu de la régie (tester, associer le projecteur, allumer, veille…)
+  leone cle-regie [fichier]   importe regie.config.json téléchargé sur le site (ou colle la clé)
+  leone cle-hub         colle la clé du hub (Organiser → 🖨️ Imprimante)
+  leone wifi [nom]      enregistre un Wi-Fi (par défaut « Leone R+1 », mot de passe demandé)
+  leone wifi-nm         confie le Wi-Fi à NetworkManager (s'il est dans /etc/network/interfaces)
+  leone inventaire      matériel, Wi-Fi, Bluetooth, batterie
+  leone securiser-ssh   connexion root par clé SSH seulement (plus de mot de passe)
+  leone mettre-a-jour   récupère la dernière version du dépôt et réinstalle
+EOF
+}
+
+etat() {
+  titre "Services"
+  for s in leone-regie leone-hub; do
+    if systemctl is-active --quiet "$s"; then vert "  $s : en marche"; else rouge "  $s : arrêté"; fi
+  done
+  titre "Réseau"
+  ip -4 -brief addr | grep -v '^lo' | sed 's/^/  /'
+  echo "  passerelle : $(ip route | awk '/^default/ {print $3; exit}')"
+  if command -v nmcli >/dev/null; then nmcli -t -f NAME,DEVICE,TYPE connection show --active | sed 's/^/  actif : /'; fi
+  local ip; ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
+  [ -n "$ip" ] && echo "  page de scan : http://$ip:8080"
+  titre "Clés"
+  if [ -f "$RCFG" ] && python3 -c 'import json,sys; sys.exit(0 if len(json.load(open(sys.argv[1],encoding="utf-8-sig")).get("regieKey") or "")>=32 else 1)' "$RCFG" 2>/dev/null; then
+    vert "  clé de régie : présente"; else jaune "  clé de régie : manquante (leone cle-regie)"; fi
+  if [ -f "$HCFG" ] && python3 -c 'import json,sys; sys.exit(0 if (json.load(open(sys.argv[1],encoding="utf-8")).get("hub_token") or "") else 1)' "$HCFG" 2>/dev/null; then
+    vert "  clé du hub : présente"; else jaune "  clé du hub : manquante (leone cle-hub)"; fi
+  titre "Derniers messages de la régie"
+  journalctl -u leone-regie -n 5 --no-pager -o cat 2>/dev/null | sed 's/^/  /'
+}
+
+inventaire() {
+  titre "Système"
+  . /etc/os-release; echo "  $PRETTY_NAME · noyau $(uname -r) · $(hostname)"
+  echo "  fuseau horaire : $(timedatectl show -p Timezone --value 2>/dev/null) · heure : $(date '+%d/%m/%Y %H:%M')"
+  echo "  modèle : $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) $(cat /sys/class/dmi/id/product_name 2>/dev/null) · BIOS $(cat /sys/class/dmi/id/bios_version 2>/dev/null)"
+  echo "  processeur : $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+  free -h | awk '/^Mem/ {print "  mémoire : " $2 " (libre " $7 ")"}'
+  df -h / | awk 'NR==2 {print "  disque / : " $2 " (libre " $4 ", utilisé " $5 ")"}'
+  titre "Alimentation"
+  for b in /sys/class/power_supply/BAT*; do
+    [ -d "$b" ] || continue
+    echo "  $(basename "$b") : $(cat "$b/capacity" 2>/dev/null)% · $(cat "$b/status" 2>/dev/null) · santé $(awk -v f="$(cat "$b/energy_full" 2>/dev/null || cat "$b/charge_full" 2>/dev/null)" -v d="$(cat "$b/energy_full_design" 2>/dev/null || cat "$b/charge_full_design" 2>/dev/null)" 'BEGIN{ if (d>0) printf "%d%%", 100*f/d; else print "?" }')"
+    [ -f "$b/charge_control_end_threshold" ] && echo "    limite de charge réglable (actuellement $(cat "$b/charge_control_end_threshold")%)"
+  done
+  for a in /sys/class/power_supply/A*; do [ -f "$a/online" ] && echo "  secteur : $([ "$(cat "$a/online")" = 1 ] && echo branché || echo débranché)"; done
+  echo "  capot : $(grep -h HandleLidSwitch= /etc/systemd/logind.conf.d/*.conf 2>/dev/null | head -1 || echo 'réglage par défaut (veille)')"
+  echo "  veille : $(systemctl is-enabled suspend.target 2>/dev/null)"
+  titre "Réseau"
+  ip -brief addr | sed 's/^/  /'
+  echo "  adresses matérielles (à réserver dans la box) :"
+  ip -brief link | awk '$1 != "lo" {print "    " $1 " : " $3}'
+  echo "  passerelle : $(ip route | awk '/^default/ {print $3 " via " $5; exit}')"
+  command -v nmcli >/dev/null && nmcli -f DEVICE,TYPE,STATE,CONNECTION device | sed 's/^/  /'
+  titre "Wi-Fi"
+  lspci -nnk 2>/dev/null | grep -A3 -iE 'network|wireless|wi-fi|802\.11' | sed 's/^/  /'
+  lsusb 2>/dev/null | grep -iE 'wireless|wlan|wi-fi|802\.11|realtek|ralink|mediatek|atheros' | sed 's/^/  usb : /'
+  for w in /sys/class/net/*/wireless; do
+    [ -d "$w" ] || continue
+    d="$(basename "$(dirname "$w")")"
+    echo "  interface $d · pilote $(basename "$(readlink -f /sys/class/net/$d/device/driver)" 2>/dev/null)"
+  done
+  local fw; fw="$(journalctl -k -b --no-pager 2>/dev/null | grep -iE 'firmware.*(failed|missing|error)|direct firmware load' | tail -5)"
+  if [ -n "$fw" ]; then
+    rouge "  firmware manquant :"
+    sed 's/^/    /' <<<"$fw"
+  else
+    vert "  aucun firmware manquant signalé au démarrage"
+  fi
+  if command -v nmcli >/dev/null; then
+    nmcli device wifi rescan 2>/dev/null; sleep 4
+    echo "  réseaux visibles :"
+    nmcli -f SSID,SIGNAL,SECURITY,CHAN device wifi list 2>/dev/null | head -15 | sed 's/^/    /'
+  fi
+  titre "Bluetooth"
+  rfkill list 2>/dev/null | sed 's/^/  /'
+  if command -v bluetoothctl >/dev/null; then
+    systemctl is-active --quiet bluetooth || systemctl start bluetooth 2>/dev/null
+    bluetoothctl show 2>/dev/null | grep -E 'Controller|Name:|Powered|Discoverable' | sed 's/^/  /'
+    if grep -q Controller <<<"$(bluetoothctl show 2>/dev/null)"; then
+      bluetoothctl power on >/dev/null 2>&1
+      echo "  recherche d'appareils (15 s)…"
+      bluetoothctl --timeout 15 scan on >/dev/null 2>&1
+      n="$(bluetoothctl devices 2>/dev/null | wc -l)"
+      echo "  $n appareil(s) vu(s) :"; bluetoothctl devices 2>/dev/null | head -10 | sed 's/^/    /'
+    else
+      jaune "  aucune puce Bluetooth détectée (ou firmware manquant)"
+    fi
+  fi
+}
+
+cle_regie() {
+  root
+  [ -f "$RCFG" ] || { rouge "Lance d'abord install.sh."; exit 1; }
+  local src="${1:-}"
+  if [ -n "$src" ]; then
+    [ -f "$src" ] || { rouge "Fichier introuvable : $src"; exit 1; }
+    python3 - "$src" "$RCFG" <<'PY'
+import json, sys
+new = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+cur = json.load(open(sys.argv[2], encoding="utf-8-sig"))
+for k in ("regieKey", "supabaseUrl", "anonKey", "siteUrl"):
+    if new.get(k):
+        cur[k] = new[k]
+if len(cur.get("regieKey") or "") < 32:
+    sys.exit("clé de régie absente du fichier")
+json.dump(cur, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+    [ $? -eq 0 ] || exit 1
+    jaune "Tu peux maintenant supprimer $src (la clé est rangée dans $RCFG)."
+  else
+    echo "Sur le site : Organiser → Cinéma → « 🔑 Générer une clé de régie »."
+    read -r -s -p "Colle la clé de régie (rien ne s'affiche, c'est normal) : " k; echo
+    [ "${#k}" -ge 32 ] || { rouge "Clé trop courte."; exit 1; }
+    K="$k" python3 - "$RCFG" <<'PY'
+import json, os, sys
+cur = json.load(open(sys.argv[1], encoding="utf-8-sig"))
+cur["regieKey"] = os.environ["K"].strip()
+json.dump(cur, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+  fi
+  chown leone:leone "$RCFG"; chmod 0600 "$RCFG"
+  systemctl restart leone-regie
+  vert "Clé de régie enregistrée, régie redémarrée ✓  (leone verifier pour tester)"
+}
+
+cle_hub() {
+  root
+  [ -f "$HCFG" ] || { rouge "Lance d'abord install.sh."; exit 1; }
+  echo "Sur le site : Organiser → 🖨️ Imprimante → « 🔑 Créer la clé du hub » (affichée une seule fois)."
+  read -r -s -p "Colle la clé du hub (rien ne s'affiche, c'est normal) : " k; echo
+  [ -n "$k" ] || { rouge "Clé vide."; exit 1; }
+  K="$k" python3 - "$HCFG" <<'PY'
+import json, os, sys
+cur = json.load(open(sys.argv[1], encoding="utf-8"))
+cur["hub_token"] = os.environ["K"].strip()
+json.dump(cur, open(sys.argv[1], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+  chown root:leone "$HCFG"; chmod 0640 "$HCFG"
+  systemctl restart leone-hub
+  vert "Clé du hub enregistrée, hub redémarré ✓"
+}
+
+wifi() {
+  root
+  local ssid="${1:-Leone R+1}"
+  local dev; dev="$(iw dev 2>/dev/null | awk '/Interface/ {print $2; exit}')"
+  [ -n "$dev" ] || { rouge "Aucune interface Wi-Fi trouvée (pilote ou firmware manquant ? leone inventaire)."; exit 1; }
+  read -r -s -p "Mot de passe du Wi-Fi « $ssid » (rien ne s'affiche) : " psk; echo
+  [ "${#psk}" -ge 8 ] || { rouge "Mot de passe trop court (8 caractères minimum en WPA)."; exit 1; }
+  local f
+  f="/etc/NetworkManager/system-connections/leone-$(echo "$ssid" | tr -c 'A-Za-z0-9' '-' | sed 's/-*$//').nmconnection"
+  local uuid; uuid="$(grep -m1 '^uuid=' "$f" 2>/dev/null | cut -d= -f2)"; [ -n "$uuid" ] || uuid="$(cat /proc/sys/kernel/random/uuid)"
+  # fichier écrit directement (droits 600) : le mot de passe ne passe pas sur une ligne de commande
+  ( umask 077; cat > "$f" <<EOF
+[connection]
+id=$ssid
+uuid=$uuid
+type=wifi
+autoconnect=true
+autoconnect-priority=10
+
+[wifi]
+mode=infrastructure
+ssid=$ssid
+
+[wifi-security]
+key-mgmt=wpa-psk
+psk=$psk
+
+[ipv4]
+method=auto
+
+[ipv6]
+method=auto
+addr-gen-mode=stable-privacy
+EOF
+  )
+  chmod 600 "$f"; unset psk
+  nmcli connection reload
+  vert "Wi-Fi « $ssid » enregistré : le portable s'y connectera tout seul dès qu'il le captera ✓"
+  if grep -qxF "$ssid" <<<"$(nmcli -t -f SSID device wifi list 2>/dev/null)"; then
+    jaune "« $ssid » est à portée."
+  else
+    echo "(« $ssid » n'est pas à portée ici : normal tant que tu n'es pas à la résidence.)"
+  fi
+}
+
+wifi_nm() {
+  root
+  grep -qE '^\s*(auto|allow-hotplug|iface)\s+wl' /etc/network/interfaces 2>/dev/null || { vert "Le Wi-Fi est déjà géré par NetworkManager ✓"; return; }
+  rouge "Attention : la connexion actuelle va couper quelques secondes. Si tu es connecté en SSH par ce Wi-Fi, tu peux perdre la main."
+  echo "Le réseau actuel sera recréé dans NetworkManager s'il est enregistré dans /etc/network/interfaces."
+  read -r -p "Continuer ? (oui/non) " r; [ "$r" = "oui" ] || exit 0
+  cp -a /etc/network/interfaces "/etc/network/interfaces.avant-leone.$(date +%s)"
+  local ssid psk
+  ssid="$(grep -m1 -E '^\s*wpa-ssid' /etc/network/interfaces | sed -E 's/^\s*wpa-ssid\s+//; s/^"//; s/"$//')"
+  psk="$(grep -m1 -E '^\s*wpa-psk' /etc/network/interfaces | sed -E 's/^\s*wpa-psk\s+//; s/^"//; s/"$//')"
+  # commente le bloc Wi-Fi (de « allow-hotplug wlX » / « iface wlX » jusqu'à la ligne vide)
+  sed -i -E '/^\s*(auto|allow-hotplug|iface)\s+wl/,/^\s*$/ s/^([^#])/# \1/' /etc/network/interfaces
+  if [ -n "$ssid" ] && [ -n "$psk" ]; then
+    local f="/etc/NetworkManager/system-connections/leone-actuel.nmconnection"
+    ( umask 077; printf '[connection]\nid=%s\ntype=wifi\nautoconnect=true\n\n[wifi]\nssid=%s\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n' "$ssid" "$ssid" "$psk" > "$f" )
+    chmod 600 "$f"
+  fi
+  unset psk
+  systemctl restart NetworkManager
+  nmcli connection reload
+  vert "Wi-Fi confié à NetworkManager ✓"
+}
+
+verifier() {
+  root
+  titre "Régie du cinéma"
+  en_leone python3 "$REGIE" --check
+  titre "Hub de l'imprimante"
+  if timeout 25 runuser -u leone -- python3 "$HUB" "$HCFG" --check; then :; else jaune "Imprimante injoignable : normal hors de la résidence."; fi
+  if curl -fsS -o /dev/null -m 5 http://127.0.0.1:8080/; then vert "Page de scan : répond sur le port 8080 ✓"; else rouge "Page de scan : pas de réponse sur le port 8080"; fi
+  titre "Services"
+  for s in leone-regie leone-hub; do systemctl is-active --quiet "$s" && vert "  $s : en marche" || rouge "  $s : arrêté"; done
+}
+
+securiser_ssh() {
+  root
+  local ak=/root/.ssh/authorized_keys
+  if ! grep -qE '^(ssh-|ecdsa-|sk-)' "$ak" 2>/dev/null; then
+    rouge "Aucune clé SSH dans $ak : on ne coupe pas le mot de passe, tu serais bloqué dehors."
+    echo "Depuis ton PC : ssh-keygen -t ed25519  puis  ssh-copy-id root@<adresse-du-portable>"
+    exit 1
+  fi
+  echo "Clé(s) autorisée(s) :"; awk '{print "  " $1 " … " $NF}' "$ak"
+  read -r -p "Vérifie d'abord qu'une connexion par clé marche dans une AUTRE fenêtre. Couper la connexion root par mot de passe ? (oui/non) " r
+  [ "$r" = "oui" ] || exit 0
+  mkdir -p /etc/ssh/sshd_config.d
+  cat > /etc/ssh/sshd_config.d/50-leone.conf <<'EOF'
+# LEONE : root seulement avec une clé SSH
+PermitRootLogin prohibit-password
+EOF
+  sshd -t && systemctl reload ssh && vert "Fait : root ne peut plus se connecter avec un mot de passe ✓"
+}
+
+mettre_a_jour() {
+  root
+  local src; src="$(cat "$PREFIX/source" 2>/dev/null)"
+  [ -d "$src/.git" ] || { rouge "Dossier du dépôt introuvable ($src)."; exit 1; }
+  # toujours la branche principale du dépôt (celle que publie le site)
+  git -C "$src" fetch -q --depth 1 origin main && git -C "$src" checkout -q -B main FETCH_HEAD \
+    && bash "$src/tools/passerelle/install.sh"
+}
+
+case "${1:-}" in
+  etat) etat ;;
+  journal) case "${2:-regie}" in hub) journalctl -u leone-hub -f ;; *) journalctl -u leone-regie -f ;; esac ;;
+  verifier) verifier ;;
+  regie) root; shift; en_leone python3 "$REGIE" "${@:---menu}" ;;
+  cle-regie) cle_regie "${2:-}" ;;
+  cle-hub) cle_hub ;;
+  wifi) wifi "${2:-}" ;;
+  wifi-nm) wifi_nm ;;
+  inventaire) inventaire ;;
+  securiser-ssh) securiser_ssh ;;
+  mettre-a-jour) mettre_a_jour ;;
+  *) aide ;;
+esac
