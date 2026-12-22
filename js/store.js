@@ -1497,6 +1497,32 @@
       await rpc("remove_kitchen_timer", { p_id: id, p_device: device() });
     },
 
+    /* ----- 🛰️ Passerelle : réseau, encre, salles occupées, musique ----- */
+    async networkStatus() {
+      if (!REMOTE) return null;
+      const r = await sb("network_status?select=data,seen_at&id=eq.true").catch(() => []);
+      return r[0] && r[0].seen_at ? { ...r[0].data, seenAt: r[0].seen_at } : null;
+    },
+    async printerForecast() { if (!REMOTE) return []; return (await rpc("printer_forecast", {}).catch(() => [])) || []; },
+    async listRoomBusy() {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.rooms", []).filter((x) => new Date(x.until) > Date.now()).map((x) => ({ ...x, isMine: x.device === dev })); }
+      return (await rpc("public_room_busy", { p_device: device() })).map((x) => ({ id: x.id, room: x.room, label: x.label, name: x.name, until: x.until, isMine: x.is_mine }));
+    },
+    async postRoomBusy(room, label, minutes, name) {
+      if (!REMOTE) { const all = local.read("leone.rooms", []); all.push({ id: uid(), room, label, name, until: new Date(Date.now() + minutes * 6e4).toISOString(), device: hashLocal(device()) }); local.write("leone.rooms", all); return; }
+      await rpc("post_room_busy", { p_device: device(), p_room: room, p_label: label, p_minutes: minutes, p_name: name || "" });
+    },
+    async removeRoomBusy(id) {
+      if (!REMOTE) { local.write("leone.rooms", local.read("leone.rooms", []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_room_busy", { p_id: id, p_device: device() });
+    },
+    async musicState() {
+      if (!REMOTE) return null;
+      const r = await sb("music_state?select=data,seen_at&id=eq.true").catch(() => []);
+      return r[0] && r[0].seen_at ? { ...r[0].data, seenAt: r[0].seen_at } : null;
+    },
+    async musicSend(cmd) { if (!REMOTE) return; await rpc("music_send", { p_cmd: cmd }, true); },
+
     /* ----- 🏓 Ligue (matchs, Elo calculé côté site) et 👟 défi de pas ----- */
     async listLeague(game) {
       if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.league." + game, []).map((m) => ({ ...m, canUndo: m.device === dev && Date.now() - new Date(m.createdAt) < 36e5 })); }

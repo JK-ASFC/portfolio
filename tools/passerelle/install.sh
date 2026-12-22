@@ -69,7 +69,7 @@ sed -i -E 's/^(deb cdrom:)/# \1/' /etc/apt/sources.list 2>/dev/null || true
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-PAQUETS=(python3 python3-pil adb git curl ca-certificates network-manager wpasupplicant iw rfkill bluez
+PAQUETS=(python3 python3-pil adb mpv alsa-utils git curl ca-certificates network-manager wpasupplicant iw rfkill bluez
          pciutils usbutils unattended-upgrades apt-listchanges needrestart openssh-server
          firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211)
 DISPO=()
@@ -145,7 +145,9 @@ if ! id leone >/dev/null 2>&1; then
   useradd --system --home-dir "$DATA" --create-home --shell /usr/sbin/nologin --comment "LEONE passerelle" leone
   vert "Utilisateur système « leone » créé"
 fi
-install -d -o leone -g leone -m 0750 "$DATA" "$DATA/regie"
+install -d -o leone -g leone -m 0750 "$DATA" "$DATA/regie" "$DATA/sauvegardes"
+install -d -o leone -g leone -m 0775 "$DATA/musique"   # 🎵 mets ici les MP3 de la salle commune
+usermod -aG audio leone 2>/dev/null || true
 install -d -o root -g root -m 0755 "$PREFIX" "$PREFIX/regie" "$PREFIX/bin"
 install -d -o root -g leone -m 0750 "$PREFIX/hub"
 
@@ -234,6 +236,9 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
+# 💾 sauvegardes quotidiennes du contenu du site ; 🎵 musique de la salle commune (carte son)
+ReadWritePaths=$DATA/sauvegardes
+SupplementaryGroups=audio
 
 [Install]
 WantedBy=multi-user.target

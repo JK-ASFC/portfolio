@@ -32,6 +32,9 @@ LEONE · passerelle de la résidence
   leone inventaire      matériel, Wi-Fi, Bluetooth, batterie
   leone securiser-ssh   connexion root par clé SSH seulement (plus de mot de passe)
   leone mettre-a-jour   récupère la dernière version du dépôt et réinstalle
+  leone sauvegarde      sauvegarde le contenu du site maintenant (sinon chaque nuit, 30 jours gardés)
+  leone reseau          état du réseau tel qu'envoyé au site (box, Internet, DNS, Wi-Fi)
+  leone musique         où mettre les musiques de la salle commune
 EOF
 }
 
@@ -286,5 +289,10 @@ case "${1:-}" in
   inventaire) inventaire ;;
   securiser-ssh) securiser_ssh ;;
   mettre-a-jour) mettre_a_jour ;;
+  sauvegarde) root; runuser -u leone -- python3 "$HUB" "$HCFG" --backup && ls -lh "$DATA/sauvegardes" | tail -5 ;;
+  reseau) runuser -u leone -- python3 "$HUB" "$HCFG" --network 2>/dev/null || python3 "$HUB" "$HCFG" --network ;;
+  musique) titre "Musique de la salle commune"; echo "Copie des fichiers MP3/OGG/FLAC dans : $DATA/musique"
+           echo "Ensuite, sur le site : Vivre ensemble → 🎵 Musique (organisateurs) pour lancer, mettre en pause, passer, régler le volume."
+           ls "$DATA/musique" 2>/dev/null | head -20 ;;
   *) aide ;;
 esac

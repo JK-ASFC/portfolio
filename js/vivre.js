@@ -10,11 +10,23 @@
       title: "Vivre ensemble", lead: "Tout ce qui facilite la vie à la résidence : laverie, entraide, plan, numéros utiles.",
       back: "← Vivre ensemble",
       t: { laverie: "Laverie", bienvenue: "Bienvenue !", plan: "Où est quoi ?", urgences: "Urgences", talent: "Talents", thanks: "Mercis",
-        ride: "Trajets & courses", food: "Anti-gaspi", study: "Révisions", outing: "Sorties", deal: "Bons plans" },
+        ride: "Trajets & courses", food: "Anti-gaspi", study: "Révisions", outing: "Sorties", deal: "Bons plans",
+        salles: "Salles occupées", wifi: "Wi-Fi & Internet", musique: "Musique" },
       d: { laverie: "Machines, appli WASHiN et minuteur", bienvenue: "Le livret des nouveaux arrivants", plan: "Les salles et les locaux",
         urgences: "Numéros et bons réflexes", talent: "Qui peut aider en quoi", thanks: "Le mur des remerciements",
         ride: "Covoiturage et courses groupées", food: "Nourriture à partager", study: "Sessions de travail", outing: "Concerts, expos, marchés…",
-        deal: "Réductions et sorties pas chères" },
+        deal: "Réductions et sorties pas chères", salles: "Réserver ou voir qui occupe une salle", wifi: "Est-ce que ça marche ?", musique: "La musique de la salle commune" },
+      roomNames: { commune: "🛋️ Salle commune", cinema: "🎬 Salle cinéma", cuisine: "🍳 Cuisine commune", etude: "📚 Salle d'étude" },
+      rTitle: "🚪 Salles occupées", rLead: "Préviens que tu utilises une salle (soirée, révisions, réunion) : tout le monde le voit, ici et sur la TV.",
+      rFree: "✅ Libre", rUntil: "occupée jusqu'à {x}", rWhat: "Pour quoi ?", rWhatPh: "ex : Révisions de partiels", rFor: "Pendant", rName: "Pseudo (facultatif)",
+      rGo: "Signaler", rDone: "C'est noté ✓", rEnd: "Libérer", rDur: { 30: "30 min", 60: "1 h", 120: "2 h", 180: "3 h", 360: "6 h" },
+      nTitle: "📶 Wi-Fi & Internet", nLead: "Vérifié toutes les 5 minutes par la passerelle de la résidence.", nNone: "La passerelle n'a encore rien envoyé.",
+      nOk: "✅ Tout fonctionne", nKo: "⚠️ Problème détecté", nBox: "Box de la résidence", nNet: "Accès à Internet", nDns: "Noms de sites (DNS)", nLat: "Temps de réponse",
+      nWifi: "Wi-Fi « {x} » · signal {y} %", nSeen: "Vérifié {x}", nOld: "⚠️ Pas de nouvelles de la passerelle depuis {x} : elle est peut-être éteinte.",
+      nHelp: "Internet en panne ? Préviens sur le groupe WhatsApp et le support Colonies.", yes: "OK", no: "En panne",
+      mTitle: "🎵 Musique de la salle commune", mLead: "La passerelle joue la musique de la résidence. Les organisateurs la pilotent d'ici.",
+      mNone: "La passerelle n'a pas encore de musique (dossier « musique »).", mPlaying: "▶️ En cours", mPaused: "⏸ En pause", mStopped: "⏹ Arrêtée",
+      mTracks: "{x} morceaux", mVol: "Volume {x} %", mSent: "Commande envoyée ✓", mOnlyAdm: "Seuls les organisateurs connectés peuvent la piloter.",
       wTitle: "🧺 Laverie", wLead: "Les machines se paient avec l'appli WASHiN (résidence « Colonies Saint Ouen Village Olympique »).",
       wOpen: "Ouvrir WASHiN", wGuide: "📖 Mode d'emploi pas à pas", wWash: "Lave-linge", wDry: "Sèche-linge",
       wTimer: "⏱️ Ma lessive", wTimerLead: "Lance un minuteur : ton téléphone te prévient quand c'est fini (garde la page ouverte, ou active les notifications).",
@@ -45,11 +57,23 @@
       title: "Living together", lead: "Everything that makes residence life easier: laundry, mutual help, map, useful numbers.",
       back: "← Living together",
       t: { laverie: "Laundry", bienvenue: "Welcome!", plan: "Where is what?", urgences: "Emergencies", talent: "Talents", thanks: "Thank-yous",
-        ride: "Rides & shopping", food: "Food to share", study: "Study sessions", outing: "Outings", deal: "Good deals" },
+        ride: "Rides & shopping", food: "Food to share", study: "Study sessions", outing: "Outings", deal: "Good deals",
+        salles: "Rooms in use", wifi: "Wi-Fi & Internet", musique: "Music" },
       d: { laverie: "Machines, WASHiN app and timer", bienvenue: "The newcomers' guide", plan: "Rooms and shared spaces",
         urgences: "Numbers and what to do", talent: "Who can help with what", thanks: "The thank-you wall",
         ride: "Car-sharing and group shopping", food: "Food to share", study: "Work together", outing: "Concerts, exhibitions, markets…",
-        deal: "Discounts and cheap outings" },
+        deal: "Discounts and cheap outings", salles: "Book or see who's using a room", wifi: "Is it working?", musique: "Common room music" },
+      roomNames: { commune: "🛋️ Common room", cinema: "🎬 Cinema room", cuisine: "🍳 Shared kitchen", etude: "📚 Study room" },
+      rTitle: "🚪 Rooms in use", rLead: "Let others know you're using a room (party, revision, meeting): everyone sees it, here and on the TV.",
+      rFree: "✅ Free", rUntil: "in use until {x}", rWhat: "What for?", rWhatPh: "e.g. Exam revision", rFor: "For", rName: "Nickname (optional)",
+      rGo: "Let people know", rDone: "Noted ✓", rEnd: "Free it", rDur: { 30: "30 min", 60: "1 h", 120: "2 h", 180: "3 h", 360: "6 h" },
+      nTitle: "📶 Wi-Fi & Internet", nLead: "Checked every 5 minutes by the residence gateway.", nNone: "The gateway hasn't sent anything yet.",
+      nOk: "✅ Everything works", nKo: "⚠️ Problem detected", nBox: "Residence router", nNet: "Internet access", nDns: "Website names (DNS)", nLat: "Response time",
+      nWifi: "Wi-Fi “{x}” · signal {y}%", nSeen: "Checked {x}", nOld: "⚠️ No news from the gateway for {x}: it may be switched off.",
+      nHelp: "Internet down? Tell the WhatsApp group and Colonies support.", yes: "OK", no: "Down",
+      mTitle: "🎵 Common room music", mLead: "The gateway plays the residence's music. Organisers control it from here.",
+      mNone: "The gateway has no music yet (“musique” folder).", mPlaying: "▶️ Playing", mPaused: "⏸ Paused", mStopped: "⏹ Stopped",
+      mTracks: "{x} tracks", mVol: "Volume {x}%", mSent: "Command sent ✓", mOnlyAdm: "Only signed-in organisers can control it.",
       wTitle: "🧺 Laundry", wLead: "The machines are paid with the WASHiN app (residence “Colonies Saint Ouen Village Olympique”).",
       wOpen: "Open WASHiN", wGuide: "📖 Step-by-step guide", wWash: "Washing machines", wDry: "Dryers",
       wTimer: "⏱️ My laundry", wTimerLead: "Start a timer: your phone tells you when it's done (keep the page open, or turn on notifications).",
@@ -116,8 +140,11 @@
   const TILES = [
     ["bienvenue", "👋", "#/vivre/bienvenue"], ["laverie", "🧺", "#/vivre/laverie"], ["urgences", "🆘", "#/vivre/urgences"], ["plan", "🗺️", "#/vivre/plan"],
     ["talent", "🙌", "#/ads/talent"], ["thanks", "💛", "#/ads/thanks"], ["ride", "🚗", "#/ads/ride"], ["food", "🥕", "#/ads/food"],
-    ["study", "📚", "#/ads/study"], ["outing", "🎟️", "#/ads/outing"], ["deal", "💸", "#/ads/deal"]
+    ["study", "📚", "#/ads/study"], ["outing", "🎟️", "#/ads/outing"], ["deal", "💸", "#/ads/deal"],
+    ["salles", "🚪", "#/vivre/salles"], ["wifi", "📶", "#/vivre/wifi"], ["musique", "🎵", "#/vivre/musique"]
   ];
+  const ago = (c, iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 1 ? (isFr(c) ? "à l'instant" : "just now") : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`; };
+  const hhmm = (c, iso) => new Date(iso).toLocaleTimeString(c.locale(), { hour: "2-digit", minute: "2-digit" });
 
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
@@ -217,16 +244,56 @@
       ${admin ? adminBox(c, "contacts", contacts, t.admHintC) : ""}`);
   }
 
+  async function salles(c) {
+    const t = T(c), e = c.esc, busy = await Store.listRoomBusy().catch(() => []);
+    return head(c, `<div class="panel"><h2>${t.rTitle}</h2><p>${e(t.rLead)}</p>
+      <ul class="vv-list">${Object.entries(t.roomNames).map(([k, n]) => { const b = busy.filter((x) => x.room === k);
+        return `<li><span aria-hidden="true">${n.split(" ")[0]}</span><div><strong>${e(n.split(" ").slice(1).join(" "))}</strong>
+          ${b.length ? b.map((x) => `<p>🔴 ${e(t.rUntil.replace("{x}", hhmm(c, x.until)))}${x.label ? ` · ${e(x.label)}` : ""}${x.name ? ` · ${e(x.name)}` : ""}
+            ${x.isMine ? ` <button type="button" class="btn btn-sm" data-rend="${e(x.id)}">${e(t.rEnd)}</button>` : ""}</p>`).join("") : `<p>${e(t.rFree)}</p>`}</div><span></span></li>`; }).join("")}</ul></div>
+      <form class="panel form" id="vvRoom" autocomplete="off"><div class="row">
+        <div class="field"><label for="rm_r">🚪</label><select id="rm_r">${Object.entries(t.roomNames).map(([k, n]) => `<option value="${k}">${e(n)}</option>`).join("")}</select></div>
+        <div class="field"><label for="rm_d">${e(t.rFor)}</label><select id="rm_d">${Object.entries(t.rDur).map(([k, v]) => `<option value="${k}" ${k === "120" ? "selected" : ""}>${e(v)}</option>`).join("")}</select></div></div>
+        <div class="row"><div class="field"><label for="rm_l">${e(t.rWhat)}</label><input id="rm_l" maxlength="60" placeholder="${e(t.rWhatPh)}"></div>
+        <div class="field"><label for="rm_n">${e(t.rName)}</label><input id="rm_n" maxlength="30"></div></div>
+        <button class="btn btn-primary" type="submit">${e(t.rGo)}</button></form>`);
+  }
+  async function wifi(c) {
+    const t = T(c), e = c.esc, n = await Store.networkStatus().catch(() => null);
+    if (!n) return head(c, `<div class="panel"><h2>${t.nTitle}</h2><div class="empty">${e(t.nNone)}</div></div>`);
+    const old = Date.now() - new Date(n.seenAt) > 20 * 6e4, ok = n.box && n.internet && n.dns;
+    const row = (lbl, v) => `<li><span aria-hidden="true">${v ? "✅" : "❌"}</span><div><strong>${e(lbl)}</strong></div><span>${e(v ? t.yes : t.no)}</span></li>`;
+    return head(c, `<div class="panel"><h2>${t.nTitle}</h2><p class="card-meta">${e(t.nLead)}</p>
+      <p class="vv-big">${e(ok ? t.nOk : t.nKo)}</p>${old ? `<p class="notice">${e(t.nOld.replace("{x}", ago(c, n.seenAt)))}</p>` : ""}
+      <ul class="vv-list">${row(t.nBox, n.box)}${row(t.nNet, n.internet)}${row(t.nDns, n.dns)}
+        ${n.latency != null ? `<li><span aria-hidden="true">⏱️</span><div><strong>${e(t.nLat)}</strong></div><span>${n.latency} ms</span></li>` : ""}</ul>
+      ${n.ssid ? `<p>📶 ${e(t.nWifi.replace("{x}", n.ssid).replace("{y}", n.signal == null ? "?" : n.signal))}</p>` : ""}
+      <p class="card-meta">${e(t.nSeen.replace("{x}", ago(c, n.seenAt)))}</p>${ok ? "" : `<p>${e(t.nHelp)}</p>`}</div>`);
+  }
+  async function musique(c) {
+    const t = T(c), e = c.esc, [m, admin] = await Promise.all([Store.musicState().catch(() => null), Store.isAdmin().catch(() => false)]);
+    const live = m && Date.now() - new Date(m.seenAt) < 2 * 6e4;
+    const btn = (cmd, lbl) => `<button type="button" class="btn" data-music="${cmd}">${lbl}</button>`;
+    return head(c, `<div class="panel"><h2>${t.mTitle}</h2><p class="card-meta">${e(t.mLead)}</p>
+      ${live ? `<p class="vv-big">${e(m.playing ? t.mPlaying : m.title ? t.mPaused : t.mStopped)}</p>${m.title ? `<p><strong>🎶 ${e(m.title)}</strong></p>` : ""}
+        <p class="card-meta">${m.tracks ? e(t.mTracks.replace("{x}", m.tracks)) : ""}${m.volume != null ? ` · ${e(t.mVol.replace("{x}", m.volume))}` : ""}</p>` : `<div class="empty">${e(t.mNone)}</div>`}
+      ${admin ? `<div class="btn-row">${btn("prev", "⏮")}${btn("play", "▶️")}${btn("pause", "⏸")}${btn("next", "⏭")}${btn("vol_down", "🔉")}${btn("vol_up", "🔊")}${btn("shuffle", "🔀")}${btn("stop", "⏹")}</div>`
+        : `<p class="card-meta">🔐 ${e(t.mOnlyAdm)}</p>`}</div>`);
+  }
+
   async function render(c, sub) {
     const t = T(c), root = c.$("#vvRoot");
     c.$("#vvTitle").textContent = sub && t.t[sub] ? t.t[sub] : t.title;
     c.$("#vvLead").textContent = sub ? "" : t.lead;
     const admin = ["plan", "urgences"].includes(sub) ? await Store.isAdmin().catch(() => false) : false;
     root.innerHTML = sub === "laverie" ? laverie(c) : sub === "bienvenue" ? bienvenue(c) : sub === "plan" ? await plan(c, admin)
-      : sub === "urgences" ? await urgences(c, admin) : home(c);
+      : sub === "urgences" ? await urgences(c, admin) : sub === "salles" ? await salles(c) : sub === "wifi" ? await wifi(c)
+      : sub === "musique" ? await musique(c) : home(c);
     if (sub === "laverie" && washState()) startWashWatch(c);
     root.onclick = async (e) => {
-      const wb = e.target.closest("[data-wash]"), sv = e.target.closest("[data-admsave]");
+      const wb = e.target.closest("[data-wash]"), sv = e.target.closest("[data-admsave]"), re = e.target.closest("[data-rend]"), mu = e.target.closest("[data-music]");
+      if (re) { try { await Store.removeRoomBusy(re.dataset.rend); } catch (er) { c.toast(c.errMsg(er)); } return render(c, sub); }
+      if (mu) { try { await Store.musicSend(mu.dataset.music); c.toast(t.mSent); setTimeout(() => render(c, sub), 4000); } catch (er) { c.toast(c.errMsg(er)); } return; }
       if (wb) {
         if (wb.dataset.wash === "stop") { lsSet(LS_WASH, null); clearInterval(washTick); }
         else {
@@ -240,6 +307,13 @@
         if (!c.sensitiveOk(rows.map((r) => r.join(" ")).join("\n"))) return;
         try { await Store.saveSetting(sv.dataset.admsave, rows); c.toast(t.admSaved); render(c, sub); } catch (err) { c.toast(c.errMsg(err)); }
       }
+    };
+    const rf = c.$("#vvRoom");
+    if (rf) rf.onsubmit = async (e) => {
+      e.preventDefault();
+      const label = c.$("#rm_l").value.trim(), name = c.$("#rm_n").value.trim();
+      if (!c.sensitiveOk(label, name)) return;
+      try { await Store.postRoomBusy(c.$("#rm_r").value, label, Number(c.$("#rm_d").value), name); c.toast(t.rDone); render(c, sub); } catch (er) { c.toast(c.errMsg(er)); }
     };
     root.onchange = (e) => {
       const cb = e.target.closest("[data-step]");

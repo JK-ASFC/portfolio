@@ -40,7 +40,7 @@ import urllib.request
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "1.0"
+VERSION = "1.1"
 DEFAULTS = {
     "printer_ip": "192.168.1.115",
     "listen": "0.0.0.0",
@@ -50,6 +50,11 @@ DEFAULTS = {
     "anon_key": "",
     "hub_token": "",
     "smtp": {"host": "", "port": 465, "user": "", "password": "", "from": "", "starttls": False},
+    # passerelle : état du réseau, musique de la salle commune (mpv) et sauvegarde quotidienne du contenu du site
+    "network": True,
+    "music_dir": "/var/lib/leone/musique",
+    "backup_dir": "/var/lib/leone/sauvegardes",
+    "backup_keep": 30,
 }
 CFG = {}
 LOG_LOCK = threading.Lock()
@@ -315,6 +320,189 @@ def report_loop():
         time.sleep(max(60, int(CFG["interval"])))
 
 
+# ---------------------------------------------------------------- passerelle : réseau, musique, sauvegarde
+def rpc(name, payload, timeout=20):
+    """Appelle une fonction Supabase (clé publique) ; renvoie le JSON décodé."""
+    req = urllib.request.Request(
+        CFG["supabase_url"].rstrip("/") + "/rest/v1/rpc/" + name, data=json.dumps(payload).encode(),
+        headers={"apikey": CFG["anon_key"], "Authorization": "Bearer " + CFG["anon_key"], "Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        body = r.read().decode() or "null"
+    return json.loads(body)
+
+
+def site_ok():
+    return bool(CFG.get("supabase_url") and CFG.get("anon_key") and CFG.get("hub_token"))
+
+
+def tcp_ms(host, port, timeout=3):
+    t0 = time.time()
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return int((time.time() - t0) * 1000)
+    except OSError:
+        return None
+
+
+def default_gateway():
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                p = line.split()
+                if p[1] == "00000000" and int(p[3], 16) & 2:
+                    return socket.inet_ntoa(struct.pack("<L", int(p[2], 16)))
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def network_status():
+    gw = default_gateway()
+    box = bool(gw and (tcp_ms(gw, 80, 2) is not None or tcp_ms(gw, 53, 2) is not None or tcp_ms(gw, 443, 2) is not None))
+    lat = tcp_ms("1.1.1.1", 443)
+    if lat is None:
+        lat = tcp_ms("8.8.8.8", 443)
+    try:
+        socket.getaddrinfo("supabase.co", 443)
+        dns = True
+    except OSError:
+        dns = False
+    ssid, signal = "", None
+    try:
+        import subprocess
+        out = subprocess.run(["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi"], capture_output=True, text=True, timeout=10).stdout
+        for line in out.splitlines():
+            if line.startswith("yes:"):
+                parts = line.split(":")
+                ssid, signal = ":".join(parts[1:-1]), int(parts[-1]) if parts[-1].isdigit() else None
+                break
+    except Exception:
+        pass
+    return {"box": box, "internet": lat is not None, "dns": dns, "latency": lat, "ssid": ssid, "signal": signal}
+
+
+def network_loop():
+    while True:
+        st = network_status()
+        LAST.update(network=st)
+        if site_ok():
+            try:
+                rpc("network_report", {"p_token": CFG["hub_token"], "p_data": st})
+            except Exception as e:
+                log("réseau : envoi impossible :", e)
+        time.sleep(300)
+
+
+# 🎵 musique : mpv joue le dossier music_dir en boucle ; commandes reçues du site toutes les 3 s
+MPV_SOCK = "/tmp/leone-mpv.sock"
+MPV = {"proc": None}
+
+
+def mpv_cmd(*args):
+    try:
+        c = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        c.settimeout(2)
+        c.connect(MPV_SOCK)
+        c.sendall((json.dumps({"command": list(args)}) + "\n").encode())
+        data = b""
+        while not data.endswith(b"\n"):
+            chunk = c.recv(4096)
+            if not chunk:
+                break
+            data += chunk
+        c.close()
+        for line in data.decode(errors="replace").splitlines():
+            msg = json.loads(line)
+            if "error" in msg:
+                return msg.get("data")
+    except Exception:
+        return None
+    return None
+
+
+def mpv_running():
+    p = MPV["proc"]
+    return p is not None and p.poll() is None
+
+
+def mpv_start():
+    import shutil
+    import subprocess
+    if mpv_running() or not shutil.which("mpv"):
+        return
+    try:
+        os.unlink(MPV_SOCK)
+    except OSError:
+        pass
+    MPV["proc"] = subprocess.Popen(["mpv", "--no-video", "--no-terminal", "--idle=no", "--shuffle", "--loop-playlist=inf", "--volume=60",
+                                    "--input-ipc-server=" + MPV_SOCK, CFG["music_dir"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1.5)
+
+
+def music_state():
+    if not mpv_running():
+        return {"playing": False, "title": "", "volume": None, "tracks": None}
+    paused = mpv_cmd("get_property", "pause")
+    return {"playing": paused is False, "title": mpv_cmd("get_property", "media-title") or "",
+            "volume": int(mpv_cmd("get_property", "volume") or 0), "tracks": mpv_cmd("get_property", "playlist-count")}
+
+
+def music_loop():
+    while True:
+        try:
+            res = rpc("music_poll", {"p_token": CFG["hub_token"], "p_state": music_state()}, timeout=10) or {}
+            for cmd in res.get("cmds", []):
+                log("musique :", cmd)
+                if cmd == "play":
+                    mpv_start() if not mpv_running() else mpv_cmd("set_property", "pause", False)
+                elif not mpv_running():
+                    continue
+                elif cmd == "pause":
+                    mpv_cmd("set_property", "pause", True)
+                elif cmd == "next":
+                    mpv_cmd("playlist-next", "force")
+                elif cmd == "prev":
+                    mpv_cmd("playlist-prev", "force")
+                elif cmd == "vol_up":
+                    mpv_cmd("add", "volume", 10)
+                elif cmd == "vol_down":
+                    mpv_cmd("add", "volume", -10)
+                elif cmd == "shuffle":
+                    mpv_cmd("playlist-shuffle")
+                elif cmd == "stop":
+                    MPV["proc"].terminate()
+        except Exception as e:
+            log("musique : site injoignable :", e)
+            time.sleep(30)
+        time.sleep(3)
+
+
+def backup_once():
+    import gzip
+    d = CFG["backup_dir"]
+    os.makedirs(d, exist_ok=True)
+    data = rpc("gateway_backup", {"p_token": CFG["hub_token"]}, timeout=60)
+    name = os.path.join(d, "leone-%s.json.gz" % time.strftime("%Y-%m-%d"))
+    with gzip.open(name, "wt", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+    old = sorted(x for x in os.listdir(d) if x.startswith("leone-") and x.endswith(".json.gz"))
+    for x in old[:-max(1, int(CFG["backup_keep"]))]:
+        os.unlink(os.path.join(d, x))
+    log("sauvegarde :", name)
+    return name
+
+
+def backup_loop():
+    while True:
+        try:
+            today = os.path.join(CFG["backup_dir"], "leone-%s.json.gz" % time.strftime("%Y-%m-%d"))
+            if not os.path.exists(today) and time.localtime().tm_hour >= 3:
+                backup_once()
+        except Exception as e:
+            log("sauvegarde impossible :", e)
+        time.sleep(1800)
+
+
 # ---------------------------------------------------------------- sessions de scan (mémoire seulement)
 SESS, SESS_LOCK, SCAN_LOCK = {}, threading.Lock(), threading.Lock()
 MAIL_LOG = []
@@ -545,7 +733,20 @@ def main():
                 st["scanner"] = {"error": str(e)}
         print(json.dumps(st, ensure_ascii=False, indent=2))
         return
+    if "--backup" in sys.argv:
+        print(backup_once())
+        return
+    if "--network" in sys.argv:
+        print(json.dumps(network_status(), ensure_ascii=False, indent=2))
+        return
     threading.Thread(target=report_loop, daemon=True).start()
+    if site_ok():
+        if CFG.get("network", True):
+            threading.Thread(target=network_loop, daemon=True).start()
+        if CFG.get("music_dir") and os.path.isdir(CFG["music_dir"]):
+            threading.Thread(target=music_loop, daemon=True).start()
+        if CFG.get("backup_dir"):
+            threading.Thread(target=backup_loop, daemon=True).start()
     srv = ThreadingHTTPServer((CFG["listen"], int(CFG["port"])), Handler)
     try:
         ip = socket.gethostbyname(socket.gethostname())

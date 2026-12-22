@@ -348,7 +348,11 @@ Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui 
 - **🗺️ Où est quoi ?** (`#/plan`) et **🆘 Urgences** (`#/urgences`) : numéros d'urgence français (112, 15, 18, 17, 114, 3114, 3919, 115, centre antipoison) à toucher pour appeler, bons réflexes (incendie, fuite d'eau, coupure, ascenseur, malaise, porte claquée) et lien vers le support Colonies. Les lieux de la résidence et ses contacts se modifient **directement dans la page** par un organisateur connecté (une ligne par élément : `emoji | nom | détail FR | détail EN`) ; jamais de numéro d'appartement.
 - Raccourcis vers les annonces d'entraide : talents, mercis, trajets & courses, anti-gaspi, révisions, sorties, bons plans.
 
-Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine).
+- **🚪 Salles occupées** (`#/vivre/salles`) : on signale qu'on utilise la salle commune, la salle ciné, la cuisine ou la salle d'étude (30 min à 6 h, pseudo et motif facultatifs) ; visible aussi sur la TV.
+- **📶 Wi-Fi & Internet** (`#/vivre/wifi`) : la passerelle vérifie toutes les 5 minutes la box, l'accès à Internet, les DNS, le temps de réponse et le signal Wi-Fi.
+- **🎵 Musique de la salle commune** (`#/vivre/musique`) : ce que joue la passerelle (dossier `/var/lib/leone/musique`, lecteur mpv) ; lecture, pause, morceau suivant/précédent, volume, aléatoire pour les organisateurs connectés.
+
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine, passerelle : réseau, encre, salles, musique, sauvegarde).
 
 ## 🔍 Recherche globale
 
@@ -473,6 +477,8 @@ Polices préchargées et servies depuis la copie locale de l'appli, connexion à
 
 ## Écran TV (salle commune)
 
+- **🏠 En ce moment** (nouvelle diapo) : météo sur 4 jours, lignes de transport, salles occupées, minuteurs de la cuisine commune et alerte si Internet est en panne (vu par la passerelle).
+
 `https://<utilisateur>.github.io/portfolio/tv.html` (ou `#/tv`) : un carrousel plein écran
 pour une TV ou un écran d'accueil. Il tourne tout seul, sans menu ni clic :
 - prochains événements (3 max) : date, lieu, participants, compte à rebours, ce qu'il manque ;
@@ -586,3 +592,4 @@ résidents par lien email.
 - **Notifications** : encre basse, plus de papier, bourrage, capot ouvert, hors ligne, mise à jour installée.
   - Type « 🖨️ Imprimante » dans les notifications automatiques, catégorie Infos.
 - **Organiser → 🖨️ Imprimante** : réglages, adresse du hub, clé du hub, **affiche A4** bilingue avec QR code.
+- **📉 Prévision « encre à commander »** : le site garde un niveau par jour et par cartouche (table `printer_ink_history`) et calcule la consommation depuis la dernière cartouche changée : « ≈ 16 jours avant le seuil bas (vers le 7 janvier) », avec une mini-courbe sur 90 jours.

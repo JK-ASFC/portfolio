@@ -114,6 +114,14 @@ Beaucoup de portables n'ont pas cette option. Dans ce cas, la batterie sert d'on
 
 Sur certains portables, on peut aussi **limiter la charge à 80 %**, ce qui ménage la batterie branchée en permanence. `leone inventaire` indique si c'est possible.
 
+## 6 bis. Ce que fait la passerelle en plus (hub 1.1)
+
+- **📶 Réseau** : toutes les 5 minutes, elle vérifie la box, Internet, les DNS et le Wi-Fi, et l'envoie au site (Vivre ensemble → Wi-Fi & Internet, et alerte sur la TV en cas de panne). Test à la main : `leone reseau`.
+- **🖍️ Encre** : l'historique des niveaux sert à la prévision « encre à commander » sur la page Imprimante (rien à faire).
+- **🎵 Musique de la salle commune** : copie des MP3 / OGG / FLAC dans `/var/lib/leone/musique` (clé USB ou `scp`), puis pilote depuis le site (Vivre ensemble → Musique, organisateurs connectés). Le son sort par la carte son du portable (prise jack ou HDMI vers l'enceinte). `leone musique` rappelle le dossier.
+- **💾 Sauvegarde** : chaque nuit (après 3 h), le contenu du site (événements, infos, mode d'emploi, inventaire, réglages, séances, sondages, recettes des résidents) est enregistré dans `/var/lib/leone/sauvegardes`, 30 jours gardés. Jamais de prénoms des réponses, d'abonnements ni de clés. À la main : `leone sauvegarde`. Pour une copie hors du portable, recopie ce dossier sur une clé USB de temps en temps.
+- Après mise à jour (`leone mettre-a-jour`), le paquet **mpv** est installé et l'utilisateur `leone` peut utiliser la carte son.
+
 ## 7. Idées d'automatisations (facultatives)
 
 À ajouter seulement si elles te servent. Rien n'est installé d'office.

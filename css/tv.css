@@ -503,3 +503,14 @@ h1, h2, h3, p { margin: 0; }
 .s-cine:has(.cine-review) .cine-it img, .s-cine:has(.cine-review) .cine-noimg { width: 220px; height: 330px; }
 .s-cine:has(.cine-review) .cine-it { width: 220px; }
 .cine-review p { font-size: 28px; line-height: 1.35; }
+
+/* 🏠 En ce moment : météo, transports, salles occupées, minuteurs, réseau */
+.now-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4vw; align-content: start; }
+.now-grid .tv-panel h3 { margin: 0 0 .6vw; }
+.now-grid .tv-panel p { margin: .3vw 0; font-size: 1.5vw; }
+.now-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1vw; text-align: center; }
+.now-day { display: grid; gap: .3vw; font-size: 1.4vw; }
+.now-ico { font-size: 3vw; line-height: 1; }
+.now-tr { display: flex; flex-wrap: wrap; gap: .6vw; }
+.now-tr span { padding: .3vw .8vw; border-radius: 99px; background: rgba(255, 255, 255, .12); }
+.now-alert { border-color: #ff5a5a !important; }
