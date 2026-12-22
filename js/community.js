@@ -191,12 +191,12 @@ window.LEONE_COMM = (function () {
   }
 
   /* ================= 3. PETITES ANNONCES ================= */
-  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal"];
-  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦", talent: "🙌", thanks: "💛", food: "🥕", study: "📚", outing: "🎟️", deal: "💸" };
-  const AD_WHEN = ["ride", "study", "outing", "food"];        // date et heure
+  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
+  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦", talent: "🙌", thanks: "💛", food: "🥕", study: "📚", outing: "🎟️", deal: "💸", cook: "🍲" };
+  const AD_WHEN = ["ride", "study", "outing", "food", "cook"];        // date et heure
   const AD_LINK = ["talent", "study", "outing", "deal"];      // lien https facultatif
-  const AD_JOIN = { ride: "join", study: "join", outing: "join", food: "take", thanks: "heart", talent: "interest", deal: "useful" };
-  const AD_HINTS = ["ride", "parcel", "lend", "talent", "thanks", "food", "study", "outing", "deal"];
+  const AD_JOIN = { ride: "join", study: "join", outing: "join", food: "take", thanks: "heart", talent: "interest", deal: "useful", cook: "eat" };
+  const AD_HINTS = ["ride", "parcel", "lend", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
   const fmtWhen = (c, iso) => new Date(iso).toLocaleString(c.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   function adExtra(c, a) {
     if (a.kind === "lend") return `<p class="ad-status ${a.lentTo ? "is-lent" : "is-free"}">${a.lentTo ? `📤 ${c.esc(c.t("ads.lentTo", { x: a.lentTo, d: fmtDay(c, a.lentAt) }))}` : `✅ ${c.esc(c.t("ads.free"))}`}</p>
@@ -207,7 +207,7 @@ window.LEONE_COMM = (function () {
     const link = a.link ? `<a class="btn btn-sm" href="${c.esc(a.link)}" target="_blank" rel="noopener noreferrer">🔗 ${c.esc(c.t("ads.open"))}</a>` : "";
     if (!j) return when + (link ? `<div class="btn-row">${link}</div>` : "");
     const lbl = j === "join" ? (a.joined ? "ads.joined" : "ads.join") : `ads.j.${j}${a.joined ? "On" : ""}`;
-    const ico = { join: "🙋", take: "🙋", heart: "❤️", interest: "✋", useful: "👍" }[j];
+    const ico = { join: "🙋", take: "🙋", heart: "❤️", interest: "✋", useful: "👍", eat: "🍽️" }[j];
     const cnt = j === "join" ? c.t(a.joins === 1 ? "ads.joins_sg" : "ads.joins_pl", { n: a.joins || 0 }) : `${ico} ${a.joins || 0}`;
     return `${when}<div class="btn-row"><button type="button" class="btn btn-sm ${a.joined ? "btn-primary" : ""}" data-adjoin="${c.esc(a.id)}" aria-pressed="${a.joined}">${ico} ${c.esc(c.t(lbl))}</button>
       ${link}<span class="card-meta">${c.esc(cnt)}</span></div>`;

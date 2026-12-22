@@ -30,7 +30,7 @@
     seek: ["🔍", "Je cherche", "Looking for"], help: ["🤝", "Coup de main", "Helping hand"],
     ride: ["🚗", "Trajet / courses", "Ride / shopping"], parcel: ["📦", "Colis gardé", "Parcel kept"],
     talent: ["🙌", "Je peux aider", "I can help"], thanks: ["💛", "Merci !", "Thank you!"], food: ["🥕", "Anti-gaspi", "Food to share"],
-    study: ["📚", "Révisions", "Study session"], outing: ["🎟️", "Sortie", "Outing"], deal: ["💸", "Bon plan", "Good deal"]
+    study: ["📚", "Révisions", "Study session"], outing: ["🎟️", "Sortie", "Outing"], deal: ["💸", "Bon plan", "Good deal"], cook: ["🍲", "Repas partagé", "Shared meal"]
   };
   // les 20 langues du site
   const GREETINGS = [

@@ -72,6 +72,13 @@ Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans
 - **👨‍🍳 Mode cuisine** : une étape à la fois en grand, minuteurs, écran qui reste allumé.
 - Données : `js/kitchen-data.js`, `js/kitchen-more-*.js` et `js/kitchen-plus-*.js` (ingrédients avec prix indicatifs, allergènes, régime ; recettes par catégorie). Le régime et les allergènes d'une recette sont calculés à partir de ses ingrédients. Les recettes et les ingrédients sont traduits en anglais (`js/kitchen-en-*.js`, ou directement dans les fichiers `kitchen-plus-*.js`) : l'onglet s'affiche dans la langue choisie sur le site.
 
+### 👥 Cuisine → Ensemble (`#/cuisine/ensemble`, `js/kitchen-share.js`)
+- **🍲 Repas partagés de la semaine** : un nouveau type d'annonce « Je cuisine pour plusieurs » (date, bouton « Je viens manger »), listé par date.
+- **🥕 Anti-gaspi** : les annonces de nourriture à donner (3 jours).
+- **⏲️ Minuteurs de la cuisine commune** : « Four : lasagnes, encore 12:30 », visibles par tout le monde (1 à 240 min, 3 par appareil).
+- **👩‍🍳 Recettes des résidents** : nom, emoji, catégorie, personnes, temps, ingrédients, étapes, pays d'origine, pseudo facultatif (3 par jour et par appareil ; l'auteur retire la sienne, les organisateurs tout).
+- **🧮 Courses pour un événement** : choisir un événement à venir (nombre d'inscrits repris automatiquement, modifiable) et des recettes de la base : quantités recalculées, coût estimé, tout ajouter à la liste de courses.
+
 ## 🎟️ Easter egg
 
 Toute l'année (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recherche du site (majuscules, espaces et accents n'ont pas d'importance) déclenche une explosion de confettis et le message « Félicitations, tu viens de remporter une place de cinéma de ton choix ! », avec la date et l'heure du gain pour la capture d'écran.
@@ -341,7 +348,7 @@ Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui 
 - **🗺️ Où est quoi ?** (`#/plan`) et **🆘 Urgences** (`#/urgences`) : numéros d'urgence français (112, 15, 18, 17, 114, 3114, 3919, 115, centre antipoison) à toucher pour appeler, bons réflexes (incendie, fuite d'eau, coupure, ascenseur, malaise, porte claquée) et lien vers le support Colonies. Les lieux de la résidence et ses contacts se modifient **directement dans la page** par un organisateur connecté (une ligne par élément : `emoji | nom | détail FR | détail EN`) ; jamais de numéro d'appartement.
 - Raccourcis vers les annonces d'entraide : talents, mercis, trajets & courses, anti-gaspi, révisions, sorties, bons plans.
 
-Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`).
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine).
 
 ## 🔍 Recherche globale
 

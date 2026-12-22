@@ -21,7 +21,7 @@
   const LS_PHOTOS = "leone.photos.v1";
   const LS_ADS = "leone.ads.v1";
   // 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans s'ajoutent aux annonces
-  const AD_KINDS_ALL = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal"];
+  const AD_KINDS_ALL = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
   const LS_REPORTS = "leone.reports.v1";
   const LS_POLLS = "leone.polls.v1";
   const LS_POLL_VOTES = "leone.pollVotes.v1";
@@ -1469,6 +1469,34 @@
       await rpc("remove_event_comment", { p_id: id, p_device: device() });
     },
 
+    /* ----- 👩‍🍳 Recettes des résidents et ⏲️ minuteurs de la cuisine commune ----- */
+    async listResidentRecipes() {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.rrec", []).map((x) => ({ ...x, isMine: x.device === dev })); }
+      return (await rpc("public_resident_recipes", { p_device: device() })).map((r) => ({ id: r.id, title: r.title, emoji: r.emoji, cat: r.cat, serves: r.serves, minutes: r.minutes,
+        ingredients: r.ingredients, steps: r.steps, origin: r.origin, name: r.name, createdAt: r.created_at, isMine: r.is_mine }));
+    },
+    async postResidentRecipe(r) {
+      if (!REMOTE) { const all = local.read("leone.rrec", []); all.unshift({ ...r, id: uid(), device: hashLocal(device()), createdAt: new Date().toISOString() }); local.write("leone.rrec", all); return; }
+      await rpc("post_resident_recipe", { p_device: device(), p_title: r.title, p_emoji: r.emoji, p_cat: r.cat, p_serves: r.serves, p_minutes: r.minutes,
+        p_ingredients: r.ingredients, p_steps: r.steps, p_origin: r.origin, p_name: r.name });
+    },
+    async removeResidentRecipe(id) {
+      if (!REMOTE) { local.write("leone.rrec", local.read("leone.rrec", []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_resident_recipe", { p_id: id, p_device: device() });
+    },
+    async listKitchenTimers() {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.ktimers", []).filter((x) => new Date(x.endsAt) > Date.now() - 6e5).map((x) => ({ ...x, isMine: x.device === dev })); }
+      return (await rpc("public_kitchen_timers", { p_device: device() })).map((x) => ({ id: x.id, label: x.label, name: x.name, endsAt: x.ends_at, isMine: x.is_mine }));
+    },
+    async postKitchenTimer(label, minutes, name) {
+      if (!REMOTE) { const all = local.read("leone.ktimers", []); all.push({ id: uid(), label, name, endsAt: new Date(Date.now() + minutes * 6e4).toISOString(), device: hashLocal(device()) }); local.write("leone.ktimers", all); return; }
+      await rpc("post_kitchen_timer", { p_device: device(), p_label: label, p_minutes: minutes, p_name: name || "" });
+    },
+    async removeKitchenTimer(id) {
+      if (!REMOTE) { local.write("leone.ktimers", local.read("leone.ktimers", []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_kitchen_timer", { p_id: id, p_device: device() });
+    },
+
     /* ----- 🏓 Ligue (matchs, Elo calculé côté site) et 👟 défi de pas ----- */
     async listLeague(game) {
       if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.league." + game, []).map((m) => ({ ...m, canUndo: m.device === dev && Date.now() - new Date(m.createdAt) < 36e5 })); }
@@ -1527,7 +1555,7 @@
     async postClassified(a, photoFile) {
       const title = String(a.title || "").replace(/\s+/g, " ").trim();
       if (!AD_KINDS_ALL.includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
-      const whenAt = ["ride", "study", "outing", "food"].includes(a.kind) && a.whenAt ? new Date(a.whenAt).toISOString() : null;
+      const whenAt = ["ride", "study", "outing", "food", "cook"].includes(a.kind) && a.whenAt ? new Date(a.whenAt).toISOString() : null;
       const link = String(a.link || "").trim();
       if (link && (link.length > 300 || !/^https:\/\/[^\s<>"]+$/.test(link))) throw fail("INVALID");
       const days = { parcel: 7, food: 3, talent: 180, deal: 60 }[a.kind] || 30;

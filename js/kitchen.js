@@ -12,7 +12,7 @@
   const TX = {
     fr: {
       title: "Cuisine", lead: "Dis-moi ce qu'il y a dans ton frigo, je te trouve une recette. Bon, pas chère et selon tes goûts.",
-      tabs: { frigo: "🧊 Mon frigo", repas: "🍽️ Composer un repas", surprise: "🎲 Surprise", recettes: "📚 Recettes", fetes: "🎉 Fêtes", menu: "🗓️ Menu de la semaine", courses: "🛒 Courses", favoris: "❤️ Favoris", gouts: "⚙️ Mes goûts" },
+      tabs: { frigo: "🧊 Mon frigo", ensemble: "👥 Ensemble", repas: "🍽️ Composer un repas", surprise: "🎲 Surprise", recettes: "📚 Recettes", fetes: "🎉 Fêtes", menu: "🗓️ Menu de la semaine", courses: "🛒 Courses", favoris: "❤️ Favoris", gouts: "⚙️ Mes goûts" },
       cats: { all: "Tout", apero: "🥂 Apéro", entree: "🥗 Entrée", plat: "🍝 Plat", dessert: "🍰 Dessert", boisson: "🍹 Boisson", petitdej: "🥣 Petit-déj & goûter" },
       occ: { noel: "🎄 Noël", nouvelan: "🥂 Jour de l'an", galette: "👑 Galette des rois", chandeleur: "🥞 Chandeleur", mardigras: "🎭 Mardi gras", stvalentin: "💘 Saint-Valentin",
              paques: "🐣 Pâques", ramadan: "🌙 Ramadan & Aïd", ete: "☀️ Été & barbecue", halloween: "🎃 Halloween", thanksgiving: "🦃 Thanksgiving", anniv: "🎂 Anniversaire", cine: "🍿 Soirée ciné" },
@@ -45,7 +45,7 @@
     },
     en: {
       title: "Kitchen", lead: "Tell me what's in your fridge and I'll find you a recipe. Tasty, cheap and to your taste.",
-      tabs: { frigo: "🧊 My fridge", repas: "🍽️ Meal builder", surprise: "🎲 Surprise", recettes: "📚 Recipes", fetes: "🎉 Holidays", menu: "🗓️ Weekly menu", courses: "🛒 Shopping", favoris: "❤️ Favourites", gouts: "⚙️ My tastes" },
+      tabs: { frigo: "🧊 My fridge", ensemble: "👥 Together", repas: "🍽️ Meal builder", surprise: "🎲 Surprise", recettes: "📚 Recipes", fetes: "🎉 Holidays", menu: "🗓️ Weekly menu", courses: "🛒 Shopping", favoris: "❤️ Favourites", gouts: "⚙️ My tastes" },
       cats: { all: "All", apero: "🥂 Nibbles", entree: "🥗 Starter", plat: "🍝 Main", dessert: "🍰 Dessert", boisson: "🍹 Drink", petitdej: "🥣 Breakfast & snack" },
       occ: { noel: "🎄 Christmas", nouvelan: "🥂 New Year", galette: "👑 Epiphany (galette)", chandeleur: "🥞 Candlemas (crêpes)", mardigras: "🎭 Mardi Gras", stvalentin: "💘 Valentine's Day",
              paques: "🐣 Easter", ramadan: "🌙 Ramadan & Eid", ete: "☀️ Summer & BBQ", halloween: "🎃 Halloween", thanksgiving: "🦃 Thanksgiving", anniv: "🎂 Birthday", cine: "🍿 Movie night" },
@@ -220,10 +220,11 @@
   function grid(list, extra) { return list.length ? `<div class="k-grid">${list.map((r) => card(r, extra ? extra(r) : "")).join("")}</div>` : `<div class="empty">${esc(tx.noResult)}</div>`; }
 
   function draw() {
-    const views = { frigo: viewFridge, repas: viewMeal, surprise: viewSurprise, recettes: viewRecipes, fetes: viewOcc, menu: viewMenu, courses: viewList, favoris: viewFavs, gouts: viewPrefs };
+    const views = { ensemble: () => `<div id="kShare" aria-live="polite"></div>`, frigo: viewFridge, repas: viewMeal, surprise: viewSurprise, recettes: viewRecipes, fetes: viewOcc, menu: viewMenu, courses: viewList, favoris: viewFavs, gouts: viewPrefs };
     const y = window.scrollY;
     root().innerHTML = `${tabsHTML()}${ui.tab !== "gouts" ? prefsLine() : ""}${["frigo", "repas", "surprise", "recettes"].includes(ui.tab) ? seasonHTML() : ""}<div class="k-view">${(views[ui.tab] || viewFridge)()}</div>`;
     bind();
+    if (ui.tab === "ensemble" && window.LEONE_KSHARE) LEONE_KSHARE.fill(c, root().querySelector("#kShare"), api());
     if (window.scrollY !== y) window.scrollTo(0, y);
   }
 
@@ -593,5 +594,7 @@
     root().querySelectorAll("[data-ktimer]").forEach((b) => b.onclick = () => startTimer(+b.dataset.ktimer));
   }
 
+  // 👥 Ensemble (js/kitchen-share.js) : accès aux recettes et à la liste de courses
+  function api() { return { D, L, ING, rname, iname, info, addToList: (items, factor) => { addToList(items, factor); }, go, esc }; }
   window.LEONE_KITCHEN = { render, info, season };
 })();
