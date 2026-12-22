@@ -179,6 +179,40 @@
     }
   });
 
+  /* ---------- 🙋 Je n'ai jamais ---------- */
+  const JD = window.LEONE_JAMAIS;
+  S.add("jamais", {
+    emoji: "🙋", name: ["Je n'ai jamais", "Never have I ever"], desc: ["Réponds en secret sur ton téléphone, puis on découvre qui l'a déjà fait", "Answer in secret on your phone, then find out who has done it"], min: 2, max: 30,
+    how: [["Une phrase s'affiche : « Je n'ai jamais… ».", "Chacun répond en secret : « Déjà fait » ou « Jamais ».", "Tout le monde a répondu : on découvre le résultat, et ceux qui veulent racontent.", "Tu ne veux pas répondre ? Touche « Je passe ». L'hôte peut aussi écrire ses propres phrases."], ["A sentence shows up: “Never have I ever…”.", "Everyone answers in secret: “Done it” or “Never”.", "Once everyone has answered, see the result, and tell the story if you like.", "Don't want to answer? Tap “Skip”. The host can also write their own sentences."]],
+    options: (G) => `<div class="row">${sel("so_jt", [["tout", G.t("🎲 Tous les thèmes", "🎲 All themes")], ...JD.themes.map((x) => [x.id, `${x.emoji} ${G.esc(G.fr ? x.fr : x.en)}`])], opts.so_jt || "tout", G.esc(G.t("Thème", "Theme")))}${sel("so_jn", [[10, "10"], [15, "15"], [25, "25"]], opts.so_jn || 10, G.esc(G.t("Phrases", "Sentences")))}${sel("so_ja", [["oui", G.t("Avec les pseudos", "With nicknames")], ["non", G.t("Seulement le nombre", "Numbers only")]], opts.so_ja || "oui", G.esc(G.t("Résultat", "Result")))}</div>`,
+    start(G) { const th = opts.so_jt || "tout", all = JD.themes.filter((x) => th === "tout" || x.id === th).flatMap((x) => x.cards.map((_, i) => [x.id, i])); return { state: { ph: "vote", i: 0, noms: (opts.so_ja || "oui") === "oui", cards: S.shuffle(all).slice(0, +(opts.so_jn || 10)), n: {} } }; },
+    key: (G) => `${G.state.ph}${G.state.i}${G.has(`g${G.state.i}`)}${G.status}`,
+    txt(G, i) { const x = (G.state.cards || [])[i] || []; return typeof x === "string" ? x : JD.say(x[0], x[1], G.fr); },
+    update(G) { const w = G.el("#dvW"); if (w) w.innerHTML = wait(G, `g${G.state.i}`); this.auto(G); },
+    auto(G) { if (G.status === "play" && G.state.ph === "vote" && G.count(`g${G.state.i}`) >= G.seats.length) this.reveal(G); },
+    async reveal(G) { const st = G.state, k = `g${st.i}`; G.forget(k); const r = await G.read([k]).catch(() => null); if (!r) return; const oui = r.filter((x) => x.data.v === 1).map((x) => x.seat), add = {}; oui.forEach((s) => (add[s] = 1)); G.move({ ...st, ph: "vu", oui: st.noms ? oui : null, nb: oui.length, non: r.filter((x) => x.data.v === 0).length, n: sum(st.n || {}, add) }); },
+    view(G) {
+      const st = G.state, e = G.esc, tot = (st.cards || []).length;
+      if (G.status === "over") { const n = st.n || {}, by = G.seats.slice().sort((a, b) => (Number(n[b]) || 0) - (Number(n[a]) || 0)), v = (s) => Number(n[s]) || 0, top = by.filter((s) => v(s) === v(by[0])), low = by.filter((s) => v(s) === v(by[by.length - 1])), L = (a) => a.map((s) => e(G.name(s))).join(", ");
+        return `<h2>🏁 ${e(G.t("Verdict", "Verdict"))}</h2>${st.noms ? `<p class="sl-say">🔥 ${L(top)} <small>${e(G.t("a tout vécu", "has done it all"))}</small></p><p class="sl-say">😇 ${L(low)} <small>${e(G.t("reste sage", "stays innocent"))}</small></p><ul class="vv-list">${by.map((s) => `<li><span aria-hidden="true">🙋</span><div><strong>${e(G.name(s))}</strong></div><b>${v(s)} / ${st.i + 1}</b></li>`).join("")}</ul>` : `<p>${e(G.t("Résultats anonymes : les secrets restent secrets !", "Anonymous results: secrets stay secret!"))}</p>`}`; }
+      const head = `<p class="card-meta">${st.i + 1} / ${tot}</p><div class="panel jm"><h2>${e(this.txt(G, st.i))}</h2></div>`, host = G.host ? `<div class="btn-row sl-mid">` : "";
+      if (st.ph === "vote") return head + (G.has(`g${st.i}`) ? `<p class="sl-say">🤫 ${e(G.t("Répondu !", "Answered!"))}</p>` : `<div class="jm-b"><button type="button" class="btn btn-primary btn-lg" data-jm="1">🙋 ${e(G.t("Déjà fait", "Done it"))}</button><button type="button" class="btn btn-lg" data-jm="0">🙅 ${e(G.t("Jamais", "Never"))}</button></div><p><button type="button" class="btn btn-sm" data-jm="2">${e(G.t("Je passe", "Skip"))}</button></p>`) + `<div id="dvW">${wait(G, `g${st.i}`)}</div>${host ? `${host}<button type="button" class="btn btn-sm" id="dvR">${e(G.t("Révéler maintenant", "Reveal now"))}</button></div>` : ""}`;
+      return `${head}<p class="sl-say">🙋 ${Number(st.nb) || 0} ${e(G.t("déjà fait", "done it"))} · 🙅 ${Number(st.non) || 0} ${e(G.t("jamais", "never"))}</p>${st.oui ? `<ul class="sl-players">${st.oui.map((s) => `<li>🙋 ${e(G.name(s))}</li>`).join("")}</ul>` : ""}
+        ${host ? `<details><summary>✍️ ${e(G.t("Écrire la prochaine phrase", "Write the next sentence"))}</summary><div class="field"><label for="jmT">${e(G.t("Je n'ai jamais…", "Never have I ever…"))}</label><input id="jmT" maxlength="120" autocomplete="off"></div></details>${host}<button type="button" class="btn btn-primary" id="dvN">${e(G.t("Suivante", "Next"))} →</button><button type="button" class="btn" id="jmF">🏁 ${e(G.t("Terminer", "Finish"))}</button></div>` : `<p class="card-meta">${e(G.t("Qui raconte ?", "Who's telling the story?"))}</p>`}`;
+    },
+    bind(G) {
+      const st = G.state, g = this; if (G.status !== "play") return; g.auto(G);
+      G.els("[data-jm]").forEach((b) => b.onclick = async () => { const all = G.els("[data-jm]"); all.forEach((x) => (x.disabled = true)); if (!(await LEONE_SALON._live().put(`g${st.i}`, { v: +b.dataset.jm }))) all.forEach((x) => (x.disabled = false)); });
+      const r = G.el("#dvR"), n = G.el("#dvN"), f = G.el("#jmF"); if (r) r.onclick = () => g.reveal(LEONE_SALON._live());
+      if (f) f.onclick = () => G.move(st, { status: "over" });
+      if (n) n.onclick = () => {
+        const own = G.el("#jmT").value.trim().replace(/^(je n['’]ai jamais|never have i ever)\s*/i, ""), cards = st.cards.slice(); if (own && !G.c.sensitiveOk(own)) return;
+        if (own) cards.splice(st.i + 1, 0, `${G.t("Je n'ai jamais", "Never have I ever")} ${own}`); n.disabled = true;
+        if (st.i + 1 >= cards.length) return G.move(st, { status: "over" }); G.move({ ...st, cards, ph: "vote", i: st.i + 1, oui: null });
+      };
+    }
+  });
+
   /* ---------- 🌈 Arc-en-ciel : se défausser par couleur ou par symbole ---------- */
   // carte « r5 » : couleur r j v b + valeur 0-9, s = passe, i = sens inverse, p = +2 ; « xj » joker, « xq » joker +4
   const COL = { r: "#e5383b", j: "#ffc93c", v: "#2fa84f", b: "#2f8df5" }, CN = { r: ["Rouge", "Red"], j: ["Jaune", "Yellow"], v: ["Vert", "Green"], b: ["Bleu", "Blue"] };

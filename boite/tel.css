@@ -89,3 +89,11 @@ body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-i
   background: repeating-linear-gradient(180deg, transparent 0 58%, var(--fond) 58% 66%, transparent 66% 74%), linear-gradient(#ffd23f, #ff5a1f 70%); }
 .barre h1 { font-family: var(--title); letter-spacing: .02em; }
 .b, button.b { font-family: var(--font); }
+
+/* Sur le front : scène plein écran qui reste droite */
+.fr { position: fixed; inset: 0; z-index: 50; background: #14123a; color: #fff; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.fr.ok { background: #1f9d4d; } .fr.ko { background: #c2410c; }
+.fr-in { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; align-content: center; gap: 1rem; padding: 3.2rem 1.4rem; box-sizing: border-box; text-align: center; }
+.fr-mot { font-family: var(--title); font-size: clamp(2.4rem, 13vmin, 6.5rem); line-height: 1.05; overflow-wrap: anywhere; }
+.fr-t, .fr-s { position: absolute; top: calc(.8rem + env(safe-area-inset-top)); font-weight: 800; font-size: 1.5rem; } .fr-t { right: 1.4rem; } .fr-s { left: 1.4rem; }
+.fr-aide { margin: 0; opacity: .85; } .fr-fin { width: auto; } .fr-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(100%, 640px); }

@@ -116,9 +116,11 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 
 Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
 
-- `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Arc-en-ciel.
+- `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (130 phrases dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
+
+**Sur le front** (`boite/front.js`) : l'inclinaison est lue par `boite/incline.js`, qui corrige le sens inversé entre iPhone et Android et mesure la position de repos avant chaque manche.
 
 Les cartes, flottes et cibles ne sont envoyées qu'à leur joueur. En revanche la pioche d'Arc-en-ciel et la solution de l'enquête passent par l'état commun : quelqu'un qui fouille les outils du navigateur peut les lire. Un salon s'efface tout seul après 2 jours (14 pour les duels, 21 pour le killer, 45 pour les échecs).
 

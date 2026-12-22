@@ -17,7 +17,7 @@
   const santaOn = () => new Date().getMonth() >= 10; // novembre et décembre
   const PLAY = [
     [["Jouer ensemble", "Play together"], [
-      ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Dessin téléphone, petit bac, échecs, bataille navale, killer…", "Drawing telephone, categories, chess, battleships, assassin…", "gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
+      ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Je n'ai jamais, dessin téléphone, petit bac, échecs, killer…", "Never have I ever, drawing telephone, categories, chess…", "je n'ai jamais never have i ever gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
       ["🎲", "nav.toybox", "#/boite", "Imposteur, Loup Garou et 28 mini-jeux sur un téléphone", "Impostor, Werewolf and 28 mini-games on one phone", "imposteur loup garou bingo mime time's up werewolf"],
       ["🍔", ["Burger Quiz", "Burger Quiz"], "https://jk-asfc.github.io/burger-quiz/", "Ketchup ou Mayo ? Le quiz sur grand écran, buzzers sur téléphone ↗", "Ketchup or Mayo? The big-screen quiz with phone buzzers (in French) ↗", "burger quizz ketchup mayo buzzer burgerquiz"],
       ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],
