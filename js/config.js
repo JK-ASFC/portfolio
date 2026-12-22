@@ -26,6 +26,9 @@ window.LEONE_CONFIG = {
   // Lien d'invitation du groupe WhatsApp de la résidence (vide = bouton masqué)
   whatsappUrl: "https://chat.whatsapp.com/FB8d4RgmAab7Ih2u8mNoLA",
 
+  // 🧺 Laverie : lien de la résidence dans l'appli WASHiN (page Vivre ensemble → Laverie)
+  laundryUrl: "https://washin.app/l/wD5XEQMutbLcgWB4",
+
   // Lien d'invitation du groupe Instagram (Instagram → discussion de groupe → ⓘ →
   // « Inviter via un lien »), ou lien d'un canal / d'un compte. Vide = bouton masqué.
   instagramGroupUrl: "https://ig.me/j/NgyyaTOo806T8lDp/",

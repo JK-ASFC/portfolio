@@ -72,6 +72,13 @@ Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans
 - **👨‍🍳 Mode cuisine** : une étape à la fois en grand, minuteurs, écran qui reste allumé.
 - Données : `js/kitchen-data.js`, `js/kitchen-more-*.js` et `js/kitchen-plus-*.js` (ingrédients avec prix indicatifs, allergènes, régime ; recettes par catégorie). Le régime et les allergènes d'une recette sont calculés à partir de ses ingrédients. Les recettes et les ingrédients sont traduits en anglais (`js/kitchen-en-*.js`, ou directement dans les fichiers `kitchen-plus-*.js`) : l'onglet s'affiche dans la langue choisie sur le site.
 
+### 👥 Cuisine → Ensemble (`#/cuisine/ensemble`, `js/kitchen-share.js`)
+- **🍲 Repas partagés de la semaine** : un nouveau type d'annonce « Je cuisine pour plusieurs » (date, bouton « Je viens manger »), listé par date.
+- **🥕 Anti-gaspi** : les annonces de nourriture à donner (3 jours).
+- **⏲️ Minuteurs de la cuisine commune** : « Four : lasagnes, encore 12:30 », visibles par tout le monde (1 à 240 min, 3 par appareil).
+- **👩‍🍳 Recettes des résidents** : nom, emoji, catégorie, personnes, temps, ingrédients, étapes, pays d'origine, pseudo facultatif (3 par jour et par appareil ; l'auteur retire la sienne, les organisateurs tout).
+- **🧮 Courses pour un événement** : choisir un événement à venir (nombre d'inscrits repris automatiquement, modifiable) et des recettes de la base : quantités recalculées, coût estimé, tout ajouter à la liste de courses.
+
 ## 🎟️ Easter egg
 
 Toute l'année (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recherche du site (majuscules, espaces et accents n'ont pas d'importance) déclenche une explosion de confettis et le message « Félicitations, tu viens de remporter une place de cinéma de ton choix ! », avec la date et l'heure du gain pour la capture d'écran.
@@ -83,6 +90,14 @@ Menu **Plus → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 - **Entre voisins, chacun son téléphone** : 🕵️ **L'Imposteur** (`#/imposteur`, voir ci-dessous), 🃏 **Loup Garou : cartes & voix** (`#/loup-garou`) et 🐺 l'appli **Loup Garou**.
 - **Mini-jeux sur un seul téléphone** (dossier `boite/`) : Sur le front, La bombe à mots, 5 secondes chrono, Tu préfères…, Qui pourrait le plus…, La roue des défis, Dessin express, Synchro, Mots interdits, Mime express, Devinettes, Vrai ou faux, Défis rigolos, Je n'ai jamais…, Débats express, Dis-le avec émotion, L'histoire à mots imposés, Le plus proche gagne, Qui suis-je ?, Le doigt du destin, Réflexes, Code secret. Recherche et filtres (Ambiance, Mots, Équipes, Rapides).
 - Les mini-jeux viennent d'[AniGame](https://github.com/JK-ASFC/anigame) : mêmes règles, aux couleurs de LEONE, contenus adaptés à la résidence (`boite/contenus.js`, `boite/cartes-contenus.js`). Ils sont en français.
+
+### ✨ Nouveaux mini-jeux et 🏓 Ligue & défis
+- **Mini-jeux sur un seul téléphone** (dossier `boite/`) : ⏳ **Time's Up** (3 manches avec les mêmes cartes), 🎱 **Bingo de soirée** (l'animateur tire et annonce à voix haute, chacun coche sa grille unique), 🟩 **Mot du jour** (5 lettres, 6 essais, le même mot pour toute la résidence, résultat à partager sans le mot), 🎯 **Roue de la soirée** (tes propres choix : prénoms, corvées, gages, « on mange quoi ? »), 💬 **Qui a dit ça ?** (citations célèbres), 🔓 **Escape game : la salle ciné** (6 énigmes, 30 min, indices).
+- **🏓 Ligue & défis** (`#/ligue`, `js/ligue.js`, menu Jeux) :
+  - **Classements Elo** : ping-pong, baby-foot, billard, Mario Kart, FIFA, Smash, échecs, fléchettes. N'importe qui enregistre un match (pseudos), le classement se calcule tout seul (départ 1000). L'auteur peut annuler pendant 1 h, les organisateurs retirent tout.
+  - **👟 Défi de pas** (`#/pas`) : chacun ajoute ses pas du jour, la résidence avance vers l'objectif de la semaine (réglage `steps_goal`, 500 000 par défaut), top 10 des pseudos.
+  - **📚 Ludothèque** (`#/ludo`) : les jeux de société de la résidence (joueurs, durée, où), filtre par nombre de joueurs ; liste modifiée dans la page par un organisateur.
+- Déjà disponibles ailleurs : karaoké, blind test et quiz en direct (🎉 Soirée), tournois et badges (🏆 Jeux), pronos sportifs (🎯 Paris), Undercover (🕵️ L'Imposteur).
 
 ### 🕵️ L'Imposteur
 
@@ -320,7 +335,31 @@ Onglet **Annonces** : Je prête, Je donne, Je cherche, Un coup de main.
 - **🔁 Prêt d'objets suivi** : sur une annonce « Je prête », l'auteur clique « 📤 Je l'ai prêté » (prénom ou pseudo de l'emprunteur), puis « ✅ C'est rendu ». Tout le monde voit « ✅ Disponible » ou « 📤 Prêté à… ».
 - **🚗 Trajet / courses groupées** : date et heure facultatives, bouton **🙋 Je viens** (un par appareil) avec le nombre de participants. L'annonce disparaît le lendemain du trajet.
 - **📦 Colis gardé** : prévenir qu'on a récupéré un colis pour un voisin (prénom ou pseudo écrit dessus, jamais l'appartement). L'annonce dure 7 jours.
+- **🙌 Je peux aider en…** (talents, 6 mois, bouton ✋ « Ça m'intéresse »), **💛 Merci !** (mur des remerciements, bouton ❤️), **🥕 Anti-gaspi** (nourriture à donner, 3 jours, « Je prends »), **📚 Révisions** et **🎟️ Sorties** (date et heure, « Je viens »), **💸 Bons plans** (2 mois, 👍 « Utile »). Talents, révisions, sorties et bons plans acceptent un **lien** facultatif (https).
+- Lien direct vers un type : `#/ads/talent`, `#/ads/thanks`, `#/ads/food`, `#/ads/study`, `#/ads/outing`, `#/ads/deal`, `#/ads/ride`…
 - L'auteur peut la retirer depuis son appareil. L'organisateur peut retirer n'importe quelle annonce (**Organiser → Annonces**).
+
+## 🏡 Vivre ensemble
+
+Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui facilite la vie à la résidence (`js/vivre.js`).
+
+- **🧺 Laverie** (`#/laverie`, aussi dans le menu) : bouton vers la résidence dans l'appli **WASHiN** (lien `laundryUrl` dans `js/config.js`), numéros des machines, mode d'emploi, et **minuteur « Ma lessive »** (30 à 120 min) : il continue si on change de page ou recharge, et prévient par vibration, message et notification.
+- **👋 Bienvenue** (`#/bienvenue`) : le livret des nouveaux arrivants, 10 étapes à cocher (WhatsApp, appli, notifications, mode d'emploi, laverie, imprimante, salles, urgences, première soirée, talents). La progression reste sur le téléphone.
+- **🗺️ Où est quoi ?** (`#/plan`) et **🆘 Urgences** (`#/urgences`) : numéros d'urgence français (112, 15, 18, 17, 114, 3114, 3919, 115, centre antipoison) à toucher pour appeler, bons réflexes (incendie, fuite d'eau, coupure, ascenseur, malaise, porte claquée) et lien vers le support Colonies. Les lieux de la résidence et ses contacts se modifient **directement dans la page** par un organisateur connecté (une ligne par élément : `emoji | nom | détail FR | détail EN`) ; jamais de numéro d'appartement.
+- Raccourcis vers les annonces d'entraide : talents, mercis, trajets & courses, anti-gaspi, révisions, sorties, bons plans.
+
+- **🚪 Salles occupées** (`#/vivre/salles`) : on signale qu'on utilise la salle commune, la salle ciné, la cuisine ou la salle d'étude (30 min à 6 h, pseudo et motif facultatifs) ; visible aussi sur la TV.
+- **📶 Wi-Fi & Internet** (`#/vivre/wifi`) : la passerelle vérifie toutes les 5 minutes la box, l'accès à Internet, les DNS, le temps de réponse et le signal Wi-Fi.
+- **🎵 Musique de la salle commune** (`#/vivre/musique`) : ce que joue la passerelle (dossier `/var/lib/leone/musique`, lecteur mpv) ; lecture, pause, morceau suivant/précédent, volume, aléatoire pour les organisateurs connectés.
+
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine, passerelle : réseau, encre, salles, musique, sauvegarde, réglage `ville`).
+
+## 🏙️ Saint-Ouen & études
+
+Menu **Plus → 🏙️ Saint-Ouen & études** (`#/ville`, `js/ville.js`) :
+- **📚 Sessions de révision**, **🎟️ Sorties** et **💸 Bons plans** des résidents (annonces de type révisions, sortie, bon plan), avec un bouton pour en proposer.
+- **📍 À voir à Saint-Ouen** (Puces, Grand Parc des Docks, château, médiathèques, Stade de France, métro 14 / 13 / RER C) et **🎓 liens utiles pour les étudiants** (Mes services étudiant, Crous, Navigo étudiant, musées, 1 jeune 1 solution).
+- Ces deux listes se modifient **dans la page** par un organisateur connecté (réglage `ville` ; une ligne = `emoji | nom | détail | lien https`).
 
 ## 🔍 Recherche globale
 
@@ -373,6 +412,13 @@ Menu **Plus → Jeux & classement** (`#/jeux`).
 
 ## Appli (Android et iPhone) et notifications
 
+- **♿ Affichage** (Appli → Affichage) : thème clair / sombre / comme le téléphone, taille du texte, **contraste élevé** (bordures épaisses, textes pleins, liens soulignés) et **animations réduites**. Gardé sur l'appareil.
+- **🙋 « Je viens » depuis la notification** : sur une notification d'événement, le bouton « Je viens » ouvre le formulaire avec « Oui » déjà coché et le prénom à remplir (`#/event/<id>/oui`).
+- **📅 Mon agenda** (Appli) : un fichier .ics avec tous les événements à venir où j'ai répondu « Oui » ou « Peut-être » (rappel 2 h avant).
+- **Raccourcis de l'icône** (appui long sur l'icône de l'appli installée) : Événements, Laverie, Cuisine, Vivre ensemble, Signaler un problème. *(Un vrai widget d'écran d'accueil n'est pas possible pour un site installé ; les raccourcis le remplacent.)*
+- **📴 Hors ligne** : les derniers événements, infos, annonces et séances reçus restent affichés sans réseau, avec un bandeau « Hors ligne ».
+- **🌐 Traduire** : lien vers Google Traduction sur les annonces, messages d'événements et recettes des résidents (rien n'est envoyé tant qu'on ne clique pas).
+
 Le site s'installe comme une application : la page **Plus → Appli & notifications** donne les étapes pour iPhone (Safari) et pour Android (Chrome).
 - Les notifications fonctionnent sur Android et ordinateur.
 - Sur iPhone, il faut **iOS 16.4 ou plus**, avec l'appli installée sur l'écran d'accueil.
@@ -419,6 +465,18 @@ Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** so
 ### 📋 Modèles d'événements
 Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre FR/EN, description, couleur, liste « À ramener », questions) : 3 modèles intégrés (raclette, ciné, tournoi) + ceux que l'équipe enregistre avec « 💾 Enregistrer comme modèle » (30 max, sans date). Il reste à choisir la date.
 
+### 🎭 Soirées à thème, 🔁 récurrence, 🎵 playlist, 💬 discussion, 🎟️ tombola, 🖨️ affiche (`js/events-plus.js`)
+- **12 modèles en plus** dans « Partir d'un modèle » : jeux de société, crêpes, karaoké, blind test, soirée internationale, brunch, pique-nique, Halloween, années 80, pyjama ciné, casino (pour du faux), galette des rois. Chacun avec description FR/EN (idées de déco, musique, recettes) et liste « À ramener ».
+- **🔁 Répéter** (nouvel événement) : chaque semaine, toutes les 2 semaines ou chaque mois, de 2 à 12 dates créées d'un coup.
+- **🎵 Playlist collaborative** (case à cocher) : le formulaire d'inscription demande « Une chanson à passer ? » et la page affiche la liste (sans dire qui l'a proposée), avec un lien YouTube par chanson et « Copier la liste ».
+- **💬 Questions & messages** sur chaque événement : pseudo facultatif, 300 caractères, 5 messages par heure et par appareil ; l'auteur retire le sien, les organisateurs retirent tout.
+- **Page des réponses** (organisateurs) : **🎟️ tirage au sort** parmi les « oui » (mélange cryptographique, lots facultatifs, résultat à copier) et **🖨️ affiche A4** bilingue avec QR code vers l'inscription.
+
+### 🗺️ Chasse au trésor (`#/chasse`, `js/hunt.js`)
+- L'organisateur (connecté) écrit les indices sur la page : le site crée un code secret par étape et imprime une feuille de QR codes à cacher dans la résidence.
+- Chaque indice est **chiffré** avec le code du QR précédent : impossible de lire la suite sans avoir trouvé le QR, même en fouillant les données. Les étapes doivent être trouvées dans l'ordre.
+- La progression et le temps restent sur le téléphone du joueur ; à la fin, le message du trésor s'affiche. Les codes ne sont gardés que sur l'appareil de l'organisateur (imprimer tout de suite).
+
 ### 🖼️ Visuels à partager
 - Page d'un événement à venir → « 🖼️ Visuel à partager » : image 1080×1350 (titre, date, heure, lieu, besoins, QR code vers la page), en français ou en anglais, avec le message à coller.
 - Paris & pronos → 🏆 Classement → « 🖼️ Image du classement » : podium + suite du classement (pseudos uniquement).
@@ -432,6 +490,8 @@ Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre 
 Polices préchargées et servies depuis la copie locale de l'appli, connexion à la base ouverte dès le début, affiches TMDB à la taille de l'écran (w342 sur téléphone), images chargées seulement quand elles apparaissent.
 
 ## Écran TV (salle commune)
+
+- **🏠 En ce moment** (nouvelle diapo) : météo sur 4 jours, lignes de transport, salles occupées, minuteurs de la cuisine commune et alerte si Internet est en panne (vu par la passerelle).
 
 `https://<utilisateur>.github.io/portfolio/tv.html` (ou `#/tv`) : un carrousel plein écran
 pour une TV ou un écran d'accueil. Il tourne tout seul, sans menu ni clic :
@@ -546,3 +606,4 @@ résidents par lien email.
 - **Notifications** : encre basse, plus de papier, bourrage, capot ouvert, hors ligne, mise à jour installée.
   - Type « 🖨️ Imprimante » dans les notifications automatiques, catégorie Infos.
 - **Organiser → 🖨️ Imprimante** : réglages, adresse du hub, clé du hub, **affiche A4** bilingue avec QR code.
+- **📉 Prévision « encre à commander »** : le site garde un niveau par jour et par cartouche (table `printer_ink_history`) et calcule la consommation depuis la dernière cartouche changée : « ≈ 16 jours avant le seuil bas (vers le 7 janvier) », avec une mini-courbe sur 90 jours.

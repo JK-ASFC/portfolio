@@ -191,20 +191,30 @@ window.LEONE_COMM = (function () {
   }
 
   /* ================= 3. PETITES ANNONCES ================= */
-  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel"];
-  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦" };
+  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
+  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦", talent: "🙌", thanks: "💛", food: "🥕", study: "📚", outing: "🎟️", deal: "💸", cook: "🍲" };
+  const AD_WHEN = ["ride", "study", "outing", "food", "cook"];        // date et heure
+  const AD_LINK = ["talent", "study", "outing", "deal"];      // lien https facultatif
+  const AD_JOIN = { ride: "join", study: "join", outing: "join", food: "take", thanks: "heart", talent: "interest", deal: "useful", cook: "eat" };
+  const AD_HINTS = ["ride", "parcel", "lend", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
   const fmtWhen = (c, iso) => new Date(iso).toLocaleString(c.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   function adExtra(c, a) {
     if (a.kind === "lend") return `<p class="ad-status ${a.lentTo ? "is-lent" : "is-free"}">${a.lentTo ? `📤 ${c.esc(c.t("ads.lentTo", { x: a.lentTo, d: fmtDay(c, a.lentAt) }))}` : `✅ ${c.esc(c.t("ads.free"))}`}</p>
       ${a.isMine ? `<div class="btn-row">${a.lentTo ? `<button type="button" class="btn btn-sm" data-adback="${c.esc(a.id)}">✅ ${c.esc(c.t("ads.back"))}</button>` : `<button type="button" class="btn btn-sm" data-adlend="${c.esc(a.id)}">📤 ${c.esc(c.t("ads.lend"))}</button>`}</div>` : ""}`;
-    if (a.kind === "ride") return `${a.whenAt ? `<p class="ad-when">🗓️ ${c.esc(fmtWhen(c, a.whenAt))}</p>` : ""}
-      <div class="btn-row"><button type="button" class="btn btn-sm ${a.joined ? "btn-primary" : ""}" data-adjoin="${c.esc(a.id)}" aria-pressed="${a.joined}">🙋 ${c.esc(c.t(a.joined ? "ads.joined" : "ads.join"))}</button>
-      <span class="card-meta">${c.esc(c.t(a.joins === 1 ? "ads.joins_sg" : "ads.joins_pl", { n: a.joins || 0 }))}</span></div>`;
     if (a.kind === "parcel") return `<p class="card-meta">ℹ️ ${c.esc(c.t("ads.parcelHint"))}</p>`;
-    return "";
+    const j = AD_JOIN[a.kind];
+    const when = AD_WHEN.includes(a.kind) && a.whenAt ? `<p class="ad-when">🗓️ ${c.esc(fmtWhen(c, a.whenAt))}</p>` : "";
+    const link = a.link ? `<a class="btn btn-sm" href="${c.esc(a.link)}" target="_blank" rel="noopener noreferrer">🔗 ${c.esc(c.t("ads.open"))}</a>` : "";
+    if (!j) return when + (link ? `<div class="btn-row">${link}</div>` : "");
+    const lbl = j === "join" ? (a.joined ? "ads.joined" : "ads.join") : `ads.j.${j}${a.joined ? "On" : ""}`;
+    const ico = { join: "🙋", take: "🙋", heart: "❤️", interest: "✋", useful: "👍", eat: "🍽️" }[j];
+    const cnt = j === "join" ? c.t(a.joins === 1 ? "ads.joins_sg" : "ads.joins_pl", { n: a.joins || 0 }) : `${ico} ${a.joins || 0}`;
+    return `${when}<div class="btn-row"><button type="button" class="btn btn-sm ${a.joined ? "btn-primary" : ""}" data-adjoin="${c.esc(a.id)}" aria-pressed="${a.joined}">${ico} ${c.esc(c.t(lbl))}</button>
+      ${link}<span class="card-meta">${c.esc(cnt)}</span></div>`;
   }
   let adFilter = "all";
-  async function renderAds(c) {
+  async function renderAds(c, kind) {
+    if (kind !== undefined) adFilter = AD_KINDS.includes(kind) ? kind : "all";
     const root = c.$("#adsRoot");
     const list = await Store.listClassifieds();
     const shown = adFilter === "all" ? list : list.filter((a) => a.kind === adFilter);
@@ -217,10 +227,11 @@ window.LEONE_COMM = (function () {
       </div>
       <form class="form panel" id="adForm" hidden novalidate autocomplete="off">
         <div class="field"><span class="label">${c.esc(c.t("ads.kind"))}</span>
-          <div class="seg seg-4 seg-6">${AD_KINDS.map((k, i) => `<input type="radio" name="kind" id="adk_${k}" value="${k}" ${i === 0 ? "checked" : ""}><label for="adk_${k}">${AD_EMOJI[k]} ${c.esc(c.t(`ads.k.${k}`))}</label>`).join("")}</div>
+          <div class="seg seg-4 seg-6">${AD_KINDS.map((k, i) => `<input type="radio" name="kind" id="adk_${k}" value="${k}" ${(adFilter === "all" ? i === 0 : k === adFilter) ? "checked" : ""}><label for="adk_${k}">${AD_EMOJI[k]} ${c.esc(c.t(`ads.k.${k}`))}</label>`).join("")}</div>
           <small id="adKindHint" class="card-meta"></small>
         </div>
         <div class="field" id="adWhenField" hidden><label for="ad_when">🗓️ ${c.esc(c.t("ads.when"))}</label><input type="datetime-local" id="ad_when" name="when"></div>
+        <div class="field" id="adLinkField" hidden><label for="ad_link">🔗 ${c.esc(c.t("ads.link"))}</label><input type="url" id="ad_link" name="link" maxlength="300" placeholder="https://…" inputmode="url"></div>
         <div class="field"><label for="ad_title">${c.esc(c.t("ads.titleL"))}</label><input type="text" id="ad_title" name="title" maxlength="80" required placeholder="${c.esc(c.t("ads.titlePh"))}"></div>
         <div class="field"><label for="ad_body">${c.esc(c.t("ads.body"))}</label><textarea id="ad_body" name="body" maxlength="600"></textarea></div>
         <div class="row">
@@ -237,7 +248,7 @@ window.LEONE_COMM = (function () {
           <div class="ad-body">
             <span class="tag">${AD_EMOJI[a.kind]} ${c.esc(c.t(`ads.k.${a.kind}`))}</span>
             <h3>${c.esc(a.title)}</h3>
-            ${a.body ? `<p class="notice-body">${c.esc(a.body)}</p>` : ""}
+            ${a.body ? `<p class="notice-body">${c.esc(a.body)}</p>` : ""}${window.LEONE_APPX ? LEONE_APPX.tr(c, `${a.title}\n${a.body || ""}`) : ""}
             ${adExtra(c, a)}
             ${a.contact ? `<p class="ad-contact">📩 ${c.esc(a.contact)}</p>` : ""}
             <p class="card-meta">${a.name ? `${c.esc(c.t("ads.by", { x: a.name }))} · ` : ""}${c.esc(fmtDay(c, a.createdAt))} · ${c.esc(c.t("ads.expires", { x: fmtDay(c, a.expiresAt) }))}</p>
@@ -250,10 +261,11 @@ window.LEONE_COMM = (function () {
     const setOpen = (o) => { form.hidden = !o; toggle.setAttribute("aria-expanded", String(o)); if (o) c.$("#ad_title").focus(); };
     toggle.onclick = () => setOpen(form.hidden);
     const kindUI = () => {
-      const k = form.kind.value; c.$("#adWhenField").hidden = k !== "ride";
-      c.$("#adKindHint").textContent = ["ride", "parcel", "lend"].includes(k) ? c.t(`ads.hint.${k}`) : "";
-      c.$("#ad_title").placeholder = c.t(["ride", "parcel"].includes(k) ? `ads.titlePh.${k}` : "ads.titlePh");
+      const k = form.kind.value; c.$("#adWhenField").hidden = !AD_WHEN.includes(k); c.$("#adLinkField").hidden = !AD_LINK.includes(k);
+      c.$("#adKindHint").textContent = AD_HINTS.includes(k) ? c.t(`ads.hint.${k}`) : "";
+      c.$("#ad_title").placeholder = c.t(AD_HINTS.includes(k) && k !== "lend" ? `ads.titlePh.${k}` : "ads.titlePh");
     };
+    kindUI();
     form.addEventListener("change", (e) => { if (e.target.name === "kind") kindUI(); });
     c.$("#adCancel").onclick = () => setOpen(false);
     const shownAt = Date.now();
@@ -263,12 +275,13 @@ window.LEONE_COMM = (function () {
       if (Date.now() - shownAt < 2500) { c.toast(c.t("form.tooFast")); return; }
       if (form.title.value.trim().length < 3) { c.toast(c.t("ads.needTitle")); form.title.focus(); return; }
       if (!c.sensitiveOk(form.title.value, form.body.value, form.contact.value, form.name.value)) return;
+      const link = AD_LINK.includes(form.kind.value) ? form.link.value.trim() : "";
+      if (link && !/^https:\/\/[^\s<>"]+$/.test(link)) { c.toast(c.t("ads.linkBad")); form.link.focus(); return; }
       const btn = c.$("button[type=submit]", form);
       btn.disabled = true;
       try {
-        await Store.postClassified({ kind: form.kind.value, title: form.title.value, body: form.body.value, contact: form.contact.value, name: form.name.value, whenAt: form.when.value || null }, form.photo.files[0] || null);
+        await Store.postClassified({ kind: form.kind.value, title: form.title.value, body: form.body.value, contact: form.contact.value, name: form.name.value, whenAt: AD_WHEN.includes(form.kind.value) ? form.when.value || null : null, link }, form.photo.files[0] || null);
         c.toast(c.t("ads.posted"));
-        adFilter = "all";
         renderAds(c);
       } catch (err) { if (!err.code) console.error(err); btn.disabled = false; c.toast(c.errMsg(err)); }
     };
@@ -370,6 +383,10 @@ window.LEONE_COMM = (function () {
         ${btn("theme", "light", "☀️ " + c.t("app.dispLight"))}${btn("theme", "dark", "🌙 " + c.t("app.dispDark"))}${btn("theme", "auto", "🌓 " + c.t("app.dispAuto"))}</div></div>
       <div><h3>${c.esc(c.t("app.dispText"))}</h3><div class="seg">
         ${btn("text", "normal", "A")}${btn("text", "lg", "A+")}${btn("text", "xl", "A++")}</div></div>
+      <div><h3>${c.esc(c.t("app.dispContrast"))}</h3><div class="seg">
+        ${btn("contrast", "normal", c.t("app.dispNormal"))}${btn("contrast", "high", "◐ " + c.t("app.dispHigh"))}</div></div>
+      <div><h3>${c.esc(c.t("app.dispMotion"))}</h3><div class="seg">
+        ${btn("motion", "normal", "✨ " + c.t("app.dispMotionOn"))}${btn("motion", "reduce", "🧘 " + c.t("app.dispMotionOff"))}</div></div>
       <small class="card-meta">${c.esc(c.t("app.dispHint"))}</small>`;
   }
   async function renderApp(c) {

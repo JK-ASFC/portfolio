@@ -189,6 +189,26 @@
       <p class="card-meta">${d.pages != null ? e(fill(L.pages, { n: Number(d.pages).toLocaleString(c.locale ? c.locale() : undefined) })) + " · " : ""}${d.firmware ? e(fill(L.fw, { x: d.firmware })) + " · " : ""}<a href="${CANON_INK}" target="_blank" rel="noopener">${e(L.buyInk)} ↗</a></p>` };
   }
 
+  /* ---------- 📉 prévision : encre à commander (historique envoyé par le hub, un point par jour) ---------- */
+  async function forecast(c) {
+    const box = c.$("#prForecast"); if (!box) return;
+    const fr = isFr(c), e = c.esc, f = await Store.printerForecast().catch(() => []);
+    const list = (f || []).filter((m) => m.level >= 0);
+    if (!list.length) return;
+    const spark = (h) => {
+      if (!h || h.length < 2) return "";
+      const pts = h.map(([, v], i) => `${(i / (h.length - 1)) * 100},${30 - (v / 100) * 28}`).join(" ");
+      return `<svg class="pr-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg>`;
+    };
+    const when = (d) => new Date(Date.now() + d * 864e5).toLocaleDateString(c.locale(), { day: "numeric", month: "long" });
+    box.innerHTML = `<h3>📉 ${e(fr ? "Prévision : encre à commander" : "Forecast: ink to order")}</h3><ul class="pr-fc">${list.map((m) => {
+      const txt = m.daysLeft == null ? (fr ? "pas encore assez de mesures" : "not enough data yet")
+        : m.daysLeft <= 0 ? (fr ? "à commander maintenant" : "order now")
+        : fr ? `≈ ${m.daysLeft} jours avant le seuil bas (vers le ${when(m.daysLeft)})` : `≈ ${m.daysLeft} days until low (around ${when(m.daysLeft)})`;
+      return `<li class="${m.daysLeft != null && m.daysLeft <= 14 ? "is-soon" : ""}"><strong>${e(m.name)}</strong>${spark(m.history)}<span>${e(txt)}${m.perDay ? ` · ${e(String(m.perDay).replace(".", fr ? "," : "."))} %/${fr ? "jour" : "day"}` : ""}</span></li>`;
+    }).join("")}</ul>`;
+  }
+
   /* ---------- installation par appareil ---------- */
   function osHTML(c, p, key, open) {
     const L = T(c), e = c.esc, ip = p.ip, steps = (arr) => `<ol class="pr-steps">${arr.map((s) => `<li>${e(fill(s, { ip, w: p.wifi }))}</li>`).join("")}</ol>`;
@@ -222,7 +242,7 @@
           ${admin ? `<div class="btn-row"><a class="btn btn-sm" href="#/admin/printer">${e(L.edit)}</a><button class="btn btn-sm" type="button" data-prposter>${e(L.poster)}</button></div>` : ""}
         </div>
       </section>
-      <div class="panel pr-live"><h2>📡 ${e(L.live)}</h2>${st.html}</div>
+      <div class="panel pr-live"><h2>📡 ${e(L.live)}</h2>${st.html}<div id="prForecast"></div></div>
       <h2 class="pr-h">${e(L.yours)}</h2>
       ${dev !== "other" ? `<p class="card-meta">${e(fill(L.detected, { x: ICON[dev] + " " + L[dev] }))}</p>` : ""}
       ${order.map((k) => osHTML(c, p, k, k === dev)).join("")}
@@ -237,6 +257,7 @@
       ${notes ? `<div class="panel"><h2>${e(L.notesT)}</h2><p class="pr-notes">${e(notes)}</p></div>` : ""}
       <p class="card-meta pr-help">${e(L.help)} <a href="#/report">${e(L.helpBtn)}</a></p>`;
     bind3D(root);
+    forecast(c);
     const cp = root.querySelector("[data-prcopy]");
     if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(p.scanEmail); c.toast(L.copied); } catch (err) { /* sélection manuelle */ } };
     const pb = root.querySelector("[data-prposter]");

@@ -20,6 +20,8 @@
   const LS_GUIDE = "leone.guide.v1";
   const LS_PHOTOS = "leone.photos.v1";
   const LS_ADS = "leone.ads.v1";
+  // 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans s'ajoutent aux annonces
+  const AD_KINDS_ALL = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
   const LS_REPORTS = "leone.reports.v1";
   const LS_POLLS = "leone.polls.v1";
   const LS_POLL_VOTES = "leone.pollVotes.v1";
@@ -245,7 +247,8 @@
       brought,
       attendees: rs.slice().reverse().map((r) => ({
         name: r.showName ? r.name : null, status: r.status, guests: r.guests,
-        items: r.status === "no" ? {} : r.items, other: r.status === "no" ? "" : r.other
+        items: r.status === "no" ? {} : r.items, other: r.status === "no" ? "" : r.other,
+        song: r.status !== "no" && ev.playlist && r.answers ? r.answers.song || null : null
       }))
     };
   }
@@ -363,6 +366,20 @@
     }
     return txt ? JSON.parse(txt) : null;
   }
+  /** 📴 Hors ligne : garde la dernière réponse et la ressert si le réseau manque (bandeau « hors ligne »). */
+  async function cached(key, fn) {
+    try {
+      const v = await fn();
+      try { localStorage.setItem("leone.cache." + key, JSON.stringify(v)); } catch (e) { /* stockage plein : tant pis */ }
+      return v;
+    } catch (err) {
+      if (err && err.code === "NETWORK") {
+        let raw = null; try { raw = localStorage.getItem("leone.cache." + key); } catch (e) { /* ignore */ }
+        if (raw) { window.LEONE_FROM_CACHE = true; try { dispatchEvent(new Event("leone:cache")); } catch (e) { /* ignore */ } return JSON.parse(raw); }
+      }
+      throw err;
+    }
+  }
   const rpc = (fn, args, asUser) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }, asUser);
   const rowToEvent = (r) => ({ ...r.data, id: r.id });
   const rowToResp = (r) => ({
@@ -377,7 +394,7 @@
 
     async listEvents() {
       if (!REMOTE) return local.events();
-      return (await sb("events?select=id,data&order=created_at.asc")).map(rowToEvent);
+      return cached("events", async () => (await sb("events?select=id,data&order=created_at.asc")).map(rowToEvent));
     },
 
     async getEvent(id) {
@@ -393,7 +410,7 @@
         local.events().filter((e) => !eventId || e.id === eventId).forEach((e) => (out[e.id] = localStats(e, all)));
         return out;
       }
-      const rows = await rpc("public_event_stats", { p_event_id: eventId || null });
+      const rows = await cached("stats:" + (eventId || "all"), () => rpc("public_event_stats", { p_event_id: eventId || null }));
       const out = {};
       rows.forEach((r) => (out[r.event_id] = { headcount: r.headcount, replies: r.replies, brought: r.brought || {}, attendees: r.attendees || [] }));
       return out;
@@ -917,7 +934,8 @@
       let rows;
       if (!REMOTE) rows = local.read(LS_ANNOUNCE, []);
       else {
-        const raw = await sb("announcements?select=*&order=important.desc,created_at.desc", {}, all);
+        const raw = all ? await sb("announcements?select=*&order=important.desc,created_at.desc", {}, all)
+          : await cached("infos", () => sb("announcements?select=*&order=important.desc,created_at.desc"));
         rows = raw.map((a) => ({ id: a.id, kind: a.kind, important: a.important, urgent: Boolean(a.urgent), title: a.title, title_en: a.title_en, body: a.body, body_en: a.body_en, startsAt: a.starts_at, endsAt: a.ends_at, createdAt: a.created_at }));
       }
       rows = rows.slice().sort((a, b) => (Boolean(b.urgent) - Boolean(a.urgent)) || (b.important - a.important) || (b.createdAt || "").localeCompare(a.createdAt || ""));
@@ -1002,7 +1020,8 @@
       }
       const q = opts.all ? "cinema_sessions?select=*&order=starts_at.desc&limit=200"
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
-      return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
+      if (opts.all) return (await sb(q, {}, true)).map(cinemaFromRow);
+      return (await cached("cine:" + (opts.sinceHours != null ? opts.sinceHours : 6), () => sb(q))).map(cinemaFromRow);
     },
     // 🤖 pilote automatique + 🎞️ cycles
     async cinemaAuto() {
@@ -1441,22 +1460,147 @@
       await this.removeUpload(photo.path);
     },
 
-    /* ----- Petites annonces ----- */
+    /* ----- 💬 Discussion d'un événement ----- */
+    async listEventComments(eventId) {
+      if (!REMOTE) {
+        const dev = hashLocal(device());
+        return local.read("leone.evc." + eventId, []).map((x) => ({ ...x, isMine: x.device === dev }));
+      }
+      return (await rpc("public_event_comments", { p_event: eventId, p_device: device() }))
+        .map((x) => ({ id: x.id, name: x.name, body: x.body, createdAt: x.created_at, isMine: x.is_mine }));
+    },
+    async postEventComment(eventId, name, body) {
+      body = String(body || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (!body) throw fail("INVALID");
+      if (!REMOTE) {
+        const all = local.read("leone.evc." + eventId, []), dev = hashLocal(device());
+        if (all.filter((x) => x.device === dev && Date.now() - new Date(x.createdAt) < 36e5).length >= 5) throw fail("RATE_LIMIT");
+        all.push({ id: uid(), name: String(name || "").trim().slice(0, 30), body, device: dev, createdAt: new Date().toISOString() });
+        local.write("leone.evc." + eventId, all); return;
+      }
+      await rpc("post_event_comment", { p_event: eventId, p_device: device(), p_name: name || "", p_body: body });
+    },
+    async removeEventComment(eventId, id) {
+      if (!REMOTE) { local.write("leone.evc." + eventId, local.read("leone.evc." + eventId, []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_event_comment", { p_id: id, p_device: device() });
+    },
+
+    /* ----- 👩‍🍳 Recettes des résidents et ⏲️ minuteurs de la cuisine commune ----- */
+    async listResidentRecipes() {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.rrec", []).map((x) => ({ ...x, isMine: x.device === dev })); }
+      return (await rpc("public_resident_recipes", { p_device: device() })).map((r) => ({ id: r.id, title: r.title, emoji: r.emoji, cat: r.cat, serves: r.serves, minutes: r.minutes,
+        ingredients: r.ingredients, steps: r.steps, origin: r.origin, name: r.name, createdAt: r.created_at, isMine: r.is_mine }));
+    },
+    async postResidentRecipe(r) {
+      if (!REMOTE) { const all = local.read("leone.rrec", []); all.unshift({ ...r, id: uid(), device: hashLocal(device()), createdAt: new Date().toISOString() }); local.write("leone.rrec", all); return; }
+      await rpc("post_resident_recipe", { p_device: device(), p_title: r.title, p_emoji: r.emoji, p_cat: r.cat, p_serves: r.serves, p_minutes: r.minutes,
+        p_ingredients: r.ingredients, p_steps: r.steps, p_origin: r.origin, p_name: r.name });
+    },
+    async removeResidentRecipe(id) {
+      if (!REMOTE) { local.write("leone.rrec", local.read("leone.rrec", []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_resident_recipe", { p_id: id, p_device: device() });
+    },
+    async listKitchenTimers() {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.ktimers", []).filter((x) => new Date(x.endsAt) > Date.now() - 6e5).map((x) => ({ ...x, isMine: x.device === dev })); }
+      return (await rpc("public_kitchen_timers", { p_device: device() })).map((x) => ({ id: x.id, label: x.label, name: x.name, endsAt: x.ends_at, isMine: x.is_mine }));
+    },
+    async postKitchenTimer(label, minutes, name) {
+      if (!REMOTE) { const all = local.read("leone.ktimers", []); all.push({ id: uid(), label, name, endsAt: new Date(Date.now() + minutes * 6e4).toISOString(), device: hashLocal(device()) }); local.write("leone.ktimers", all); return; }
+      await rpc("post_kitchen_timer", { p_device: device(), p_label: label, p_minutes: minutes, p_name: name || "" });
+    },
+    async removeKitchenTimer(id) {
+      if (!REMOTE) { local.write("leone.ktimers", local.read("leone.ktimers", []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_kitchen_timer", { p_id: id, p_device: device() });
+    },
+
+    /* ----- 🛰️ Passerelle : réseau, encre, salles occupées, musique ----- */
+    async networkStatus() {
+      if (!REMOTE) return null;
+      const r = await sb("network_status?select=data,seen_at&id=eq.true").catch(() => []);
+      return r[0] && r[0].seen_at ? { ...r[0].data, seenAt: r[0].seen_at } : null;
+    },
+    async printerForecast() { if (!REMOTE) return []; return (await rpc("printer_forecast", {}).catch(() => [])) || []; },
+    async listRoomBusy() {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.rooms", []).filter((x) => new Date(x.until) > Date.now()).map((x) => ({ ...x, isMine: x.device === dev })); }
+      return (await rpc("public_room_busy", { p_device: device() })).map((x) => ({ id: x.id, room: x.room, label: x.label, name: x.name, until: x.until, isMine: x.is_mine }));
+    },
+    async postRoomBusy(room, label, minutes, name) {
+      if (!REMOTE) { const all = local.read("leone.rooms", []); all.push({ id: uid(), room, label, name, until: new Date(Date.now() + minutes * 6e4).toISOString(), device: hashLocal(device()) }); local.write("leone.rooms", all); return; }
+      await rpc("post_room_busy", { p_device: device(), p_room: room, p_label: label, p_minutes: minutes, p_name: name || "" });
+    },
+    async removeRoomBusy(id) {
+      if (!REMOTE) { local.write("leone.rooms", local.read("leone.rooms", []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_room_busy", { p_id: id, p_device: device() });
+    },
+    async musicState() {
+      if (!REMOTE) return null;
+      const r = await sb("music_state?select=data,seen_at&id=eq.true").catch(() => []);
+      return r[0] && r[0].seen_at ? { ...r[0].data, seenAt: r[0].seen_at } : null;
+    },
+    async musicSend(cmd) { if (!REMOTE) return; await rpc("music_send", { p_cmd: cmd }, true); },
+
+    /* ----- 🏓 Ligue (matchs, Elo calculé côté site) et 👟 défi de pas ----- */
+    async listLeague(game) {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.league." + game, []).map((m) => ({ ...m, canUndo: m.device === dev && Date.now() - new Date(m.createdAt) < 36e5 })); }
+      return (await rpc("public_league", { p_game: game, p_device: device() })).map((m) => ({ id: m.id, a: m.player_a, b: m.player_b, result: m.result, score: m.score, createdAt: m.created_at, canUndo: m.can_undo }));
+    },
+    async postLeague(game, a, b, result, score) {
+      if (!REMOTE) {
+        const all = local.read("leone.league." + game, []);
+        all.push({ id: uid(), a: String(a).trim().slice(0, 30), b: String(b).trim().slice(0, 30), result, score: String(score || "").slice(0, 20), device: hashLocal(device()), createdAt: new Date().toISOString() });
+        local.write("leone.league." + game, all); return;
+      }
+      await rpc("post_league_match", { p_device: device(), p_game: game, p_a: a, p_b: b, p_result: result, p_score: score || "" });
+    },
+    async undoLeague(game, id) {
+      if (!REMOTE) { local.write("leone.league." + game, local.read("leone.league." + game, []).filter((m) => m.id !== id)); return; }
+      await rpc("undo_league_match", { p_id: id, p_device: device() });
+    },
+    async steps() {
+      if (!REMOTE) {
+        const all = local.read("leone.steps", {}), today = new Date().toISOString().slice(0, 10);
+        const total = Object.values(all).reduce((n, v) => n + v, 0);
+        return { total, people: total ? 1 : 0, goal: 500000, top: total ? [{ name: "Moi", steps: total }] : [], mineToday: all[today] || 0, mineWeek: total, lastWeek: 0 };
+      }
+      return rpc("public_steps", { p_device: device() });
+    },
+    async postSteps(name, n) {
+      if (!REMOTE) { const all = local.read("leone.steps", {}); all[new Date().toISOString().slice(0, 10)] = n; local.write("leone.steps", all); return; }
+      await rpc("post_steps", { p_device: device(), p_name: name || "", p_steps: n });
+    },
+
+    /* ----- Réglages simples lisibles par tous, modifiables par les organisateurs (lieux, contacts…) ----- */
+    async getSetting(key, def) {
+      if (!/^[a-z_]{2,30}$/.test(key)) return def;
+      if (!REMOTE) return local.read("leone.set." + key, def);
+      const r = await sb(`settings?select=data&key=eq.${key}`).catch(() => []);
+      return r[0] && r[0].data != null ? r[0].data : def;
+    },
+    async saveSetting(key, data) {
+      if (!/^[a-z_]{2,30}$/.test(key)) throw fail("INVALID");
+      if (!REMOTE) { local.write("leone.set." + key, data); return; }
+      await sb(`settings?key=eq.${key}`, { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+    },
+
+    /* ----- Petites annonces (et 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans) ----- */
     async listClassifieds() {
       if (!REMOTE) {
         const dev = hashLocal(device());
         return local.read(LS_ADS, []).filter((a) => new Date(a.expiresAt) > new Date())
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((a) => ({ ...a, isMine: a.device === dev }));
       }
-      return (await rpc("public_classifieds", { p_device: device() })).map((a) => ({
+      return (await cached("ads", () => rpc("public_classifieds", { p_device: device() }))).map((a) => ({
         id: a.id, kind: a.kind, title: a.title, body: a.body, contact: a.contact, name: a.name, photoPath: a.photo_path,
         createdAt: a.created_at, expiresAt: a.expires_at, isMine: a.is_mine,
-        whenAt: a.when_at || null, lentTo: a.lent_to || "", lentAt: a.lent_at || null, joins: a.joins || 0, joined: Boolean(a.joined) }));
+        whenAt: a.when_at || null, lentTo: a.lent_to || "", lentAt: a.lent_at || null, joins: a.joins || 0, joined: Boolean(a.joined), link: a.link || "" }));
     },
     async postClassified(a, photoFile) {
       const title = String(a.title || "").replace(/\s+/g, " ").trim();
-      if (!["lend", "give", "seek", "help", "ride", "parcel"].includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
-      const whenAt = a.kind === "ride" && a.whenAt ? new Date(a.whenAt).toISOString() : null;
+      if (!AD_KINDS_ALL.includes(a.kind) || title.length < 3 || title.length > 80) throw fail("INVALID");
+      const whenAt = ["ride", "study", "outing", "food", "cook"].includes(a.kind) && a.whenAt ? new Date(a.whenAt).toISOString() : null;
+      const link = String(a.link || "").trim();
+      if (link && (link.length > 300 || !/^https:\/\/[^\s<>"]+$/.test(link))) throw fail("INVALID");
+      const days = { parcel: 7, food: 3, talent: 180, deal: 60 }[a.kind] || 30;
       if (!REMOTE) {
         const all = local.read(LS_ADS, []);
         const dev = hashLocal(device());
@@ -1464,14 +1608,14 @@
         const photoPath = photoFile ? await this.uploadPublic(photoFile, "ads") : null;
         const now = new Date();
         all.push({ id: uid(), kind: a.kind, title, body: String(a.body || "").trim().slice(0, 600), contact: String(a.contact || "").trim().slice(0, 80),
-          name: String(a.name || "").trim().slice(0, 40), photoPath, device: dev, createdAt: now.toISOString(), whenAt, joins: 0, lentTo: "",
-          expiresAt: new Date(now.getTime() + (a.kind === "parcel" ? 7 : 30) * 864e5).toISOString() });
+          name: String(a.name || "").trim().slice(0, 40), photoPath, device: dev, createdAt: now.toISOString(), whenAt, joins: 0, lentTo: "", link,
+          expiresAt: new Date(now.getTime() + days * 864e5).toISOString() });
         local.write(LS_ADS, all);
         if (local.read(LS_ADS, []).length !== all.length) throw fail("STORAGE");
         return;
       }
       const photoPath = photoFile ? await this.uploadPublic(photoFile, "ads") : null;
-      await rpc("post_classified", { p_device: device(), p_kind: a.kind, p_title: title, p_body: a.body, p_contact: a.contact, p_name: a.name, p_photo: photoPath, p_when: whenAt });
+      await rpc("post_classified", { p_device: device(), p_kind: a.kind, p_title: title, p_body: a.body, p_contact: a.contact, p_name: a.name, p_photo: photoPath, p_when: whenAt, p_link: link || null });
     },
     async lendClassified(id, to) {
       if (!REMOTE) { const all = local.read(LS_ADS, []); const x = all.find((y) => y.id === id); if (x) { x.lentTo = String(to || "").trim().slice(0, 40); x.lentAt = x.lentTo ? new Date().toISOString() : null; } local.write(LS_ADS, all); return; }

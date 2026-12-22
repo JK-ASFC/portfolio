@@ -24,7 +24,13 @@
     ["🃏", "Loup Garou : cartes & voix", "Werewolf: cards & voice", "Chacun tire sa carte sur son téléphone, puis une voix mène la nuit et le jour.",
       "Everyone draws their card on their phone, then a voice runs the night and the day.", "4-30", "#/loup-garou", "#8b5cf6", "party"],
     ["🐺", "Loup Garou : l'appli", "Werewolf: the app", "L'appli complète du Loup-Garou, avec tous les rôles.", "The full Werewolf app, with every role.", "6+",
-      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"]
+      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"],
+    ["🗺️", "Chasse au trésor", "Treasure hunt", "Des QR codes cachés dans la résidence : chacun débloque l'indice suivant.",
+      "QR codes hidden around the residence: each one unlocks the next clue.", "1+", "#/chasse", "#19b5a5", "party", true],
+    ["🏓", "Ligue & défis", "League & challenges", "Classements ping-pong, baby-foot, Mario Kart… (Elo) et défi de pas de la résidence.",
+      "Ping-pong, table football, Mario Kart… rankings (Elo) and the residence step challenge.", "2+", "#/ligue", "#ff4f8b", "party", true],
+    ["📚", "Ludothèque", "Game library", "Les jeux de société de la résidence : combien de joueurs, durée, qui les a.",
+      "The residence's board games: how many players, how long, who has them.", "2+", "#/ligue/ludo", "#ffc93c", "party", true]
   ];
   const PHONE = [
     ["🤳", "Sur le front", "Heads up", "Fais deviner le mot sur ton front", "Get your team to guess the word on your forehead", "4+", "front", "#ffc93c", "words teams"],
@@ -48,7 +54,13 @@
     ["🕵️", "Qui suis-je ?", "Who am I?", "Trouve avec le moins d'indices possible", "Find it with as few clues as possible", "2+", "cartes?jeu=qui-suis-je", "#c08bff", "words"],
     ["👆", "Le doigt du destin", "Finger of fate", "Qui commence ? Le destin choisit !", "Who goes first? Fate decides!", "2-10", "doigt", "#5ccfff", "quick"],
     ["⚡", "Réflexes", "Reflexes", "Touche au vert le plus vite possible", "Tap on green as fast as you can", "1-12", "reflexes", "#ffc93c", "quick"],
-    ["🔐", "Code secret", "Secret code", "Trouve le code de 4 couleurs en 10 essais", "Crack the 4-colour code in 10 tries", "1+", "code-secret", "#19b5a5", "quick"]
+    ["🔐", "Code secret", "Secret code", "Trouve le code de 4 couleurs en 10 essais", "Crack the 4-colour code in 10 tries", "1+", "code-secret", "#19b5a5", "quick"],
+    ["⏳", "Time's Up", "Time's Up", "3 manches avec les mêmes cartes : décrire, un mot, mimer", "3 rounds, same cards: describe, one word, mime", "4+", "times-up", "#ff8c2b", "teams words", true],
+    ["🎱", "Bingo de soirée", "Party bingo", "Un animateur tire, chacun coche sa grille", "A host draws, everyone marks their card", "2+", "bingo", "#33c26b", "party", true],
+    ["🟩", "Mot du jour", "Word of the day", "5 lettres, 6 essais, le même mot pour tous", "5 letters, 6 tries, same word for everyone", "1", "mot-du-jour", "#33c26b", "words quick", true],
+    ["🎯", "Roue de la soirée", "Party wheel", "Tes propres choix : qui choisit le film, corvées, gages…", "Your own choices: who picks the film, chores, dares…", "2+", "roue-soiree", "#ff4f8b", "party quick", true],
+    ["💬", "Qui a dit ça ?", "Who said it?", "Citations célèbres, 4 réponses possibles", "Famous quotes, 4 possible answers", "1+", "qui-a-dit", "#2f8df5", "quick", true],
+    ["🔓", "Escape game : la salle ciné", "Escape game: the cinema room", "6 énigmes et 30 minutes pour sortir avant le film", "6 riddles and 30 minutes to get out before the film", "1-6", "escape", "#9a63ff", "teams", true]
   ];
   let c, L, tx, filter = "all", q = "";
 

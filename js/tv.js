@@ -27,7 +27,10 @@
   const THEMES = ["sunset", "tricolore", "ocean", "neon", "forest"];
   const AD_KINDS = {
     lend: ["🔁", "Je prête", "Lending"], give: ["🎁", "Je donne", "Giving away"],
-    seek: ["🔍", "Je cherche", "Looking for"], help: ["🤝", "Coup de main", "Helping hand"]
+    seek: ["🔍", "Je cherche", "Looking for"], help: ["🤝", "Coup de main", "Helping hand"],
+    ride: ["🚗", "Trajet / courses", "Ride / shopping"], parcel: ["📦", "Colis gardé", "Parcel kept"],
+    talent: ["🙌", "Je peux aider", "I can help"], thanks: ["💛", "Merci !", "Thank you!"], food: ["🥕", "Anti-gaspi", "Food to share"],
+    study: ["📚", "Révisions", "Study session"], outing: ["🎟️", "Sortie", "Outing"], deal: ["💸", "Bon plan", "Good deal"], cook: ["🍲", "Repas partagé", "Shared meal"]
   };
   // les 20 langues du site
   const GREETINGS = [
@@ -95,13 +98,18 @@
       safe(Store.cinemaList ? Store.cinemaList({ sinceHours: 4 }) : [], []), safe(Store.cinemaHistory ? Store.cinemaHistory() : [], []),
       safe(Store.cinemaReviewWeek ? Store.cinemaReviewWeek() : null, null)
     ]);
+    // 🏠 « En ce moment » : météo 4 jours, transports, salles occupées, minuteurs de cuisine, état d'Internet
+    const [place, rooms, timers, net] = await Promise.all([safe(Store.placeGet(), null), safe(Store.listRoomBusy ? Store.listRoomBusy() : [], []),
+      safe(Store.listKitchenTimers ? Store.listKitchenTimers() : [], []), safe(Store.networkStatus ? Store.networkStatus() : null, null)]);
+    const wx = place && place.lat != null ? await safe(Store.weather(place.lat, place.lon), null) : null;
     showUrgent((infos || []).filter((a) => a.urgent));
     showWeather();
     data = {
       events: events.slice().sort((a, b) => toDate(a.start) - toDate(b.start)),
       stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || [], bdays: bdays || [],
       cine: cine || [], cineTop: (cineHist || []).filter((h) => Number(h.count) >= 2 && h.avg).sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 3),
-      cineReview: cineReview && cineReview.comment ? cineReview : null
+      cineReview: cineReview && cineReview.comment ? cineReview : null,
+      now: { place, wx, rooms: rooms || [], timers: (timers || []).filter((x) => new Date(x.endsAt) > Date.now()), net }
     };
   }
 
@@ -335,6 +343,28 @@
     };
   }
 
+  const ROOMS = { commune: ["🛋️", "Salle commune", "Common room"], cinema: ["🎬", "Salle cinéma", "Cinema room"], cuisine: ["🍳", "Cuisine commune", "Shared kitchen"], etude: ["📚", "Salle d'étude", "Study room"] };
+  function nowSlide(n) {
+    const hm = (iso) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const W = window.LEONE_WMO || (() => ({ ico: "🌡️", txt: "" }));
+    const d = n.wx && n.wx.daily, cur = n.wx && n.wx.current;
+    const days = d && d.time ? d.time.slice(0, 4).map((t, i) => { const x = W(d.weather_code[i], true), dt = new Date(t + "T12:00");
+      return `<div class="now-day"><b>${i ? esc(dt.toLocaleDateString("fr-FR", { weekday: "short" })) : "Auj."}</b><span class="now-ico">${x.ico}</span><span>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</span></div>`; }).join("") : "";
+    const tr = ((n.place && n.place.transport) || []).slice(0, 6);
+    const netKo = n.net && Date.now() - new Date(n.net.seenAt) < 20 * 60e3 && !(n.net.box && n.net.internet && n.net.dns);
+    return {
+      chip: ["🏠", "En ce moment", "Right now"], dur: 14000, theme: "ocean",
+      html: `<div class="s-grid"><div class="s-main now-grid">
+        ${cur ? `<div class="tv-panel now-wx"><h3>🌤️ ${esc((n.place && n.place.city) || "Météo")} · ${Math.round(cur.temperature_2m)}°C <span class="en">Weather</span></h3><div class="now-days">${days}</div></div>` : ""}
+        ${tr.length ? `<div class="tv-panel"><h3>🚇 Transports <span class="en">Transport</span></h3><p class="now-tr">${tr.map((x) => `<span>${esc(x.emoji || "🚌")} ${esc(x.name)}</span>`).join("")}</p></div>` : ""}
+        ${n.rooms.length ? `<div class="tv-panel"><h3>🚪 Salles occupées <span class="en">Rooms in use</span></h3>${n.rooms.slice(0, 4).map((r) => { const k = ROOMS[r.room] || ["🚪", r.room, r.room];
+          return `<p>${k[0]} <b>${esc(k[1])}</b> → ${esc(hm(r.until))}${r.label ? ` · ${esc(clip(r.label, 40))}` : ""}</p>`; }).join("")}</div>` : ""}
+        ${n.timers.length ? `<div class="tv-panel"><h3>⏲️ Cuisine commune <span class="en">Shared kitchen</span></h3>${n.timers.slice(0, 4).map((x) => `<p>${esc(clip(x.label, 40))} → <b>${esc(hm(x.endsAt))}</b></p>`).join("")}</div>` : ""}
+        ${netKo ? `<div class="tv-panel now-alert"><h3>📶 Internet en panne <span class="en">Internet down</span></h3><p>La passerelle a détecté un problème réseau. · The gateway detected a network issue.</p></div>` : ""}
+      </div>${qrPage("#/vivre", "Vivre ensemble", "Living together")}</div>`
+    };
+  }
+
   function ideasSlide(ideas) {
     return {
       chip: ["💡", "Idées des résidents", "Residents' ideas"], dur: 14000, theme: "sunset",
@@ -520,6 +550,8 @@
     if (cs && !cineSoon) add("cine", cs);
     const ads = data.ads.filter((a) => !a.expiresAt || new Date(a.expiresAt) > now).slice(0, 4);
     if (ads.length) add("ads", adsSlide(ads));
+    const nw = data.now || {};
+    if ((nw.wx && nw.wx.current) || (nw.place && (nw.place.transport || []).length) || (nw.rooms || []).length || (nw.timers || []).length) add("now", nowSlide(nw));
     guideSlides(data.guide).forEach((g) => s.push(g));
     add("welcome", welcomeSlide());
     return s;

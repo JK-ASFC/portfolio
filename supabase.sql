@@ -165,7 +165,9 @@ language sql stable security definer set search_path = public as $$
                'status', r.status,
                'guests', r.guests,
                'items',  case when r.status <> 'no' then r.items else '{}'::jsonb end,
-               'other',  case when r.status <> 'no' then r.other else '' end
+               'other',  case when r.status <> 'no' then r.other else '' end,
+               -- 🎵 playlist collaborative : seulement la chanson proposée (jamais qui l'a proposée)
+               'song',   case when r.status <> 'no' and coalesce((e.data->>'playlist')::boolean, false) then nullif(r.answers->>'song', '') end
              ) order by r.created_at desc)
       from responses r where r.event_id = e.id
     ), '[]'::jsonb)
@@ -827,7 +829,7 @@ $$;
 -- =============================================================
 create table if not exists public.classifieds (
   id          uuid primary key default gen_random_uuid(),
-  kind        text not null check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel')),
+  kind        text not null check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook')),
   title       text not null check (length(title) between 3 and 80),
   body        text not null default '' check (length(body) <= 600),
   contact     text not null default '' check (length(contact) <= 80),
@@ -841,10 +843,12 @@ create table if not exists public.classifieds (
 alter table public.classifieds enable row level security;
 -- 🚗 trajets & courses groupées, 📦 colis récupéré pour un voisin, 🔁 prêt d'objets suivi (emprunté par…)
 alter table public.classifieds drop constraint if exists classifieds_kind_check;
-alter table public.classifieds add constraint classifieds_kind_check check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel'));
+alter table public.classifieds add constraint classifieds_kind_check check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook'));
 alter table public.classifieds add column if not exists when_at timestamptz;
 alter table public.classifieds add column if not exists lent_to text check (lent_to is null or length(lent_to) <= 40);
 alter table public.classifieds add column if not exists lent_at timestamptz;
+-- 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans : lien facultatif (https)
+alter table public.classifieds add column if not exists link text check (link is null or (length(link) <= 300 and link ~ '^https://'));
 create table if not exists public.classified_joins (
   ad_id       uuid not null references public.classifieds(id) on delete cascade,
   device_hash text not null,
@@ -861,26 +865,34 @@ drop function if exists public.public_classifieds(text);
 create function public.public_classifieds(p_device text default null)
 returns table (id uuid, kind text, title text, body text, contact text, name text, photo_path text,
                created_at timestamptz, expires_at timestamptz, is_mine boolean,
-               when_at timestamptz, lent_to text, lent_at timestamptz, joins int, joined boolean)
+               when_at timestamptz, lent_to text, lent_at timestamptz, joins int, joined boolean, link text)
 language sql stable security definer set search_path = public as $$
   select c.id, c.kind, c.title, c.body, c.contact, c.name, c.photo_path, c.created_at, c.expires_at,
          (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and c.device_hash = public.leone_hash(p_device)),
          c.when_at, c.lent_to, c.lent_at,
          (select count(*)::int from classified_joins j where j.ad_id = c.id),
-         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and exists (select 1 from classified_joins j where j.ad_id = c.id and j.device_hash = public.leone_hash(p_device)))
-  from classifieds c where c.expires_at > now() order by c.created_at desc limit 100;
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and exists (select 1 from classified_joins j where j.ad_id = c.id and j.device_hash = public.leone_hash(p_device))),
+         c.link
+  from classifieds c where c.expires_at > now() order by c.created_at desc limit 200;
 $$;
 
 drop function if exists public.post_classified(text, text, text, text, text, text, text);
+drop function if exists public.post_classified(text, text, text, text, text, text, text, timestamptz);
 create or replace function public.post_classified(p_device text, p_kind text, p_title text, p_body text,
-                                                  p_contact text, p_name text, p_photo text, p_when timestamptz default null)
+                                                  p_contact text, p_name text, p_photo text, p_when timestamptz default null,
+                                                  p_link text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; ip text; rid uuid; v_exp timestamptz := now() + interval '30 days';
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  if p_kind not in ('lend', 'give', 'seek', 'help', 'ride', 'parcel') then raise exception 'INVALID'; end if;
-  if p_kind <> 'ride' or p_when < now() - interval '1 hour' or p_when > now() + interval '60 days' then p_when := null; end if;
+  if p_kind not in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook') then raise exception 'INVALID'; end if;
+  if p_kind not in ('ride', 'study', 'outing', 'food', 'cook') or p_when < now() - interval '1 hour' or p_when > now() + interval '90 days' then p_when := null; end if;
   if p_kind = 'parcel' then v_exp := now() + interval '7 days'; end if;
+  if p_kind = 'food' then v_exp := now() + interval '3 days'; end if;
+  if p_kind = 'talent' then v_exp := now() + interval '180 days'; end if;
+  if p_kind = 'deal' then v_exp := now() + interval '60 days'; end if;
+  p_link := nullif(trim(coalesce(p_link, '')), '');
+  if p_link is not null and (length(p_link) > 300 or p_link !~ '^https://[^[:space:]<>"]+$') then raise exception 'INVALID'; end if;
   if p_when is not null then v_exp := least(v_exp, p_when + interval '1 day'); end if;
   p_title := trim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g'));
   if length(p_title) not between 3 and 80 then raise exception 'INVALID'; end if;
@@ -895,9 +907,9 @@ begin
   if ip is not null and (select count(*) from classifieds where ip_hash = ip and created_at > now() - interval '1 hour') >= 10 then
     raise exception 'RATE_LIMIT';
   end if;
-  insert into classifieds (kind, title, body, contact, name, photo_path, device_hash, ip_hash, when_at, expires_at)
+  insert into classifieds (kind, title, body, contact, name, photo_path, device_hash, ip_hash, when_at, expires_at, link)
   values (p_kind, p_title, left(trim(coalesce(p_body, '')), 600), left(trim(coalesce(p_contact, '')), 80),
-          left(trim(coalesce(p_name, '')), 40), nullif(p_photo, ''), dev, ip, p_when, v_exp)
+          left(trim(coalesce(p_name, '')), 40), nullif(p_photo, ''), dev, ip, p_when, v_exp, p_link)
   returning id into rid;
   return jsonb_build_object('id', rid);
 end;
@@ -922,7 +934,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; v_on boolean;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  if not exists (select 1 from classifieds where id = p_id and kind = 'ride' and expires_at > now()) then raise exception 'NOT_FOUND'; end if;
+  if not exists (select 1 from classifieds where id = p_id and kind in ('ride', 'thanks', 'food', 'study', 'outing', 'talent', 'deal', 'cook') and expires_at > now()) then raise exception 'NOT_FOUND'; end if;
   dev := public.leone_hash(p_device);
   delete from classified_joins where ad_id = p_id and device_hash = dev;
   v_on := not found;
@@ -1124,6 +1136,14 @@ $$;
 
 -- clé publique des notifications (générée dans Organiser → Tableau de bord)
 insert into public.settings (key, data) values ('push', '{"vapidPublic": ""}'::jsonb) on conflict (key) do nothing;
+-- 🏡 Vivre ensemble : « où est quoi » et contacts de la résidence (listes modifiables dans la page par les organisateurs)
+insert into public.settings (key, data) values ('places', 'null'::jsonb), ('contacts', '[]'::jsonb) on conflict (key) do nothing;
+-- 🗺️ chasse au trésor (indices chiffrés, voir js/hunt.js)
+insert into public.settings (key, data) values ('hunt', 'null'::jsonb) on conflict (key) do nothing;
+-- 📚 ludothèque et 👟 objectif hebdo du défi de pas (modifiables par les organisateurs)
+insert into public.settings (key, data) values ('ludo', '[]'::jsonb), ('steps_goal', '500000'::jsonb) on conflict (key) do nothing;
+-- 🏙️ Saint-Ouen & études : lieux et liens utiles (null = valeurs par défaut du site, voir js/ville.js)
+insert into public.settings (key, data) values ('ville', 'null'::jsonb) on conflict (key) do nothing;
 
 -- NB : Supabase interdit les UPDATE / DELETE sans clause WHERE (extension « safeupdate »),
 -- même dans les fonctions : chaque mise à jour ci-dessous a donc toujours un WHERE.
@@ -3256,7 +3276,7 @@ declare f text;
 begin
   foreach f in array array[
     'public_photos(text)', 'submit_photo(text, text, text, text)',
-    'public_classifieds(text)', 'post_classified(text, text, text, text, text, text, text, timestamptz)', 'remove_classified(uuid, text)',
+    'public_classifieds(text)', 'post_classified(text, text, text, text, text, text, text, timestamptz, text)', 'remove_classified(uuid, text)',
     'classified_lend(uuid, text, text)', 'classified_join(uuid, text)',
     'public_polls(text)', 'vote_poll(uuid, text, text)',
     'push_subscribe(text, text, text, text, text)', 'push_unsubscribe(text)',
@@ -5693,5 +5713,527 @@ begin
   end loop;
   foreach f in array array['soiree_hub_ok(text)', 'soiree_online()', 'soiree_pid(text)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;
+
+
+-- =============================================================
+-- 💬 Discussion d'un événement : questions et petits messages avant / après la soirée.
+-- Pseudo facultatif (jamais d'appartement). L'auteur retire son message depuis son appareil,
+-- les organisateurs peuvent tout retirer. 5 messages par heure et par appareil.
+-- =============================================================
+create table if not exists public.event_comments (
+  id          uuid primary key default gen_random_uuid(),
+  event_id    text not null references public.events(id) on delete cascade,
+  name        text not null default '' check (length(name) <= 30),
+  body        text not null check (length(body) between 1 and 300),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists event_comments_ev_idx on public.event_comments(event_id, created_at);
+alter table public.event_comments enable row level security;
+revoke all on public.event_comments from anon;
+drop policy if exists "event comments admin" on public.event_comments;
+create policy "event comments admin" on public.event_comments for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_event_comments(p_event text, p_device text default null)
+returns table (id uuid, name text, body text, created_at timestamptz, is_mine boolean)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.name, c.body, c.created_at,
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and c.device_hash = public.leone_hash(p_device))
+  from event_comments c where c.event_id = p_event order by c.created_at limit 200;
+$$;
+
+create or replace function public.post_event_comment(p_event text, p_device text, p_name text, p_body text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ip text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  if not exists (select 1 from events where id = p_event) then raise exception 'EVENT_NOT_FOUND'; end if;
+  p_body := left(trim(regexp_replace(coalesce(p_body, ''), '[[:space:]]+', ' ', 'g')), 300);
+  if length(p_body) < 1 then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from event_comments where device_hash = dev and created_at > now() - interval '1 hour') >= 5 then raise exception 'RATE_LIMIT'; end if;
+  ip := public.leone_client_ip_hash();
+  if ip is not null and (select count(*) from event_comments where ip_hash = ip and created_at > now() - interval '1 hour') >= 20 then raise exception 'RATE_LIMIT'; end if;
+  insert into event_comments (event_id, name, body, device_hash, ip_hash)
+  values (p_event, left(trim(coalesce(p_name, '')), 30), p_body, dev, ip) returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+
+create or replace function public.remove_event_comment(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from event_comments where id = p_id and (device_hash = public.leone_hash(p_device) or public.is_admin());
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_event_comments(text, text)', 'post_event_comment(text, text, text, text)', 'remove_event_comment(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+
+-- =============================================================
+-- 🏓 Ligue de la résidence : matchs ping-pong, baby-foot, Mario Kart… (classement Elo calculé sur le site)
+-- Pseudos seulement. 10 matchs par heure et par appareil ; l'auteur peut annuler son match pendant 1 h.
+-- =============================================================
+create table if not exists public.league_matches (
+  id          uuid primary key default gen_random_uuid(),
+  game        text not null check (game in ('pingpong', 'babyfoot', 'billard', 'mariokart', 'fifa', 'echecs', 'flechettes', 'smash')),
+  player_a    text not null check (length(player_a) between 1 and 30),
+  player_b    text not null check (length(player_b) between 1 and 30),
+  result      text not null check (result in ('a', 'b', 'draw')),
+  score       text not null default '' check (length(score) <= 20),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists league_matches_game_idx on public.league_matches(game, created_at);
+alter table public.league_matches enable row level security;
+revoke all on public.league_matches from anon;
+drop policy if exists "league admin" on public.league_matches;
+create policy "league admin" on public.league_matches for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_league(p_game text, p_device text default null)
+returns table (id uuid, player_a text, player_b text, result text, score text, created_at timestamptz, can_undo boolean)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.player_a, m.player_b, m.result, m.score, m.created_at,
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and m.device_hash = public.leone_hash(p_device) and m.created_at > now() - interval '1 hour')
+  from league_matches m where m.game = p_game and m.created_at > now() - interval '400 days' order by m.created_at limit 2000;
+$$;
+
+create or replace function public.post_league_match(p_device text, p_game text, p_a text, p_b text, p_result text, p_score text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ip text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  p_a := left(trim(regexp_replace(coalesce(p_a, ''), '[[:space:]]+', ' ', 'g')), 30);
+  p_b := left(trim(regexp_replace(coalesce(p_b, ''), '[[:space:]]+', ' ', 'g')), 30);
+  if p_a = '' or p_b = '' or lower(p_a) = lower(p_b) or p_result not in ('a', 'b', 'draw')
+     or p_game not in ('pingpong', 'babyfoot', 'billard', 'mariokart', 'fifa', 'echecs', 'flechettes', 'smash') then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from league_matches where device_hash = dev and created_at > now() - interval '1 hour') >= 10 then raise exception 'RATE_LIMIT'; end if;
+  ip := public.leone_client_ip_hash();
+  if ip is not null and (select count(*) from league_matches where ip_hash = ip and created_at > now() - interval '1 hour') >= 30 then raise exception 'RATE_LIMIT'; end if;
+  insert into league_matches (game, player_a, player_b, result, score, device_hash, ip_hash)
+  values (p_game, p_a, p_b, p_result, left(trim(coalesce(p_score, '')), 20), dev, ip) returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+
+create or replace function public.undo_league_match(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from league_matches where id = p_id and ((device_hash = public.leone_hash(p_device) and created_at > now() - interval '1 hour') or public.is_admin());
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end;
+$$;
+
+-- =============================================================
+-- 👟 Défi de pas de la résidence : chacun ajoute ses pas du jour (un total par appareil et par jour, 0 à 60 000).
+-- Le site affiche le total de la semaine, l'objectif commun (réglage steps_goal) et le top 10 des pseudos.
+-- =============================================================
+create table if not exists public.steps_log (
+  day         date not null,
+  device_hash text not null,
+  name        text not null default '' check (length(name) <= 30),
+  steps       int  not null check (steps between 0 and 60000),
+  updated_at  timestamptz not null default now(),
+  primary key (day, device_hash)
+);
+alter table public.steps_log enable row level security;
+revoke all on public.steps_log from anon;
+drop policy if exists "steps admin" on public.steps_log;
+create policy "steps admin" on public.steps_log for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.post_steps(p_device text, p_name text, p_steps int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_steps is null or p_steps not between 0 and 60000 then raise exception 'INVALID'; end if;
+  insert into steps_log (day, device_hash, name, steps) values (d, public.leone_hash(p_device), left(trim(coalesce(p_name, '')), 30), p_steps)
+  on conflict (day, device_hash) do update set steps = excluded.steps, name = excluded.name, updated_at = now();
+  delete from steps_log where day < d - 400;
+  return jsonb_build_object('day', d, 'steps', p_steps);
+end;
+$$;
+
+create or replace function public.public_steps(p_device text default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with w as (select date_trunc('week', (now() at time zone 'Europe/Paris'))::date as mon),
+  cur as (select s.* from steps_log s, w where s.day >= w.mon),
+  me as (select public.leone_hash(p_device) as h where coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$')
+  select jsonb_build_object(
+    'week', (select mon from w),
+    'total', coalesce((select sum(steps) from cur), 0),
+    'people', (select count(distinct device_hash) from cur),
+    'goal', coalesce((select (data #>> '{}')::bigint from settings where key = 'steps_goal'), 500000),
+    'top', coalesce((select jsonb_agg(x order by (x->>'steps')::bigint desc) from (
+        select jsonb_build_object('name', coalesce(nullif(max(name), ''), 'Anonyme'), 'steps', sum(steps)) as x
+        from cur group by device_hash order by sum(steps) desc limit 10) t), '[]'::jsonb),
+    'mineToday', coalesce((select steps from steps_log, me where device_hash = me.h and day = (now() at time zone 'Europe/Paris')::date), 0),
+    'mineWeek', coalesce((select sum(steps) from cur, me where device_hash = me.h), 0),
+    'lastWeek', coalesce((select sum(steps) from steps_log, w where day >= w.mon - 7 and day < w.mon), 0));
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_league(text, text)', 'post_league_match(text, text, text, text, text, text)', 'undo_league_match(uuid, text)',
+                           'post_steps(text, text, int)', 'public_steps(text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+
+-- =============================================================
+-- 👩‍🍳 Recettes des résidents (onglet Cuisine → Ensemble). Pseudo facultatif ; l'auteur retire la sienne,
+-- les organisateurs retirent tout. 3 recettes par jour et par appareil.
+-- =============================================================
+create table if not exists public.resident_recipes (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (length(title) between 3 and 80),
+  emoji       text not null default '🍽️' check (length(emoji) <= 8),
+  cat         text not null default 'plat' check (cat in ('apero', 'entree', 'plat', 'dessert', 'boisson', 'petitdej')),
+  serves      int  not null default 4 check (serves between 1 and 30),
+  minutes     int  not null default 30 check (minutes between 1 and 1440),
+  ingredients text not null check (length(ingredients) between 3 and 1500),
+  steps       text not null check (length(steps) between 3 and 3000),
+  origin      text not null default '' check (length(origin) <= 40),
+  name        text not null default '' check (length(name) <= 30),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+alter table public.resident_recipes enable row level security;
+revoke all on public.resident_recipes from anon;
+drop policy if exists "resident recipes admin" on public.resident_recipes;
+create policy "resident recipes admin" on public.resident_recipes for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_resident_recipes(p_device text default null)
+returns table (id uuid, title text, emoji text, cat text, serves int, minutes int, ingredients text, steps text, origin text, name text, created_at timestamptz, is_mine boolean)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.title, r.emoji, r.cat, r.serves, r.minutes, r.ingredients, r.steps, r.origin, r.name, r.created_at,
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and r.device_hash = public.leone_hash(p_device))
+  from resident_recipes r order by r.created_at desc limit 300;
+$$;
+
+create or replace function public.post_resident_recipe(p_device text, p_title text, p_emoji text, p_cat text, p_serves int, p_minutes int,
+                                                      p_ingredients text, p_steps text, p_origin text, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ip text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  p_title := trim(regexp_replace(coalesce(p_title, ''), '[[:space:]]+', ' ', 'g'));
+  if length(p_title) not between 3 and 80 or p_cat not in ('apero', 'entree', 'plat', 'dessert', 'boisson', 'petitdej')
+     or length(trim(coalesce(p_ingredients, ''))) < 3 or length(trim(coalesce(p_steps, ''))) < 3 then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from resident_recipes where device_hash = dev and created_at > now() - interval '24 hours') >= 3 then raise exception 'RATE_LIMIT'; end if;
+  ip := public.leone_client_ip_hash();
+  if ip is not null and (select count(*) from resident_recipes where ip_hash = ip and created_at > now() - interval '1 hour') >= 10 then raise exception 'RATE_LIMIT'; end if;
+  insert into resident_recipes (title, emoji, cat, serves, minutes, ingredients, steps, origin, name, device_hash, ip_hash)
+  values (p_title, left(coalesce(nullif(trim(p_emoji), ''), '🍽️'), 8), p_cat, greatest(1, least(30, coalesce(p_serves, 4))), greatest(1, least(1440, coalesce(p_minutes, 30))),
+          left(trim(p_ingredients), 1500), left(trim(p_steps), 3000), left(trim(coalesce(p_origin, '')), 40), left(trim(coalesce(p_name, '')), 30), dev, ip)
+  returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+
+create or replace function public.remove_resident_recipe(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from resident_recipes where id = p_id and (device_hash = public.leone_hash(p_device) or public.is_admin());
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end;
+$$;
+
+-- =============================================================
+-- ⏲️ Minuteurs de la cuisine commune : « four occupé jusqu'à 19 h 40 », visibles par tous (et sur la TV).
+-- 1 à 240 minutes, 3 minuteurs actifs par appareil ; effacés 1 h après la fin.
+-- =============================================================
+create table if not exists public.kitchen_timers (
+  id          uuid primary key default gen_random_uuid(),
+  label       text not null check (length(label) between 1 and 40),
+  name        text not null default '' check (length(name) <= 30),
+  ends_at     timestamptz not null,
+  device_hash text not null,
+  created_at  timestamptz not null default now()
+);
+alter table public.kitchen_timers enable row level security;
+revoke all on public.kitchen_timers from anon;
+drop policy if exists "kitchen timers admin" on public.kitchen_timers;
+create policy "kitchen timers admin" on public.kitchen_timers for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_kitchen_timers(p_device text default null)
+returns table (id uuid, label text, name text, ends_at timestamptz, is_mine boolean)
+language sql stable security definer set search_path = public as $$
+  select t.id, t.label, t.name, t.ends_at, (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and t.device_hash = public.leone_hash(p_device))
+  from kitchen_timers t where t.ends_at > now() - interval '10 minutes' order by t.ends_at limit 30;
+$$;
+
+create or replace function public.post_kitchen_timer(p_device text, p_label text, p_minutes int, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_minutes is null or p_minutes not between 1 and 240 then raise exception 'INVALID'; end if;
+  p_label := left(trim(regexp_replace(coalesce(p_label, ''), '[[:space:]]+', ' ', 'g')), 40);
+  if p_label = '' then raise exception 'INVALID'; end if;
+  delete from kitchen_timers where ends_at < now() - interval '1 hour';
+  dev := public.leone_hash(p_device);
+  if (select count(*) from kitchen_timers where device_hash = dev and ends_at > now()) >= 3 then raise exception 'RATE_LIMIT'; end if;
+  insert into kitchen_timers (label, name, ends_at, device_hash) values (p_label, left(trim(coalesce(p_name, '')), 30), now() + make_interval(mins => p_minutes), dev)
+  returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+
+create or replace function public.remove_kitchen_timer(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from kitchen_timers where id = p_id and (device_hash = public.leone_hash(p_device) or public.is_admin());
+  return found;
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_resident_recipes(text)', 'post_resident_recipe(text, text, text, text, int, int, text, text, text, text)', 'remove_resident_recipe(uuid, text)',
+                           'public_kitchen_timers(text)', 'post_kitchen_timer(text, text, int, text)', 'remove_kitchen_timer(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- =============================================================
+-- 🛰️ PASSERELLE (PC portable de la résidence) : état du réseau, prévision d'encre, musique de la salle commune,
+-- salle occupée et sauvegarde quotidienne. La passerelle s'identifie avec la clé du hub (Organiser → 🖨️ Imprimante).
+-- =============================================================
+create or replace function public.leone_hub_ok(p_token text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from printer_agent where id and token_hash <> '' and p_token is not null and token_hash = public.leone_hash(p_token));
+$$;
+revoke all on function public.leone_hub_ok(text) from public, anon, authenticated;
+
+-- 📶 état du réseau (box, Internet, DNS, Wi-Fi), envoyé toutes les 5 minutes par le hub
+create table if not exists public.network_status (
+  id      boolean primary key default true check (id),
+  data    jsonb not null default '{}'::jsonb,
+  seen_at timestamptz
+);
+alter table public.network_status enable row level security;
+drop policy if exists "network status read" on public.network_status;
+create policy "network status read" on public.network_status for select using (true);
+revoke insert, update, delete on public.network_status from anon, authenticated;
+insert into public.network_status (id) values (true) on conflict (id) do nothing;
+
+create or replace function public.network_report(p_token text, p_data jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not public.leone_hub_ok(p_token) then raise exception 'AUTH'; end if;
+  if jsonb_typeof(p_data) <> 'object' then raise exception 'INVALID'; end if;
+  v := jsonb_build_object(
+    'box', coalesce((p_data->>'box')::boolean, false), 'internet', coalesce((p_data->>'internet')::boolean, false),
+    'dns', coalesce((p_data->>'dns')::boolean, false),
+    'latency', case when (p_data->>'latency') ~ '^\d{1,5}$' then (p_data->>'latency')::int end,
+    'ssid', left(coalesce(p_data->>'ssid', ''), 40),
+    'signal', case when (p_data->>'signal') ~ '^\d{1,3}$' then least(100, (p_data->>'signal')::int) end);
+  update network_status set data = v, seen_at = now() where id;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke all on function public.network_report(text, jsonb) from public;
+grant execute on function public.network_report(text, jsonb) to anon, authenticated;
+
+-- 🖍️ historique des niveaux d'encre (un point par jour et par cartouche) et prévision « encre à commander »
+create table if not exists public.printer_ink_history (
+  day   date not null,
+  name  text not null,
+  level int  not null,
+  low   int  not null default 15,
+  primary key (day, name)
+);
+alter table public.printer_ink_history enable row level security;
+revoke all on public.printer_ink_history from anon, authenticated;
+
+create or replace function public.printer_ink_track() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare m jsonb;
+begin
+  for m in select * from jsonb_array_elements(coalesce(new.data->'markers', '[]'::jsonb)) loop
+    if (m->>'level') ~ '^\d{1,3}$' then
+      insert into printer_ink_history (day, name, level, low)
+      values ((now() at time zone 'Europe/Paris')::date, left(m->>'name', 40), (m->>'level')::int, coalesce((m->>'low')::int, 15))
+      on conflict (day, name) do update set level = excluded.level, low = excluded.low;
+    end if;
+  end loop;
+  delete from printer_ink_history where day < (now() at time zone 'Europe/Paris')::date - 400;
+  return new;
+end $$;
+drop trigger if exists printer_ink_track on public.printer_status;
+create trigger printer_ink_track after update of data on public.printer_status for each row execute function public.printer_ink_track();
+
+-- prévision : depuis la dernière cartouche changée (le niveau remonte de 10 points ou plus), pente moyenne par jour
+create or replace function public.printer_forecast() returns jsonb
+language sql stable security definer set search_path = public as $$
+  with h as (
+    select name, day, level, low, lag(level) over (partition by name order by day) as prev from printer_ink_history
+  ), refill as (
+    select name, max(day) filter (where prev is not null and level >= prev + 10) as since from h group by name
+  ), pts as (
+    select h.name, h.day, h.level, h.low from h join refill r using (name) where r.since is null or h.day >= r.since
+  ), agg as (
+    select name, min(day) as d0, max(day) as d1,
+           (array_agg(level order by day))[1] as l0, (array_agg(level order by day desc))[1] as l1, (array_agg(low order by day desc))[1] as low,
+           count(*) as n
+    from pts group by name
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'name', name, 'level', l1, 'low', low, 'days', n,
+      'perDay', case when d1 > d0 and l0 > l1 then round(((l0 - l1)::numeric / (d1 - d0)), 2) end,
+      'daysLeft', case when d1 > d0 and l0 > l1 then greatest(0, floor((l1 - low) / ((l0 - l1)::numeric / (d1 - d0))))::int end,
+      'history', (select jsonb_agg(jsonb_build_array(p.day, p.level) order by p.day) from printer_ink_history p where p.name = agg.name and p.day > current_date - 90)
+    ) order by name), '[]'::jsonb)
+  from agg;
+$$;
+revoke all on function public.printer_forecast() from public;
+grant execute on function public.printer_forecast() to anon, authenticated;
+
+-- 🚪 salle occupée (soirée privée, révisions, réunion…), jusqu'à 6 h ; affichée sur le site et la TV
+create table if not exists public.room_busy (
+  id          uuid primary key default gen_random_uuid(),
+  room        text not null check (room in ('commune', 'cinema', 'cuisine', 'etude')),
+  label       text not null default '' check (length(label) <= 60),
+  name        text not null default '' check (length(name) <= 30),
+  until       timestamptz not null,
+  device_hash text not null,
+  created_at  timestamptz not null default now()
+);
+alter table public.room_busy enable row level security;
+revoke all on public.room_busy from anon;
+drop policy if exists "room busy admin" on public.room_busy;
+create policy "room busy admin" on public.room_busy for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_room_busy(p_device text default null)
+returns table (id uuid, room text, label text, name text, until timestamptz, is_mine boolean)
+language sql stable security definer set search_path = public as $$
+  select b.id, b.room, b.label, b.name, b.until, (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and b.device_hash = public.leone_hash(p_device))
+  from room_busy b where b.until > now() order by b.until limit 20;
+$$;
+create or replace function public.post_room_busy(p_device text, p_room text, p_label text, p_minutes int, p_name text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_room not in ('commune', 'cinema', 'cuisine', 'etude')
+     or p_minutes is null or p_minutes not between 10 and 360 then raise exception 'INVALID'; end if;
+  delete from room_busy where until < now() - interval '1 day';
+  dev := public.leone_hash(p_device);
+  if (select count(*) from room_busy where device_hash = dev and until > now()) >= 2 then raise exception 'RATE_LIMIT'; end if;
+  insert into room_busy (room, label, name, until, device_hash)
+  values (p_room, left(trim(coalesce(p_label, '')), 60), left(trim(coalesce(p_name, '')), 30), now() + make_interval(mins => p_minutes), dev) returning id into rid;
+  return jsonb_build_object('id', rid);
+end $$;
+create or replace function public.remove_room_busy(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from room_busy where id = p_id and (device_hash = public.leone_hash(p_device) or public.is_admin());
+  return found;
+end $$;
+
+-- 🎵 musique de la salle commune : la passerelle joue le dossier « musique » (mpv) ; les organisateurs la pilotent depuis le site
+create table if not exists public.music_state (
+  id      boolean primary key default true check (id),
+  data    jsonb not null default '{}'::jsonb,
+  seen_at timestamptz
+);
+alter table public.music_state enable row level security;
+drop policy if exists "music state read" on public.music_state;
+create policy "music state read" on public.music_state for select using (true);
+revoke insert, update, delete on public.music_state from anon, authenticated;
+insert into public.music_state (id) values (true) on conflict (id) do nothing;
+create table if not exists public.music_cmds (
+  id         bigserial primary key,
+  cmd        text not null check (cmd in ('play', 'pause', 'next', 'prev', 'stop', 'vol_up', 'vol_down', 'shuffle')),
+  created_at timestamptz not null default now(),
+  taken      boolean not null default false
+);
+alter table public.music_cmds enable row level security;
+revoke all on public.music_cmds from anon, authenticated;
+
+create or replace function public.music_send(p_cmd text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if p_cmd not in ('play', 'pause', 'next', 'prev', 'stop', 'vol_up', 'vol_down', 'shuffle') then raise exception 'INVALID'; end if;
+  delete from music_cmds where created_at < now() - interval '1 hour';
+  insert into music_cmds (cmd) values (p_cmd);
+  return true;
+end $$;
+revoke all on function public.music_send(text) from public, anon;
+grant execute on function public.music_send(text) to authenticated;
+
+create or replace function public.music_poll(p_token text, p_state jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not public.leone_hub_ok(p_token) then raise exception 'AUTH'; end if;
+  if jsonb_typeof(p_state) = 'object' then
+    update music_state set seen_at = now(), data = jsonb_build_object(
+      'playing', coalesce((p_state->>'playing')::boolean, false), 'title', left(coalesce(p_state->>'title', ''), 120),
+      'volume', case when (p_state->>'volume') ~ '^\d{1,3}$' then least(130, (p_state->>'volume')::int) end,
+      'tracks', case when (p_state->>'tracks') ~ '^\d{1,6}$' then (p_state->>'tracks')::int end) where id;
+  end if;
+  with c as (update music_cmds set taken = true where not taken and created_at > now() - interval '2 minutes' returning id, cmd)
+  select coalesce(jsonb_agg(cmd order by id), '[]'::jsonb) into v from c;
+  return jsonb_build_object('cmds', v);
+end $$;
+revoke all on function public.music_poll(text, jsonb) from public;
+grant execute on function public.music_poll(text, jsonb) to anon, authenticated;
+
+-- 💾 sauvegarde quotidienne par la passerelle : le CONTENU du site (sans données personnelles : ni prénoms des réponses,
+-- ni abonnements, ni clés). Gardée 30 jours sur la passerelle (/var/lib/leone/sauvegardes).
+create or replace function public.gateway_backup(p_token text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.leone_hub_ok(p_token) then raise exception 'AUTH'; end if;
+  return jsonb_build_object(
+    'at', now(),
+    'events', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'data', data, 'created_at', created_at)), '[]') from events),
+    'announcements', (select coalesce(jsonb_agg(to_jsonb(a)), '[]') from announcements a),
+    'guide', (select coalesce(jsonb_agg(to_jsonb(g)), '[]') from guide_articles g),
+    'inventory_groups', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from inventory_groups x),
+    'inventory_items', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from inventory_items x),
+    'settings', (select coalesce(jsonb_object_agg(key, data), '{}') from settings where key not in ('tmdb', 'push')),
+    'cinema_sessions', (select coalesce(jsonb_agg(to_jsonb(x) - 'device_hash'), '[]') from cinema_sessions x),
+    'polls', (select coalesce(jsonb_agg(to_jsonb(x)), '[]') from polls x),
+    'resident_recipes', (select coalesce(jsonb_agg(to_jsonb(x) - 'device_hash' - 'ip_hash'), '[]') from resident_recipes x),
+    'counts', jsonb_build_object('responses', (select count(*) from responses), 'photos', (select count(*) from event_photos)));
+end $$;
+revoke all on function public.gateway_backup(text) from public;
+grant execute on function public.gateway_backup(text) to anon, authenticated;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_room_busy(text)', 'post_room_busy(text, text, text, int, text)', 'remove_room_busy(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;

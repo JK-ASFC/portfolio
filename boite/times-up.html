@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Time's Up · LEONE</title>
+  <meta name="theme-color" content="#14123a">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="tel.css">
+  <style>body { --c: #ff8c2b; }</style>
+</head>
+<body>
+  <header class="barre">
+    <a href="../index.html#/boite" class="leone"><i aria-hidden="true"></i>Boîte à Jeux</a>
+    <h1>⏳ Time's Up</h1>
+    <button class="regles" type="button" aria-label="Règles">?</button>
+  </header>
+  <main id="jeu"></main>
+  <dialog id="dlg">
+    <h2>⏳ Règles</h2>
+    <p class="doux">2 équipes · 4+ joueurs</p>
+    <ol><li>On pioche 40 cartes (personnalités, objets, lieux).</li><li>Manche 1 : décris librement, sans dire le mot.</li><li>Manche 2 : un seul mot.</li><li>Manche 3 : en mime, sans parler !</li><li>Les mêmes cartes reviennent à chaque manche : l'équipe qui en trouve le plus gagne.</li></ol>
+    <form method="dialog"><button class="b">Compris !</button></form>
+  </dialog>
+  <script src="tel.js"></script>
+  <script src="page.js"></script>
+  <script src="times-up.js"></script>
+</body>
+</html>

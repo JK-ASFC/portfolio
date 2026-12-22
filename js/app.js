@@ -265,6 +265,7 @@
             <h2>${esc(t("ev.who"))} <span class="going-count">· ${esc(tp("responses", st.replies))}</span></h2>
             ${st.attendees.length ? `<ul class="people">${peopleHTML}</ul>` : `<p class="card-meta">${esc(t("ev.nobody"))}</p>`}
           </div>`}
+          ${window.LEONE_EVPLUS ? LEONE_EVPLUS.eventHTML(ctx, ev, st) : ""}
           <div id="galleryBox"></div>
         </div>
         <div class="sticky"><div class="panel" id="rsvpPanel"></div></div>
@@ -275,6 +276,7 @@
     LEONE_COMM.bindCalendar(ctx, root, ev);
     if ($("#evShare")) $("#evShare").onclick = () => LEONE_SHAREVIS.openEvent(ctx, ev);
     LEONE_COMM.renderGallery(ctx, ev, $("#galleryBox"));
+    if (window.LEONE_EVPLUS) LEONE_EVPLUS.bindEvent(ctx, ev, root, st);
 
     const panel = $("#rsvpPanel");
     if (past) {
@@ -589,6 +591,7 @@
       description_en: "The residence Christmas tree is up! If you'd like, come and decorate it together: baubles, tinsel, small homemade decorations… everything is welcome. No need to sign up, drop by whenever you like and bring a decoration if you have one. Kids are very welcome! 🎅✨",
       items: [], questions: [] } }
   ];
+  const ALL_TPL = () => [...BUILTIN_TPL(), ...(window.LEONE_EVPLUS ? LEONE_EVPLUS.templates(ctx) : [])];
   function renderEditor(ev) {
     const isNew = !ev;
     ev = ev || { theme: "sunset", allowGuests: true, items: [], questions: [], emoji: "🎉", ...(pendingDraft || {}) };
@@ -654,6 +657,8 @@
           <div class="btn-row"><button type="button" class="btn btn-sm" id="addQ">${esc(t("ed.addQ"))}</button></div>
         </fieldset>
 
+        ${window.LEONE_EVPLUS ? LEONE_EVPLUS.editorHTML(ctx, ev, isNew) : ""}
+
         <div class="btn-row">
           <button class="btn btn-primary" type="submit">${esc(t(isNew ? "ed.publish" : "ed.save"))}</button>
           <a class="btn" href="#/admin/events">${esc(t("ed.cancel"))}</a>
@@ -676,7 +681,7 @@
     let tpls = [];
     const pick = $("#tplPick");
     Store.eventTemplates().catch(() => []).then((saved) => {
-      tpls = [...BUILTIN_TPL().map((x) => ({ ...x, builtin: true })), ...saved];
+      tpls = [...ALL_TPL().map((x) => ({ ...x, builtin: true })), ...saved];
       if (pick) pick.innerHTML = `<option value="">—</option>` + tpls.map((x, i) => `<option value="${i}">${x.builtin ? "⭐ " : "💾 "}${esc(x.name)}</option>`).join("");
     });
     if (pick) pick.onchange = () => {
@@ -734,7 +739,7 @@
         infoOnly: form.infoOnly.checked,
         items, questions
       };
-      return data;
+      return window.LEONE_EVPLUS ? LEONE_EVPLUS.collect(ctx, form, data) : data;
     }
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -743,6 +748,7 @@
       try {
         const saved = await Store.saveEvent(data);
         toast(t(isNew ? "ed.published" : "ed.savedMsg"));
+        if (isNew && window.LEONE_EVPLUS) await LEONE_EVPLUS.afterSave(ctx, form, saved);
         location.hash = `#/event/${encodeURIComponent(saved.id)}`;
       } catch (err) {
         console.error(err); toast(err.code === "AUTH" ? errMsg(err) : t("ed.error"));
@@ -796,6 +802,7 @@
         <div><strong>${rs.filter((r) => r.status === "no").length}</strong><span>${esc(t("rs.absent"))}</span></div>
       </div>
       <p class="card-meta">${esc(t("rs.modHint"))}</p>
+      ${window.LEONE_EVPLUS ? LEONE_EVPLUS.adminHTML(ctx, ev) : ""}
       ${similar.length ? `<p class="notice">⚠ ${esc(t("rs.dupWarn", { x: similar.join(" · ") }))}</p>` : ""}
       ${items.length ? `<div class="panel" style="margin-bottom:24px"><h2>${esc(t("rs.recap"))}</h2><div class="needs">${items.map((it) => {
         const got = brought[it.id] || 0;
@@ -811,6 +818,7 @@
         </table>
       </div>`;
 
+    if (window.LEONE_EVPLUS) LEONE_EVPLUS.bindAdmin(ctx, ev, rs);
     $("#csv").onclick = () => {
       // neutralise les formules Excel (=, +, -, @) : protection contre l'injection CSV
       const q = (v) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -1305,10 +1313,12 @@
     return confirm(t("warn.sensitive"));
   }
   const ctx = { t, tp, esc, loc, toast, locale, $, $$, errMsg, observeReveals, lang: () => lang, sensitiveOk };
+  if (window.LEONE_VIVRE) LEONE_VIVRE.boot(ctx); // minuteur de lessive en cours
+  if (window.LEONE_APPX) LEONE_APPX.offlineBar(ctx); // 📴 bandeau hors ligne
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree"];
+  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre", "hunt", "ligue", "ville"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1328,15 +1338,24 @@
     if (name === "imposteur" || name === "impostor" || name === "imposter") parts[0] = "imposter";
     if (name === "cuisine" || name === "kitchen" || name === "recettes" || name === "recipes") parts[0] = "kitchen";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
+    if (["vivre", "vivre-ensemble", "living"].includes(name)) parts[0] = "vivre";
+    if (["chasse", "chasse-au-tresor", "hunt", "tresor"].includes(name)) parts[0] = "hunt";
+    if (["ville", "saint-ouen", "etudes", "études", "sorties", "bons-plans"].includes(name)) parts[0] = "ville";
+    if (["ligue", "league", "classements", "ludo", "ludotheque", "pas", "steps"].includes(name)) {
+      if (["ludo", "ludotheque"].includes(name)) parts[1] = "ludo"; if (["pas", "steps"].includes(name)) parts[1] = "pas"; parts[0] = "ligue";
+    }
+    if (["laverie", "laundry", "bienvenue", "welcome", "urgences", "emergency", "plan"].includes(name)) {
+      parts[1] = { laundry: "laverie", welcome: "bienvenue", emergency: "urgences" }[name] || name; parts[0] = "vivre";
+    }
     if (name === "imprimante" || name === "print") parts[0] = "printer";
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
-    const navKey = v === "event" ? "home" : ["imposter", "werewolf"].includes(v) ? "toybox" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
+    const navKey = v === "event" ? "home" : ["imposter", "werewolf"].includes(v) ? "toybox" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v === "vivre" && parts[1] === "laverie" ? "vivre-laverie" : v;
     setMore(false);
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
@@ -1357,11 +1376,11 @@
       if (v === "infos") await LEONE_EXT.renderInfos(ctx);
       if (v === "inventory") await LEONE_EXT.renderInventory(ctx);
       if (v === "guide") await LEONE_EXT.renderGuide(ctx);
-      if (v === "ads") await LEONE_COMM.renderAds(ctx);
+      if (v === "ads") await LEONE_COMM.renderAds(ctx, sub || "all");
       if (v === "gallery") await LEONE_COMM.renderGalleryPage(ctx);
       if (v === "report") await LEONE_COMM.renderReports(ctx);
       if (v === "polls") await LEONE_COMM.renderPolls(ctx);
-      if (v === "app") await LEONE_COMM.renderApp(ctx);
+      if (v === "app") { await LEONE_COMM.renderApp(ctx); if (window.LEONE_APPX) LEONE_APPX.appPanel(ctx); }
       if (v === "legal") LEONE_LEGAL.render(ctx);
       if (v === "santa") await LEONE_SANTA.render(ctx);
       if (v === "cinema") await LEONE_CINEMA.render(ctx, parts[1], parts[2]);
@@ -1375,6 +1394,10 @@
       if (v === "toybox") LEONE_TOYBOX.render(ctx);
       if (v === "imposter") await LEONE_IMP.render(ctx, sub);
       if (v === "kitchen") LEONE_KITCHEN.render(ctx, sub, id);
+      if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
+      if (v === "hunt") await LEONE_HUNT.render(ctx, parts[1]);
+      if (v === "ligue") await LEONE_LIGUE.render(ctx, parts[1]);
+      if (v === "ville") await LEONE_VILLE.render(ctx);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)
@@ -1384,9 +1407,19 @@
       else toast(errMsg(err));
     }
     if (openIdea) setIdeaForm(true, true);
+    if (v === "event" && id === "oui") quickYes();
     const h1 = v === "event" ? $("#eventDetail h1") : null;
     document.title = h1 ? `${h1.textContent} · LEONE` : t("meta.title");
     observeReveals();
+  }
+
+  /** Raccourci depuis une notification (« 🙋 Je viens ») : « Oui » coché, prénom à compléter. */
+  function quickYes() {
+    const panel = $("#rsvpPanel"); if (!panel) return;
+    const yes = $("[name=status][value=yes]", panel);
+    if (yes && !yes.disabled) { yes.checked = true; yes.dispatchEvent(new Event("change", { bubbles: true })); }
+    panel.scrollIntoView({ block: "start" });
+    const nm = $("[name=fname]", panel); if (nm && !nm.value) nm.focus();
   }
 
   /* ---------------- Header ---------------- */
