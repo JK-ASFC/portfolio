@@ -292,7 +292,7 @@ case "${1:-}" in
   sauvegarde) root; runuser -u leone -- python3 "$HUB" "$HCFG" --backup && ls -lh "$DATA/sauvegardes" | tail -5 ;;
   reseau) runuser -u leone -- python3 "$HUB" "$HCFG" --network 2>/dev/null || python3 "$HUB" "$HCFG" --network ;;
   musique) titre "Musique de la salle commune"; echo "Copie des fichiers MP3/OGG/FLAC dans : $DATA/musique"
-           echo "Ensuite, sur le site : Vivre ensemble → 🎵 Musique (organisateurs) pour lancer, mettre en pause, passer, régler le volume."
+           echo "Ensuite, sur le site : Résidence → 🎵 Musique (organisateurs) pour lancer, mettre en pause, passer, régler le volume."
            ls "$DATA/musique" 2>/dev/null | head -20 ;;
   *) aide ;;
 esac

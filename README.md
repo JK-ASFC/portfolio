@@ -15,9 +15,22 @@ tv.html           écran TV de la salle commune (carrousel d'infos) : js/tv.js, 
 supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 ```
 
+## 🧭 Navigation : 4 onglets
+
+Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque page a **une seule place** (`js/hubs.js`) et un lien « ← » vers son onglet.
+
+| Onglet | Ce qu'on y trouve |
+|---|---|
+| 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
+| 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
+| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Boîte à Jeux, Soirée, Chasse au trésor, Jeux de société, Secret Santa (nov.-déc.) · *Se défier* : Paris & pronos, Jeux & classement, Ligue & défis |
+| 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
+
+Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
+
 ## Cinéma (salle ciné automatisée)
 
-- **Onglet Cinéma** (Plus → Cinéma, et bandeau « Prochaine séance » sur l'accueil) : le programme des séances, comme sur le site d'un cinéma. Pour chaque film : affiche, horaire, durée, genre, âge, plateforme, résumé et bande-annonce.
+- **Onglet Cinéma** (barre du bas, et bandeau « Prochaine séance » sur l'accueil) : le programme des séances, comme sur le site d'un cinéma. Pour chaque film : affiche, horaire, durée, genre, âge, plateforme, résumé et bande-annonce.
 - **Organiser → Cinéma :**
   - ajouter ou modifier les séances : film, date, plateforme, lien du film, affiche, bande-annonce ;
   - régler l'avant-séance : le programme en lignes (par défaut, ou spécial pour une séance) ;
@@ -58,7 +71,7 @@ Il faut relancer `supabase.sql` pour activer le cinéma.
 
 ## 🍳 Cuisine
 
-Menu **Plus → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans se ruiner. Tout reste sur le téléphone (aucun compte, aucune donnée envoyée).
+Menu **Résidence → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans se ruiner. Tout reste sur le téléphone (aucun compte, aucune donnée envoyée).
 
 - **🧊 Mon frigo** : on touche les ingrédients qu'on a (257 au choix, par rayon, avec recherche). Toucher un ingrédient ne referme pas la liste et ne fait pas remonter la page. Le site propose les recettes faisables tout de suite, puis celles où il manque 1 ou 2 ingrédients (et lesquels). Sel, poivre, huile, farine et sucre sont comptés d'office.
 - **🍽️ Composer un repas** : le site compose un repas complet (apéro, entrée, plat, dessert, boisson : on choisit les plats voulus) selon les goûts, pour une occasion ou non. Chaque plat se relance (🔄) ou se garde (🔒), avec le coût total pour le nombre de personnes, tout ajouter aux courses et partager le menu.
@@ -85,7 +98,7 @@ Toute l'année (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recher
 
 ## 🎲 Boîte à Jeux
 
-Menu **Plus → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de la résidence au même endroit.
+Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de la résidence au même endroit.
 
 - **Entre voisins, chacun son téléphone** : 🕵️ **L'Imposteur** (`#/imposteur`, voir ci-dessous), 🃏 **Loup Garou : cartes & voix** (`#/loup-garou`) et 🐺 l'appli **Loup Garou**.
 - **Mini-jeux sur un seul téléphone** (dossier `boite/`) : Sur le front, La bombe à mots, 5 secondes chrono, Tu préfères…, Qui pourrait le plus…, La roue des défis, Dessin express, Synchro, Mots interdits, Mime express, Devinettes, Vrai ou faux, Défis rigolos, Je n'ai jamais…, Débats express, Dis-le avec émotion, L'histoire à mots imposés, Le plus proche gagne, Qui suis-je ?, Le doigt du destin, Réflexes, Code secret. Recherche et filtres (Ambiance, Mots, Équipes, Rapides).
@@ -119,7 +132,7 @@ Tout le monde reçoit le même mot secret… sauf l'imposteur. Chacun donne un i
 
 ## Loup Garou : cartes & voix
 
-Dans **Plus → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa carte, puis la partie se joue sans rien toucher.
+Dans **Jeux → Boîte à Jeux → Loup Garou : cartes & voix** (`#/loup-garou`), chacun tire sa carte, puis la partie se joue sans rien toucher.
 
 **Distribution des cartes :**
 - **Chacun son téléphone** :
@@ -145,7 +158,7 @@ Les rôles disponibles sont Loup-garou, Voyante, Sorcière, Chasseur, Cupidon, P
 
 ## Paris & pronos (MPP version Loups-Garous + paris LEONE)
 
-Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon Petit Prono » : chacun rejoint la partie avec un **pseudo** (pas de compte), pronostique pendant la Watch Party et grimpe au classement. Points fictifs uniquement.
+Menu **Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon Petit Prono » : chacun rejoint la partie avec un **pseudo** (pas de compte), pronostique pendant la Watch Party et grimpe au classement. Points fictifs uniquement.
 
 - **Quatre onglets** : 🎯 *Pronostics* (ouverts, bloqués, à venir, derniers résultats), 🎭 *Personnages* (chaque candidat : en jeu / éliminé, rôles et événements révélés, ce que pense le groupe, mes pronostics sur lui), 🏆 *Classement* (général ou par épisode, mis à jour en direct), 👤 *Mon profil* (points, rang, réussite, bonus, série en cours / meilleure série, points par épisode, historique).
 - **Trois familles** : 🎭 rôles (Loup-Garou, Voyante, Sorcière, rôle spécial), ⚡ événements (éliminé au vote, dévoré, sauvé, découvre une identité), 🏆 issue du jeu (camp gagnant, gagnant, dernier survivant).
@@ -166,7 +179,7 @@ Menu **Plus → 🎮 Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon P
 
 ## Secret Santa
 
-L'onglet **Plus → Secret Santa** (et un bandeau sur l'accueil en novembre et décembre) fonctionne en 4 temps :
+L'onglet **Jeux → Secret Santa** (et un bandeau sur l'accueil en novembre et décembre) fonctionne en 4 temps :
 1. Les résidents **s'inscrivent** avec leur prénom et, s'ils veulent, une idée de cadeau. Un **code secret** leur est donné pour retrouver leur résultat depuis un autre téléphone.
 2. L'organisateur lance le tirage dans **Organiser → Secret Santa**. Il faut au moins 3 participants.
 3. Le tirage forme **un seul grand cercle** au hasard : personne ne se tire soi-même.
@@ -282,7 +295,7 @@ les dépenses sans ticket sont signalées « ticket manquant ».
 
 ## Inventaire
 
-Onglet **Plus → Inventaire** : les objets présents dans les espaces communs, rangés par espace
+Onglet **Résidence → Inventaire** : les objets présents dans les espaces communs, rangés par espace
 (🧊 Frigo, 🗄️ Tiroir, 🍽️ Lave-vaisselle au départ). Tout le monde consulte et peut rechercher un objet ;
 un organisateur connecté modifie directement sur la page : quantités avec − / +, ajout et retrait
 d'objets, ajout et suppression d'espaces. Un objet à 0 apparaît « épuisé ».
@@ -298,7 +311,7 @@ limité dans le temps (date de fin). Le public ne voit que les messages en cours
 
 ## Mode d'emploi
 
-Onglet **Plus → Mode d'emploi** : les consignes pratiques de la résidence, sous forme d'articles.
+Onglet **Résidence → Mode d'emploi** : les consignes pratiques de la résidence, sous forme d'articles.
 Premier article : **« Chauffage au sol : le thermostat »** (réglage, positions de la molette, lecture de
 l'écran, règle des 19 °C, délai de 48 h), avec deux schémas sans texte (`img/guide/`).
 
@@ -341,7 +354,7 @@ Onglet **Annonces** : Je prête, Je donne, Je cherche, Un coup de main.
 
 ## 🏡 Vivre ensemble
 
-Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui facilite la vie à la résidence (`js/vivre.js`).
+Onglet **🏡 Résidence** (`#/vivre`) : des tuiles vers tout ce qui facilite la vie à la résidence (`js/vivre.js`).
 
 - **🧺 Laverie** (`#/laverie`, aussi dans le menu) : bouton vers la résidence dans l'appli **WASHiN** (lien `laundryUrl` dans `js/config.js`), numéros des machines, mode d'emploi, et **minuteur « Ma lessive »** (30 à 120 min) : il continue si on change de page ou recharge, et prévient par vibration, message et notification.
 - **👋 Bienvenue** (`#/bienvenue`) : le livret des nouveaux arrivants, 10 étapes à cocher (WhatsApp, appli, notifications, mode d'emploi, laverie, imprimante, salles, urgences, première soirée, talents). La progression reste sur le téléphone.
@@ -356,7 +369,7 @@ Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `pla
 
 ## 🏙️ Saint-Ouen & études
 
-Menu **Plus → 🏙️ Saint-Ouen & études** (`#/ville`, `js/ville.js`) :
+Menu **Résidence → 🏙️ Saint-Ouen & études** (`#/ville`, `js/ville.js`) :
 - **📚 Sessions de révision**, **🎟️ Sorties** et **💸 Bons plans** des résidents (annonces de type révisions, sortie, bon plan), avec un bouton pour en proposer.
 - **📍 À voir à Saint-Ouen** (Puces, Grand Parc des Docks, château, médiathèques, Stade de France, métro 14 / 13 / RER C) et **🎓 liens utiles pour les étudiants** (Mes services étudiant, Crous, Navigo étudiant, musées, 1 jeune 1 solution).
 - Ces deux listes se modifient **dans la page** par un organisateur connecté (réglage `ville` ; une ligne = `emoji | nom | détail | lien https`).
@@ -367,7 +380,7 @@ La loupe en haut de chaque page (`#/search`) cherche en même temps dans les év
 
 ## Un problème dans le logement → support Colonies
 
-Le site **n'est pas affilié à Colonies** et ne transmet rien. L'onglet **Plus → Signaler un problème** renvoie donc vers le support officiel :
+Le site **n'est pas affilié à Colonies** et ne transmet rien. L'onglet **Résidence → Signaler un problème** renvoie donc vers le support officiel :
 - la messagerie de l'espace locataire ;
 - support@livecolonies.com ;
 - https://support.livecolonies.com/fr/
@@ -382,14 +395,14 @@ Les organisateurs créent un sondage dans **Organiser → Sondages** :
 - le sondage en cours s'affiche aussi sur l'accueil.
 
 ## 📆 Agenda, 🚨 alertes urgentes, 🌤️ météo & transports
-- **Agenda** (Plus → Vie de la résidence → 📆 Agenda) : vue **mois** ou **à venir**, avec les événements, séances ciné, fins de sondage et anniversaires (filtres par type). Bouton **📥 Tout ajouter à mon agenda (.ics)** : le fichier ajoute tout d'un coup à Google, Apple ou Outlook (anniversaires répétés chaque année).
+- **Agenda** (Accueil → 📆 Agenda) : vue **mois** ou **à venir**, avec les événements, séances ciné, fins de sondage et anniversaires (filtres par type). Bouton **📥 Tout ajouter à mon agenda (.ics)** : le fichier ajoute tout d'un coup à Google, Apple ou Outlook (anniversaires répétés chaque année).
 - **Anniversaires** : chacun peut ajouter le sien (prénom ou pseudo + jour et mois, **sans l'année**) et le retirer quand il veut.
 - **🚨 Alerte urgente** : dans Organiser → Infos, case « Alerte urgente ». Bandeau rouge en haut de **toutes les pages** et sur l'**écran TV**, et **notification immédiate** à tous les abonnés (même s'ils ont coupé les infos, et même si les notifications automatiques sont désactivées). Elle disparaît à sa date de fin ou quand on la supprime.
 - **🌤️ Météo & transports** (Organiser → Résidence → Météo & transports) : la **ville** seulement (pas d'adresse), météo du moment et des 4 jours (Open-Meteo, gratuit, sans compte), sur l'accueil et l'écran TV. **Lignes utiles** (icône, nom, lien vers les horaires en temps réel du réseau). Les horaires en direct eux-mêmes demandent une clé d'API propre à chaque réseau : le site renvoie vers la page officielle.
 
 ## 🏆 Jeux : profil, classement de l'année, quiz du vendredi, tournois
 
-Menu **Plus → Jeux & classement** (`#/jeux`).
+Menu **Jeux → Jeux & classement** (`#/jeux`).
 
 - **Profil de joueur** : un seul pseudo + un avatar emoji pour tous les jeux (paris, quiz, tournois), avec ses stats et **14 badges** à débloquer.
 - **Classement de l'année** : additionne les points des paris (toutes les ligues), du quiz (1ᵉʳ 30, 2ᵉ 20, 3ᵉ 10, participation 3) et des tournois (vainqueur 30, finaliste 15, demi 8, participation 3).
@@ -419,7 +432,7 @@ Menu **Plus → Jeux & classement** (`#/jeux`).
 - **📴 Hors ligne** : les derniers événements, infos, annonces et séances reçus restent affichés sans réseau, avec un bandeau « Hors ligne ».
 - **🌐 Traduire** : lien vers Google Traduction sur les annonces, messages d'événements et recettes des résidents (rien n'est envoyé tant qu'on ne clique pas).
 
-Le site s'installe comme une application : la page **Plus → Appli & notifications** donne les étapes pour iPhone (Safari) et pour Android (Chrome).
+Le site s'installe comme une application : la page **Résidence → Appli & notifications** donne les étapes pour iPhone (Safari) et pour Android (Chrome).
 - Les notifications fonctionnent sur Android et ordinateur.
 - Sur iPhone, il faut **iOS 16.4 ou plus**, avec l'appli installée sur l'écran d'accueil.
 - Aucune donnée personnelle n'est stockée : seulement l'adresse technique d'envoi.
@@ -444,10 +457,10 @@ Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche
 
 Chaque type peut être coupé. Plusieurs nouveautés au même moment donnent **une seule notification groupée** (« 3 nouveaux paris ouverts »), et rien n'est envoyé deux fois. À l'activation, seul ce qui arrive ensuite est notifié (pas de rattrapage).
 
-Chaque abonné choisit aussi ses catégories dans **Plus → Appli & notifications** (« Je veux être prévenu pour… »). Il peut aussi régler des **🌙 heures de silence** (par ex. de 22:00 à 08:00, heure de Paris) : rien n'est envoyé pendant ce créneau, sauf les alertes urgentes 🚨. **Redéployer la fonction `notify`** pour activer ce réglage.
+Chaque abonné choisit aussi ses catégories dans **Résidence → Appli & notifications** (« Je veux être prévenu pour… »). Il peut aussi régler des **🌙 heures de silence** (par ex. de 22:00 à 08:00, heure de Paris) : rien n'est envoyé pendant ce créneau, sauf les alertes urgentes 🚨. **Redéployer la fonction `notify`** pour activer ce réglage.
 
 ### 🎨 Affichage
-Dans **Plus → Appli & notifications → Affichage** : couleurs **claires**, **sombres** ou **comme le téléphone**, et taille du texte **A / A+ / A++**. Le choix est gardé sur l'appareil.
+Dans **Résidence → Appli & notifications → Affichage** : couleurs **claires**, **sombres** ou **comme le téléphone**, et taille du texte **A / A+ / A++**. Le choix est gardé sur l'appareil.
 
 Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** sont actives (Supabase → Database → Extensions ; le message après « Enregistrer » le confirme). Sinon, les notifications partent dès qu'une personne ouvre le site ou que la régie du cinéma tourne. **Redéployer la fonction `notify`** avec la nouvelle version de `supabase/functions/notify/index.ts`.
 

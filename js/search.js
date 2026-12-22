@@ -3,9 +3,9 @@
   "use strict";
   const TX = {
     fr: { ph: "Chercher un événement, un film, un prono, une annonce…", hint: "Tape au moins 2 lettres.", none: "Rien trouvé pour « {q} ».", loading: "Recherche…",
-      g: { events: "📅 Événements", cinema: "🎬 Cinéma", bets: "🎯 Pronos", infos: "📢 Infos", ads: "🤝 Annonces", polls: "📊 Sondages", guide: "📖 Mode d'emploi", inv: "📦 Inventaire" } },
+      g: { pages: "🧭 Pages du site", events: "📅 Événements", cinema: "🎬 Cinéma", bets: "🎯 Pronos", infos: "📢 Infos", ads: "🤝 Annonces", polls: "📊 Sondages", guide: "📖 Mode d'emploi", inv: "📦 Inventaire" } },
     en: { ph: "Search an event, a film, a prediction, an ad…", hint: "Type at least 2 letters.", none: "Nothing found for “{q}”.", loading: "Searching…",
-      g: { events: "📅 Events", cinema: "🎬 Cinema", bets: "🎯 Predictions", infos: "📢 News", ads: "🤝 Classifieds", polls: "📊 Polls", guide: "📖 How-to guide", inv: "📦 Inventory" } }
+      g: { pages: "🧭 Site pages", events: "📅 Events", cinema: "🎬 Cinema", bets: "🎯 Predictions", infos: "📢 News", ads: "🤝 Classifieds", polls: "📊 Polls", guide: "📖 How-to guide", inv: "📦 Inventory" } }
   };
   const T = (c) => (c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? TX.fr : TX.en);
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -40,7 +40,8 @@
   function results(c, items, q) {
     const L = T(c), words = norm(q).split(/\s+/).filter(Boolean);
     if (norm(q).trim().length < 2) return `<p class="card-meta">${c.esc(L.hint)}</p>`;
-    const hit = items.filter((it) => words.every((w) => it.h.includes(w) || norm(it.title).includes(w)));
+    const nav = window.LEONE_HUBS ? LEONE_HUBS.pages(c).map((p) => ({ g: "pages", title: p.title, sub: p.sub, href: p.href, h: norm(p.words) })) : [];
+    const hit = [...nav, ...items].filter((it) => words.every((w) => it.h.includes(w) || norm(it.title).includes(w)));
     if (!hit.length) return `<div class="empty">${c.esc(L.none.replace("{q}", q))}</div>`;
     const order = Object.keys(L.g);
     return order.filter((g) => hit.some((x) => x.g === g)).map((g) => {

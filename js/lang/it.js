@@ -4,7 +4,7 @@ window.I18N.it = {
   "nav.toybox": "Scatola dei giochi",
   "nav.werewolf": "Lupi Mannari",
   "meta.title": "LEONE · Eventi", "skip": "Vai al contenuto", "nav.label": "Navigazione",
-  "nav.events": "Eventi", "nav.propose": "Proponi", "nav.pot": "Cassa comune", "nav.infos": "Avvisi", "nav.more": "Altro", "nav.inventory": "Inventario", "nav.guide": "Guida",
+  "nav.home": "Home", "nav.residence": "Residenza", "nav.events": "Eventi", "nav.propose": "Proponi", "nav.pot": "Cassa comune", "nav.infos": "Avvisi", "nav.more": "Altro", "nav.inventory": "Inventario", "nav.guide": "Guida",
   "infos.title": "Avvisi", "infos.lead": "Messaggi degli organizzatori per i residenti.", "infos.none": "Nessun avviso per ora.", "infos.important": "Importante", "infos.seeAll": "Tutti gli avvisi →", "infos.ok": "Ho capito",
   "inv.title": "Inventario", "inv.lead": "Cosa si trova negli spazi comuni.", "inv.items_sg": "{n} oggetto", "inv.items_pl": "{n} oggetti", "inv.out": "esaurito", "inv.empty": "Ancora niente.", "inv.noGroups": "Nessuno spazio per ora.", "inv.search": "Cerca un oggetto…", "inv.hint": "Manca qualcosa? Avvisa un organizzatore.",
   "guide.lead": "Le indicazioni pratiche della residenza.", "guide.updated": "Aggiornato il {x}", "guide.zoom": "Ingrandisci la foto", "guide.title": "Guida", "guide.soonT": "Prossimamente", "guide.soonP": "La guida della residenza arriverà qui, in più lingue: rifiuti, lavanderia, spazi comuni, buone pratiche…", "guide.langs": "Lingue previste",

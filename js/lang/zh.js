@@ -4,7 +4,7 @@ window.I18N.zh = {
   "nav.toybox": "游戏盒",
   "nav.werewolf": "狼人杀",
   "meta.title": "LEONE · 活动", "skip": "跳到内容", "nav.label": "导航",
-  "nav.events": "活动", "nav.propose": "提议", "nav.pot": "公共基金", "nav.infos": "通知", "nav.more": "更多", "nav.inventory": "物品清单", "nav.guide": "使用指南",
+  "nav.home": "首页", "nav.residence": "公寓", "nav.events": "活动", "nav.propose": "提议", "nav.pot": "公共基金", "nav.infos": "通知", "nav.more": "更多", "nav.inventory": "物品清单", "nav.guide": "使用指南",
   "infos.title": "通知", "infos.lead": "组织者发给住户的消息。", "infos.none": "暂无通知。", "infos.important": "重要", "infos.seeAll": "全部通知 →", "infos.ok": "知道了",
   "inv.title": "物品清单", "inv.lead": "公共区域里有哪些东西。", "inv.items_sg": "{n} 件物品", "inv.items_pl": "{n} 件物品", "inv.out": "已用完", "inv.empty": "暂时没有。", "inv.noGroups": "暂无区域。", "inv.search": "搜索物品…", "inv.hint": "缺了什么？请告诉组织者。",
   "guide.lead": "公寓的实用说明。", "guide.updated": "更新于 {x}", "guide.zoom": "放大照片", "guide.title": "使用指南", "guide.soonT": "即将推出", "guide.soonP": "公寓使用指南将以多种语言在这里发布：垃圾、洗衣房、公共区域、好习惯……", "guide.langs": "计划支持的语言",

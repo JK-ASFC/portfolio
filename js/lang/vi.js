@@ -4,7 +4,7 @@ window.I18N.vi = {
   "nav.toybox": "Hộp trò chơi",
   "nav.werewolf": "Ma Sói",
   "meta.title": "LEONE · Sự kiện", "skip": "Đi tới nội dung", "nav.label": "Điều hướng",
-  "nav.events": "Sự kiện", "nav.propose": "Đề xuất", "nav.pot": "Quỹ chung", "nav.infos": "Thông báo", "nav.more": "Thêm", "nav.inventory": "Kiểm kê", "nav.guide": "Hướng dẫn",
+  "nav.home": "Trang chủ", "nav.residence": "Khu nhà", "nav.events": "Sự kiện", "nav.propose": "Đề xuất", "nav.pot": "Quỹ chung", "nav.infos": "Thông báo", "nav.more": "Thêm", "nav.inventory": "Kiểm kê", "nav.guide": "Hướng dẫn",
   "infos.title": "Thông báo", "infos.lead": "Tin nhắn của ban tổ chức gửi cư dân.", "infos.none": "Hiện chưa có thông báo.", "infos.important": "Quan trọng", "infos.seeAll": "Tất cả thông báo →", "infos.ok": "Đã hiểu",
   "inv.title": "Kiểm kê", "inv.lead": "Những gì có trong khu vực chung.", "inv.items_sg": "{n} món", "inv.items_pl": "{n} món", "inv.out": "hết", "inv.empty": "Chưa có gì.", "inv.noGroups": "Chưa có khu vực nào.", "inv.search": "Tìm một món đồ…", "inv.hint": "Thiếu gì à? Báo cho ban tổ chức.",
   "guide.lead": "Hướng dẫn thực tế của khu nhà.", "guide.updated": "Cập nhật ngày {x}", "guide.zoom": "Phóng to ảnh", "guide.title": "Hướng dẫn", "guide.soonT": "Sắp ra mắt", "guide.soonP": "Hướng dẫn sử dụng khu nhà sẽ có ở đây, bằng nhiều ngôn ngữ: rác, phòng giặt, khu vực chung, quy tắc…", "guide.langs": "Các ngôn ngữ dự kiến",

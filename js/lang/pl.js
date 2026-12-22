@@ -4,7 +4,7 @@ window.I18N.pl = {
   "nav.toybox": "Pudełko z grami",
   "nav.werewolf": "Wilkołak",
   "meta.title": "LEONE · Wydarzenia", "skip": "Przejdź do treści", "nav.label": "Nawigacja",
-  "nav.events": "Wydarzenia", "nav.propose": "Zaproponuj", "nav.pot": "Wspólna kasa", "nav.infos": "Ogłoszenia", "nav.more": "Więcej", "nav.inventory": "Inwentarz", "nav.guide": "Instrukcja",
+  "nav.home": "Start", "nav.residence": "Rezydencja", "nav.events": "Wydarzenia", "nav.propose": "Zaproponuj", "nav.pot": "Wspólna kasa", "nav.infos": "Ogłoszenia", "nav.more": "Więcej", "nav.inventory": "Inwentarz", "nav.guide": "Instrukcja",
   "infos.title": "Ogłoszenia", "infos.lead": "Wiadomości od organizatorów dla mieszkańców.", "infos.none": "Na razie brak ogłoszeń.", "infos.important": "Ważne", "infos.seeAll": "Wszystkie ogłoszenia →", "infos.ok": "Rozumiem",
   "inv.title": "Inwentarz", "inv.lead": "Co znajduje się w częściach wspólnych.", "inv.items_sg": "Przedmioty: {n}", "inv.items_pl": "Przedmioty: {n}", "inv.out": "brak", "inv.empty": "Na razie nic.", "inv.noGroups": "Na razie brak miejsc.", "inv.search": "Szukaj przedmiotu…", "inv.hint": "Czegoś brakuje? Powiedz organizatorowi.",
   "guide.lead": "Praktyczne wskazówki dotyczące rezydencji.", "guide.updated": "Zaktualizowano: {x}", "guide.zoom": "Powiększ zdjęcie", "guide.title": "Instrukcja", "guide.soonT": "Wkrótce", "guide.soonP": "Instrukcja rezydencji pojawi się tutaj, w kilku językach: śmieci, pralnia, części wspólne, dobre praktyki…", "guide.langs": "Planowane języki",

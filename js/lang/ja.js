@@ -4,7 +4,7 @@ window.I18N.ja = {
   "nav.toybox": "ゲームボックス",
   "nav.werewolf": "人狼ゲーム",
   "meta.title": "LEONE · イベント", "skip": "本文へ移動", "nav.label": "ナビゲーション",
-  "nav.events": "イベント", "nav.propose": "提案", "nav.pot": "共同基金", "nav.infos": "お知らせ", "nav.more": "その他", "nav.inventory": "備品リスト", "nav.guide": "利用ガイド",
+  "nav.home": "ホーム", "nav.residence": "レジデンス", "nav.events": "イベント", "nav.propose": "提案", "nav.pot": "共同基金", "nav.infos": "お知らせ", "nav.more": "その他", "nav.inventory": "備品リスト", "nav.guide": "利用ガイド",
   "infos.title": "お知らせ", "infos.lead": "主催者から住人へのメッセージです。", "infos.none": "現在お知らせはありません。", "infos.important": "重要", "infos.seeAll": "すべてのお知らせ →", "infos.ok": "わかりました",
   "inv.title": "備品リスト", "inv.lead": "共用スペースにあるもの。", "inv.items_sg": "{n} 点", "inv.items_pl": "{n} 点", "inv.out": "在庫なし", "inv.empty": "まだありません。", "inv.noGroups": "まだスペースがありません。", "inv.search": "備品を検索…", "inv.hint": "足りないものがありますか？主催者に知らせてください。",
   "guide.lead": "レジデンスの実用的な案内です。", "guide.updated": "更新日：{x}", "guide.zoom": "写真を拡大", "guide.title": "利用ガイド", "guide.soonT": "近日公開", "guide.soonP": "レジデンスの利用ガイドを複数の言語でここに掲載予定です：ゴミ、ランドリー、共用スペース、マナーなど…", "guide.langs": "予定している言語",

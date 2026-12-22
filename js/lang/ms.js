@@ -4,7 +4,7 @@ window.I18N.ms = {
   "nav.toybox": "Kotak permainan",
   "nav.werewolf": "Serigala Jadian",
   "meta.title": "LEONE · Acara", "skip": "Langkau ke kandungan", "nav.label": "Navigasi",
-  "nav.events": "Acara", "nav.propose": "Cadang", "nav.pot": "Tabung bersama", "nav.infos": "Makluman", "nav.more": "Lagi", "nav.inventory": "Inventori", "nav.guide": "Panduan",
+  "nav.home": "Utama", "nav.residence": "Kediaman", "nav.events": "Acara", "nav.propose": "Cadang", "nav.pot": "Tabung bersama", "nav.infos": "Makluman", "nav.more": "Lagi", "nav.inventory": "Inventori", "nav.guide": "Panduan",
   "infos.title": "Makluman", "infos.lead": "Mesej daripada penganjur kepada penghuni.", "infos.none": "Tiada makluman buat masa ini.", "infos.important": "Penting", "infos.seeAll": "Semua makluman →", "infos.ok": "Faham",
   "inv.title": "Inventori", "inv.lead": "Apa yang ada di ruang bersama.", "inv.items_sg": "{n} barang", "inv.items_pl": "{n} barang", "inv.out": "habis", "inv.empty": "Belum ada apa-apa.", "inv.noGroups": "Belum ada ruang.", "inv.search": "Cari barang…", "inv.hint": "Ada yang kurang? Beritahu penganjur.",
   "guide.lead": "Panduan praktikal kediaman.", "guide.updated": "Dikemas kini pada {x}", "guide.zoom": "Besarkan foto", "guide.title": "Panduan", "guide.soonT": "Akan datang", "guide.soonP": "Panduan kediaman akan ada di sini dalam beberapa bahasa: sampah, dobi, ruang bersama, amalan baik…", "guide.langs": "Bahasa yang dirancang",

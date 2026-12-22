@@ -4,7 +4,7 @@ window.I18N.hi = {
   "nav.toybox": "खेलों का डिब्बा",
   "nav.werewolf": "वेयरवुल्फ़",
   "meta.title": "LEONE · कार्यक्रम", "skip": "सामग्री पर जाएँ", "nav.label": "नेविगेशन",
-  "nav.events": "कार्यक्रम", "nav.propose": "सुझाव दें", "nav.pot": "साझा कोष", "nav.infos": "सूचनाएँ", "nav.more": "और", "nav.inventory": "सामान सूची", "nav.guide": "उपयोग गाइड",
+  "nav.home": "होम", "nav.residence": "निवास", "nav.events": "कार्यक्रम", "nav.propose": "सुझाव दें", "nav.pot": "साझा कोष", "nav.infos": "सूचनाएँ", "nav.more": "और", "nav.inventory": "सामान सूची", "nav.guide": "उपयोग गाइड",
   "infos.title": "सूचनाएँ", "infos.lead": "आयोजकों की ओर से निवासियों के लिए संदेश।", "infos.none": "अभी कोई सूचना नहीं है।", "infos.important": "महत्वपूर्ण", "infos.seeAll": "सभी सूचनाएँ →", "infos.ok": "समझ गया",
   "inv.title": "सामान सूची", "inv.lead": "साझा जगहों में क्या-क्या है।", "inv.items_sg": "{n} वस्तु", "inv.items_pl": "{n} वस्तुएँ", "inv.out": "खत्म", "inv.empty": "अभी कुछ नहीं।", "inv.noGroups": "अभी कोई जगह नहीं।", "inv.search": "वस्तु खोजें…", "inv.hint": "कुछ कम है? किसी आयोजक को बताएँ।",
   "guide.lead": "निवास के लिए व्यावहारिक निर्देश।", "guide.updated": "अपडेट: {x}", "guide.zoom": "फ़ोटो बड़ी करें", "guide.title": "उपयोग गाइड", "guide.soonT": "जल्द आ रहा है", "guide.soonP": "निवास की उपयोग गाइड यहाँ कई भाषाओं में आएगी: कचरा, लॉन्ड्री, साझा जगहें, अच्छी आदतें…", "guide.langs": "नियोजित भाषाएँ",

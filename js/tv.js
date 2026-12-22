@@ -361,7 +361,7 @@
           return `<p>${k[0]} <b>${esc(k[1])}</b> → ${esc(hm(r.until))}${r.label ? ` · ${esc(clip(r.label, 40))}` : ""}</p>`; }).join("")}</div>` : ""}
         ${n.timers.length ? `<div class="tv-panel"><h3>⏲️ Cuisine commune <span class="en">Shared kitchen</span></h3>${n.timers.slice(0, 4).map((x) => `<p>${esc(clip(x.label, 40))} → <b>${esc(hm(x.endsAt))}</b></p>`).join("")}</div>` : ""}
         ${netKo ? `<div class="tv-panel now-alert"><h3>📶 Internet en panne <span class="en">Internet down</span></h3><p>La passerelle a détecté un problème réseau. · The gateway detected a network issue.</p></div>` : ""}
-      </div>${qrPage("#/vivre", "Vivre ensemble", "Living together")}</div>`
+      </div>${qrPage("#/vivre", "La résidence", "The residence")}</div>`
     };
   }
 

@@ -24,13 +24,7 @@
     ["🃏", "Loup Garou : cartes & voix", "Werewolf: cards & voice", "Chacun tire sa carte sur son téléphone, puis une voix mène la nuit et le jour.",
       "Everyone draws their card on their phone, then a voice runs the night and the day.", "4-30", "#/loup-garou", "#8b5cf6", "party"],
     ["🐺", "Loup Garou : l'appli", "Werewolf: the app", "L'appli complète du Loup-Garou, avec tous les rôles.", "The full Werewolf app, with every role.", "6+",
-      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"],
-    ["🗺️", "Chasse au trésor", "Treasure hunt", "Des QR codes cachés dans la résidence : chacun débloque l'indice suivant.",
-      "QR codes hidden around the residence: each one unlocks the next clue.", "1+", "#/chasse", "#19b5a5", "party", true],
-    ["🏓", "Ligue & défis", "League & challenges", "Classements ping-pong, baby-foot, Mario Kart… (Elo) et défi de pas de la résidence.",
-      "Ping-pong, table football, Mario Kart… rankings (Elo) and the residence step challenge.", "2+", "#/ligue", "#ff4f8b", "party", true],
-    ["📚", "Ludothèque", "Game library", "Les jeux de société de la résidence : combien de joueurs, durée, qui les a.",
-      "The residence's board games: how many players, how long, who has them.", "2+", "#/ligue/ludo", "#ffc93c", "party", true]
+      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"]
   ];
   const PHONE = [
     ["🤳", "Sur le front", "Heads up", "Fais deviner le mot sur ton front", "Get your team to guess the word on your forehead", "4+", "front", "#ffc93c", "words teams"],
@@ -101,9 +95,7 @@
         <input type="search" id="tbSearch" placeholder="${esc(tx.search)}" value="${esc(q)}" aria-label="${esc(tx.search)}">
         <div class="tb-filters" role="group">${Object.entries(tx.filters).map(([k, v]) => `<button type="button" class="chip ${filter === k ? "is-active" : ""}" data-tbf="${k}" aria-pressed="${filter === k}">${esc(v)}</button>`).join("")}</div>
       </div>
-      <div class="tb-grid" id="tbPhone"></div>
-      <h2 class="tb-h">${esc(tx.more)}</h2>
-      <div class="btn-row"><a class="btn" href="#/jeux">🏆 ${esc(c.t("nav.games"))}</a><a class="btn" href="#/paris">🎯 ${esc(c.t("nav.bets"))}</a></div>`;
+      <div class="tb-grid" id="tbPhone"></div>`;
     drawPhone();
     c.$("#tbSearch").oninput = (e) => { q = e.target.value; drawPhone(); };
     c.$("#tbRoot").querySelectorAll("[data-tbf]").forEach((b) => b.onclick = () => {

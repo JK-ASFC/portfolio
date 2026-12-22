@@ -4,7 +4,7 @@ window.I18N.ko = {
   "nav.toybox": "게임 상자",
   "nav.werewolf": "늑대인간",
   "meta.title": "LEONE · 이벤트", "skip": "본문으로 건너뛰기", "nav.label": "탐색",
-  "nav.events": "이벤트", "nav.propose": "제안", "nav.pot": "공동 기금", "nav.infos": "공지", "nav.more": "더보기", "nav.inventory": "비품 목록", "nav.guide": "이용 안내",
+  "nav.home": "홈", "nav.residence": "레지던스", "nav.events": "이벤트", "nav.propose": "제안", "nav.pot": "공동 기금", "nav.infos": "공지", "nav.more": "더보기", "nav.inventory": "비품 목록", "nav.guide": "이용 안내",
   "infos.title": "공지", "infos.lead": "주최자가 주민에게 보내는 메시지입니다.", "infos.none": "현재 공지가 없습니다.", "infos.important": "중요", "infos.seeAll": "모든 공지 →", "infos.ok": "확인했습니다",
   "inv.title": "비품 목록", "inv.lead": "공용 공간에 있는 물건들.", "inv.items_sg": "물품 {n}개", "inv.items_pl": "물품 {n}개", "inv.out": "없음", "inv.empty": "아직 없습니다.", "inv.noGroups": "아직 공간이 없습니다.", "inv.search": "물품 검색…", "inv.hint": "부족한 것이 있나요? 주최자에게 알려 주세요.",
   "guide.lead": "레지던스 생활 안내입니다.", "guide.updated": "업데이트: {x}", "guide.zoom": "사진 크게 보기", "guide.title": "이용 안내", "guide.soonT": "곧 공개", "guide.soonP": "레지던스 이용 안내가 여러 언어로 이곳에 올라올 예정입니다: 쓰레기, 세탁실, 공용 공간, 생활 수칙…", "guide.langs": "예정된 언어",

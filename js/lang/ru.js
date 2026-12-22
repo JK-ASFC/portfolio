@@ -4,7 +4,7 @@ window.I18N.ru = {
   "nav.toybox": "Коробка игр",
   "nav.werewolf": "Оборотень",
   "meta.title": "LEONE · События", "skip": "Перейти к содержимому", "nav.label": "Навигация",
-  "nav.events": "События", "nav.propose": "Предложить", "nav.pot": "Общая касса", "nav.infos": "Объявления", "nav.more": "Ещё", "nav.inventory": "Инвентарь", "nav.guide": "Инструкция",
+  "nav.home": "Главная", "nav.residence": "Резиденция", "nav.events": "События", "nav.propose": "Предложить", "nav.pot": "Общая касса", "nav.infos": "Объявления", "nav.more": "Ещё", "nav.inventory": "Инвентарь", "nav.guide": "Инструкция",
   "infos.title": "Объявления", "infos.lead": "Сообщения организаторов для жильцов.", "infos.none": "Пока нет объявлений.", "infos.important": "Важно", "infos.seeAll": "Все объявления →", "infos.ok": "Понятно",
   "inv.title": "Инвентарь", "inv.lead": "Что есть в общих помещениях.", "inv.items_sg": "Предметов: {n}", "inv.items_pl": "Предметов: {n}", "inv.out": "нет", "inv.empty": "Пока ничего.", "inv.noGroups": "Пока нет мест.", "inv.search": "Найти предмет…", "inv.hint": "Чего-то не хватает? Сообщите организатору.",
   "guide.lead": "Практические указания по резиденции.", "guide.updated": "Обновлено: {x}", "guide.zoom": "Увеличить фото", "guide.title": "Инструкция", "guide.soonT": "Скоро", "guide.soonP": "Здесь появится инструкция по резиденции на нескольких языках: мусор, прачечная, общие помещения, правила…", "guide.langs": "Планируемые языки",

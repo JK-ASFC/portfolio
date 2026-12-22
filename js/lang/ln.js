@@ -4,7 +4,7 @@ window.I18N.ln = {
   "nav.toybox": "Sanduku ya masano",
   "nav.werewolf": "Loup Garou",
   "meta.title": "LEONE · Mayangani", "skip": "Kende na makambo", "nav.label": "Botamboli",
-  "nav.events": "Mayangani", "nav.propose": "Pesa likanisi", "nav.pot": "Kesi ya lisanga", "nav.infos": "Nsango", "nav.more": "Mosusu", "nav.inventory": "Biloko", "nav.guide": "Ndenge ya kosalela",
+  "nav.home": "Ebandeli", "nav.residence": "Ndako", "nav.events": "Mayangani", "nav.propose": "Pesa likanisi", "nav.pot": "Kesi ya lisanga", "nav.infos": "Nsango", "nav.more": "Mosusu", "nav.inventory": "Biloko", "nav.guide": "Ndenge ya kosalela",
   "infos.title": "Nsango", "infos.lead": "Nsango ya babongisi epai ya bavandi.", "infos.none": "Nsango ezali te sikoyo.", "infos.important": "Ntina mingi", "infos.seeAll": "Nsango nyonso →", "infos.ok": "Nasosoli",
   "inv.title": "Biloko", "inv.lead": "Biloko ezali na bisika ya bato nyonso.", "inv.items_sg": "eloko {n}", "inv.items_pl": "biloko {n}", "inv.out": "esili", "inv.empty": "Eloko ezali naino te.", "inv.noGroups": "Esika ezali naino te.", "inv.search": "Luka eloko…", "inv.hint": "Eloko moko ezangi? Yebisa mobongisi.",
   "guide.lead": "Malako ya ndako oyo esalisaka.", "guide.updated": "Ebongisami na {x}", "guide.zoom": "Komisa foto monene", "guide.title": "Ndenge ya kosalela", "guide.soonT": "Ekoya kala te", "guide.soonP": "Ndenge ya kosalela ndako ekoya awa na minoko ebele: bosoto, esika ya kosukola bilamba, bisika ya bato nyonso, mibeko malamu…", "guide.langs": "Minoko oyo ekoya",
