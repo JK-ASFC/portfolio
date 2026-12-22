@@ -3,9 +3,9 @@
   "use strict";
   const TX = {
     fr: { ph: "Chercher un événement, un film, un prono, une annonce…", hint: "Tape au moins 2 lettres.", none: "Rien trouvé pour « {q} ».", loading: "Recherche…",
-      g: { pages: "🧭 Pages du site", events: "📅 Événements", cinema: "🎬 Cinéma", bets: "🎯 Pronos", infos: "📢 Infos", ads: "🤝 Annonces", polls: "📊 Sondages", guide: "📖 Mode d'emploi", inv: "📦 Inventaire" } },
+      g: { pages: "🧭 Pages du site", events: "📅 Événements", cinema: "🎬 Cinéma", bets: "🎯 Pronos", infos: "📢 Infos", ads: "🤝 Annonces", polls: "📊 Sondages", guide: "📖 Mode d'emploi", inv: "📦 Inventaire", rules: "📖 Règles de jeux" } },
     en: { ph: "Search an event, a film, a prediction, an ad…", hint: "Type at least 2 letters.", none: "Nothing found for “{q}”.", loading: "Searching…",
-      g: { pages: "🧭 Site pages", events: "📅 Events", cinema: "🎬 Cinema", bets: "🎯 Predictions", infos: "📢 News", ads: "🤝 Classifieds", polls: "📊 Polls", guide: "📖 How-to guide", inv: "📦 Inventory" } }
+      g: { pages: "🧭 Site pages", events: "📅 Events", cinema: "🎬 Cinema", bets: "🎯 Predictions", infos: "📢 News", ads: "🤝 Classifieds", polls: "📊 Polls", guide: "📖 How-to guide", inv: "📦 Inventory", rules: "📖 Game rules" } }
   };
   const T = (c) => (c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? TX.fr : TX.en);
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -22,6 +22,7 @@
       Store.remote ? safe(Store.betsPublic("lg")) : null, Store.remote ? safe(Store.betsPublic("leone")) : null
     ]);
     const items = [];
+    ((window.LEONE_REGLES && await safe(LEONE_REGLES.index())) || []).forEach((r) => items.push({ g: "rules", title: r.title, sub: String(r.sub || "").slice(0, 90), href: r.href, h: norm(r.words) }));
     (events || []).forEach((e) => items.push({ g: "events", title: `${e.emoji || "📅"} ${c.loc(e, "title")}`, sub: [day(e.start), c.loc(e, "location")].filter(Boolean).join(" · "), href: `#/event/${encodeURIComponent(e.id)}`, h: hay(e), at: e.start }));
     (cine || []).forEach((s) => items.push({ g: "cinema", title: `🎬 ${s.title}${s.year ? ` (${s.year})` : ""}`, sub: day(s.startsAt), href: "#/cinema", h: hay(s), at: s.startsAt }));
     [[lg, "🐺"], [leone, "🎯"]].forEach(([r, em]) => ((r && r.bets) || []).forEach((b) => items.push({ g: "bets", title: `${em} ${b.title}`, sub: b.round || "", href: `#/paris/${b.league || (em === "🐺" ? "lg" : "leone")}`, h: hay(b) })));

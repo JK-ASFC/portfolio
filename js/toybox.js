@@ -24,7 +24,9 @@
     ["🃏", "Loup Garou : cartes & voix", "Werewolf: cards & voice", "Chacun tire sa carte sur son téléphone, puis une voix mène la nuit et le jour.",
       "Everyone draws their card on their phone, then a voice runs the night and the day.", "4-30", "#/loup-garou", "#8b5cf6", "party"],
     ["🐺", "Loup Garou : l'appli", "Werewolf: the app", "L'appli complète du Loup-Garou, avec tous les rôles.", "The full Werewolf app, with every role.", "6+",
-      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"]
+      "https://jk-asfc.github.io/loup-garou/", "#5b3fa8", "party"],
+    ["🔴", "Le buzzer", "The buzzer", "Chaque téléphone devient un buzzer, un autre sert d'écran à l'animateur. S'ouvre dans AniGame.",
+      "Every phone becomes a buzzer, another one is the host's screen. Opens in AniGame (French).", "2-20", "https://jk-asfc.github.io/anigame/en-ligne/tel/buzzer.html", "#ff4d4d", "party", true]
   ];
   const PHONE = [
     ["🤳", "Sur le front", "Heads up", "Fais deviner le mot sur ton front", "Get your team to guess the word on your forehead", "4+", "front", "#ffc93c", "words teams"],

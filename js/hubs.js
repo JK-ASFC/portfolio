@@ -8,7 +8,7 @@
   const TAB_OF = {
     home: "home", event: "home", infos: "home", agenda: "home", gallery: "home", polls: "home",
     cinema: "cinema",
-    play: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
+    play: "play", regles: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
     vivre: "vivre", ads: "vivre", ville: "vivre", kitchen: "vivre", printer: "vivre", guide: "vivre", report: "vivre", inventory: "vivre", pot: "vivre", app: "vivre", admin: "vivre"
   };
   const ROOT = { home: ["#/", "nav.home", "🏠"], cinema: ["#/cinema", "nav.cinema", "🍿"], play: ["#/jouer", "nav.catGames", "🎮"], vivre: ["#/vivre", "nav.residence", "🏡"] };
@@ -20,7 +20,7 @@
       ["🎲", "nav.toybox", "#/boite", "Imposteur, Loup Garou et 28 mini-jeux sur un téléphone", "Impostor, Werewolf and 28 mini-games on one phone", "imposteur loup garou bingo mime time's up werewolf"],
       ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],
       ["🗺️", "nav.hunt", "#/chasse", "Des QR codes cachés dans la résidence", "QR codes hidden around the residence", "tresor qr"],
-      ["📚", ["Jeux de société", "Board games"], "#/ligue/ludo", "Ceux de la résidence, et où les trouver", "What the residence has, and where", "ludotheque uno"],
+      ["📖", ["Règles de jeux", "Game rules"], "#/regles", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "jeux de societe ludotheque uno cartes des belote tarot plateau"],
       ["🎅", "nav.santa", "#/santa", "Le tirage au sort des cadeaux", "The gift draw", "noel cadeau pere", santaOn]
     ]],
     [["Se défier", "Compete"], [
