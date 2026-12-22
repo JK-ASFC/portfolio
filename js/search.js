@@ -42,6 +42,8 @@
     const L = T(c), words = norm(q).split(/\s+/).filter(Boolean);
     if (norm(q).trim().length < 2) return `<p class="card-meta">${c.esc(L.hint)}</p>`;
     const nav = window.LEONE_HUBS ? LEONE_HUBS.pages(c).map((p) => ({ g: "pages", title: p.title, sub: p.sub, href: p.href, h: norm(p.words) })) : [];
+    // les mini-jeux de la Boîte à Jeux se trouvent aussi par leur nom (sauf ceux qui ont déjà leur tuile)
+    if (window.LEONE_TOYBOX) { const f = L === TX.fr; LEONE_TOYBOX.PHONE.forEach((g) => { const href = LEONE_TOYBOX.phoneHref(g[6]); if (!nav.some((n) => n.href === href)) nav.push({ g: "pages", title: `${g[0]} ${g[f ? 1 : 2]}`, sub: g[f ? 3 : 4], href, h: norm(g.slice(1, 5).join(" ")) }); }); }
     const hit = [...nav, ...items].filter((it) => words.every((w) => it.h.includes(w) || norm(it.title).includes(w)));
     if (!hit.length) return `<div class="empty">${c.esc(L.none.replace("{q}", q))}</div>`;
     const order = Object.keys(L.g);

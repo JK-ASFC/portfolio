@@ -18,6 +18,7 @@
   const PLAY = [
     [["Jouer ensemble", "Play together"], [
       ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Essaye de ne pas rire, je n'ai jamais, dessin téléphone, échecs…", "Try not to laugh, never have I ever, drawing telephone, chess…", "essaye de ne pas rire try not to laugh tiktok insta video eau je n'ai jamais never have i ever gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
+      ["🌶️", ["Action ou vérité 18+", "Truth or dare 18+"], "boite/verite.html", "Ça monte en température, avec vos propres cartes", "It heats up as you go, with your own cards", "action verite truth dare gage soiree adulte 18"],
       ["🎲", "nav.toybox", "#/boite", "Imposteur, Loup Garou et 28 mini-jeux sur un téléphone", "Impostor, Werewolf and 28 mini-games on one phone", "imposteur loup garou bingo mime time's up werewolf"],
       ["🍔", ["Burger Quiz", "Burger Quiz"], "https://jk-asfc.github.io/burger-quiz/", "Ketchup ou Mayo ? Le quiz sur grand écran, buzzers sur téléphone ↗", "Ketchup or Mayo? The big-screen quiz with phone buzzers (in French) ↗", "burger quizz ketchup mayo buzzer burgerquiz"],
       ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],

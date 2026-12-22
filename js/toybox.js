@@ -36,6 +36,7 @@
       "Every phone becomes a buzzer, another one is the host's screen. Opens in AniGame (French).", "2-20", "https://jk-asfc.github.io/anigame/en-ligne/tel/buzzer.html", "#ff4d4d", "party", true]
   ];
   const PHONE = [
+    ["🌶️", "Action ou vérité 18+", "Truth or dare 18+", "Ça monte en température, avec vos propres cartes", "It heats up as you go, with your own cards", "2+", "verite", "#ff8f80", "party", true],
     ["🤳", "Sur le front", "Heads up", "Penche vers le sol : trouvé. Vers le plafond : je passe", "Tilt to the floor: got it. To the ceiling: skip", "4+", "front", "#ffc93c", "words teams"],
     ["💣", "La bombe à mots", "Word bomb", "Le téléphone explose… pas chez toi !", "The phone explodes… hopefully not in your hands!", "3+", "bombe", "#ff8c2b", "words quick"],
     ["⏱️", "5 secondes chrono", "5-second rule", "3 réponses en 5 secondes, sous pression", "3 answers in 5 seconds, under pressure", "2-12", "cinq-secondes", "#33c26b", "words quick"],
@@ -49,7 +50,6 @@
     ["🧩", "Devinettes & énigmes", "Riddles", "40 devinettes avec la réponse cachée", "40 riddles with hidden answers", "2+", "cartes?jeu=devinettes", "#ffd02b", "words"],
     ["✅", "Vrai ou faux ?", "True or false?", "Des affirmations surprenantes à départager", "Surprising statements to settle", "2+", "cartes?jeu=vrai-faux", "#33c26b", "quick"],
     ["🤪", "Défis rigolos", "Silly dares", "Des défis gentils, on peut toujours passer", "Friendly dares, you can always pass", "3+", "cartes?jeu=defis", "#ff8c2b", "party"],
-    ["🌶️", "Action ou vérité 18+", "Truth or dare 18+", "Ça monte en température, avec vos propres cartes", "It heats up as you go, with your own cards", "2+", "verite", "#ff8f80", "party", true],
     ["🙋", "Je n'ai jamais…", "Never have I ever…", "Pour mieux se connaître entre voisins", "Get to know your neighbours", "3+", "jamais", "#5ccfff", "party", true],
     ["🎤", "Débats express", "Quick debates", "45 s pour défendre un sujet absurde", "45 s to defend an absurd topic", "4+", "cartes?jeu=debats", "#9a63ff", "party words"],
     ["😱", "Dis-le avec émotion", "Say it with feeling", "Une phrase banale, une émotion à deviner", "A plain sentence, an emotion to guess", "3+", "cartes?jeu=emotions", "#ff5a1f", "party"],
@@ -71,10 +71,11 @@
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]);
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
+  const phoneHref = (link) => `boite/${link.replace("?", ".html?").replace(/^([a-z-]+)$/, "$1.html")}`;
   function tile(g, online) {
     const [emoji, fr, en, dfr, den, players, link, color, , isNew] = g;
     const ext = /^https:/.test(link);
-    const href = online ? link : `boite/${link.replace("?", ".html?").replace(/^([a-z-]+)$/, "$1.html")}`;
+    const href = online ? link : phoneHref(link);
     return `<a class="tb-tile ${online ? "is-big" : ""}" href="${esc(href)}" style="--tb:${esc(color)}" ${ext ? 'target="_blank" rel="noopener"' : ""}>
       <span class="tb-emoji" aria-hidden="true">${emoji}</span>
       <span class="tb-body"><strong>${esc(L === "en" ? en : fr)}${isNew ? ` <em class="tb-new">${esc(tx.isNew)}</em>` : ""}</strong>
@@ -115,5 +116,5 @@
     });
   }
 
-  window.LEONE_TOYBOX = { render, PHONE, ONLINE };
+  window.LEONE_TOYBOX = { render, PHONE, ONLINE, phoneHref };
 })();
