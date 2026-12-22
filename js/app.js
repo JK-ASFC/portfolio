@@ -1316,14 +1316,6 @@
   if (window.LEONE_VIVRE) LEONE_VIVRE.boot(ctx); // minuteur de lessive en cours
   if (window.LEONE_APPX) LEONE_APPX.offlineBar(ctx); // 📴 bandeau hors ligne
 
-  /* ---------------- Menu « Plus » ---------------- */
-  const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre", "hunt", "ligue", "ville"];
-  function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
-  moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
-  document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !moreMenu.hidden) { setMore(false); moreBtn.focus(); } });
-
   /* ---------------- Routeur ---------------- */
   async function route(keepScroll) {
     const h = location.hash;
@@ -1338,7 +1330,8 @@
     if (name === "imposteur" || name === "impostor" || name === "imposter") parts[0] = "imposter";
     if (name === "cuisine" || name === "kitchen" || name === "recettes" || name === "recipes") parts[0] = "kitchen";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
-    if (["vivre", "vivre-ensemble", "living"].includes(name)) parts[0] = "vivre";
+    if (["jouer", "play"].includes(name)) parts[0] = "play";
+    if (["vivre", "vivre-ensemble", "living", "residence"].includes(name)) parts[0] = "vivre";
     if (["chasse", "chasse-au-tresor", "hunt", "tresor"].includes(name)) parts[0] = "hunt";
     if (["ville", "saint-ouen", "etudes", "études", "sorties", "bons-plans"].includes(name)) parts[0] = "ville";
     if (["ligue", "league", "classements", "ludo", "ludotheque", "pas", "steps"].includes(name)) {
@@ -1351,12 +1344,11 @@
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville", "play"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
-    if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
+    if (v !== "admin" && v !== "legal") Store.visitHit(v === "report" ? "other" : v === "vivre" && parts[1] === "laverie" ? "laundry" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
-    const navKey = v === "event" ? "home" : ["imposter", "werewolf"].includes(v) ? "toybox" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v === "vivre" && parts[1] === "laverie" ? "vivre-laverie" : v;
-    setMore(false);
+    const navKey = LEONE_HUBS.TAB_OF[v] || ""; // les 4 onglets et le rangement des pages : js/hubs.js
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
     $$("[data-nav]").forEach((a) => {
@@ -1364,7 +1356,7 @@
       a.classList.toggle("is-active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    moreBtn.classList.toggle("is-active", MORE_VIEWS.includes(v));
+    LEONE_HUBS.back(ctx, v, Boolean(v === "vivre" && parts[1]));
     if (keepScroll !== true) window.scrollTo(0, 0);
     if (v !== "home") clearInterval(countdownTimer);
 
@@ -1394,6 +1386,7 @@
       if (v === "toybox") LEONE_TOYBOX.render(ctx);
       if (v === "imposter") await LEONE_IMP.render(ctx, sub);
       if (v === "kitchen") LEONE_KITCHEN.render(ctx, sub, id);
+      if (v === "play") LEONE_HUBS.renderPlay(ctx);
       if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
       if (v === "hunt") await LEONE_HUNT.render(ctx, parts[1]);
       if (v === "ligue") await LEONE_LIGUE.render(ctx, parts[1]);

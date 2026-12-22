@@ -32,49 +32,10 @@
       <span class="logo-word">LEONE</span>
     </a>
     <nav class="nav" id="nav" data-i18n-aria="nav.label">
-      <a href="#/" data-nav="home"><span class="nav-ico" aria-hidden="true">📅</span><span data-i18n="nav.events"></span></a>
-      <a href="#/infos" data-nav="infos"><span class="nav-ico" aria-hidden="true">📢</span><span data-i18n="nav.infos"></span></a>
-      <a href="#/ads" data-nav="ads"><span class="nav-ico" aria-hidden="true">🤝</span><span data-i18n="nav.ads"></span></a>
-      <a href="#/gallery" data-nav="gallery"><span class="nav-ico" aria-hidden="true">📸</span><span data-i18n="nav.gallery"></span></a>
-      <a href="#/pot" data-nav="pot"><span class="nav-ico" aria-hidden="true">🪙</span><span data-i18n="nav.pot"></span></a>
-      <div class="nav-more">
-        <button type="button" class="nav-more-btn" id="moreBtn" aria-expanded="false" aria-controls="moreMenu"><span class="nav-ico" aria-hidden="true">☰</span><span data-i18n="nav.more"></span><span class="caret" aria-hidden="true">▾</span></button>
-        <div class="more-menu" id="moreMenu" hidden>
-          <div class="more-group">
-            <p class="more-title" aria-hidden="true">🎮 <span data-i18n="nav.catGames"></span></p>
-            <a href="#/boite" data-nav="toybox"><span aria-hidden="true">🎲</span><span data-i18n="nav.toybox"></span></a>
-            <a href="#/soiree" data-nav="soiree"><span aria-hidden="true">🎉</span><span data-i18n="nav.soiree"></span></a>
-            <a href="#/chasse" data-nav="hunt"><span aria-hidden="true">🗺️</span><span data-i18n="nav.hunt"></span></a>
-            <a href="#/ligue" data-nav="ligue"><span aria-hidden="true">🏓</span><span data-i18n="nav.ligue"></span></a>
-            <a href="#/jeux" data-nav="games"><span aria-hidden="true">🏆</span><span data-i18n="nav.games"></span></a>
-            <a href="#/paris" data-nav="bets"><span aria-hidden="true">🎯</span><span data-i18n="nav.bets"></span></a>
-            <a href="#/santa" data-nav="santa"><span aria-hidden="true">🎅</span><span data-i18n="nav.santa"></span></a>
-          </div>
-          <div class="more-group">
-            <p class="more-title" aria-hidden="true">🎬 <span data-i18n="nav.catCinema"></span></p>
-            <a href="#/cinema" data-nav="cinema"><span aria-hidden="true">🍿</span><span data-i18n="nav.cinema"></span></a>
-            <a href="#/cinema/plan" data-nav="cinema-plan"><span aria-hidden="true">📅</span><span data-i18n="nav.cineSuggest"></span></a>
-          </div>
-          <div class="more-group">
-            <p class="more-title" aria-hidden="true">🏠 <span data-i18n="nav.catLife"></span></p>
-            <a href="#/vivre" data-nav="vivre"><span aria-hidden="true">🏡</span><span data-i18n="nav.vivre"></span></a>
-            <a href="#/ville" data-nav="ville"><span aria-hidden="true">🏙️</span><span data-i18n="nav.ville"></span></a>
-            <a href="#/laverie" data-nav="vivre-laverie"><span aria-hidden="true">🧺</span><span data-i18n="nav.laundry"></span></a>
-            <a href="#/cuisine" data-nav="kitchen"><span aria-hidden="true">🍳</span><span data-i18n="nav.kitchen"></span></a>
-            <a href="#/agenda" data-nav="agenda"><span aria-hidden="true">📆</span><span data-i18n="nav.agenda"></span></a>
-            <a href="#/polls" data-nav="polls"><span aria-hidden="true">🗳️</span><span data-i18n="nav.polls"></span></a>
-            <a href="#/report" data-nav="report"><span aria-hidden="true">🛠️</span><span data-i18n="nav.report"></span></a>
-            <a href="#/printer" data-nav="printer"><span aria-hidden="true">🖨️</span><span data-i18n="nav.printer"></span></a>
-            <a href="#/guide" data-nav="guide"><span aria-hidden="true">📖</span><span data-i18n="nav.guide"></span></a>
-            <a href="#/inventory" data-nav="inventory"><span aria-hidden="true">📦</span><span data-i18n="nav.inventory"></span></a>
-          </div>
-          <div class="more-group">
-            <p class="more-title" aria-hidden="true">📲 <span data-i18n="nav.catApp"></span></p>
-            <a href="#/app" data-nav="app"><span aria-hidden="true">🔔</span><span data-i18n="nav.app"></span></a>
-            <a href="#/admin" data-nav="admin"><span aria-hidden="true">🔐</span><span data-i18n="nav.admin"></span></a>
-          </div>
-        </div>
-      </div>
+      <a href="#/" data-nav="home"><span class="nav-ico" aria-hidden="true">🏠</span><span data-i18n="nav.home"></span></a>
+      <a href="#/cinema" data-nav="cinema"><span class="nav-ico" aria-hidden="true">🍿</span><span data-i18n="nav.cinema"></span></a>
+      <a href="#/jouer" data-nav="play"><span class="nav-ico" aria-hidden="true">🎮</span><span data-i18n="nav.catGames"></span></a>
+      <a href="#/vivre" data-nav="vivre"><span class="nav-ico" aria-hidden="true">🏡</span><span data-i18n="nav.residence"></span></a>
     </nav>
     <div class="top-actions">
       <a class="search-btn" href="#/search" data-nav="search" data-i18n-aria="search.label">🔍</a>
@@ -111,6 +72,12 @@
       </div>
 
       <section class="block">
+        <div class="home-links">
+          <a class="chip" href="#/infos"><span aria-hidden="true">📢</span> <span data-i18n="nav.infos"></span></a>
+          <a class="chip" href="#/agenda"><span aria-hidden="true">📆</span> <span data-i18n="nav.agenda"></span></a>
+          <a class="chip" href="#/gallery"><span aria-hidden="true">📸</span> <span data-i18n="nav.gallery"></span></a>
+          <a class="chip" href="#/polls"><span aria-hidden="true">🗳️</span> <span data-i18n="nav.polls"></span></a>
+        </div>
         <div id="homeNotices"></div>
         <div id="homeWeather"></div>
         <div id="homeCinema"></div>
@@ -219,6 +186,10 @@
     <section class="view" data-view="ville" hidden>
       <div class="page-head"><h1>🏙️ <span id="villeTitle"></span></h1><p class="lead" id="villeLead"></p></div>
       <div class="block" id="villeRoot"></div>
+    </section>
+    <section class="view" data-view="play" hidden>
+      <div class="page-head"><h1>🎮 <span data-i18n="nav.catGames"></span></h1><p class="lead" id="playLead"></p></div>
+      <div class="block" id="playRoot"></div>
     </section>
     <section class="view" data-view="toybox" hidden>
       <div class="page-head"><h1>🎲 <span id="tbTitle"></span></h1><p class="lead" id="tbLead"></p></div>
@@ -377,6 +348,7 @@
   <script src="js/kitchen-data.js"></script>
   <script src="js/kitchen.js"></script>
   <script src="js/kitchen-share.js"></script>
+  <script src="js/hubs.js"></script>
   <script src="js/vivre.js"></script>
   <script src="js/events-plus.js"></script>
   <script src="js/hunt.js"></script>

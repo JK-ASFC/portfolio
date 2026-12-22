@@ -7,8 +7,7 @@
   const LS_WELCOME = "leone.welcome.v1", LS_WASH = "leone.wash.v1";
   const TX = {
     fr: {
-      title: "Vivre ensemble", lead: "Tout ce qui facilite la vie à la résidence : laverie, entraide, plan, numéros utiles.",
-      back: "← Vivre ensemble",
+      title: "Résidence", lead: "Tout pour la vie de tous les jours.",
       t: { laverie: "Laverie", bienvenue: "Bienvenue !", plan: "Où est quoi ?", urgences: "Urgences", talent: "Talents", thanks: "Mercis",
         ride: "Trajets & courses", food: "Anti-gaspi", study: "Révisions", outing: "Sorties", deal: "Bons plans",
         salles: "Salles occupées", wifi: "Wi-Fi & Internet", musique: "Musique" },
@@ -54,8 +53,7 @@
       chooseMin: "Durée"
     },
     en: {
-      title: "Living together", lead: "Everything that makes residence life easier: laundry, mutual help, map, useful numbers.",
-      back: "← Living together",
+      title: "Residence", lead: "Everything for daily life.",
       t: { laverie: "Laundry", bienvenue: "Welcome!", plan: "Where is what?", urgences: "Emergencies", talent: "Talents", thanks: "Thank-yous",
         ride: "Rides & shopping", food: "Food to share", study: "Study sessions", outing: "Outings", deal: "Good deals",
         salles: "Rooms in use", wifi: "Wi-Fi & Internet", musique: "Music" },
@@ -137,12 +135,6 @@
     ["🛋️", "Salle commune", "", ""], ["🎬", "Salle cinéma", "", ""], ["🧺", "Laverie", "", ""],
     ["🖨️", "Imprimante", "", ""], ["🗑️", "Local poubelles", "", ""], ["🚲", "Local vélos", "", ""], ["📦", "Boîtes aux lettres / colis", "", ""]
   ];
-  const TILES = [
-    ["bienvenue", "👋", "#/vivre/bienvenue"], ["laverie", "🧺", "#/vivre/laverie"], ["urgences", "🆘", "#/vivre/urgences"], ["plan", "🗺️", "#/vivre/plan"],
-    ["talent", "🙌", "#/ads/talent"], ["thanks", "💛", "#/ads/thanks"], ["ride", "🚗", "#/ads/ride"], ["food", "🥕", "#/ads/food"],
-    ["study", "📚", "#/ville"], ["outing", "🎟️", "#/ville"], ["deal", "💸", "#/ville"],
-    ["salles", "🚪", "#/vivre/salles"], ["wifi", "📶", "#/vivre/wifi"], ["musique", "🎵", "#/vivre/musique"]
-  ];
   const ago = (c, iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 1 ? (isFr(c) ? "à l'instant" : "just now") : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`; };
   const hhmm = (c, iso) => new Date(iso).toLocaleTimeString(c.locale(), { hour: "2-digit", minute: "2-digit" });
 
@@ -179,12 +171,9 @@
   }
 
   /* ---------- pages ---------- */
-  function head(c, html) { return `<p><a class="btn btn-sm" href="#/vivre">${c.esc(T(c).back)}</a></p>${html}`; }
+  const head = (c, html) => html; // le lien de retour « ← Résidence » est posé par js/hubs.js
 
-  function home(c) {
-    const t = T(c);
-    return `<div class="vv-grid">${TILES.map(([k, e, href]) => `<a class="vv-tile" href="${href}"><span class="vv-ico" aria-hidden="true">${e}</span><strong>${c.esc(t.t[k])}</strong><small>${c.esc(t.d[k])}</small></a>`).join("")}</div>`;
-  }
+  const home = (c) => LEONE_HUBS.residenceHTML(c);
 
   function laverie(c) {
     const t = T(c), url = cfg().laundryUrl || "", w = washState();
@@ -283,7 +272,7 @@
 
   async function render(c, sub) {
     const t = T(c), root = c.$("#vvRoot");
-    c.$("#vvTitle").textContent = sub && t.t[sub] ? t.t[sub] : t.title;
+    c.$("#vvTitle").textContent = sub && t.t[sub] ? t.t[sub] : c.t("nav.residence");
     c.$("#vvLead").textContent = sub ? "" : t.lead;
     const admin = ["plan", "urgences"].includes(sub) ? await Store.isAdmin().catch(() => false) : false;
     root.innerHTML = sub === "laverie" ? laverie(c) : sub === "bienvenue" ? bienvenue(c) : sub === "plan" ? await plan(c, admin)

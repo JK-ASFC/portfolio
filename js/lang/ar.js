@@ -4,7 +4,7 @@ window.I18N.ar = {
   "nav.toybox": "صندوق الألعاب",
   "nav.werewolf": "المستذئب",
   "meta.title": "LEONE · الفعاليات", "skip": "انتقل إلى المحتوى", "nav.label": "التنقل",
-  "nav.events": "الفعاليات", "nav.propose": "اقترح", "nav.pot": "الصندوق المشترك", "nav.infos": "إعلانات", "nav.more": "المزيد", "nav.inventory": "الجرد", "nav.guide": "دليل الاستخدام",
+  "nav.home": "الرئيسية", "nav.residence": "السكن", "nav.events": "الفعاليات", "nav.propose": "اقترح", "nav.pot": "الصندوق المشترك", "nav.infos": "إعلانات", "nav.more": "المزيد", "nav.inventory": "الجرد", "nav.guide": "دليل الاستخدام",
   "infos.title": "إعلانات", "infos.lead": "رسائل من المنظمين إلى السكان.", "infos.none": "لا توجد إعلانات حاليًا.", "infos.important": "مهم", "infos.seeAll": "كل الإعلانات ←", "infos.ok": "فهمت",
   "inv.title": "الجرد", "inv.lead": "ما يوجد في الأماكن المشتركة.", "inv.items_sg": "عدد الأغراض: {n}", "inv.items_pl": "عدد الأغراض: {n}", "inv.out": "نفد", "inv.empty": "لا شيء حاليًا.", "inv.noGroups": "لا توجد أماكن بعد.", "inv.search": "ابحث عن غرض…", "inv.hint": "هل ينقص شيء؟ أخبر أحد المنظمين.",
   "guide.lead": "الإرشادات العملية للإقامة.", "guide.updated": "آخر تحديث: {x}", "guide.zoom": "تكبير الصورة", "guide.title": "دليل الاستخدام", "guide.soonT": "قريبًا", "guide.soonP": "سيكون دليل الإقامة هنا بعدة لغات: النفايات، المغسلة، الأماكن المشتركة، القواعد الجيدة…", "guide.langs": "اللغات المخطط لها",

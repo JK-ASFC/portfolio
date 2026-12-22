@@ -4,7 +4,7 @@ window.I18N.uk = {
   "nav.toybox": "Коробка ігор",
   "nav.werewolf": "Перевертень",
   "meta.title": "LEONE · Події", "skip": "Перейти до вмісту", "nav.label": "Навігація",
-  "nav.events": "Події", "nav.propose": "Запропонувати", "nav.pot": "Спільна каса", "nav.infos": "Оголошення", "nav.more": "Більше", "nav.inventory": "Інвентар", "nav.guide": "Інструкція",
+  "nav.home": "Головна", "nav.residence": "Резиденція", "nav.events": "Події", "nav.propose": "Запропонувати", "nav.pot": "Спільна каса", "nav.infos": "Оголошення", "nav.more": "Більше", "nav.inventory": "Інвентар", "nav.guide": "Інструкція",
   "infos.title": "Оголошення", "infos.lead": "Повідомлення організаторів для мешканців.", "infos.none": "Поки що оголошень немає.", "infos.important": "Важливо", "infos.seeAll": "Усі оголошення →", "infos.ok": "Зрозуміло",
   "inv.title": "Інвентар", "inv.lead": "Що є у спільних приміщеннях.", "inv.items_sg": "Предметів: {n}", "inv.items_pl": "Предметів: {n}", "inv.out": "немає", "inv.empty": "Поки нічого.", "inv.noGroups": "Поки немає місць.", "inv.search": "Знайти предмет…", "inv.hint": "Чогось бракує? Повідомте організатора.",
   "guide.lead": "Практичні вказівки щодо резиденції.", "guide.updated": "Оновлено: {x}", "guide.zoom": "Збільшити фото", "guide.title": "Інструкція", "guide.soonT": "Незабаром", "guide.soonP": "Тут з'явиться інструкція резиденції кількома мовами: сміття, пральня, спільні приміщення, правила…", "guide.langs": "Заплановані мови",

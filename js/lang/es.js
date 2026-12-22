@@ -4,7 +4,7 @@ window.I18N.es = {
   "nav.toybox": "Caja de juegos",
   "nav.werewolf": "Hombre Lobo",
   "meta.title": "LEONE · Eventos", "skip": "Ir al contenido", "nav.label": "Navegación",
-  "nav.events": "Eventos", "nav.propose": "Proponer", "nav.pot": "Bote común", "nav.infos": "Avisos", "nav.more": "Más", "nav.inventory": "Inventario", "nav.guide": "Guía",
+  "nav.home": "Inicio", "nav.residence": "Residencia", "nav.events": "Eventos", "nav.propose": "Proponer", "nav.pot": "Bote común", "nav.infos": "Avisos", "nav.more": "Más", "nav.inventory": "Inventario", "nav.guide": "Guía",
   "infos.title": "Avisos", "infos.lead": "Mensajes de los organizadores para los residentes.", "infos.none": "No hay avisos por ahora.", "infos.important": "Importante", "infos.seeAll": "Todos los avisos →", "infos.ok": "Entendido",
   "inv.title": "Inventario", "inv.lead": "Lo que hay en los espacios comunes.", "inv.items_sg": "{n} objeto", "inv.items_pl": "{n} objetos", "inv.out": "agotado", "inv.empty": "Nada por ahora.", "inv.noGroups": "Todavía no hay espacios.", "inv.search": "Buscar un objeto…", "inv.hint": "¿Falta algo? Avisa a un organizador.",
   "guide.lead": "Las indicaciones prácticas de la residencia.", "guide.updated": "Actualizado el {x}", "guide.zoom": "Ampliar la foto", "guide.title": "Guía", "guide.soonT": "Próximamente", "guide.soonP": "La guía de la residencia llegará aquí, en varios idiomas: basura, lavandería, espacios comunes, buenas prácticas…", "guide.langs": "Idiomas previstos",

@@ -5,7 +5,7 @@ window.I18N["gcf-MQ"] = {
   "nav.toybox": "Bwèt a jé",
   "nav.werewolf": "Lougarou",
   "meta.title": "LEONE · Lévènman", "skip": "Alé o kontni", "nav.label": "Navigasyon",
-  "nav.events": "Lévènman", "nav.propose": "Pwopozé", "nav.pot": "Kès an komen", "nav.infos": "Nouvèl", "nav.more": "Plis", "nav.inventory": "Envantè", "nav.guide": "Mòd anplwa",
+  "nav.home": "Akèy", "nav.residence": "Rézidans", "nav.events": "Lévènman", "nav.propose": "Pwopozé", "nav.pot": "Kès an komen", "nav.infos": "Nouvèl", "nav.more": "Plis", "nav.inventory": "Envantè", "nav.guide": "Mòd anplwa",
   "infos.title": "Nouvèl", "infos.lead": "Mésaj òwganizatè a pou moun rézidans lan.", "infos.none": "Pa ni nouvèl pou kounyéa.", "infos.important": "Enpòtan", "infos.seeAll": "Tout nouvèl →", "infos.ok": "Man konprann",
   "inv.title": "Envantè", "inv.lead": "Sa ki ni an espas an komen an.", "inv.items_sg": "{n} bagay", "inv.items_pl": "{n} bagay", "inv.out": "fini", "inv.empty": "Pa ni ayen poko.", "inv.noGroups": "Pa ni espas poko.", "inv.search": "Chèché an bagay…", "inv.hint": "I ka manké an bagay? Di an òwganizatè.",
   "guide.lead": "Konsiy pratik rézidans lan.", "guide.updated": "Mizajou {x}", "guide.zoom": "Grandi foto a", "guide.title": "Mòd anplwa", "guide.soonT": "Byento", "guide.soonP": "Mòd anplwa rézidans lan kay la, an plizyè lang: fatra, lavri, espas an komen, bon prensip…", "guide.langs": "Lang ki ka vini",

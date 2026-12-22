@@ -1,0 +1,92 @@
+/* LEONE — 🧭 Navigation : 4 onglets (Accueil, Cinéma, Jeux, Résidence). Chaque page du site appartient à UN seul onglet.
+   Ce fichier dit où se range chaque page (TAB_OF), dessine les pages d'onglet « Jeux » (#/jouer) et « Résidence » (#/vivre),
+   et donne la liste des pages à la recherche. Pour ajouter une page : une ligne dans PLAY ou HOME_LIFE + une dans TAB_OF. */
+(function () {
+  "use strict";
+  const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
+  // vue → onglet
+  const TAB_OF = {
+    home: "home", event: "home", infos: "home", agenda: "home", gallery: "home", polls: "home",
+    cinema: "cinema",
+    play: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
+    vivre: "vivre", ads: "vivre", ville: "vivre", kitchen: "vivre", printer: "vivre", guide: "vivre", report: "vivre", inventory: "vivre", pot: "vivre", app: "vivre", admin: "vivre"
+  };
+  const ROOT = { home: ["#/", "nav.home", "🏠"], cinema: ["#/cinema", "nav.cinema", "🍿"], play: ["#/jouer", "nav.catGames", "🎮"], vivre: ["#/vivre", "nav.residence", "🏡"] };
+
+  // [emoji, clé du menu ou [FR, EN], lien, description FR, description EN, mots pour la recherche]
+  const santaOn = () => new Date().getMonth() >= 10; // novembre et décembre
+  const PLAY = [
+    [["Jouer ensemble", "Play together"], [
+      ["🎲", "nav.toybox", "#/boite", "Imposteur, Loup Garou et 28 mini-jeux sur un téléphone", "Impostor, Werewolf and 28 mini-games on one phone", "imposteur loup garou bingo mime time's up werewolf"],
+      ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],
+      ["🗺️", "nav.hunt", "#/chasse", "Des QR codes cachés dans la résidence", "QR codes hidden around the residence", "tresor qr"],
+      ["📚", ["Jeux de société", "Board games"], "#/ligue/ludo", "Ceux de la résidence, et où les trouver", "What the residence has, and where", "ludotheque uno"],
+      ["🎅", "nav.santa", "#/santa", "Le tirage au sort des cadeaux", "The gift draw", "noel cadeau pere", santaOn]
+    ]],
+    [["Se défier", "Compete"], [
+      ["🎯", "nav.bets", "#/paris", "Loups-Garous, sport et vie de la résidence", "Werewolves show, sport and residence life", "pronostic pari foot mpp"],
+      ["🏆", "nav.games", "#/jeux", "Quiz du vendredi, tournois, ton profil", "Friday quiz, tournaments, your profile", "quiz tournoi badge profil"],
+      ["🏓", "nav.ligue", "#/ligue", "Ping-pong, baby-foot, Mario Kart, défi de pas", "Ping-pong, table football, Mario Kart, steps", "elo pas marche baby foot fifa"]
+    ]]
+  ];
+  const HOME_LIFE = [
+    [["Au quotidien", "Every day"], [
+      ["🧺", "nav.laundry", "#/laverie", "WASHiN et minuteur", "WASHiN and timer", "washin linge machine lessive"],
+      ["🖨️", "nav.printer", "#/printer", "Imprimer, scanner, encre", "Print, scan, ink", "scanner encre papier"],
+      ["🍳", "nav.kitchen", "#/cuisine", "Recettes, menus, courses", "Recipes, menus, shopping", "recette frigo repas menu"],
+      ["🚪", ["Salles", "Rooms"], "#/vivre/salles", "Libres ou occupées", "Free or in use", "salle commune reserver occupee"],
+      ["📖", "nav.guide", "#/guide", "Les consignes de la résidence", "How things work here", "consigne poubelle regle"],
+      ["🛠️", "nav.report", "#/report", "Fuite, chauffage, serrure…", "Leak, heating, lock…", "fuite panne support colonies"]
+    ]],
+    [["Entre voisins", "Neighbours"], [
+      ["🤝", "nav.ads", "#/ads", "Prêter, donner, coup de main, trajets", "Lend, give, help, rides", "pret don aide covoiturage colis talent merci anti gaspi"],
+      ["🏙️", "nav.ville", "#/ville", "Révisions, sorties, bons plans", "Study, outings, deals", "revision sortie bon plan etudiant"],
+      ["🪙", "nav.pot", "#/pot", "La cagnotte et les dépenses", "The kitty and what it paid for", "cagnotte argent don"]
+    ]],
+    [["Infos pratiques", "Good to know"], [
+      ["👋", ["Bienvenue", "Welcome"], "#/bienvenue", "Les premiers pas", "First steps", "nouveau arrivant livret"],
+      ["🆘", ["Urgences", "Emergencies"], "#/urgences", "Numéros et réflexes", "Numbers and what to do", "pompier samu police incendie"],
+      ["📍", ["Où est quoi ?", "Where is what?"], "#/vivre/plan", "Salles et locaux", "Rooms and spaces", "plan salle local velo poubelle"],
+      ["📶", ["Wi-Fi", "Wi-Fi"], "#/vivre/wifi", "Est-ce que ça marche ?", "Is it working?", "internet reseau panne"],
+      ["🎵", ["Musique", "Music"], "#/vivre/musique", "Dans la salle commune", "In the common room", "son playlist"],
+      ["📦", "nav.inventory", "#/inventory", "Le matériel commun", "Shared equipment", "materiel objet"]
+    ]],
+    [["Réglages", "Settings"], [
+      ["🔔", "nav.app", "#/app", "Installer, affichage, agenda", "Install, display, calendar", "notification theme sombre installer"],
+      ["🔐", "nav.admin", "#/admin", "Pour les organisateurs", "For organisers", "admin organisateur connexion"]
+    ]]
+  ];
+  const HOME = [["🏠", "nav.home", "#/", "", "", "accueil evenement soiree"], ["📢", "nav.infos", "#/infos", "", "", "annonce message"], ["📆", "nav.agenda", "#/agenda", "", "", "calendrier date"],
+    ["📸", "nav.gallery", "#/gallery", "", "", "photo"], ["🗳️", "nav.polls", "#/polls", "", "", "vote sondage"], ["🍿", "nav.cinema", "#/cinema", "", "", "film seance"], ["🎬", "nav.cineSuggest", "#/cinema/plan", "", "", "programmer film seance"]];
+
+  const name = (c, k) => (Array.isArray(k) ? k[isFr(c) ? 0 : 1] : c.t(k));
+  const live = (p) => !p[6] || p[6]();
+  function gridHTML(c, groups, cls) {
+    const fr = isFr(c), e = c.esc;
+    return groups.map(([title, pages]) => `<section class="hub-group"><h2>${e(title[fr ? 0 : 1])}</h2><div class="hub-grid ${cls}">${pages.filter(live).map((p) =>
+      `<a class="hub-tile" href="${p[2]}"><span class="hub-ico" aria-hidden="true">${p[0]}</span><span class="hub-txt"><strong>${e(name(c, p[1]))}</strong><small>${e(p[fr ? 3 : 4])}</small></span></a>`).join("")}</div></section>`).join("");
+  }
+  function renderPlay(c) {
+    c.$("#playLead").textContent = isFr(c) ? "À deux, en équipe ou avec toute la résidence." : "In pairs, in teams or with the whole residence.";
+    c.$("#playRoot").innerHTML = gridHTML(c, PLAY, "is-list");
+  }
+  const residenceHTML = (c) => gridHTML(c, HOME_LIFE, "is-icons");
+
+  /** Lien de retour vers l'onglet, en haut de chaque page rangée dans un onglet. */
+  function back(c, view, inside) {
+    const head = c.$(`.view[data-view="${view}"] .page-head`), tab = TAB_OF[view]; if (!head) return;
+    let p = head.querySelector(".hub-back");
+    const show = tab && (view !== tab || inside) && !head.querySelector(".crumb:not(.hub-back)");
+    if (!show) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("p"); p.className = "crumb hub-back"; head.prepend(p); }
+    const [href, key] = ROOT[tab];
+    p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>`;
+  }
+  /** Toutes les pages, pour la recherche : { title, sub, href, words } */
+  function pages(c) {
+    const fr = isFr(c);
+    return [...HOME, ...PLAY.flatMap((g) => g[1]), ...HOME_LIFE.flatMap((g) => g[1])].filter(live)
+      .map((p) => ({ title: `${p[0]} ${name(c, p[1])}`, sub: p[fr ? 3 : 4], href: p[2], words: `${name(c, p[1])} ${p[3]} ${p[4]} ${p[5]}` }));
+  }
+  window.LEONE_HUBS = { TAB_OF, renderPlay, residenceHTML, back, pages };
+})();

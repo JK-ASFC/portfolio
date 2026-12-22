@@ -4,7 +4,7 @@ window.I18N.tr = {
   "nav.toybox": "Oyun kutusu",
   "nav.werewolf": "Kurt Adam",
   "meta.title": "LEONE · Etkinlikler", "skip": "İçeriğe geç", "nav.label": "Gezinme",
-  "nav.events": "Etkinlikler", "nav.propose": "Öner", "nav.pot": "Ortak kasa", "nav.infos": "Duyurular", "nav.more": "Daha fazla", "nav.inventory": "Envanter", "nav.guide": "Kılavuz",
+  "nav.home": "Ana sayfa", "nav.residence": "Rezidans", "nav.events": "Etkinlikler", "nav.propose": "Öner", "nav.pot": "Ortak kasa", "nav.infos": "Duyurular", "nav.more": "Daha fazla", "nav.inventory": "Envanter", "nav.guide": "Kılavuz",
   "infos.title": "Duyurular", "infos.lead": "Organizatörlerden sakinlere mesajlar.", "infos.none": "Şimdilik duyuru yok.", "infos.important": "Önemli", "infos.seeAll": "Tüm duyurular →", "infos.ok": "Anladım",
   "inv.title": "Envanter", "inv.lead": "Ortak alanlarda neler var.", "inv.items_sg": "{n} eşya", "inv.items_pl": "{n} eşya", "inv.out": "bitti", "inv.empty": "Henüz bir şey yok.", "inv.noGroups": "Henüz alan yok.", "inv.search": "Eşya ara…", "inv.hint": "Eksik bir şey mi var? Bir organizatöre haber ver.",
   "guide.lead": "Rezidans için pratik bilgiler.", "guide.updated": "Güncelleme: {x}", "guide.zoom": "Fotoğrafı büyüt", "guide.title": "Kılavuz", "guide.soonT": "Yakında", "guide.soonP": "Rezidansın kullanım kılavuzu birkaç dilde burada olacak: çöpler, çamaşırhane, ortak alanlar, iyi alışkanlıklar…", "guide.langs": "Planlanan diller",

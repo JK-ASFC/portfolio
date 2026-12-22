@@ -4474,7 +4474,8 @@ create or replace function public.visit_hit(p_section text)
 returns void language plpgsql volatile security definer set search_path = public as $$
 declare v_s text := lower(coalesce(p_section, ''));
 begin
-  if v_s not in ('home', 'event', 'agenda', 'cinema', 'games', 'bets', 'infos', 'pot', 'inventory', 'gallery', 'ads', 'polls', 'guide', 'santa', 'werewolf', 'search', 'app', 'other', 'total') then v_s := 'other'; end if;
+  if v_s not in ('home', 'event', 'agenda', 'cinema', 'games', 'bets', 'infos', 'pot', 'inventory', 'gallery', 'ads', 'polls', 'guide', 'santa', 'werewolf', 'search', 'app', 'other', 'total',
+    'play', 'vivre', 'laundry', 'kitchen', 'printer', 'toybox', 'imposter', 'soiree', 'hunt', 'ligue', 'ville') then v_s := 'other'; end if;
   insert into visits (section, n) values (v_s, 1)
     on conflict (day, section) do update set n = least(visits.n + 1, 100000);
 end $$;

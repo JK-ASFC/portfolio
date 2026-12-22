@@ -4,7 +4,7 @@ window.I18N.de = {
   "nav.toybox": "Spielekiste",
   "nav.werewolf": "Werwolf",
   "meta.title": "LEONE · Veranstaltungen", "skip": "Zum Inhalt springen", "nav.label": "Navigation",
-  "nav.events": "Events", "nav.propose": "Vorschlagen", "nav.pot": "Gemeinschaftskasse", "nav.infos": "Infos", "nav.more": "Mehr", "nav.inventory": "Inventar", "nav.guide": "Anleitung",
+  "nav.home": "Start", "nav.residence": "Residenz", "nav.events": "Events", "nav.propose": "Vorschlagen", "nav.pot": "Gemeinschaftskasse", "nav.infos": "Infos", "nav.more": "Mehr", "nav.inventory": "Inventar", "nav.guide": "Anleitung",
   "infos.title": "Infos", "infos.lead": "Nachrichten der Organisatoren an die Bewohner.", "infos.none": "Im Moment keine Infos.", "infos.important": "Wichtig", "infos.seeAll": "Alle Infos →", "infos.ok": "Verstanden",
   "inv.title": "Inventar", "inv.lead": "Was es in den Gemeinschaftsräumen gibt.", "inv.items_sg": "{n} Gegenstand", "inv.items_pl": "{n} Gegenstände", "inv.out": "leer", "inv.empty": "Noch nichts.", "inv.noGroups": "Noch keine Bereiche.", "inv.search": "Gegenstand suchen…", "inv.hint": "Fehlt etwas? Sag einem Organisator Bescheid.",
   "guide.lead": "Praktische Hinweise für die Residenz.", "guide.updated": "Aktualisiert am {x}", "guide.zoom": "Foto vergrößern", "guide.title": "Anleitung", "guide.soonT": "Demnächst", "guide.soonP": "Die Anleitung der Residenz kommt hierher, in mehreren Sprachen: Müll, Waschküche, Gemeinschaftsräume, gute Gewohnheiten…", "guide.langs": "Geplante Sprachen",
