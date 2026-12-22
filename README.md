@@ -352,7 +352,14 @@ Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui 
 - **📶 Wi-Fi & Internet** (`#/vivre/wifi`) : la passerelle vérifie toutes les 5 minutes la box, l'accès à Internet, les DNS, le temps de réponse et le signal Wi-Fi.
 - **🎵 Musique de la salle commune** (`#/vivre/musique`) : ce que joue la passerelle (dossier `/var/lib/leone/musique`, lecteur mpv) ; lecture, pause, morceau suivant/précédent, volume, aléatoire pour les organisateurs connectés.
 
-Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine, passerelle : réseau, encre, salles, musique, sauvegarde).
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine, passerelle : réseau, encre, salles, musique, sauvegarde, réglage `ville`).
+
+## 🏙️ Saint-Ouen & études
+
+Menu **Plus → 🏙️ Saint-Ouen & études** (`#/ville`, `js/ville.js`) :
+- **📚 Sessions de révision**, **🎟️ Sorties** et **💸 Bons plans** des résidents (annonces de type révisions, sortie, bon plan), avec un bouton pour en proposer.
+- **📍 À voir à Saint-Ouen** (Puces, Grand Parc des Docks, château, médiathèques, Stade de France, métro 14 / 13 / RER C) et **🎓 liens utiles pour les étudiants** (Mes services étudiant, Crous, Navigo étudiant, musées, 1 jeune 1 solution).
+- Ces deux listes se modifient **dans la page** par un organisateur connecté (réglage `ville` ; une ligne = `emoji | nom | détail | lien https`).
 
 ## 🔍 Recherche globale
 

@@ -1318,7 +1318,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre", "hunt", "ligue"];
+  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre", "hunt", "ligue", "ville"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1340,6 +1340,7 @@
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     if (["vivre", "vivre-ensemble", "living"].includes(name)) parts[0] = "vivre";
     if (["chasse", "chasse-au-tresor", "hunt", "tresor"].includes(name)) parts[0] = "hunt";
+    if (["ville", "saint-ouen", "etudes", "études", "sorties", "bons-plans"].includes(name)) parts[0] = "ville";
     if (["ligue", "league", "classements", "ludo", "ludotheque", "pas", "steps"].includes(name)) {
       if (["ludo", "ludotheque"].includes(name)) parts[1] = "ludo"; if (["pas", "steps"].includes(name)) parts[1] = "pas"; parts[0] = "ligue";
     }
@@ -1350,7 +1351,7 @@
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
@@ -1396,6 +1397,7 @@
       if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
       if (v === "hunt") await LEONE_HUNT.render(ctx, parts[1]);
       if (v === "ligue") await LEONE_LIGUE.render(ctx, parts[1]);
+      if (v === "ville") await LEONE_VILLE.render(ctx);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

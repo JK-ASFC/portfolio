@@ -140,7 +140,7 @@
   const TILES = [
     ["bienvenue", "👋", "#/vivre/bienvenue"], ["laverie", "🧺", "#/vivre/laverie"], ["urgences", "🆘", "#/vivre/urgences"], ["plan", "🗺️", "#/vivre/plan"],
     ["talent", "🙌", "#/ads/talent"], ["thanks", "💛", "#/ads/thanks"], ["ride", "🚗", "#/ads/ride"], ["food", "🥕", "#/ads/food"],
-    ["study", "📚", "#/ads/study"], ["outing", "🎟️", "#/ads/outing"], ["deal", "💸", "#/ads/deal"],
+    ["study", "📚", "#/ville"], ["outing", "🎟️", "#/ville"], ["deal", "💸", "#/ville"],
     ["salles", "🚪", "#/vivre/salles"], ["wifi", "📶", "#/vivre/wifi"], ["musique", "🎵", "#/vivre/musique"]
   ];
   const ago = (c, iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 1 ? (isFr(c) ? "à l'instant" : "just now") : m < 60 ? `${m} min` : `${Math.round(m / 60)} h`; };
