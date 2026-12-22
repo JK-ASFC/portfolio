@@ -1314,6 +1314,7 @@
   }
   const ctx = { t, tp, esc, loc, toast, locale, $, $$, errMsg, observeReveals, lang: () => lang, sensitiveOk };
   if (window.LEONE_VIVRE) LEONE_VIVRE.boot(ctx); // minuteur de lessive en cours
+  if (window.LEONE_APPX) LEONE_APPX.offlineBar(ctx); // 📴 bandeau hors ligne
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
@@ -1378,7 +1379,7 @@
       if (v === "gallery") await LEONE_COMM.renderGalleryPage(ctx);
       if (v === "report") await LEONE_COMM.renderReports(ctx);
       if (v === "polls") await LEONE_COMM.renderPolls(ctx);
-      if (v === "app") await LEONE_COMM.renderApp(ctx);
+      if (v === "app") { await LEONE_COMM.renderApp(ctx); if (window.LEONE_APPX) LEONE_APPX.appPanel(ctx); }
       if (v === "legal") LEONE_LEGAL.render(ctx);
       if (v === "santa") await LEONE_SANTA.render(ctx);
       if (v === "cinema") await LEONE_CINEMA.render(ctx, parts[1], parts[2]);
@@ -1404,9 +1405,19 @@
       else toast(errMsg(err));
     }
     if (openIdea) setIdeaForm(true, true);
+    if (v === "event" && id === "oui") quickYes();
     const h1 = v === "event" ? $("#eventDetail h1") : null;
     document.title = h1 ? `${h1.textContent} · LEONE` : t("meta.title");
     observeReveals();
+  }
+
+  /** Raccourci depuis une notification (« 🙋 Je viens ») : « Oui » coché, prénom à compléter. */
+  function quickYes() {
+    const panel = $("#rsvpPanel"); if (!panel) return;
+    const yes = $("[name=status][value=yes]", panel);
+    if (yes && !yes.disabled) { yes.checked = true; yes.dispatchEvent(new Event("change", { bubbles: true })); }
+    panel.scrollIntoView({ block: "start" });
+    const nm = $("[name=fname]", panel); if (nm && !nm.value) nm.focus();
   }
 
   /* ---------------- Header ---------------- */

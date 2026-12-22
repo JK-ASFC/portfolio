@@ -248,7 +248,7 @@ window.LEONE_COMM = (function () {
           <div class="ad-body">
             <span class="tag">${AD_EMOJI[a.kind]} ${c.esc(c.t(`ads.k.${a.kind}`))}</span>
             <h3>${c.esc(a.title)}</h3>
-            ${a.body ? `<p class="notice-body">${c.esc(a.body)}</p>` : ""}
+            ${a.body ? `<p class="notice-body">${c.esc(a.body)}</p>` : ""}${window.LEONE_APPX ? LEONE_APPX.tr(c, `${a.title}\n${a.body || ""}`) : ""}
             ${adExtra(c, a)}
             ${a.contact ? `<p class="ad-contact">📩 ${c.esc(a.contact)}</p>` : ""}
             <p class="card-meta">${a.name ? `${c.esc(c.t("ads.by", { x: a.name }))} · ` : ""}${c.esc(fmtDay(c, a.createdAt))} · ${c.esc(c.t("ads.expires", { x: fmtDay(c, a.expiresAt) }))}</p>
@@ -383,6 +383,10 @@ window.LEONE_COMM = (function () {
         ${btn("theme", "light", "☀️ " + c.t("app.dispLight"))}${btn("theme", "dark", "🌙 " + c.t("app.dispDark"))}${btn("theme", "auto", "🌓 " + c.t("app.dispAuto"))}</div></div>
       <div><h3>${c.esc(c.t("app.dispText"))}</h3><div class="seg">
         ${btn("text", "normal", "A")}${btn("text", "lg", "A+")}${btn("text", "xl", "A++")}</div></div>
+      <div><h3>${c.esc(c.t("app.dispContrast"))}</h3><div class="seg">
+        ${btn("contrast", "normal", c.t("app.dispNormal"))}${btn("contrast", "high", "◐ " + c.t("app.dispHigh"))}</div></div>
+      <div><h3>${c.esc(c.t("app.dispMotion"))}</h3><div class="seg">
+        ${btn("motion", "normal", "✨ " + c.t("app.dispMotionOn"))}${btn("motion", "reduce", "🧘 " + c.t("app.dispMotionOff"))}</div></div>
       <small class="card-meta">${c.esc(c.t("app.dispHint"))}</small>`;
   }
   async function renderApp(c) {

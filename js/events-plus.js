@@ -165,7 +165,7 @@
     let list = [];
     try { list = await Store.listEventComments(ev.id); } catch (err) { box.innerHTML = `<p class="card-meta">${e(c.errMsg(err))}</p>`; return; }
     box.innerHTML = list.length ? `<ul class="ep-chat">${list.map((m) => `<li><p><strong>${e(m.name || t.chAnon)}</strong> <span class="card-meta">${e(new Date(m.createdAt).toLocaleString(c.locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></p>
-      <p>${e(m.body)}</p>${m.isMine ? `<button type="button" class="btn btn-sm btn-danger" data-chdel="${e(m.id)}">${e(t.chDel)}</button>` : ""}</li>`).join("")}</ul>` : `<p class="card-meta">${e(t.chNone)}</p>`;
+      <p>${e(m.body)} ${window.LEONE_APPX ? LEONE_APPX.tr(c, m.body) : ""}</p>${m.isMine ? `<button type="button" class="btn btn-sm btn-danger" data-chdel="${e(m.id)}">${e(t.chDel)}</button>` : ""}</li>`).join("")}</ul>` : `<p class="card-meta">${e(t.chNone)}</p>`;
   }
   function bindEvent(c, ev, root, st) {
     const t = T(c), box = root.querySelector("#epChatList"), form = root.querySelector("#epChatForm");

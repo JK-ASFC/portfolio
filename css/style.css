@@ -2252,3 +2252,15 @@ html[data-theme="dark"] .sr-result.is-right { color: #5fe0c9; } html[data-theme=
 .pr-fc li.is-soon span { color: #c2410c; font-weight: 700; }
 .pr-spark { width: 90px; height: 28px; }
 .pr-spark polyline { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+/* ---------- ♿ contraste élevé et animations réduites (Appli → Affichage) ---------- */
+html[data-contrast="high"] { --muted: currentColor; }
+html[data-contrast="high"] body { font-weight: 500; }
+html[data-contrast="high"] a { text-decoration: underline; text-underline-offset: 3px; }
+html[data-contrast="high"] .card-meta, html[data-contrast="high"] small { opacity: 1 !important; color: inherit !important; }
+html[data-contrast="high"] .btn, html[data-contrast="high"] .panel, html[data-contrast="high"] .chip, html[data-contrast="high"] input, html[data-contrast="high"] select, html[data-contrast="high"] textarea { border-width: 3px !important; }
+html[data-contrast="high"] :focus-visible { outline: 4px solid #ff5a1f !important; outline-offset: 3px; }
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+/* 🌐 lien « Traduire » et 📴 bandeau hors ligne */
+.tr-link { font-size: .85rem; margin-left: 6px; white-space: nowrap; }
+.offline-bar { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 60; background: #14123a; color: #fffaf0; padding: 6px 14px; border-radius: 99px; font-size: .85rem; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.25); }

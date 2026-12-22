@@ -405,6 +405,13 @@ Menu **Plus → Jeux & classement** (`#/jeux`).
 
 ## Appli (Android et iPhone) et notifications
 
+- **♿ Affichage** (Appli → Affichage) : thème clair / sombre / comme le téléphone, taille du texte, **contraste élevé** (bordures épaisses, textes pleins, liens soulignés) et **animations réduites**. Gardé sur l'appareil.
+- **🙋 « Je viens » depuis la notification** : sur une notification d'événement, le bouton « Je viens » ouvre le formulaire avec « Oui » déjà coché et le prénom à remplir (`#/event/<id>/oui`).
+- **📅 Mon agenda** (Appli) : un fichier .ics avec tous les événements à venir où j'ai répondu « Oui » ou « Peut-être » (rappel 2 h avant).
+- **Raccourcis de l'icône** (appui long sur l'icône de l'appli installée) : Événements, Laverie, Cuisine, Vivre ensemble, Signaler un problème. *(Un vrai widget d'écran d'accueil n'est pas possible pour un site installé ; les raccourcis le remplacent.)*
+- **📴 Hors ligne** : les derniers événements, infos, annonces et séances reçus restent affichés sans réseau, avec un bandeau « Hors ligne ».
+- **🌐 Traduire** : lien vers Google Traduction sur les annonces, messages d'événements et recettes des résidents (rien n'est envoyé tant qu'on ne clique pas).
+
 Le site s'installe comme une application : la page **Plus → Appli & notifications** donne les étapes pour iPhone (Safari) et pour Android (Chrome).
 - Les notifications fonctionnent sur Android et ordinateur.
 - Sur iPhone, il faut **iOS 16.4 ou plus**, avec l'appli installée sur l'écran d'accueil.

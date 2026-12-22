@@ -110,6 +110,7 @@
           <span class="card-meta">${CATS[r.cat] || ""} · ⏱️ ${r.minutes} min · ${e(t.rrServesN.replace("{n}", r.serves))}${r.origin ? ` · 🌍 ${e(r.origin)}` : ""}${r.name ? ` · ${e(t.rrBy.replace("{x}", r.name))}` : ""}</span></summary>
           <div class="ks-rec-body"><ul>${r.ingredients.split("\n").filter((x) => x.trim()).map((x) => `<li>${e(x)}</li>`).join("")}</ul>
           <ol>${r.steps.split("\n").filter((x) => x.trim()).map((x) => `<li>${e(x.replace(/^\d+[.)]\s*/, ""))}</li>`).join("")}</ol>
+          ${window.LEONE_APPX ? `<p>${LEONE_APPX.tr(c, `${r.title}\n${r.ingredients}\n${r.steps}`)}</p>` : ""}
           ${r.isMine ? `<button type="button" class="btn btn-sm btn-danger" data-rrdel="${e(r.id)}">${e(t.rrDel)}</button>` : ""}</div></details>`).join("")}</div>` : `<p class="empty">${e(t.rrNone)}</p>`}</div>`;
 
     // décompte des minuteurs en direct

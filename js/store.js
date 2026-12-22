@@ -366,6 +366,20 @@
     }
     return txt ? JSON.parse(txt) : null;
   }
+  /** 📴 Hors ligne : garde la dernière réponse et la ressert si le réseau manque (bandeau « hors ligne »). */
+  async function cached(key, fn) {
+    try {
+      const v = await fn();
+      try { localStorage.setItem("leone.cache." + key, JSON.stringify(v)); } catch (e) { /* stockage plein : tant pis */ }
+      return v;
+    } catch (err) {
+      if (err && err.code === "NETWORK") {
+        let raw = null; try { raw = localStorage.getItem("leone.cache." + key); } catch (e) { /* ignore */ }
+        if (raw) { window.LEONE_FROM_CACHE = true; try { dispatchEvent(new Event("leone:cache")); } catch (e) { /* ignore */ } return JSON.parse(raw); }
+      }
+      throw err;
+    }
+  }
   const rpc = (fn, args, asUser) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }, asUser);
   const rowToEvent = (r) => ({ ...r.data, id: r.id });
   const rowToResp = (r) => ({
@@ -380,7 +394,7 @@
 
     async listEvents() {
       if (!REMOTE) return local.events();
-      return (await sb("events?select=id,data&order=created_at.asc")).map(rowToEvent);
+      return cached("events", async () => (await sb("events?select=id,data&order=created_at.asc")).map(rowToEvent));
     },
 
     async getEvent(id) {
@@ -396,7 +410,7 @@
         local.events().filter((e) => !eventId || e.id === eventId).forEach((e) => (out[e.id] = localStats(e, all)));
         return out;
       }
-      const rows = await rpc("public_event_stats", { p_event_id: eventId || null });
+      const rows = await cached("stats:" + (eventId || "all"), () => rpc("public_event_stats", { p_event_id: eventId || null }));
       const out = {};
       rows.forEach((r) => (out[r.event_id] = { headcount: r.headcount, replies: r.replies, brought: r.brought || {}, attendees: r.attendees || [] }));
       return out;
@@ -920,7 +934,8 @@
       let rows;
       if (!REMOTE) rows = local.read(LS_ANNOUNCE, []);
       else {
-        const raw = await sb("announcements?select=*&order=important.desc,created_at.desc", {}, all);
+        const raw = all ? await sb("announcements?select=*&order=important.desc,created_at.desc", {}, all)
+          : await cached("infos", () => sb("announcements?select=*&order=important.desc,created_at.desc"));
         rows = raw.map((a) => ({ id: a.id, kind: a.kind, important: a.important, urgent: Boolean(a.urgent), title: a.title, title_en: a.title_en, body: a.body, body_en: a.body_en, startsAt: a.starts_at, endsAt: a.ends_at, createdAt: a.created_at }));
       }
       rows = rows.slice().sort((a, b) => (Boolean(b.urgent) - Boolean(a.urgent)) || (b.important - a.important) || (b.createdAt || "").localeCompare(a.createdAt || ""));
@@ -1005,7 +1020,8 @@
       }
       const q = opts.all ? "cinema_sessions?select=*&order=starts_at.desc&limit=200"
         : `cinema_sessions?select=*&status=eq.scheduled&starts_at=gte.${encodeURIComponent(since)}&order=starts_at&limit=60`;
-      return (await sb(q, {}, Boolean(opts.all))).map(cinemaFromRow);
+      if (opts.all) return (await sb(q, {}, true)).map(cinemaFromRow);
+      return (await cached("cine:" + (opts.sinceHours != null ? opts.sinceHours : 6), () => sb(q))).map(cinemaFromRow);
     },
     // 🤖 pilote automatique + 🎞️ cycles
     async cinemaAuto() {
@@ -1573,7 +1589,7 @@
         return local.read(LS_ADS, []).filter((a) => new Date(a.expiresAt) > new Date())
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((a) => ({ ...a, isMine: a.device === dev }));
       }
-      return (await rpc("public_classifieds", { p_device: device() })).map((a) => ({
+      return (await cached("ads", () => rpc("public_classifieds", { p_device: device() }))).map((a) => ({
         id: a.id, kind: a.kind, title: a.title, body: a.body, contact: a.contact, name: a.name, photoPath: a.photo_path,
         createdAt: a.created_at, expiresAt: a.expires_at, isMine: a.is_mine,
         whenAt: a.when_at || null, lentTo: a.lent_to || "", lentAt: a.lent_at || null, joins: a.joins || 0, joined: Boolean(a.joined), link: a.link || "" }));
