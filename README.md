@@ -333,7 +333,7 @@ Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui 
 - **🗺️ Où est quoi ?** (`#/plan`) et **🆘 Urgences** (`#/urgences`) : numéros d'urgence français (112, 15, 18, 17, 114, 3114, 3919, 115, centre antipoison) à toucher pour appeler, bons réflexes (incendie, fuite d'eau, coupure, ascenseur, malaise, porte claquée) et lien vers le support Colonies. Les lieux de la résidence et ses contacts se modifient **directement dans la page** par un organisateur connecté (une ligne par élément : `emoji | nom | détail FR | détail EN`) ; jamais de numéro d'appartement.
 - Raccourcis vers les annonces d'entraide : talents, mercis, trajets & courses, anti-gaspi, révisions, sorties, bons plans.
 
-Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places` et `contacts`).
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist).
 
 ## 🔍 Recherche globale
 
@@ -431,6 +431,18 @@ Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** so
 
 ### 📋 Modèles d'événements
 Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre FR/EN, description, couleur, liste « À ramener », questions) : 3 modèles intégrés (raclette, ciné, tournoi) + ceux que l'équipe enregistre avec « 💾 Enregistrer comme modèle » (30 max, sans date). Il reste à choisir la date.
+
+### 🎭 Soirées à thème, 🔁 récurrence, 🎵 playlist, 💬 discussion, 🎟️ tombola, 🖨️ affiche (`js/events-plus.js`)
+- **12 modèles en plus** dans « Partir d'un modèle » : jeux de société, crêpes, karaoké, blind test, soirée internationale, brunch, pique-nique, Halloween, années 80, pyjama ciné, casino (pour du faux), galette des rois. Chacun avec description FR/EN (idées de déco, musique, recettes) et liste « À ramener ».
+- **🔁 Répéter** (nouvel événement) : chaque semaine, toutes les 2 semaines ou chaque mois, de 2 à 12 dates créées d'un coup.
+- **🎵 Playlist collaborative** (case à cocher) : le formulaire d'inscription demande « Une chanson à passer ? » et la page affiche la liste (sans dire qui l'a proposée), avec un lien YouTube par chanson et « Copier la liste ».
+- **💬 Questions & messages** sur chaque événement : pseudo facultatif, 300 caractères, 5 messages par heure et par appareil ; l'auteur retire le sien, les organisateurs retirent tout.
+- **Page des réponses** (organisateurs) : **🎟️ tirage au sort** parmi les « oui » (mélange cryptographique, lots facultatifs, résultat à copier) et **🖨️ affiche A4** bilingue avec QR code vers l'inscription.
+
+### 🗺️ Chasse au trésor (`#/chasse`, `js/hunt.js`)
+- L'organisateur (connecté) écrit les indices sur la page : le site crée un code secret par étape et imprime une feuille de QR codes à cacher dans la résidence.
+- Chaque indice est **chiffré** avec le code du QR précédent : impossible de lire la suite sans avoir trouvé le QR, même en fouillant les données. Les étapes doivent être trouvées dans l'ordre.
+- La progression et le temps restent sur le téléphone du joueur ; à la fin, le message du trésor s'affiche. Les codes ne sont gardés que sur l'appareil de l'organisateur (imprimer tout de suite).
 
 ### 🖼️ Visuels à partager
 - Page d'un événement à venir → « 🖼️ Visuel à partager » : image 1080×1350 (titre, date, heure, lieu, besoins, QR code vers la page), en français ou en anglais, avec le message à coller.

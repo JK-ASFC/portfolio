@@ -265,6 +265,7 @@
             <h2>${esc(t("ev.who"))} <span class="going-count">· ${esc(tp("responses", st.replies))}</span></h2>
             ${st.attendees.length ? `<ul class="people">${peopleHTML}</ul>` : `<p class="card-meta">${esc(t("ev.nobody"))}</p>`}
           </div>`}
+          ${window.LEONE_EVPLUS ? LEONE_EVPLUS.eventHTML(ctx, ev, st) : ""}
           <div id="galleryBox"></div>
         </div>
         <div class="sticky"><div class="panel" id="rsvpPanel"></div></div>
@@ -275,6 +276,7 @@
     LEONE_COMM.bindCalendar(ctx, root, ev);
     if ($("#evShare")) $("#evShare").onclick = () => LEONE_SHAREVIS.openEvent(ctx, ev);
     LEONE_COMM.renderGallery(ctx, ev, $("#galleryBox"));
+    if (window.LEONE_EVPLUS) LEONE_EVPLUS.bindEvent(ctx, ev, root, st);
 
     const panel = $("#rsvpPanel");
     if (past) {
@@ -589,6 +591,7 @@
       description_en: "The residence Christmas tree is up! If you'd like, come and decorate it together: baubles, tinsel, small homemade decorations… everything is welcome. No need to sign up, drop by whenever you like and bring a decoration if you have one. Kids are very welcome! 🎅✨",
       items: [], questions: [] } }
   ];
+  const ALL_TPL = () => [...BUILTIN_TPL(), ...(window.LEONE_EVPLUS ? LEONE_EVPLUS.templates(ctx) : [])];
   function renderEditor(ev) {
     const isNew = !ev;
     ev = ev || { theme: "sunset", allowGuests: true, items: [], questions: [], emoji: "🎉", ...(pendingDraft || {}) };
@@ -654,6 +657,8 @@
           <div class="btn-row"><button type="button" class="btn btn-sm" id="addQ">${esc(t("ed.addQ"))}</button></div>
         </fieldset>
 
+        ${window.LEONE_EVPLUS ? LEONE_EVPLUS.editorHTML(ctx, ev, isNew) : ""}
+
         <div class="btn-row">
           <button class="btn btn-primary" type="submit">${esc(t(isNew ? "ed.publish" : "ed.save"))}</button>
           <a class="btn" href="#/admin/events">${esc(t("ed.cancel"))}</a>
@@ -676,7 +681,7 @@
     let tpls = [];
     const pick = $("#tplPick");
     Store.eventTemplates().catch(() => []).then((saved) => {
-      tpls = [...BUILTIN_TPL().map((x) => ({ ...x, builtin: true })), ...saved];
+      tpls = [...ALL_TPL().map((x) => ({ ...x, builtin: true })), ...saved];
       if (pick) pick.innerHTML = `<option value="">—</option>` + tpls.map((x, i) => `<option value="${i}">${x.builtin ? "⭐ " : "💾 "}${esc(x.name)}</option>`).join("");
     });
     if (pick) pick.onchange = () => {
@@ -734,7 +739,7 @@
         infoOnly: form.infoOnly.checked,
         items, questions
       };
-      return data;
+      return window.LEONE_EVPLUS ? LEONE_EVPLUS.collect(ctx, form, data) : data;
     }
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -743,6 +748,7 @@
       try {
         const saved = await Store.saveEvent(data);
         toast(t(isNew ? "ed.published" : "ed.savedMsg"));
+        if (isNew && window.LEONE_EVPLUS) await LEONE_EVPLUS.afterSave(ctx, form, saved);
         location.hash = `#/event/${encodeURIComponent(saved.id)}`;
       } catch (err) {
         console.error(err); toast(err.code === "AUTH" ? errMsg(err) : t("ed.error"));
@@ -796,6 +802,7 @@
         <div><strong>${rs.filter((r) => r.status === "no").length}</strong><span>${esc(t("rs.absent"))}</span></div>
       </div>
       <p class="card-meta">${esc(t("rs.modHint"))}</p>
+      ${window.LEONE_EVPLUS ? LEONE_EVPLUS.adminHTML(ctx, ev) : ""}
       ${similar.length ? `<p class="notice">⚠ ${esc(t("rs.dupWarn", { x: similar.join(" · ") }))}</p>` : ""}
       ${items.length ? `<div class="panel" style="margin-bottom:24px"><h2>${esc(t("rs.recap"))}</h2><div class="needs">${items.map((it) => {
         const got = brought[it.id] || 0;
@@ -811,6 +818,7 @@
         </table>
       </div>`;
 
+    if (window.LEONE_EVPLUS) LEONE_EVPLUS.bindAdmin(ctx, ev, rs);
     $("#csv").onclick = () => {
       // neutralise les formules Excel (=, +, -, @) : protection contre l'injection CSV
       const q = (v) => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -1309,7 +1317,7 @@
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre"];
+  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre", "hunt"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1330,6 +1338,7 @@
     if (name === "cuisine" || name === "kitchen" || name === "recettes" || name === "recipes") parts[0] = "kitchen";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     if (["vivre", "vivre-ensemble", "living"].includes(name)) parts[0] = "vivre";
+    if (["chasse", "chasse-au-tresor", "hunt", "tresor"].includes(name)) parts[0] = "hunt";
     if (["laverie", "laundry", "bienvenue", "welcome", "urgences", "emergency", "plan"].includes(name)) {
       parts[1] = { laundry: "laverie", welcome: "bienvenue", emergency: "urgences" }[name] || name; parts[0] = "vivre";
     }
@@ -1337,7 +1346,7 @@
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
@@ -1381,6 +1390,7 @@
       if (v === "imposter") await LEONE_IMP.render(ctx, sub);
       if (v === "kitchen") LEONE_KITCHEN.render(ctx, sub, id);
       if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
+      if (v === "hunt") await LEONE_HUNT.render(ctx, parts[1]);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)

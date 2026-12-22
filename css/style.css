@@ -2221,3 +2221,14 @@ html[data-theme="dark"] .sr-result.is-right { color: #5fe0c9; } html[data-theme=
 .vv-num { font-size: 1.35rem; font-weight: 800; }
 .vv-adm textarea { width: 100%; font: inherit; font-family: var(--f-mono, monospace); font-size: .85rem; }
 .vv-adm summary { cursor: pointer; font-weight: 700; }
+
+/* ---------- 🎉 Événements en plus : playlist, discussion, tombola · 🗺️ chasse au trésor ---------- */
+.ep-songs { margin: 8px 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+.ep-songs li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ep-chat { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 10px; }
+.ep-chat li { border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px; background: var(--cream); }
+.ep-chat p { margin: 2px 0; overflow-wrap: anywhere; }
+.ep-spin { font-size: 1.6rem; font-weight: 800; text-align: center; margin: 14px 0; }
+.ep-win { font-size: 1.15rem; display: grid; gap: 6px; margin: 12px 0; }
+.hunt-clue { font-size: 1.25rem; font-weight: 700; line-height: 1.4; padding: 14px; border: 2px dashed var(--ink); border-radius: 14px; background: var(--cream); }
+.hunt-end { text-align: center; }

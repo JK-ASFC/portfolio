@@ -247,7 +247,8 @@
       brought,
       attendees: rs.slice().reverse().map((r) => ({
         name: r.showName ? r.name : null, status: r.status, guests: r.guests,
-        items: r.status === "no" ? {} : r.items, other: r.status === "no" ? "" : r.other
+        items: r.status === "no" ? {} : r.items, other: r.status === "no" ? "" : r.other,
+        song: r.status !== "no" && ev.playlist && r.answers ? r.answers.song || null : null
       }))
     };
   }
@@ -1441,6 +1442,31 @@
       if (!REMOTE) { local.write(LS_PHOTOS, local.read(LS_PHOTOS, []).filter((x) => x.id !== photo.id)); return; }
       await sb(`event_photos?id=eq.${encodeURIComponent(photo.id)}`, { method: "DELETE" }, true);
       await this.removeUpload(photo.path);
+    },
+
+    /* ----- 💬 Discussion d'un événement ----- */
+    async listEventComments(eventId) {
+      if (!REMOTE) {
+        const dev = hashLocal(device());
+        return local.read("leone.evc." + eventId, []).map((x) => ({ ...x, isMine: x.device === dev }));
+      }
+      return (await rpc("public_event_comments", { p_event: eventId, p_device: device() }))
+        .map((x) => ({ id: x.id, name: x.name, body: x.body, createdAt: x.created_at, isMine: x.is_mine }));
+    },
+    async postEventComment(eventId, name, body) {
+      body = String(body || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (!body) throw fail("INVALID");
+      if (!REMOTE) {
+        const all = local.read("leone.evc." + eventId, []), dev = hashLocal(device());
+        if (all.filter((x) => x.device === dev && Date.now() - new Date(x.createdAt) < 36e5).length >= 5) throw fail("RATE_LIMIT");
+        all.push({ id: uid(), name: String(name || "").trim().slice(0, 30), body, device: dev, createdAt: new Date().toISOString() });
+        local.write("leone.evc." + eventId, all); return;
+      }
+      await rpc("post_event_comment", { p_event: eventId, p_device: device(), p_name: name || "", p_body: body });
+    },
+    async removeEventComment(eventId, id) {
+      if (!REMOTE) { local.write("leone.evc." + eventId, local.read("leone.evc." + eventId, []).filter((x) => x.id !== id)); return; }
+      await rpc("remove_event_comment", { p_id: id, p_device: device() });
     },
 
     /* ----- Réglages simples lisibles par tous, modifiables par les organisateurs (lieux, contacts…) ----- */

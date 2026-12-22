@@ -165,7 +165,9 @@ language sql stable security definer set search_path = public as $$
                'status', r.status,
                'guests', r.guests,
                'items',  case when r.status <> 'no' then r.items else '{}'::jsonb end,
-               'other',  case when r.status <> 'no' then r.other else '' end
+               'other',  case when r.status <> 'no' then r.other else '' end,
+               -- 🎵 playlist collaborative : seulement la chanson proposée (jamais qui l'a proposée)
+               'song',   case when r.status <> 'no' and coalesce((e.data->>'playlist')::boolean, false) then nullif(r.answers->>'song', '') end
              ) order by r.created_at desc)
       from responses r where r.event_id = e.id
     ), '[]'::jsonb)
@@ -1136,6 +1138,8 @@ $$;
 insert into public.settings (key, data) values ('push', '{"vapidPublic": ""}'::jsonb) on conflict (key) do nothing;
 -- 🏡 Vivre ensemble : « où est quoi » et contacts de la résidence (listes modifiables dans la page par les organisateurs)
 insert into public.settings (key, data) values ('places', 'null'::jsonb), ('contacts', '[]'::jsonb) on conflict (key) do nothing;
+-- 🗺️ chasse au trésor (indices chiffrés, voir js/hunt.js)
+insert into public.settings (key, data) values ('hunt', 'null'::jsonb) on conflict (key) do nothing;
 
 -- NB : Supabase interdit les UPDATE / DELETE sans clause WHERE (extension « safeupdate »),
 -- même dans les fonctions : chaque mise à jour ci-dessous a donc toujours un WHERE.
@@ -5705,5 +5709,71 @@ begin
   end loop;
   foreach f in array array['soiree_hub_ok(text)', 'soiree_online()', 'soiree_pid(text)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;
+
+
+-- =============================================================
+-- 💬 Discussion d'un événement : questions et petits messages avant / après la soirée.
+-- Pseudo facultatif (jamais d'appartement). L'auteur retire son message depuis son appareil,
+-- les organisateurs peuvent tout retirer. 5 messages par heure et par appareil.
+-- =============================================================
+create table if not exists public.event_comments (
+  id          uuid primary key default gen_random_uuid(),
+  event_id    text not null references public.events(id) on delete cascade,
+  name        text not null default '' check (length(name) <= 30),
+  body        text not null check (length(body) between 1 and 300),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists event_comments_ev_idx on public.event_comments(event_id, created_at);
+alter table public.event_comments enable row level security;
+revoke all on public.event_comments from anon;
+drop policy if exists "event comments admin" on public.event_comments;
+create policy "event comments admin" on public.event_comments for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_event_comments(p_event text, p_device text default null)
+returns table (id uuid, name text, body text, created_at timestamptz, is_mine boolean)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.name, c.body, c.created_at,
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and c.device_hash = public.leone_hash(p_device))
+  from event_comments c where c.event_id = p_event order by c.created_at limit 200;
+$$;
+
+create or replace function public.post_event_comment(p_event text, p_device text, p_name text, p_body text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ip text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  if not exists (select 1 from events where id = p_event) then raise exception 'EVENT_NOT_FOUND'; end if;
+  p_body := left(trim(regexp_replace(coalesce(p_body, ''), '[[:space:]]+', ' ', 'g')), 300);
+  if length(p_body) < 1 then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from event_comments where device_hash = dev and created_at > now() - interval '1 hour') >= 5 then raise exception 'RATE_LIMIT'; end if;
+  ip := public.leone_client_ip_hash();
+  if ip is not null and (select count(*) from event_comments where ip_hash = ip and created_at > now() - interval '1 hour') >= 20 then raise exception 'RATE_LIMIT'; end if;
+  insert into event_comments (event_id, name, body, device_hash, ip_hash)
+  values (p_event, left(trim(coalesce(p_name, '')), 30), p_body, dev, ip) returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+
+create or replace function public.remove_event_comment(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from event_comments where id = p_id and (device_hash = public.leone_hash(p_device) or public.is_admin());
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_event_comments(text, text)', 'post_event_comment(text, text, text, text)', 'remove_event_comment(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;
