@@ -39,7 +39,7 @@
       const t = ti(G), head = `<p class="card-meta">${e(G.t("Étape", "Step"))} ${st.step + 1} / ${st.steps} · <span id="gtWait">✅ ${tDone(G)} / ${st.order.length}</span></p>`;
       if (G.has(t.k)) return `${head}<p class="sl-say">⏳ ${e(G.t("Envoyé ! On attend les autres…", "Sent! Waiting for the others…"))}</p>`;
       return `${head}<div class="panel">${t.s === 0 ? `<h2>✍️ ${e(G.t("Écris une phrase à dessiner", "Write a sentence to draw"))}</h2>` : `<div id="gtPrev"><p class="card-meta">⏳</p></div>`}
-        ${t.draw ? `<div id="gtPad"></div>` : `<div class="field"><label for="gtTxt">${e(t.s ? G.t("Qu'est-ce que c'est ?", "What is it?") : G.t("Ta phrase", "Your sentence"))}</label><input id="gtTxt" maxlength="100" autocomplete="off" placeholder="${t.s ? "" : e(IDEAS[G.lang][Math.floor(Math.random() * 20)])}"></div>`}
+        ${t.draw ? `<div id="gtPad"></div>` : `<div class="field"><label for="gtTxt">${e(t.s ? G.t("Qu'est-ce que c'est ?", "What is it?") : G.t("Ta phrase", "Your sentence"))}</label><input type="text" id="gtTxt" maxlength="100" autocomplete="off" placeholder="${t.s ? "" : e(IDEAS[G.lang][Math.floor(Math.random() * 20)])}"></div>`}
         <button type="button" class="btn btn-primary" id="gtOk">✅ ${e(G.t("Envoyer", "Send"))}</button></div>`;
     },
     async bind(G) {
@@ -84,7 +84,7 @@
       if (G.status === "over") return `<h2>🏆 ${e(G.t("Résultats", "Results"))}</h2>${S.board(G, st.score || {})}`;
       if (st.ph === "check") return `${L}<h2>${e(G.t("On vérifie", "Let's check"))}</h2><p class="card-meta">${e(G.t("Touche une réponse pour la contester.", "Tap an answer to challenge it."))}</p><div id="bacRes"><p class="card-meta">⏳</p></div>`;
       if (G.has(bacKey(G))) return `${L}<p class="sl-say">⏳ ${e(G.t("Réponses envoyées", "Answers sent"))}</p><div id="bacW">${wait(G, bacKey(G))}</div>`;
-      return `${L}<form class="panel form" id="bacF" autocomplete="off">${st.cats.map((x, i) => `<div class="field"><label for="bac${i}">${e(x)}</label><input id="bac${i}" maxlength="40"></div>`).join("")}<button class="btn btn-primary btn-lg" type="submit" id="bacStop">✋ ${st.stop != null ? `STOP · ${e(G.name(st.stop))}` : "STOP !"}</button></form><div id="bacW">${wait(G, bacKey(G))}</div>`;
+      return `${L}<form class="panel form" id="bacF" autocomplete="off">${st.cats.map((x, i) => `<div class="field"><label for="bac${i}">${e(x)}</label><input type="text" id="bac${i}" maxlength="40"></div>`).join("")}<button class="btn btn-primary btn-lg" type="submit" id="bacStop">✋ ${st.stop != null ? `STOP · ${e(G.name(st.stop))}` : "STOP !"}</button></form><div id="bacW">${wait(G, bacKey(G))}</div>`;
     },
     async bind(G) {
       const st = G.state, e = G.esc;
@@ -129,7 +129,7 @@
       const st = G.state, e = G.esc;
       if (G.status === "over") return `<h2>🏆 ${e(G.t("Résultats", "Results"))}</h2>${S.board(G, st.score || {})}`;
       if (st.ph === "ecrit") return G.has("w") ? `<p class="sl-say">⏳ ${e(G.t("On attend les autres…", "Waiting for the others…"))}</p><div id="dvW">${wait(G, "w")}</div>${G.host ? `<button type="button" class="btn btn-sm" id="dvGo">${e(G.t("Commencer sans les absents", "Start without the missing"))}</button>` : ""}`
-        : `<form class="panel form" id="dvF" autocomplete="off"><h2>✍️ ${e(G.t("Trois choses sur toi", "Three things about you"))}</h2><p class="card-meta">${e(G.t("Coche celle qui est FAUSSE.", "Tick the one that's FALSE."))}</p>${[0, 1, 2].map((i) => `<div class="dv-r"><input id="dv${i}" maxlength="120" aria-label="${i + 1}" placeholder="${e([G.t("J'ai déjà sauté en parachute", "I've done a parachute jump"), G.t("Je parle 4 langues", "I speak 4 languages"), G.t("Je déteste le fromage", "I hate cheese")][i])}"><label><input type="radio" name="lie" value="${i}" ${i === 2 ? "checked" : ""}> 🤥</label></div>`).join("")}<button class="btn btn-primary" type="submit">${e(G.t("Envoyer", "Send"))}</button></form>`;
+        : `<form class="panel form" id="dvF" autocomplete="off"><h2>✍️ ${e(G.t("Trois choses sur toi", "Three things about you"))}</h2><p class="card-meta">${e(G.t("Coche celle qui est FAUSSE.", "Tick the one that's FALSE."))}</p>${[0, 1, 2].map((i) => `<div class="dv-r"><input type="text" id="dv${i}" maxlength="120" aria-label="${i + 1}" placeholder="${e([G.t("J'ai déjà sauté en parachute", "I've done a parachute jump"), G.t("Je parle 4 langues", "I speak 4 languages"), G.t("Je déteste le fromage", "I hate cheese")][i])}"><label><input type="radio" name="lie" value="${i}" ${i === 2 ? "checked" : ""}> 🤥</label></div>`).join("")}<button class="btn btn-primary" type="submit">${e(G.t("Envoyer", "Send"))}</button></form>`;
       return `<h2>${e(G.name(st.order[st.i]))} <small class="card-meta">${st.i + 1} / ${st.order.length}</small></h2><div id="dvB"><p class="card-meta">⏳</p></div>`;
     },
     async bind(G) {
@@ -161,7 +161,7 @@
       const st = G.state, e = G.esc, q = (i) => e((QS[st.q[i]] || QS[0])[G.fr ? 0 : 1]);
       if (G.status === "over") return `<h2>🏆 ${e(G.t("Résultats", "Results"))}</h2>${S.board(G, st.score || {})}`;
       if (st.ph === "ecrit") return G.has("a") ? `<p class="sl-say">⏳ ${e(G.t("On attend les autres…", "Waiting for the others…"))}</p><div id="dvW">${wait(G, "a")}</div>${G.host ? `<button type="button" class="btn btn-sm" id="dvGo">${e(G.t("Commencer sans les absents", "Start without the missing"))}</button>` : ""}`
-        : `<form class="panel form" id="dvF" autocomplete="off"><h2>🤫 ${e(G.t("Réponds en secret", "Answer in secret"))}</h2>${[0, 1, 2].map((i) => `<div class="field"><label for="dv${i}">${q(i)}</label><input id="dv${i}" maxlength="80"></div>`).join("")}<button class="btn btn-primary" type="submit">${e(G.t("Envoyer", "Send"))}</button></form>`;
+        : `<form class="panel form" id="dvF" autocomplete="off"><h2>🤫 ${e(G.t("Réponds en secret", "Answer in secret"))}</h2>${[0, 1, 2].map((i) => `<div class="field"><label for="dv${i}">${q(i)}</label><input type="text" id="dv${i}" maxlength="80"></div>`).join("")}<button class="btn btn-primary" type="submit">${e(G.t("Envoyer", "Send"))}</button></form>`;
       return `<p class="card-meta">${st.i + 1} / ${st.pairs.length}</p><h2>${q(st.pairs[st.i][1])}</h2><div id="dvB"><p class="card-meta">⏳</p></div>`;
     },
     async bind(G) {
@@ -198,7 +198,7 @@
       const head = `<p class="card-meta">${st.i + 1} / ${tot}</p><div class="panel jm"><h2>${e(this.txt(G, st.i))}</h2></div>`, host = G.host ? `<div class="btn-row sl-mid">` : "";
       if (st.ph === "vote") return head + (G.has(`g${st.i}`) ? `<p class="sl-say">🤫 ${e(G.t("Répondu !", "Answered!"))}</p>` : `<div class="jm-b"><button type="button" class="btn btn-primary btn-lg" data-jm="1">🙋 ${e(G.t("Déjà fait", "Done it"))}</button><button type="button" class="btn btn-lg" data-jm="0">🙅 ${e(G.t("Jamais", "Never"))}</button></div><p><button type="button" class="btn btn-sm" data-jm="2">${e(G.t("Je passe", "Skip"))}</button></p>`) + `<div id="dvW">${wait(G, `g${st.i}`)}</div>${host ? `${host}<button type="button" class="btn btn-sm" id="dvR">${e(G.t("Révéler maintenant", "Reveal now"))}</button></div>` : ""}`;
       return `${head}<p class="sl-say">🙋 ${Number(st.nb) || 0} ${e(G.t("déjà fait", "done it"))} · 🙅 ${Number(st.non) || 0} ${e(G.t("jamais", "never"))}</p>${st.oui ? `<ul class="sl-players">${st.oui.map((s) => `<li>🙋 ${e(G.name(s))}</li>`).join("")}</ul>` : ""}
-        ${host ? `<details><summary>✍️ ${e(G.t("Écrire la prochaine phrase", "Write the next sentence"))}</summary><div class="field"><label for="jmT">${e(G.t("Je n'ai jamais…", "Never have I ever…"))}</label><input id="jmT" maxlength="120" autocomplete="off"></div></details>${host}<button type="button" class="btn btn-primary" id="dvN">${e(G.t("Suivante", "Next"))} →</button><button type="button" class="btn" id="jmF">🏁 ${e(G.t("Terminer", "Finish"))}</button></div>` : `<p class="card-meta">${e(G.t("Qui raconte ?", "Who's telling the story?"))}</p>`}`;
+        ${host ? `<details><summary>✍️ ${e(G.t("Écrire la prochaine phrase", "Write the next sentence"))}</summary><div class="field"><label for="jmT">${e(G.t("Je n'ai jamais…", "Never have I ever…"))}</label><input type="text" id="jmT" maxlength="120" autocomplete="off"></div></details>${host}<button type="button" class="btn btn-primary" id="dvN">${e(G.t("Suivante", "Next"))} →</button><button type="button" class="btn" id="jmF">🏁 ${e(G.t("Terminer", "Finish"))}</button></div>` : `<p class="card-meta">${e(G.t("Qui raconte ?", "Who's telling the story?"))}</p>`}`;
     },
     bind(G) {
       const st = G.state, g = this; if (G.status !== "play") return; g.auto(G);

@@ -1331,6 +1331,10 @@
     if (name === "cuisine" || name === "kitchen" || name === "recettes" || name === "recipes") parts[0] = "kitchen";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
     if (["jouer", "play"].includes(name)) parts[0] = "play";
+    if (["sudoku", "mots-croises", "memory", "pays-mystere"].includes(name)) { parts[1] = { sudoku: "sudoku", "mots-croises": "mots", memory: "memory", "pays-mystere": "pays" }[name]; parts[0] = "defis"; }
+    if (["defi", "challenges"].includes(name)) parts[0] = "defis";
+    if (["scores", "score"].includes(name)) parts[0] = "table";
+    if (["escape", "rallye", "etages"].includes(name)) { parts[1] = name; parts[0] = "terrain"; }
     if (["salon", "salons", "online", "en-ligne"].includes(name)) parts[0] = "salon";
     if (["regles", "règles", "rules", "jeux-de-societe"].includes(name)) parts[0] = "regles";
     if (["vivre", "vivre-ensemble", "living", "residence"].includes(name)) parts[0] = "vivre";
@@ -1346,7 +1350,7 @@
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville", "play", "regles", "salon"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville", "play", "regles", "salon", "defis", "table", "terrain"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(v === "report" ? "other" : v === "vivre" && parts[1] === "laverie" ? "laundry" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
@@ -1389,6 +1393,9 @@
       if (v === "imposter") await LEONE_IMP.render(ctx, sub);
       if (v === "kitchen") LEONE_KITCHEN.render(ctx, sub, id);
       if (v === "play") LEONE_HUBS.renderPlay(ctx);
+      if (v === "defis") await LEONE_DEFIS.render(ctx, parts[1]);
+      if (v === "table") LEONE_TABLE.render(ctx, parts[1]);
+      if (v === "terrain") await LEONE_TERRAIN.render(ctx, parts[1]);
       if (v === "salon") await LEONE_SALON.render(ctx, parts[1]);
       if (v === "regles") await LEONE_REGLES.render(ctx, parts[1]);
       if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);

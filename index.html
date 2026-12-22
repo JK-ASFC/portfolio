@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; frame-src https://www.youtube-nocookie.com; connect-src 'self' https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.themoviedb.org https://www.thesportsdb.com https://thesportsdb.com https://fr.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://www.instagram.com; connect-src 'self' https://*.supabase.co https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.themoviedb.org https://www.thesportsdb.com https://thesportsdb.com https://fr.wikipedia.org https://en.wikipedia.org https://www.tiktok.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>LEONE</title>
   <meta name="description" content="Événements de la résidence LEONE · LEONE residence events">
@@ -199,6 +199,18 @@
       <div class="page-head"><h1>📱 <span id="slTitle"></span></h1><p class="lead" id="slLead"></p></div>
       <div class="block" id="slRoot"></div>
     </section>
+    <section class="view" data-view="defis" hidden>
+      <div class="page-head"><h1>🗓️ <span id="dfTitle"></span></h1><p class="lead" id="dfLead"></p></div>
+      <div class="block" id="dfRoot"></div>
+    </section>
+    <section class="view" data-view="table" hidden>
+      <div class="page-head"><h1>🧮 <span id="taTitle"></span></h1><p class="lead" id="taLead"></p></div>
+      <div class="block" id="taRoot"></div>
+    </section>
+    <section class="view" data-view="terrain" hidden>
+      <div class="page-head"><h1>🏃 <span id="teTitle"></span></h1><p class="lead" id="teLead"></p></div>
+      <div class="block" id="teRoot"></div>
+    </section>
     <section class="view" data-view="toybox" hidden>
       <div class="page-head"><h1>🎲 <span id="tbTitle"></span></h1><p class="lead" id="tbLead"></p></div>
       <div class="block" id="tbRoot"></div>
@@ -361,13 +373,19 @@
   <script src="js/events-plus.js"></script>
   <script src="js/hunt.js"></script>
   <script src="js/ligue.js"></script>
+  <script src="js/regles-en.js"></script>
   <script src="js/regles.js"></script>
+  <script src="js/defis-data.js"></script>
+  <script src="js/defis.js"></script>
+  <script src="js/table.js"></script>
+  <script src="js/terrain.js"></script>
   <script src="js/jamais-data.js"></script>
   <script src="js/draw.js"></script>
   <script src="js/salon.js"></script>
   <script src="js/chess.js"></script>
   <script src="js/salon-duel.js"></script>
   <script src="js/salon-party.js"></script>
+  <script src="js/salon-rire.js"></script>
   <script src="js/salon-role.js"></script>
   <script src="js/app-plus.js"></script>
   <script src="js/ville.js"></script>
