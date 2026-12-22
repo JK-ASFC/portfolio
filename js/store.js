@@ -21,7 +21,7 @@
   const LS_PHOTOS = "leone.photos.v1";
   const LS_ADS = "leone.ads.v1";
   // 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans s'ajoutent aux annonces
-  const AD_KINDS_ALL = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
+  const AD_KINDS_ALL = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook", "job", "survey"];
   const LS_REPORTS = "leone.reports.v1";
   const LS_POLLS = "leone.polls.v1";
   const LS_POLL_VOTES = "leone.pollVotes.v1";
@@ -472,6 +472,8 @@
       return this.adminRole;
     },
 
+    /** Organisateur complet (pas seulement maître du jeu). */
+    async isFullAdmin() { try { return (await this.isAdmin()) && this.adminRole === "admin"; } catch (e) { return false; } },
     async isAdmin() {
       const s = readSession();
       if (!s) return false;
@@ -1313,6 +1315,20 @@
     async roomPut(code, k, data) { return rpc("room_put", { p_code: code, p_device: device(), p_k: k, p_data: data }); },
     async roomMove(code, ver, state, o) { return rpc("room_move", { p_code: code, p_device: device(), p_ver: ver, p_state: state, p_status: o.status, p_turn: o.turn, p_priv: o.priv || null, p_phase: o.phase !== false, p_clear: Boolean(o.clear) }); },
     async roomLeave(code, seat) { return rpc("room_leave", { p_code: code, p_device: device(), p_seat: seat }); },
+    /* ----- 🏆 Concours, 🗣️ langues et pays, 📺 écran ----- */
+    async contests() { return rpc("contests_public", { p_device: device() }, await this.isFullAdmin()); },
+    async contestVote(id, item, scores, guess, jury) { return rpc("contest_vote", { p_id: id, p_device: device(), p_item: item, p_scores: scores, p_guess: guess, p_jury: jury || "" }); },
+    async contestSave(data, jury) { return rpc("contest_save", { p_data: data, p_jury: jury || "" }, true); },
+    async contestSet(id, status) { return rpc("contest_set", { p_id: id, p_status: status }, true); },
+    async swaps() { return rpc("swaps_public", { p_device: device() }); },
+    async swapSave(o) { return rpc("swap_save", { p_device: device(), p_name: o.name, p_contact: o.contact, p_speaks: o.speaks, p_wants: o.wants, p_note: o.note || "" }); },
+    async swapDelete(id) { return rpc("swap_delete", { p_device: device(), p_id: id }, await this.isFullAdmin()); },
+    async countrySet(cc) { return rpc("country_set", { p_device: device(), p_cc: cc || "" }); },
+    async tvPoll(code) { return rpc("tv_poll", { p_code: code }); },
+    async tvSend(code, cmd) { return rpc("tv_send", { p_device: device(), p_code: code, p_cmd: cmd }); },
+    async drawingSend(name, data) { return rpc("drawing_send", { p_device: device(), p_name: name || "", p_data: data }); },
+    async drawings(all) { if (!REMOTE) return []; return rpc("drawings_list", { p_all: Boolean(all) }, Boolean(all)); },
+    async drawingSet(id, ok) { return rpc("drawing_set", { p_id: id, p_ok: Boolean(ok) }, true); },
     async roomMine() { if (!REMOTE) return []; return rpc("room_mine", { p_device: device() }); },
     async cinemaRemoteState(code, id) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_remote_state", { p_code: code, p_id: id || null }); },
     async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },
@@ -1609,7 +1625,7 @@
       const whenAt = ["ride", "study", "outing", "food", "cook"].includes(a.kind) && a.whenAt ? new Date(a.whenAt).toISOString() : null;
       const link = String(a.link || "").trim();
       if (link && (link.length > 300 || !/^https:\/\/[^\s<>"]+$/.test(link))) throw fail("INVALID");
-      const days = { parcel: 7, food: 3, talent: 180, deal: 60 }[a.kind] || 30;
+      const days = { parcel: 7, food: 3, talent: 180, deal: 60, job: 60 }[a.kind] || 30;
       if (!REMOTE) {
         const all = local.read(LS_ADS, []);
         const dev = hashLocal(device());

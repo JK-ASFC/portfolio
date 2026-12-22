@@ -30,7 +30,8 @@
     seek: ["🔍", "Je cherche", "Looking for"], help: ["🤝", "Coup de main", "Helping hand"],
     ride: ["🚗", "Trajet / courses", "Ride / shopping"], parcel: ["📦", "Colis gardé", "Parcel kept"],
     talent: ["🙌", "Je peux aider", "I can help"], thanks: ["💛", "Merci !", "Thank you!"], food: ["🥕", "Anti-gaspi", "Food to share"],
-    study: ["📚", "Révisions", "Study session"], outing: ["🎟️", "Sortie", "Outing"], deal: ["💸", "Bon plan", "Good deal"], cook: ["🍲", "Repas partagé", "Shared meal"]
+    study: ["📚", "Révisions", "Study session"], outing: ["🎟️", "Sortie", "Outing"], deal: ["💸", "Bon plan", "Good deal"], cook: ["🍲", "Repas partagé", "Shared meal"],
+    job: ["💼", "Job / stage", "Job / internship"], survey: ["🔬", "Enquête étudiante", "Student survey"]
   };
   // les 20 langues du site
   const GREETINGS = [
@@ -102,12 +103,13 @@
     const [place, rooms, timers, net] = await Promise.all([safe(Store.placeGet(), null), safe(Store.listRoomBusy ? Store.listRoomBusy() : [], []),
       safe(Store.listKitchenTimers ? Store.listKitchenTimers() : [], []), safe(Store.networkStatus ? Store.networkStatus() : null, null)]);
     const wx = place && place.lat != null ? await safe(Store.weather(place.lat, place.lon), null) : null;
+    const draws = await safe(Store.drawings ? Store.drawings() : [], []);
     showUrgent((infos || []).filter((a) => a.urgent));
     showWeather();
     data = {
       events: events.slice().sort((a, b) => toDate(a.start) - toDate(b.start)),
       stats: stats || {}, infos: infos || [], ideas: ideas || [], polls: polls || [], ads: ads || [], guide: guide || [], bdays: bdays || [],
-      cine: cine || [], cineTop: (cineHist || []).filter((h) => Number(h.count) >= 2 && h.avg).sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 3),
+      draws: (draws || []).slice(0, 6), cine: cine || [], cineTop: (cineHist || []).filter((h) => Number(h.count) >= 2 && h.avg).sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 3),
       cineReview: cineReview && cineReview.comment ? cineReview : null,
       now: { place, wx, rooms: rooms || [], timers: (timers || []).filter((x) => new Date(x.endsAt) > Date.now()), net }
     };
@@ -411,6 +413,30 @@
       </div>`;
   }
 
+  /* 🎨 dessins des résidents (validés par un organisateur) */
+  function drawSlide(list) {
+    return { chip: ["🎨", "Les dessins des voisins", "Neighbours' drawings"], dur: 15000, theme: "ocean", html: `<div class="s-grid"><div class="s-main tv-draws n${Math.min(3, list.length)}">${list.slice(0, 3).map((d) => `<figure>${LEONE_DRAW.svg(d.data, d.name)}${d.name ? `<figcaption>${esc(clip(d.name, 24))}</figcaption>` : ""}</figure>`).join("")}</div>${qrPage("#/ecran", "Envoie le tien", "Send yours")}</div>` };
+  }
+  /* 🎆 passage à la nouvelle année (essai : tv.html?minuit=20 = minuit dans 20 secondes) */
+  const NY_TEST = (() => { const v = parseInt(new URLSearchParams(location.search).get("minuit"), 10); return v > 0 && v < 3600 ? Date.now() + v * 1000 : 0; })();
+  function nyTarget() { // minuit suivant, ou celui qui vient de passer pendant les 10 premières minutes de l'année
+    if (NY_TEST) return NY_TEST; const n = new Date(), t0 = new Date(n.getFullYear(), 0, 1).getTime();
+    return n.getTime() - t0 < 6e5 ? t0 : new Date(n.getFullYear() + 1, 0, 1).getTime();
+  }
+  const nyYear = () => (NY_TEST ? new Date().getFullYear() + (new Date().getMonth() > 5 ? 1 : 0) : new Date(nyTarget()).getFullYear());
+  function nySlide() {
+    return { chip: ["🎆", "Nouvel An", "New Year"], dur: 14000, theme: "neon", html: `<div class="s-ny"><h1 class="s-title">🎆 ${nyYear()}, c'est bientôt !</h1><p class="s-sub">Almost ${nyYear()}!</p><div class="tv-panel countdown" data-cd="${nyTarget()}">${["h", "min", "s"].map((u) => `<div><strong data-u="${u}">00</strong><span>${u}</span></div>`).join("")}</div></div>` };
+  }
+  let nyMode = "";
+  function nyTick() { // plein écran pendant les 5 dernières minutes, puis « Bonne année » pendant 10 minutes
+    const box = $("#tvNy"), ms = nyTarget() - Date.now(), on = ms < 3e5 && ms > -6e5; if (!box) return;
+    if (!on) { if (nyMode) { box.hidden = true; box.innerHTML = ""; nyMode = ""; } return; }
+    if (dimmed) setDim(false); lastInput = Date.now(); box.hidden = false;
+    const s = Math.ceil(ms / 1000), mode = s > 10 ? "wait" : s > 0 ? "ten" : "year";
+    if (mode === "year") { if (nyMode !== mode) box.innerHTML = `<div class="ny-fw" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 96}%;top:${(i * 23) % 70}%;animation-delay:${(i % 7) * .35}s">${["🎆", "🎇", "✨", "🎉"][i % 4]}</i>`).join("")}</div><strong class="ny-y">${nyYear()}</strong><p>Bonne année ! <span class="en">· Happy New Year!</span></p>`; }
+    else { const txt = s > 59 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : String(s); if (nyMode !== mode) box.innerHTML = `<p>🎆 ${nyYear()} <span class="en">· ${mode === "ten" ? "all together!" : "get ready!"}</span></p><strong class="ny-n"></strong>`; const el = $(".ny-n", box); if (el.textContent !== txt) { el.textContent = txt; el.classList.toggle("is-ten", mode === "ten"); if (mode === "ten") { el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; } } }
+    nyMode = mode;
+  }
   function welcomeSlide() {
     const cards = [WA_URL ? socialCard("wa", WA_URL) : "", IG_URL ? socialCard("ig", IG_URL) : ""];
     const any = WA_URL || IG_URL;
@@ -535,6 +561,7 @@
     const now = new Date();
     const s = [];
     const add = (key, slide) => s.push(Object.assign(slide, { key }));
+    if (nyTarget() - now.getTime() > 0 && nyTarget() - now.getTime() < 8 * 3600e3) add("ny", nySlide());
     const infos = data.infos.slice(0, 4);
     const bd = (data.bdays || []).filter((b) => b.tv && b.day === now.getDate() && b.month === now.getMonth() + 1);
     if (bd.length) add("bday", bdaySlide(bd));
@@ -552,6 +579,7 @@
     if (ads.length) add("ads", adsSlide(ads));
     const nw = data.now || {};
     if ((nw.wx && nw.wx.current) || (nw.place && (nw.place.transport || []).length) || (nw.rooms || []).length || (nw.timers || []).length) add("now", nowSlide(nw));
+    if ((data.draws || []).length) add("draws", drawSlide(data.draws));
     guideSlides(data.guide).forEach((g) => s.push(g));
     add("welcome", welcomeSlide());
     return s;
@@ -696,6 +724,17 @@
     if (e.target && e.target.tagName === "IMG") e.target.classList.add("is-broken");
   }, true);
 
+  /* 📱 télécommande : le code est affiché en bas de l'écran, les ordres viennent de la page #/ecran */
+  const RC = (() => { try { const k = sessionStorage.getItem("leone.tv.screen"); if (/^[A-Z]{4}$/.test(k || "")) return k; } catch (e) { /* ignore */ } const A = "ABCDEFGHJKLMNPRSTUVWXYZ", r = crypto.getRandomValues(new Uint32Array(4)), k = [...r].map((x) => A[x % A.length]).join(""); try { sessionStorage.setItem("leone.tv.screen", k); } catch (e) { /* ignore */ } return k; })();
+  async function remoteTick() {
+    let wait = dimmed ? 8e3 : 3e3;
+    if (window.Store && Store.remote && Store.tvPoll && document.visibilityState === "visible") try {
+      const r = await Store.tvPoll(RC); $("#tvUrl").textContent = `🌐 ${SITE_LABEL} · 📱 Code ${RC}`;
+      (r.cmds || []).slice(0, 6).forEach((k) => { lastInput = Date.now(); const was = dimmed; if (was) setDim(false); if (was || k === "wake") return; if (k === "next") next(); else if (k === "prev") go(idx - 1); else if (k === "pause") { paused = !paused; status(); restartTimer(); } });
+    } catch (e) { $("#tvUrl").textContent = `🌐 ${SITE_LABEL}`; wait = e && e.code === "NETWORK" ? 15e3 : 6e5; }
+    setTimeout(remoteTick, wait);
+  }
+
   document.addEventListener("keydown", (e) => {
     lastInput = Date.now();
     // écran assombri : la première touche rallume seulement, sans changer de diapo
@@ -717,6 +756,8 @@
   render();
   go(0);
   setInterval(tick, 1000);
+  setInterval(nyTick, 200);
+  setTimeout(remoteTick, 1500);
   setInterval(quizTick, 1500);
   setInterval(liveTick, 10e3); setTimeout(liveTick, 3000);
   if (window.Store) refresh();

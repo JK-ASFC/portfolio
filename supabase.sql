@@ -829,7 +829,7 @@ $$;
 -- =============================================================
 create table if not exists public.classifieds (
   id          uuid primary key default gen_random_uuid(),
-  kind        text not null check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook')),
+  kind        text not null check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook', 'job', 'survey')),
   title       text not null check (length(title) between 3 and 80),
   body        text not null default '' check (length(body) <= 600),
   contact     text not null default '' check (length(contact) <= 80),
@@ -843,7 +843,7 @@ create table if not exists public.classifieds (
 alter table public.classifieds enable row level security;
 -- 🚗 trajets & courses groupées, 📦 colis récupéré pour un voisin, 🔁 prêt d'objets suivi (emprunté par…)
 alter table public.classifieds drop constraint if exists classifieds_kind_check;
-alter table public.classifieds add constraint classifieds_kind_check check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook'));
+alter table public.classifieds add constraint classifieds_kind_check check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook', 'job', 'survey'));
 alter table public.classifieds add column if not exists when_at timestamptz;
 alter table public.classifieds add column if not exists lent_to text check (lent_to is null or length(lent_to) <= 40);
 alter table public.classifieds add column if not exists lent_at timestamptz;
@@ -885,12 +885,12 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; ip text; rid uuid; v_exp timestamptz := now() + interval '30 days';
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  if p_kind not in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook') then raise exception 'INVALID'; end if;
+  if p_kind not in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal', 'cook', 'job', 'survey') then raise exception 'INVALID'; end if;
   if p_kind not in ('ride', 'study', 'outing', 'food', 'cook') or p_when < now() - interval '1 hour' or p_when > now() + interval '90 days' then p_when := null; end if;
   if p_kind = 'parcel' then v_exp := now() + interval '7 days'; end if;
   if p_kind = 'food' then v_exp := now() + interval '3 days'; end if;
   if p_kind = 'talent' then v_exp := now() + interval '180 days'; end if;
-  if p_kind = 'deal' then v_exp := now() + interval '60 days'; end if;
+  if p_kind in ('deal', 'job') then v_exp := now() + interval '60 days'; end if;
   p_link := nullif(trim(coalesce(p_link, '')), '');
   if p_link is not null and (length(p_link) > 300 or p_link !~ '^https://[^[:space:]<>"]+$') then raise exception 'INVALID'; end if;
   if p_when is not null then v_exp := least(v_exp, p_when + interval '1 day'); end if;
@@ -934,7 +934,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; v_on boolean;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  if not exists (select 1 from classifieds where id = p_id and kind in ('ride', 'thanks', 'food', 'study', 'outing', 'talent', 'deal', 'cook') and expires_at > now()) then raise exception 'NOT_FOUND'; end if;
+  if not exists (select 1 from classifieds where id = p_id and kind in ('ride', 'thanks', 'food', 'study', 'outing', 'talent', 'deal', 'cook', 'job', 'survey') and expires_at > now()) then raise exception 'NOT_FOUND'; end if;
   dev := public.leone_hash(p_device);
   delete from classified_joins where ad_id = p_id and device_hash = dev;
   v_on := not found;

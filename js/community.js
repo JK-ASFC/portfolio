@@ -191,12 +191,12 @@ window.LEONE_COMM = (function () {
   }
 
   /* ================= 3. PETITES ANNONCES ================= */
-  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
-  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦", talent: "🙌", thanks: "💛", food: "🥕", study: "📚", outing: "🎟️", deal: "💸", cook: "🍲" };
+  const AD_KINDS = ["lend", "give", "seek", "help", "ride", "parcel", "talent", "thanks", "food", "study", "outing", "deal", "cook", "job", "survey"];
+  const AD_EMOJI = { lend: "🔁", give: "🎁", seek: "🔍", help: "🤝", ride: "🚗", parcel: "📦", talent: "🙌", thanks: "💛", food: "🥕", study: "📚", outing: "🎟️", deal: "💸", cook: "🍲", job: "💼", survey: "🔬" };
   const AD_WHEN = ["ride", "study", "outing", "food", "cook"];        // date et heure
-  const AD_LINK = ["talent", "study", "outing", "deal"];      // lien https facultatif
-  const AD_JOIN = { ride: "join", study: "join", outing: "join", food: "take", thanks: "heart", talent: "interest", deal: "useful", cook: "eat" };
-  const AD_HINTS = ["ride", "parcel", "lend", "talent", "thanks", "food", "study", "outing", "deal", "cook"];
+  const AD_LINK = ["talent", "study", "outing", "deal", "job", "survey"];      // lien https facultatif
+  const AD_JOIN = { ride: "join", study: "join", outing: "join", food: "take", thanks: "heart", talent: "interest", deal: "useful", cook: "eat", job: "useful", survey: "interest" };
+  const AD_HINTS = ["ride", "parcel", "lend", "talent", "thanks", "food", "study", "outing", "deal", "cook", "job", "survey"];
   const fmtWhen = (c, iso) => new Date(iso).toLocaleString(c.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   function adExtra(c, a) {
     if (a.kind === "lend") return `<p class="ad-status ${a.lentTo ? "is-lent" : "is-free"}">${a.lentTo ? `📤 ${c.esc(c.t("ads.lentTo", { x: a.lentTo, d: fmtDay(c, a.lentAt) }))}` : `✅ ${c.esc(c.t("ads.free"))}`}</p>

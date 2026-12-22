@@ -2,9 +2,9 @@
 (function () {
   "use strict";
   const TX = {
-    fr: { ph: "Chercher un événement, un film, un prono, une annonce…", hint: "Tape au moins 2 lettres.", none: "Rien trouvé pour « {q} ».", loading: "Recherche…",
+    fr: { ph: "Chercher un événement, un film, un prono, une annonce…", hint: "Tape au moins 2 lettres.", mic: "Parler", micHint: "🎤 Dis par exemple « ouvre la laverie ». Le son est traité par le service vocal de ton navigateur (Google, Apple…).", micErr: "Je n'ai rien entendu, ou le micro est bloqué.", none: "Rien trouvé pour « {q} ».", loading: "Recherche…",
       g: { pages: "🧭 Pages du site", events: "📅 Événements", cinema: "🎬 Cinéma", bets: "🎯 Pronos", infos: "📢 Infos", ads: "🤝 Annonces", polls: "📊 Sondages", guide: "📖 Mode d'emploi", inv: "📦 Inventaire", rules: "📖 Règles de jeux" } },
-    en: { ph: "Search an event, a film, a prediction, an ad…", hint: "Type at least 2 letters.", none: "Nothing found for “{q}”.", loading: "Searching…",
+    en: { ph: "Search an event, a film, a prediction, an ad…", hint: "Type at least 2 letters.", mic: "Speak", micHint: "🎤 Say for example “open the laundry”. The sound is handled by your browser's voice service (Google, Apple…).", micErr: "I didn't hear anything, or the microphone is blocked.", none: "Nothing found for “{q}”.", loading: "Searching…",
       g: { pages: "🧭 Site pages", events: "📅 Events", cinema: "🎬 Cinema", bets: "🎯 Predictions", infos: "📢 News", ads: "🤝 Classifieds", polls: "📊 Polls", guide: "📖 How-to guide", inv: "📦 Inventory", rules: "📖 Game rules" } }
   };
   const T = (c) => (c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? TX.fr : TX.en);
@@ -54,9 +54,15 @@
     }).join("");
   }
 
+  /** « ouvre la laverie » → { href, title } ; sinon { q } à chercher */
+  function voice(c, txt) {
+    const m = norm(txt).match(/^(?:ouvre|ouvrir|va|aller|montre|affiche|lance|open|go|show|start)(?:[- ]moi)?\s+(.+)$/), q = (m ? m[1] : norm(txt)).replace(/^(?:sur|a|au|aux|dans|to)\s+/, "").replace(/^(?:l'|l’|la |le |les |the |my |mon |ma |mes )/, "").trim();
+    if (m && q) { const P = LEONE_HUBS.pages(c).filter((p) => p.href.startsWith("#/")), name = (p) => norm(p.title).replace(/^[^a-z0-9]+/, ""), hit = P.find((p) => name(p) === q) || P.find((p) => name(p).includes(q)) || P.find((p) => q.split(" ").every((w) => norm(p.words).includes(w))); if (hit) return hit; }
+    return { q: m ? q : txt };
+  }
   async function render(c) {
     const root = c.$("#searchRoot"), L = T(c);
-    root.innerHTML = `<div class="sr-box"><span aria-hidden="true">🔍</span><input type="search" id="srQ" placeholder="${c.esc(L.ph)}" aria-label="${c.esc(L.ph)}" autocomplete="off" value="${c.esc(lastQ)}"></div>
+    root.innerHTML = `<div class="sr-box"><span aria-hidden="true">🔍</span><input type="search" id="srQ" placeholder="${c.esc(L.ph)}" aria-label="${c.esc(L.ph)}" autocomplete="off" value="${c.esc(lastQ)}">${window.LEONE_VOICE && LEONE_VOICE.ok ? `<button type="button" class="btn btn-sm mic" id="srMic" aria-pressed="false" aria-label="${c.esc(L.mic)}">🎤</button>` : ""}</div>${window.LEONE_VOICE && LEONE_VOICE.ok ? `<p class="card-meta">${c.esc(L.micHint)}</p>` : ""}
       <div id="srOut" aria-live="polite"><p class="card-meta">${c.esc(lastQ ? L.loading : L.hint)}</p></div>`;
     const inp = c.$("#srQ"), out = c.$("#srOut");
     inp.focus();
@@ -64,7 +70,8 @@
     const run = async () => { lastQ = inp.value; if (!items) items = await load(c); out.innerHTML = results(c, items, inp.value); };
     inp.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 180); };
     out.onclick = (e) => { const a = e.target.closest("[data-anchor]"); if (a) { const id = a.dataset.anchor; setTimeout(() => { const el = document.getElementById(id); if (el) { el.open = true; el.scrollIntoView({ block: "start" }); } }, 700); } };
+    const mic = c.$("#srMic"); if (mic) mic.onclick = () => LEONE_VOICE.listen(mic, c.locale(), (txt) => { const v = voice(c, txt); if (v.href) { c.toast(v.title); location.hash = v.href; } else { inp.value = v.q; run(); } }, () => c.toast(L.micErr));
     if (lastQ) run(); else load(c).then((x) => (items = x));
   }
-  window.LEONE_SEARCH = { render, _norm: norm };
+  window.LEONE_SEARCH = { render, _norm: norm, _voice: voice };
 })();

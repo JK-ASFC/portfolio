@@ -29,6 +29,7 @@
       stT: "📚 Sessions de révision", stLead: "Travaille avec d'autres résidents : matière, salle, heure.", stNone: "Pas de session prévue.", stAdd: "＋ Organiser une session",
       ouT: "🎟️ Sorties", ouLead: "Concerts, expos, marchés, matchs… qui vient avec toi ?", ouNone: "Pas de sortie proposée pour l'instant.", ouAdd: "＋ Proposer une sortie",
       deT: "💸 Bons plans des résidents", deNone: "Pas encore de bon plan partagé.", deAdd: "＋ Partager un bon plan",
+      joT: "💼 Jobs, stages et enquêtes", joNone: "Pas d'offre en ce moment.", joAdd: "＋ Proposer ou chercher un job", suAdd: "＋ Trouver des participants",
       liT: "📍 À voir à Saint-Ouen", plT: "🎓 Liens utiles pour les étudiants", open: "Ouvrir", come: "{n} participant(s)",
       adm: "⚙️ Organisateurs : modifier ces listes", admHint: "Une ligne par lieu ou lien : emoji | nom | détail | lien https (facultatif). Rubrique « lieux » puis « plans », séparées par une ligne ---",
       save: "Enregistrer", ok: "Enregistré ✓", see: "Tout voir"
@@ -38,6 +39,7 @@
       stT: "📚 Study sessions", stLead: "Work with other residents: subject, room, time.", stNone: "No session planned.", stAdd: "＋ Organise a session",
       ouT: "🎟️ Outings", ouLead: "Concerts, exhibitions, markets, matches… who's coming with you?", ouNone: "No outing suggested yet.", ouAdd: "＋ Suggest an outing",
       deT: "💸 Residents' good deals", deNone: "No good deal shared yet.", deAdd: "＋ Share a good deal",
+      joT: "💼 Jobs, internships and surveys", joNone: "No offers right now.", joAdd: "＋ Offer or find a job", suAdd: "＋ Find participants",
       liT: "📍 Things to see in Saint-Ouen", plT: "🎓 Useful links for students", open: "Open", come: "{n} going",
       adm: "⚙️ Organisers: edit these lists", admHint: "One line per place or link: emoji | name | detail | https link (optional). “places” section then “deals”, separated by a --- line",
       save: "Save", ok: "Saved ✓", see: "See all"
@@ -52,7 +54,7 @@
     const [ads, set, admin] = await Promise.all([Store.listClassifieds().catch(() => []), Store.getSetting("ville", null).catch(() => null), Store.isAdmin().catch(() => false)]);
     const data = set && set.lieux ? set : DEF;
     const by = (k) => ads.filter((a) => a.kind === k).sort((a, b) => String(a.whenAt || a.createdAt).localeCompare(String(b.whenAt || b.createdAt)));
-    const adList = (list, none) => list.length ? `<ul class="vv-list">${list.slice(0, 6).map((a) => `<li><span aria-hidden="true">${{ study: "📚", outing: "🎟️", deal: "💸" }[a.kind]}</span><div>
+    const adList = (list, none) => list.length ? `<ul class="vv-list">${list.slice(0, 6).map((a) => `<li><span aria-hidden="true">${{ study: "📚", outing: "🎟️", deal: "💸", job: "💼", survey: "🔬" }[a.kind]}</span><div>
       <strong>${e(a.title)}</strong>${a.whenAt ? `<p>🗓️ ${e(when(c, a.whenAt))}</p>` : ""}${a.body ? `<p>${e(a.body.slice(0, 120))}</p>` : ""}</div>
       <span>${a.link ? `<a class="btn btn-sm" href="${e(a.link)}" target="_blank" rel="noopener noreferrer">🔗</a>` : ""} ${a.joins ? `<span class="card-meta">${e(t.come.replace("{n}", a.joins))}</span>` : ""}</span></li>`).join("")}</ul>` : `<p class="card-meta">${e(none)}</p>`;
     const links = (rows) => `<ul class="vv-list">${rows.map((r) => `<li><span aria-hidden="true">${e(r[0])}</span><div><strong>${e(r[1])}</strong>${r[2] ? `<p>${e(r[2])}</p>` : ""}</div>
@@ -64,6 +66,7 @@
         <div class="btn-row"><a class="btn btn-primary btn-sm" href="#/ads/outing">${e(t.ouAdd)}</a></div></div>
       <div class="panel"><h2>${e(t.liT)}</h2>${links(data.lieux || [])}</div>
       <div class="panel"><h2>${e(t.deT)}</h2>${adList(by("deal"), t.deNone)}<div class="btn-row"><a class="btn btn-sm" href="#/ads/deal">${e(t.deAdd)}</a></div>
+        <h2 style="margin-top:20px">${e(t.joT)}</h2>${adList(by("job"), t.joNone)}${adList(by("survey"), "")}<div class="btn-row"><a class="btn btn-sm" href="#/ads/job">${e(t.joAdd)}</a><a class="btn btn-sm" href="#/ads/survey">${e(t.suAdd)}</a></div>
         <h2 style="margin-top:20px">${e(t.plT)}</h2>${links(data.plans || [])}</div>
       ${admin ? `<details class="panel vv-adm"><summary>${e(t.adm)}</summary><p class="card-meta">${e(t.admHint)}</p>
         <textarea id="viTxt" rows="14">${e([...(data.lieux || []).map((r) => r.join(" | ")), "---", ...(data.plans || []).map((r) => r.join(" | "))].join("\n"))}</textarea>
