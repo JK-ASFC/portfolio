@@ -23,7 +23,7 @@ Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque pag
 |---|---|
 | 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
 | 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
-| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Boîte à Jeux, Soirée, Chasse au trésor, Règles de jeux, Secret Santa (nov.-déc.) · *Se défier* : Paris & pronos, Jeux & classement, Ligue & défis |
+| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Jouer en ligne, Boîte à Jeux, Burger Quiz ↗, Soirée, Chasse au trésor, Règles de jeux, Secret Santa (nov.-déc.) · *Se défier* : Paris & pronos, Jeux & classement, Ligue & défis |
 | 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
 
 Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
@@ -111,6 +111,16 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
   - **👟 Défi de pas** (`#/pas`) : chacun ajoute ses pas du jour, la résidence avance vers l'objectif de la semaine (réglage `steps_goal`, 500 000 par défaut), top 10 des pseudos.
   - **📚 Ludothèque** (`#/ludo`) : les jeux de société de la résidence (joueurs, durée, où), filtre par nombre de joueurs ; liste modifiée dans la page par un organisateur.
 - Déjà disponibles ailleurs : karaoké, blind test et quiz en direct (🎉 Soirée), tournois et badges (🏆 Jeux), pronos sportifs (🎯 Paris), Undercover (🕵️ L'Imposteur).
+
+### 📱 Jouer en ligne (`#/salon`, `js/salon.js`)
+
+Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
+
+- `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Arc-en-ciel.
+- `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
+- `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
+
+Les cartes, flottes et cibles ne sont envoyées qu'à leur joueur. En revanche la pioche d'Arc-en-ciel et la solution de l'enquête passent par l'état commun : quelqu'un qui fouille les outils du navigateur peut les lire. Un salon s'efface tout seul après 2 jours (14 pour les duels, 21 pour le killer, 45 pour les échecs).
 
 ### 📖 Règles de jeux (`#/regles`, `js/regles.js`) : relié à AniGame
 - **🎲 Jeux de société** (299 règles à ce jour) et **🎉 Jeux de groupe** (ceux d'AniGame qui conviennent à des adultes ; ni chants, ni contes, ni outils d'animation). Recherche, famille, nombre de joueurs, durée, « Au hasard », lien vers la règle officielle, partage.

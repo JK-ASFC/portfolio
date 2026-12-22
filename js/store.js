@@ -353,7 +353,7 @@
     if (!res.ok) {
       let msg = "", code = "";
       try { const j = JSON.parse(txt); msg = j.message || ""; code = j.code || ""; } catch (e) { /* ignore */ }
-      const known = ["INVALID", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_RECOVERY", "BET_DEVICE", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED", "HORS_LIGNE", "TOO_BIG", "QUOTA"];
+      const known = ["INVALID", "ROOM_NOT_FOUND", "ROOM_STARTED", "ROOM_FULL", "ROOM_NAME", "ROOM_TURN", "ROOM_CONFLICT", "EVENT_NOT_FOUND", "EVENT_CLOSED", "ALREADY_ANSWERED", "NAME_TAKEN", "FULL", "NOT_STARTED", "CLOSED", "RATE_LIMIT", "NOT_FOUND", "SANTA_CLOSED", "SANTA_JOINED", "SANTA_NAME", "SANTA_CODE", "TOO_FEW", "AUTH", "WW_NOT_FOUND", "WW_STARTED", "WW_FULL", "WW_NAME", "WW_COUNT", "IMP_NOT_FOUND", "IMP_STARTED", "IMP_FULL", "IMP_NAME", "IMP_COUNT", "BUSY", "BET_RECOVERY", "BET_DEVICE", "BET_PSEUDO", "BET_JOIN", "BET_CODE", "LIMIT", "TEAM_LOGIN", "TEAM_PASSWORD", "TEAM_TAKEN", "FORBIDDEN", "ALREADY_ANSWERED", "HORS_LIGNE", "TOO_BIG", "QUOTA"];
       if (known.includes(msg)) throw fail(msg);
       // table ou fonction absente : supabase.sql n'a pas été relancé après une mise à jour du site
       if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || res.status === 404 || /could not find|does not exist/i.test(msg)) {
@@ -1305,6 +1305,15 @@
     async soireeDepotEtat(id) { return rpc("soiree_depot_etat", { p_id: id, p_dev: device() }); },
     async soireeDepotAnnuler(id) { return rpc("soiree_depot_annuler", { p_id: id, p_dev: device() }); },
     async cinemaRemote(code, cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_remote", { p_code: code, p_cmd: cmd, p_arg: arg || "" }); },
+    /* ---------- 🎮 Salons de jeu (js/salon.js) ---------- */
+    async roomCreate(kind, name, max) { return rpc("room_create", { p_device: device(), p_kind: kind, p_name: name, p_max: max }); },
+    async roomJoin(code, name) { return rpc("room_join", { p_code: code, p_device: device(), p_name: name }); },
+    async roomGet(code, ver) { return rpc("room_get", { p_code: code, p_device: device(), p_ver: ver }); },
+    async roomRead(code, keys) { return rpc("room_read", { p_code: code, p_device: device(), p_keys: keys }); },
+    async roomPut(code, k, data) { return rpc("room_put", { p_code: code, p_device: device(), p_k: k, p_data: data }); },
+    async roomMove(code, ver, state, o) { return rpc("room_move", { p_code: code, p_device: device(), p_ver: ver, p_state: state, p_status: o.status, p_turn: o.turn, p_priv: o.priv || null, p_phase: o.phase !== false, p_clear: Boolean(o.clear) }); },
+    async roomLeave(code, seat) { return rpc("room_leave", { p_code: code, p_device: device(), p_seat: seat }); },
+    async roomMine() { if (!REMOTE) return []; return rpc("room_mine", { p_device: device() }); },
     async cinemaRemoteState(code, id) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_remote_state", { p_code: code, p_id: id || null }); },
     async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },
     supabaseInfo() { return REMOTE ? { url: BASE, anonKey: cfg.supabaseAnonKey } : null; },

@@ -21,6 +21,11 @@
   const ONLINE = [
     ["🕵️", "L'Imposteur", "The Impostor", "Tout le monde a le même mot… sauf l'imposteur. Classique, Undercover, Mr White, Questions, Chaos. Partie en ligne avec un code.",
       "Everyone has the same word… except the impostor. Classic, Undercover, Mr White, Questions, Chaos. Online game with a code.", "3-20", "#/imposteur", "#ff5a1f", "party words", true],
+    ["🎨", "Dessin téléphone", "Drawing telephone", "Phrase, dessin, phrase, dessin… et on découvre le massacre à la fin.", "Sentence, drawing, sentence, drawing… then enjoy the disaster at the end.", "3-12", "#/salon/telephone", "#ff6fb1", "party", true],
+    ["🔤", "Petit bac", "Categories", "Une lettre, des catégories, et le premier qui crie STOP !", "One letter, several categories, and the first to shout STOP!", "2-12", "#/salon/bac", "#2f8df5", "words", true],
+    ["📱", "Tous les jeux en ligne", "All online games", "4 à la suite, morpion géant, échecs, bataille navale, Arc-en-ciel, killer, soirée enquête…", "Four in a row, ultimate tic-tac-toe, chess, battleships, Rainbow, assassin, mystery party…", "2-30", "#/salon", "#33c26b", "party", true],
+    ["🍔", "Burger Quiz", "Burger Quiz", "Ketchup contre Mayo : le grand quiz sur l'écran, les buzzers sur les téléphones, et le Burger de la mort.", "Ketchup versus Mayo: the big quiz on the screen, buzzers on your phones. In French.", "4+",
+      "https://jk-asfc.github.io/burger-quiz/", "#ffc93c", "party teams", true],
     ["🃏", "Loup Garou : cartes & voix", "Werewolf: cards & voice", "Chacun tire sa carte sur son téléphone, puis une voix mène la nuit et le jour.",
       "Everyone draws their card on their phone, then a voice runs the night and the day.", "4-30", "#/loup-garou", "#8b5cf6", "party"],
     ["🐺", "Loup Garou : l'appli", "Werewolf: the app", "L'appli complète du Loup-Garou, avec tous les rôles.", "The full Werewolf app, with every role.", "6+",
