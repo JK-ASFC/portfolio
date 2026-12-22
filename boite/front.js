@@ -1,12 +1,28 @@
 /* Repris d'AniGame (github.com/JK-ASFC/anigame), adapté à LEONE. Inclinaison : incline.js. */
 const C = window.CONTENUS;
-const THEMES = { ...C.mots, "🎭 Mimes & actions": C.actions };
+const TOUT = "🎲 Tout mélangé", simple = s => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
+const sansDoublon = l => { const vu = new Set(); return l.filter(m => { const k = simple(m); if (!k || vu.has(k)) return false; vu.add(k); return true; }); };
+const THEMES = { [TOUT]: [] };
+{ const base = { ...C.mots, "🎭 Mimes & actions": C.actions }; for (const t of new Set([...Object.keys(base), ...Object.keys(FRONT_MOTS)])) THEMES[t] = sansDoublon([...(base[t] || []), ...(FRONT_MOTS[t] || "").split("|").filter(Boolean)]); THEMES[TOUT] = sansDoublon(Object.values(THEMES).flat()); }
 const SENS = { "Petit geste": 24, "Normal": 34, "Grand geste": 48 }, CLE = "leone.boite.front";
 let cfg = { theme: Object.keys(THEMES)[0], duree: 60, inverse: false, sens: "Normal", mode: "Pencher" };
 try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(CLE) || "{}") }; } catch (e) { }
 if (!THEMES[cfg.theme]) cfg.theme = Object.keys(THEMES)[0]; if (!SENS[cfg.sens]) cfg.sens = "Normal";
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(cfg)); } catch (e) { } };
 let capteur = false, suivi = null, repos = 0;
+
+/* Mots déjà passés, gardés sur ce téléphone : un mot ne revient que lorsque tout son thème est passé */
+const CLE_VUS = CLE + ".vus"; let vus = new Set();
+try { vus = new Set(JSON.parse(localStorage.getItem(CLE_VUS) || "[]")); } catch (e) { }
+const nouveaux = t => THEMES[t].filter(m => !vus.has(simple(m)));
+const compte = t => { const n = THEMES[t].length, r = nouveaux(t).length; return `${n} mots dans ce thème · ${r === n ? "tous nouveaux" : r + " pas encore passés"}`; };
+function piocher(t) {
+  let dernier = "";
+  return () => {
+    let l = nouveaux(t); if (!l.length) { THEMES[t].forEach(m => vus.delete(simple(m))); l = THEMES[t].filter(m => m !== dernier); }
+    dernier = Tel.hasard(l); vus.add(simple(dernier)); try { localStorage.setItem(CLE_VUS, JSON.stringify([...vus])); } catch (e) { } return dernier;
+  };
+}
 
 const PANNE = {
   refus: "L'accès au mouvement est refusé. On joue en touchant l'écran. Pour pencher : ferme l'onglet, rouvre le jeu et choisis « Autoriser ».",
@@ -18,7 +34,7 @@ function accueil() {
   Tel.ecran(`
     <div class="carte vive"><h2>🤳 Sur le front</h2><p>Mets le téléphone sur ton front, écran vers les autres. Ton équipe te fait deviner le mot affiché, sans le dire !</p>
     <p><b>Penche vers le sol</b> = trouvé ✅ · <b>Penche vers le plafond</b> = je passe ⏭️<br>Puis reviens droit : le mot suivant s'affiche.</p></div>
-    <div class="champ"><span>🗂️ Thème</span>${Tel.puces("themes", Object.keys(THEMES), cfg.theme)}</div>
+    <div class="champ"><span>🗂️ Thème</span>${Tel.puces("themes", Object.keys(THEMES), cfg.theme)}<p class="doux" id="nb">${compte(cfg.theme)}</p></div>
     <div class="champ"><span>⏱️ Durée</span>${Tel.puces("duree", ["45 s", "60 s", "90 s", "120 s"], cfg.duree + " s")}</div>
     <div class="champ"><span>🎮 Pour répondre</span>${Tel.puces("mode", ["Pencher", "Toucher"], cfg.mode)}</div>
     <div id="opt" ${cfg.mode === "Toucher" ? "hidden" : ""}>
@@ -26,7 +42,7 @@ function accueil() {
       <label class="puce" style="display:flex;gap:.6rem;align-items:center;margin-bottom:.8rem"><input type="checkbox" id="inv" ${cfg.inverse ? "checked" : ""}> Inverser (vers le plafond = trouvé)</label>
       <button class="b gris" id="essai" style="width:100%">🧪 Essayer l'inclinaison</button></div>
     <button class="b xl" id="go">C'est parti !</button>`);
-  Tel.lierPuces("themes", v => { cfg.theme = v; garder(); });
+  Tel.lierPuces("themes", v => { cfg.theme = v; garder(); Tel.$("#nb").textContent = compte(v); });
   Tel.lierPuces("duree", v => { cfg.duree = parseInt(v); garder(); });
   Tel.lierPuces("sens", v => { cfg.sens = v; garder(); });
   Tel.lierPuces("mode", v => { cfg.mode = v; garder(); Tel.$("#opt").hidden = v === "Toucher"; });
@@ -68,7 +84,7 @@ function essai() {
 }
 
 function jouer() {
-  const suivant = Tel.pioche(THEMES[cfg.theme]);
+  const suivant = piocher(cfg.theme);
   const res = []; let mot = suivant(), fini = false, attente = false;
   const s = scene(`<span class="fr-t" id="t">${cfg.duree}</span><span class="fr-s" id="sc">✅ 0</span><div class="fr-mot" id="mot">${Tel.esc(mot)}</div>${capteur ? "" : `<div class="fr-deux"><button class="b xl gris" id="pas">⏭️ Passer</button><button class="b xl ok" id="ok">✅ Trouvé</button></div>`}`);
   const elMot = Tel.$("#mot");

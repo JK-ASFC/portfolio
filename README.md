@@ -121,7 +121,7 @@ Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
 
-**Sur le front** (`boite/front.js`) : l'inclinaison est lue par `boite/incline.js`, qui corrige le sens inversé entre iPhone et Android et mesure la position de repos avant chaque manche.
+**Sur le front** (`boite/front.js`) : plus de 3 000 mots en 18 thèmes (`boite/front-mots.js`, en plus de `contenus.js`) ; les mots déjà passés sont retenus sur le téléphone et ne reviennent qu'une fois le thème épuisé. l'inclinaison est lue par `boite/incline.js`, qui corrige le sens inversé entre iPhone et Android et mesure la position de repos avant chaque manche.
 
 Les cartes, flottes et cibles ne sont envoyées qu'à leur joueur. En revanche la pioche d'Arc-en-ciel et la solution de l'enquête passent par l'état commun : quelqu'un qui fouille les outils du navigateur peut les lire. Un salon s'efface tout seul après 2 jours (14 pour les duels, 21 pour le killer, 45 pour les échecs).
 
