@@ -19,8 +19,8 @@
       stSave: "Enregistrer", stSaved: "Pas enregistrés ✓", stMine: "Ma semaine : {x} pas", stTop: "🏅 Top 10 de la semaine", stLast: "Semaine dernière : {x} pas",
       stKm: "≈ {x} km parcourus ensemble",
       luT: "📚 Ludothèque", luLead: "Les jeux de société de la résidence. Demande à la personne indiquée pour en emprunter un.", luPlayers: "Joueurs", luAll: "Tous",
-      luNone: "La liste est vide pour l'instant.", luAdm: "⚙️ Organisateurs : modifier la liste",
-      luHint: "Une ligne par jeu : emoji | nom | joueurs (ex. 2-6) | durée (ex. 30 min) | où / chez qui (pseudo, jamais d'appartement)", save: "Enregistrer", ok: "Enregistré ✓"
+      luRule: "Règle", luNone: "La liste est vide pour l'instant.", luAdm: "⚙️ Organisateurs : modifier la liste",
+      luHint: "Le plus simple : ouvre un jeu dans Règles de jeux et touche « On l'a à la résidence ». Ou à la main, une ligne par jeu : emoji | nom | joueurs (ex. 2-6) | durée (ex. 30 min) | où / chez qui (pseudo, jamais d'appartement)", save: "Enregistrer", ok: "Enregistré ✓"
     },
     en: {
       title: "League & challenges", lead: "Residence rankings, step challenge and board games.",
@@ -34,8 +34,8 @@
       stSave: "Save", stSaved: "Steps saved ✓", stMine: "My week: {x} steps", stTop: "🏅 This week's top 10", stLast: "Last week: {x} steps",
       stKm: "≈ {x} km walked together",
       luT: "📚 Game library", luLead: "The residence's board games. Ask the person listed to borrow one.", luPlayers: "Players", luAll: "All",
-      luNone: "The list is empty for now.", luAdm: "⚙️ Organisers: edit the list",
-      luHint: "One line per game: emoji | name | players (e.g. 2-6) | length (e.g. 30 min) | where / who has it (nickname, never a flat number)", save: "Save", ok: "Saved ✓"
+      luRule: "Rules", luNone: "The list is empty for now.", luAdm: "⚙️ Organisers: edit the list",
+      luHint: "Easiest: open a game in Game rules and tap “We have it at the residence”. Or by hand, one line per game: emoji | name | players (e.g. 2-6) | length (e.g. 30 min) | where / who has it (nickname, never a flat number)", save: "Save", ok: "Saved ✓"
     }
   };
   const T = (c) => TX[isFr(c) ? "fr" : "en"];
@@ -100,11 +100,11 @@
   async function viewLudo(c, admin) {
     const t = T(c), e = c.esc, rows = (await Store.getSetting("ludo", [])) || [];
     const fits = (r) => { if (!luN) return true; const m = String(r[2] || "").match(/(\d+)\s*[-–à]\s*(\d+)/); const one = String(r[2] || "").match(/(\d+)/); return m ? luN >= +m[1] && luN <= +m[2] : one ? luN >= +one[1] : true; };
-    const shown = rows.filter(fits);
+    const shown = rows.filter(fits), rule = window.LEONE_REGLES ? await LEONE_REGLES.links(shown.map((r) => r[1])).catch(() => []) : [];
     return `<div class="panel"><h2>${e(t.luT)}</h2><p>${e(t.luLead)}</p>
       <div class="filters"><span class="card-meta">👥 ${e(t.luPlayers)} :</span>${[0, 2, 3, 4, 5, 6, 8].map((n) => `<button class="chip ${luN === n ? "is-active" : ""}" data-lun="${n}">${n ? n : e(t.luAll)}</button>`).join("")}</div>
-      ${shown.length ? `<ul class="vv-list">${shown.map((r) => `<li><span aria-hidden="true">${e(r[0] || "🎲")}</span><div><strong>${e(r[1])}</strong>
-        <p>${r[2] ? `👥 ${e(r[2])}` : ""}${r[3] ? ` · ⏱️ ${e(r[3])}` : ""}${r[4] ? ` · 📍 ${e(r[4])}` : ""}</p></div></li>`).join("")}</ul>` : `<div class="empty">${e(t.luNone)}</div>`}</div>
+      ${shown.length ? `<ul class="vv-list">${shown.map((r, i) => `<li><span aria-hidden="true">${e(r[0] || "🎲")}</span><div><strong>${e(r[1])}</strong>
+        <p>${r[2] ? `👥 ${e(r[2])}` : ""}${r[3] ? ` · ⏱️ ${e(r[3])}` : ""}${r[4] ? ` · 📍 ${e(r[4])}` : ""}</p></div>${rule[i] ? `<a class="btn btn-sm" href="${e(rule[i])}">📖 ${e(t.luRule)}</a>` : ""}</li>`).join("")}</ul>` : `<div class="empty">${e(t.luNone)}</div>`}</div>
       ${admin ? `<details class="panel vv-adm"><summary>${e(t.luAdm)}</summary><p class="card-meta">${e(t.luHint)}</p>
         <textarea id="luTxt" rows="10">${e(rows.map((r) => r.join(" | ")).join("\n"))}</textarea><button type="button" class="btn btn-primary" data-lusave>${e(t.save)}</button></details>` : ""}`;
   }

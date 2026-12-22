@@ -26,6 +26,9 @@ window.LEONE_CONFIG = {
   // Lien d'invitation du groupe WhatsApp de la résidence (vide = bouton masqué)
   whatsappUrl: "https://chat.whatsapp.com/FB8d4RgmAab7Ih2u8mNoLA",
 
+  // 📖 Règles de jeux : lues dans AniGame (même adresse jk-asfc.github.io)
+  anigameUrl: "https://jk-asfc.github.io/anigame/",
+
   // 🧺 Laverie : lien de la résidence dans l'appli WASHiN (page Vivre ensemble → Laverie)
   laundryUrl: "https://washin.app/l/wD5XEQMutbLcgWB4",
 

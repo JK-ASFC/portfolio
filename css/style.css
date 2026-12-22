@@ -2250,3 +2250,19 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   .is-icons .hub-txt small { display: none; }
 }
 @media (max-width: 760px) { [data-view="play"] .page-head, [data-view="vivre"] .page-head { padding-bottom: 20px; } #playRoot, #vvRoot { padding-top: 22px; } }
+
+/* ---------- 📖 Règles de jeux ---------- */
+.rg-tabs { margin-bottom: 14px; } .rg-tabs a { text-decoration: none; color: inherit; } .rg-tabs a.is-active { color: var(--cream); }
+.rg-tools { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr; gap: 10px; }
+.rg-tools input, .rg-tools select { min-width: 0; width: 100%; font: inherit; color: inherit; background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; }
+.rg-bar { align-items: center; margin: 14px 0; }
+.rg-bar .btn { margin-left: auto; }
+.rg-but { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rg-meta { font-weight: 600; }
+.rg-more { text-align: center; }
+.rg-game { max-width: 760px; }
+.rg-game .panel h2 { margin-top: 0; } .rg-game .rg-name { font-size: 1.7rem; overflow-wrap: anywhere; }
+.rg-game li { margin: 0 0 8px; line-height: 1.5; } .rg-game ul, .rg-game ol { margin: 0; padding-left: 22px; }
+.rg-goal { font-size: 1.1rem; font-weight: 600; }
+.rg-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-weight: 700; }
+@media (max-width: 760px) { .rg-tools { grid-template-columns: 1fr 1fr; } .rg-tools input, .rg-tools #rgF { grid-column: 1 / -1; } }

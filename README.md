@@ -23,7 +23,7 @@ Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque pag
 |---|---|
 | 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
 | 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
-| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Boîte à Jeux, Soirée, Chasse au trésor, Jeux de société, Secret Santa (nov.-déc.) · *Se défier* : Paris & pronos, Jeux & classement, Ligue & défis |
+| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Boîte à Jeux, Soirée, Chasse au trésor, Règles de jeux, Secret Santa (nov.-déc.) · *Se défier* : Paris & pronos, Jeux & classement, Ligue & défis |
 | 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
 
 Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
@@ -111,6 +111,12 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
   - **👟 Défi de pas** (`#/pas`) : chacun ajoute ses pas du jour, la résidence avance vers l'objectif de la semaine (réglage `steps_goal`, 500 000 par défaut), top 10 des pseudos.
   - **📚 Ludothèque** (`#/ludo`) : les jeux de société de la résidence (joueurs, durée, où), filtre par nombre de joueurs ; liste modifiée dans la page par un organisateur.
 - Déjà disponibles ailleurs : karaoké, blind test et quiz en direct (🎉 Soirée), tournois et badges (🏆 Jeux), pronos sportifs (🎯 Paris), Undercover (🕵️ L'Imposteur).
+
+### 📖 Règles de jeux (`#/regles`, `js/regles.js`) : relié à AniGame
+- **🎲 Jeux de société** (299 règles à ce jour) et **🎉 Jeux de groupe** (ceux d'AniGame qui conviennent à des adultes ; ni chants, ni contes, ni outils d'animation). Recherche, famille, nombre de joueurs, durée, « Au hasard », lien vers la règle officielle, partage.
+- **Rien n'est recopié** : les fiches sont lues dans [AniGame](https://jk-asfc.github.io/anigame/) (`anigameUrl` dans `js/config.js`, fichiers `data/dist/`). Une règle ajoutée ou corrigée là-bas apparaît ici. Une fiche déjà ouverte reste lisible hors ligne ; si AniGame ne répond pas, un bouton y renvoie.
+- **Lien avec la ludothèque** : un organisateur connecté touche « ➕ On l'a à la résidence » sur une règle ; le jeu porte alors « 📍 À la résidence » et la ludothèque affiche un bouton « 📖 Règle ».
+- La 🔍 recherche du site trouve les règles (« belote »). **🔴 Le buzzer** de la Boîte à Jeux s'ouvre dans AniGame (il utilise sa base).
 
 ### 🕵️ L'Imposteur
 
