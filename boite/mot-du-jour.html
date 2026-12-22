@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Mot du jour · LEONE</title>
+  <meta name="theme-color" content="#14123a">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="tel.css">
+  <style>body { --c: #33c26b; }</style>
+</head>
+<body>
+  <header class="barre">
+    <a href="../index.html#/boite" class="leone"><i aria-hidden="true"></i>Boîte à Jeux</a>
+    <h1>🟩 Mot du jour</h1>
+    <button class="regles" type="button" aria-label="Règles">?</button>
+  </header>
+  <main id="jeu"></main>
+  <dialog id="dlg">
+    <h2>🟩 Règles</h2>
+    <p class="doux">1 joueur</p>
+    <ol><li>Trouve le mot de 5 lettres en 6 essais.</li><li>🟩 bonne lettre à la bonne place, 🟨 lettre présente ailleurs, ⬛ absente.</li><li>Un nouveau mot chaque jour, le même pour toute la résidence.</li><li>Partage ton résultat (sans le mot) sur le groupe !</li></ol>
+    <form method="dialog"><button class="b">Compris !</button></form>
+  </dialog>
+  <script src="tel.js"></script>
+  <script src="page.js"></script>
+  <script src="mot-du-jour.js"></script>
+</body>
+</html>

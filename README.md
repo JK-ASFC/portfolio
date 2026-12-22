@@ -84,6 +84,14 @@ Menu **Plus → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 - **Mini-jeux sur un seul téléphone** (dossier `boite/`) : Sur le front, La bombe à mots, 5 secondes chrono, Tu préfères…, Qui pourrait le plus…, La roue des défis, Dessin express, Synchro, Mots interdits, Mime express, Devinettes, Vrai ou faux, Défis rigolos, Je n'ai jamais…, Débats express, Dis-le avec émotion, L'histoire à mots imposés, Le plus proche gagne, Qui suis-je ?, Le doigt du destin, Réflexes, Code secret. Recherche et filtres (Ambiance, Mots, Équipes, Rapides).
 - Les mini-jeux viennent d'[AniGame](https://github.com/JK-ASFC/anigame) : mêmes règles, aux couleurs de LEONE, contenus adaptés à la résidence (`boite/contenus.js`, `boite/cartes-contenus.js`). Ils sont en français.
 
+### ✨ Nouveaux mini-jeux et 🏓 Ligue & défis
+- **Mini-jeux sur un seul téléphone** (dossier `boite/`) : ⏳ **Time's Up** (3 manches avec les mêmes cartes), 🎱 **Bingo de soirée** (l'animateur tire et annonce à voix haute, chacun coche sa grille unique), 🟩 **Mot du jour** (5 lettres, 6 essais, le même mot pour toute la résidence, résultat à partager sans le mot), 🎯 **Roue de la soirée** (tes propres choix : prénoms, corvées, gages, « on mange quoi ? »), 💬 **Qui a dit ça ?** (citations célèbres), 🔓 **Escape game : la salle ciné** (6 énigmes, 30 min, indices).
+- **🏓 Ligue & défis** (`#/ligue`, `js/ligue.js`, menu Jeux) :
+  - **Classements Elo** : ping-pong, baby-foot, billard, Mario Kart, FIFA, Smash, échecs, fléchettes. N'importe qui enregistre un match (pseudos), le classement se calcule tout seul (départ 1000). L'auteur peut annuler pendant 1 h, les organisateurs retirent tout.
+  - **👟 Défi de pas** (`#/pas`) : chacun ajoute ses pas du jour, la résidence avance vers l'objectif de la semaine (réglage `steps_goal`, 500 000 par défaut), top 10 des pseudos.
+  - **📚 Ludothèque** (`#/ludo`) : les jeux de société de la résidence (joueurs, durée, où), filtre par nombre de joueurs ; liste modifiée dans la page par un organisateur.
+- Déjà disponibles ailleurs : karaoké, blind test et quiz en direct (🎉 Soirée), tournois et badges (🏆 Jeux), pronos sportifs (🎯 Paris), Undercover (🕵️ L'Imposteur).
+
 ### 🕵️ L'Imposteur
 
 Tout le monde reçoit le même mot secret… sauf l'imposteur. Chacun donne un indice, on débat, on vote.
@@ -333,7 +341,7 @@ Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui 
 - **🗺️ Où est quoi ?** (`#/plan`) et **🆘 Urgences** (`#/urgences`) : numéros d'urgence français (112, 15, 18, 17, 114, 3114, 3919, 115, centre antipoison) à toucher pour appeler, bons réflexes (incendie, fuite d'eau, coupure, ascenseur, malaise, porte claquée) et lien vers le support Colonies. Les lieux de la résidence et ses contacts se modifient **directement dans la page** par un organisateur connecté (une ligne par élément : `emoji | nom | détail FR | détail EN`) ; jamais de numéro d'appartement.
 - Raccourcis vers les annonces d'entraide : talents, mercis, trajets & courses, anti-gaspi, révisions, sorties, bons plans.
 
-Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist).
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`).
 
 ## 🔍 Recherche globale
 

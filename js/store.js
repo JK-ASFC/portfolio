@@ -1469,6 +1469,36 @@
       await rpc("remove_event_comment", { p_id: id, p_device: device() });
     },
 
+    /* ----- 🏓 Ligue (matchs, Elo calculé côté site) et 👟 défi de pas ----- */
+    async listLeague(game) {
+      if (!REMOTE) { const dev = hashLocal(device()); return local.read("leone.league." + game, []).map((m) => ({ ...m, canUndo: m.device === dev && Date.now() - new Date(m.createdAt) < 36e5 })); }
+      return (await rpc("public_league", { p_game: game, p_device: device() })).map((m) => ({ id: m.id, a: m.player_a, b: m.player_b, result: m.result, score: m.score, createdAt: m.created_at, canUndo: m.can_undo }));
+    },
+    async postLeague(game, a, b, result, score) {
+      if (!REMOTE) {
+        const all = local.read("leone.league." + game, []);
+        all.push({ id: uid(), a: String(a).trim().slice(0, 30), b: String(b).trim().slice(0, 30), result, score: String(score || "").slice(0, 20), device: hashLocal(device()), createdAt: new Date().toISOString() });
+        local.write("leone.league." + game, all); return;
+      }
+      await rpc("post_league_match", { p_device: device(), p_game: game, p_a: a, p_b: b, p_result: result, p_score: score || "" });
+    },
+    async undoLeague(game, id) {
+      if (!REMOTE) { local.write("leone.league." + game, local.read("leone.league." + game, []).filter((m) => m.id !== id)); return; }
+      await rpc("undo_league_match", { p_id: id, p_device: device() });
+    },
+    async steps() {
+      if (!REMOTE) {
+        const all = local.read("leone.steps", {}), today = new Date().toISOString().slice(0, 10);
+        const total = Object.values(all).reduce((n, v) => n + v, 0);
+        return { total, people: total ? 1 : 0, goal: 500000, top: total ? [{ name: "Moi", steps: total }] : [], mineToday: all[today] || 0, mineWeek: total, lastWeek: 0 };
+      }
+      return rpc("public_steps", { p_device: device() });
+    },
+    async postSteps(name, n) {
+      if (!REMOTE) { const all = local.read("leone.steps", {}); all[new Date().toISOString().slice(0, 10)] = n; local.write("leone.steps", all); return; }
+      await rpc("post_steps", { p_device: device(), p_name: name || "", p_steps: n });
+    },
+
     /* ----- Réglages simples lisibles par tous, modifiables par les organisateurs (lieux, contacts…) ----- */
     async getSetting(key, def) {
       if (!/^[a-z_]{2,30}$/.test(key)) return def;

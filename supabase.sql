@@ -1140,6 +1140,8 @@ insert into public.settings (key, data) values ('push', '{"vapidPublic": ""}'::j
 insert into public.settings (key, data) values ('places', 'null'::jsonb), ('contacts', '[]'::jsonb) on conflict (key) do nothing;
 -- 🗺️ chasse au trésor (indices chiffrés, voir js/hunt.js)
 insert into public.settings (key, data) values ('hunt', 'null'::jsonb) on conflict (key) do nothing;
+-- 📚 ludothèque et 👟 objectif hebdo du défi de pas (modifiables par les organisateurs)
+insert into public.settings (key, data) values ('ludo', '[]'::jsonb), ('steps_goal', '500000'::jsonb) on conflict (key) do nothing;
 
 -- NB : Supabase interdit les UPDATE / DELETE sans clause WHERE (extension « safeupdate »),
 -- même dans les fonctions : chaque mise à jour ci-dessous a donc toujours un WHERE.
@@ -5773,6 +5775,122 @@ do $$
 declare f text;
 begin
   foreach f in array array['public_event_comments(text, text)', 'post_event_comment(text, text, text, text)', 'remove_event_comment(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+
+-- =============================================================
+-- 🏓 Ligue de la résidence : matchs ping-pong, baby-foot, Mario Kart… (classement Elo calculé sur le site)
+-- Pseudos seulement. 10 matchs par heure et par appareil ; l'auteur peut annuler son match pendant 1 h.
+-- =============================================================
+create table if not exists public.league_matches (
+  id          uuid primary key default gen_random_uuid(),
+  game        text not null check (game in ('pingpong', 'babyfoot', 'billard', 'mariokart', 'fifa', 'echecs', 'flechettes', 'smash')),
+  player_a    text not null check (length(player_a) between 1 and 30),
+  player_b    text not null check (length(player_b) between 1 and 30),
+  result      text not null check (result in ('a', 'b', 'draw')),
+  score       text not null default '' check (length(score) <= 20),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists league_matches_game_idx on public.league_matches(game, created_at);
+alter table public.league_matches enable row level security;
+revoke all on public.league_matches from anon;
+drop policy if exists "league admin" on public.league_matches;
+create policy "league admin" on public.league_matches for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.public_league(p_game text, p_device text default null)
+returns table (id uuid, player_a text, player_b text, result text, score text, created_at timestamptz, can_undo boolean)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.player_a, m.player_b, m.result, m.score, m.created_at,
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and m.device_hash = public.leone_hash(p_device) and m.created_at > now() - interval '1 hour')
+  from league_matches m where m.game = p_game and m.created_at > now() - interval '400 days' order by m.created_at limit 2000;
+$$;
+
+create or replace function public.post_league_match(p_device text, p_game text, p_a text, p_b text, p_result text, p_score text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare dev text; ip text; rid uuid;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  p_a := left(trim(regexp_replace(coalesce(p_a, ''), '[[:space:]]+', ' ', 'g')), 30);
+  p_b := left(trim(regexp_replace(coalesce(p_b, ''), '[[:space:]]+', ' ', 'g')), 30);
+  if p_a = '' or p_b = '' or lower(p_a) = lower(p_b) or p_result not in ('a', 'b', 'draw')
+     or p_game not in ('pingpong', 'babyfoot', 'billard', 'mariokart', 'fifa', 'echecs', 'flechettes', 'smash') then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from league_matches where device_hash = dev and created_at > now() - interval '1 hour') >= 10 then raise exception 'RATE_LIMIT'; end if;
+  ip := public.leone_client_ip_hash();
+  if ip is not null and (select count(*) from league_matches where ip_hash = ip and created_at > now() - interval '1 hour') >= 30 then raise exception 'RATE_LIMIT'; end if;
+  insert into league_matches (game, player_a, player_b, result, score, device_hash, ip_hash)
+  values (p_game, p_a, p_b, p_result, left(trim(coalesce(p_score, '')), 20), dev, ip) returning id into rid;
+  return jsonb_build_object('id', rid);
+end;
+$$;
+
+create or replace function public.undo_league_match(p_id uuid, p_device text)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  delete from league_matches where id = p_id and ((device_hash = public.leone_hash(p_device) and created_at > now() - interval '1 hour') or public.is_admin());
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end;
+$$;
+
+-- =============================================================
+-- 👟 Défi de pas de la résidence : chacun ajoute ses pas du jour (un total par appareil et par jour, 0 à 60 000).
+-- Le site affiche le total de la semaine, l'objectif commun (réglage steps_goal) et le top 10 des pseudos.
+-- =============================================================
+create table if not exists public.steps_log (
+  day         date not null,
+  device_hash text not null,
+  name        text not null default '' check (length(name) <= 30),
+  steps       int  not null check (steps between 0 and 60000),
+  updated_at  timestamptz not null default now(),
+  primary key (day, device_hash)
+);
+alter table public.steps_log enable row level security;
+revoke all on public.steps_log from anon;
+drop policy if exists "steps admin" on public.steps_log;
+create policy "steps admin" on public.steps_log for all using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.post_steps(p_device text, p_name text, p_steps int)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_steps is null or p_steps not between 0 and 60000 then raise exception 'INVALID'; end if;
+  insert into steps_log (day, device_hash, name, steps) values (d, public.leone_hash(p_device), left(trim(coalesce(p_name, '')), 30), p_steps)
+  on conflict (day, device_hash) do update set steps = excluded.steps, name = excluded.name, updated_at = now();
+  delete from steps_log where day < d - 400;
+  return jsonb_build_object('day', d, 'steps', p_steps);
+end;
+$$;
+
+create or replace function public.public_steps(p_device text default null)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with w as (select date_trunc('week', (now() at time zone 'Europe/Paris'))::date as mon),
+  cur as (select s.* from steps_log s, w where s.day >= w.mon),
+  me as (select public.leone_hash(p_device) as h where coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$')
+  select jsonb_build_object(
+    'week', (select mon from w),
+    'total', coalesce((select sum(steps) from cur), 0),
+    'people', (select count(distinct device_hash) from cur),
+    'goal', coalesce((select (data #>> '{}')::bigint from settings where key = 'steps_goal'), 500000),
+    'top', coalesce((select jsonb_agg(x order by (x->>'steps')::bigint desc) from (
+        select jsonb_build_object('name', coalesce(nullif(max(name), ''), 'Anonyme'), 'steps', sum(steps)) as x
+        from cur group by device_hash order by sum(steps) desc limit 10) t), '[]'::jsonb),
+    'mineToday', coalesce((select steps from steps_log, me where device_hash = me.h and day = (now() at time zone 'Europe/Paris')::date), 0),
+    'mineWeek', coalesce((select sum(steps) from cur, me where device_hash = me.h), 0),
+    'lastWeek', coalesce((select sum(steps) from steps_log, w where day >= w.mon - 7 and day < w.mon), 0));
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_league(text, text)', 'post_league_match(text, text, text, text, text, text)', 'undo_league_match(uuid, text)',
+                           'post_steps(text, text, int)', 'public_steps(text)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
