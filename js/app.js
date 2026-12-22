@@ -1354,6 +1354,7 @@
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
     const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville", "play", "regles", "salon", "defis", "table", "terrain", "concours", "langues", "histoire", "ecran"].includes(parts[0]) ? parts[0] : "home";
+    document.body.classList.toggle("is-screen", v === "salon" && parts[2] === "ecran"); // jeu en plein écran (projecteur)
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(v === "report" ? "other" : v === "vivre" && parts[1] === "laverie" ? "laundry" : v === "ecran" ? "dessin" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
@@ -1403,7 +1404,7 @@
       if (v === "langues") await LEONE_VOISINS.render(ctx, parts[1]);
       if (v === "histoire") LEONE_VOISINS.history(ctx);
       if (v === "ecran") await LEONE_ECRAN.render(ctx, parts[1]);
-      if (v === "salon") await LEONE_SALON.render(ctx, parts[1]);
+      if (v === "salon") await LEONE_SALON.render(ctx, parts[1], parts[2]);
       if (v === "regles") await LEONE_REGLES.render(ctx, parts[1]);
       if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
       if (v === "hunt") await LEONE_HUNT.render(ctx, parts[1]);

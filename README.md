@@ -117,7 +117,7 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
 
 - `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (130 phrases dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.
-- `js/salon-rire.js` : Essaye de ne pas rire. Chacun colle ses liens TikTok, Instagram ou YouTube, l'appareil de l'hôte (relié au projecteur) les affiche avec le lecteur officiel de chaque site ; un lien court impossible à lire s'ouvre dans un onglet.
+- `js/salon-rire.js` : Essaye de ne pas rire. Chacun colle ses liens TikTok, Instagram ou YouTube, l'appareil de l'hôte (relié au projecteur) les affiche avec le lecteur officiel de chaque site ; un lien court impossible à lire s'ouvre dans un onglet. Page projetée : `#/salon/CODE/ecran`, envoyée au projecteur par la régie (`room_projector`) ou ouverte dans une fenêtre. Les liens courts « Partager » sont résolus par la base (`video_link`, extension `http`).
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
 

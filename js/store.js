@@ -1329,6 +1329,8 @@
     async drawingSend(name, data) { return rpc("drawing_send", { p_device: device(), p_name: name || "", p_data: data }); },
     async drawings(all) { if (!REMOTE) return []; return rpc("drawings_list", { p_all: Boolean(all) }, Boolean(all)); },
     async drawingSet(id, ok) { return rpc("drawing_set", { p_id: id, p_ok: Boolean(ok) }, true); },
+    async roomProjector(code, remote, cmd) { return rpc("room_projector", { p_code: code, p_device: device(), p_remote: remote || "", p_cmd: cmd }, await this.isFullAdmin()); },
+    async videoLink(url) { return rpc("video_link", { p_url: url }); },
     async roomMine() { if (!REMOTE) return []; return rpc("room_mine", { p_device: device() }); },
     async cinemaRemoteState(code, id) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_remote_state", { p_code: code, p_id: id || null }); },
     async cinemaCommand(cmd, arg) { if (!REMOTE) throw fail("WW_ONLINE"); return rpc("cinema_command", { p_cmd: cmd, p_arg: arg || "" }, true); },

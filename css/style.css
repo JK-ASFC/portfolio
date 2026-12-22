@@ -2364,3 +2364,30 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .cine-sugg-item[hidden] { display: none; }
 .cine-sugg-item.is-picked { outline: 4px solid var(--orange); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .mic.is-on { animation: none; } }
+
+/* 📽️ salon projeté (#/salon/ABCD/ecran) : plus de menus, tout en grand */
+.is-screen { overflow: hidden; }
+.is-screen .topbar, .is-screen .nav, .is-screen .footer, .is-screen .page-head, .is-screen .xmas-snow, .is-screen #demoBanner { display: none !important; }
+.is-screen .view[data-view="salon"], .is-screen #slRoot { padding: 0; margin: 0; max-width: none; border: 0; min-height: 0; }
+.sc { position: fixed; inset: 0; z-index: 50; background: var(--cream); overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 2.5vh; text-align: center; padding: 2vh 3vw; font-size: clamp(18px, 2.6vh, 34px); box-sizing: border-box; }
+.sc h1 { font-size: clamp(30px, 7vh, 90px); margin: 0; overflow-wrap: anywhere; }
+.sc p { margin: 0; }
+.sc h2 { font-size: 5vh; margin: 0; }
+.sc .sl-say { font-size: 4vh; }
+.sc .vv-list { width: min(900px, 90vw); }
+.sc .chip, .sc .sl-players li { font-size: 2.6vh; }
+.sc-j { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4vw; }
+.sc-j strong { font-size: clamp(60px, 16vh, 190px); letter-spacing: .12em; line-height: 1.1; }
+.sc .sl-qr svg { width: 38vh; height: 38vh; }
+.sc .sl-players { justify-content: center; }
+.sc:has(.sc-v) { padding: 0; gap: 0; justify-content: flex-start; }
+.sc-v { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; background: #000; }
+.sc-v .ri-v { margin: 0; border-radius: 0; height: 100%; max-width: none; }
+.sc-v .ri-v.is-y { width: 100%; aspect-ratio: auto; }
+.sc-v .ri-v:not(.is-y) { height: 100%; max-width: none; width: min(100vw, 52vh); }
+.sc-v .ri-v.is-i { background: #fff; }
+.sc-v .ri-o { color: #fff; font-size: 4vh; }
+.sc-b { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 2vw; padding: 1.2vh 2vw; background: var(--paper); }
+.sc-b .filters { margin: 0; flex-wrap: wrap; }
+.sc-son { position: fixed; left: 50%; bottom: 11vh; transform: translateX(-50%); z-index: 60; font-size: 1.2rem; }
+.ri-p { text-align: left; margin: 14px 0; }

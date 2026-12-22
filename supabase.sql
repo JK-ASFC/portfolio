@@ -6299,7 +6299,8 @@ begin
   select seat into s from room_players where code = g.code and device_hash = p_dev;
   if s is not null then return s; end if;
   if length(nm) not between 1 and 24 or public.leone_name_key(nm) = '' then raise exception 'INVALID'; end if;
-  if g.status <> 'lobby' then raise exception 'ROOM_STARTED'; end if;
+  -- un écran (projecteur) peut se brancher en cours de partie sur « Essaye de ne pas rire »
+  if g.status <> 'lobby' and not (g.kind = 'rire' and nm ~ '^Écran( [2-4])?$') then raise exception 'ROOM_STARTED'; end if;
   if (select count(*) from room_players where code = g.code) >= g.max_seats then raise exception 'ROOM_FULL'; end if;
   if exists (select 1 from room_players where code = g.code and name_key = public.leone_name_key(nm)) then raise exception 'ROOM_NAME'; end if;
   select coalesce(max(seat) + 1, 0) into s from room_players where code = g.code;
@@ -6427,12 +6428,55 @@ language sql stable security definer set search_path = public as $$
   from room_players p join rooms r on r.code = p.code
   where coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and p.device_hash = public.leone_hash(p_device) and r.expires_at > now() and (r.status <> 'over' or r.phase_at > now() - interval '1 day');
 $$;
+-- 📽️ affiche la partie sur le projecteur : l'hôte du salon, avec le code à 6 chiffres du projecteur (inutile pour un organisateur)
+-- p_cmd : open (ouvre l'écran du jeu, adresse fixe), ok (touche OK), volup, voldown
+create or replace function public.room_projector(p_code text, p_device text, p_remote text, p_cmd text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare g rooms; err text;
+begin
+  select * into g from rooms where code = upper(trim(coalesce(p_code, ''))) and expires_at > now();
+  if g.code is null or g.kind <> 'rire' or coalesce(p_device, '') !~ '^[0-9a-f]{32,128}$' or g.host_hash <> public.leone_hash(p_device) then raise exception 'ROOM_NOT_FOUND'; end if;
+  if p_cmd is null or p_cmd not in ('open', 'ok', 'volup', 'voldown') then raise exception 'INVALID'; end if;
+  if not public.is_admin() then
+    err := public.cinema_remote_check(p_remote);
+    if err <> '' then return jsonb_build_object('error', err); end if;
+  end if;
+  if (select count(*) from cinema_commands where src = 'remote' and created_at > now() - interval '1 minute') >= 40 then return jsonb_build_object('error', 'RATE'); end if;
+  insert into cinema_commands (cmd, arg, src) values (case when p_cmd = 'open' then 'openurl' else p_cmd end,
+    case when p_cmd = 'open' then 'https://jk-asfc.github.io/portfolio/#/salon/' || g.code || '/ecran' else '' end, 'remote');
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 🔗 liens courts « Partager » d'Instagram et de TikTok : la base suit la redirection et ne rend que le numéro de la vidéo
+create table if not exists public.video_links (url text primary key, kind text, vid text, ip_hash text, at timestamptz not null default now());
+alter table public.video_links enable row level security;
+revoke all on public.video_links from anon, authenticated;
+create or replace function public.video_link(p_url text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare u text := trim(coalesce(p_url, '')); iph text := public.leone_client_ip_hash(); v video_links; r record; loc text; m text[];
+begin
+  if length(u) > 200 or u !~ '^https://((www\.)?instagram\.com/share/[A-Za-z0-9_/-]+|(vm|vt)\.tiktok\.com/[A-Za-z0-9_-]+/?|(www\.|m\.)?tiktok\.com/t/[A-Za-z0-9_-]+/?)$' then raise exception 'INVALID'; end if;
+  delete from video_links where at < now() - interval '2 days';
+  select * into v from video_links where url = u and vid is not null;
+  if v.url is not null then return jsonb_build_object('k', v.kind, 'id', v.vid); end if;
+  if (iph is not null and (select count(*) from video_links where ip_hash = iph and at > now() - interval '1 hour') >= 120) or (select count(*) from video_links where at > now() - interval '1 hour') >= 400 then raise exception 'RATE_LIMIT'; end if;
+  begin perform http_set_curlopt('CURLOPT_TIMEOUT', '6'); exception when others then null; end;
+  begin
+    select * into r from http_get(u);
+    select string_agg(h.value, ' ') into loc from unnest(r.headers) h where lower(h.field) = 'location';
+    if u ~ 'instagram' then m := regexp_match(coalesce(loc, ''), '/(?:reels?|p|tv)/([A-Za-z0-9_-]{5,40})'); if m is not null then v.kind := 'i'; v.vid := m[1]; end if;
+    else m := regexp_match(coalesce(loc, ''), '/(?:video|photo|v)/([0-9]{8,25})'); if m is not null then v.kind := 't'; v.vid := m[1]; end if; end if;
+  exception when others then null;
+  end;
+  insert into video_links (url, kind, vid, ip_hash) values (u, v.kind, v.vid, iph) on conflict (url) do update set kind = excluded.kind, vid = excluded.vid, at = now();
+  return case when v.vid is null then '{}'::jsonb else jsonb_build_object('k', v.kind, 'id', v.vid) end;
+end $$;
 revoke all on function public.leone_room_join(text, text, text), public.leone_room_days(text) from public, anon, authenticated;
 do $$
 declare f text;
 begin
   foreach f in array array['room_create(text, text, text, int, jsonb)', 'room_join(text, text, text)', 'room_get(text, text, int)', 'room_read(text, text, text[])',
-    'room_put(text, text, text, jsonb)', 'room_move(text, text, int, jsonb, text, int, jsonb, boolean, boolean)', 'room_leave(text, text, int)', 'room_mine(text)'] loop
+    'room_put(text, text, text, jsonb)', 'room_move(text, text, int, jsonb, text, int, jsonb, boolean, boolean)', 'room_leave(text, text, int)', 'room_mine(text)', 'room_projector(text, text, text, text)', 'video_link(text)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

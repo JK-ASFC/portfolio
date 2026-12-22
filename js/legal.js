@@ -103,7 +103,7 @@
     <h2>4. Propriété intellectuelle</h2>
     <p>Les fiches de films et de séries (affiches, résumés, durées) proviennent de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. Ce site utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
     <p>Si tu utilises le micro 🎤, le son est transformé en texte par le service vocal de ton navigateur (Google, Apple, Microsoft…). LEONE ne reçoit et ne garde aucun enregistrement. La photo du frigo part uniquement vers l'appli que tu choisis toi-même.</p>
-    <p>Le jeu « Essaye de ne pas rire » affiche des vidéos avec les lecteurs officiels de YouTube, TikTok et Instagram. Quand une vidéo est lancée sur ton appareil, ou quand tu colles un lien court TikTok, ces sites reçoivent les mêmes informations que si tu les visitais (adresse IP, cookies éventuels). Les liens déposés s'effacent avec le salon.</p>
+    <p>Le jeu « Essaye de ne pas rire » affiche des vidéos avec les lecteurs officiels de YouTube, TikTok et Instagram. Quand une vidéo est lancée sur ton appareil, ou quand tu colles un lien court TikTok, ces sites reçoivent les mêmes informations que si tu les visitais (adresse IP, cookies éventuels). Les liens déposés s'effacent avec le salon. Un lien court « Partager » est ouvert par notre base pour retrouver la vidéo, puis oublié après 2 jours environ.</p>
     <p>Les photos restent la propriété de leurs auteurs, qui en autorisent l'affichage sur le site et peuvent en demander le retrait à tout moment. Les polices Audiowide, Space Grotesk et Space Mono sont utilisées sous licence SIL Open Font License 1.1.</p>`;
 
   const EN = (c) => `
@@ -187,7 +187,7 @@
     <h2>4. Intellectual property</h2>
     <p>Film and series information (posters, synopses, lengths) comes from <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     <p>If you use the 🎤 microphone, the sound is turned into text by your browser's voice service (Google, Apple, Microsoft…). LEONE never receives or stores the recording. The fridge photo is only sent to the app you choose yourself.</p>
-    <p>The “Try not to laugh” game shows videos in the official YouTube, TikTok and Instagram players. When a video starts on your device, or when you paste a TikTok short link, those sites receive the same information as if you visited them (IP address, possible cookies). The links you add are erased with the room.</p>
+    <p>The “Try not to laugh” game shows videos in the official YouTube, TikTok and Instagram players. When a video starts on your device, or when you paste a TikTok short link, those sites receive the same information as if you visited them (IP address, possible cookies). The links you add are erased with the room. A short “Share” link is opened by our database to find the video, then forgotten after about 2 days.</p>
     <p>Photos remain the property of their authors, who allow them to be displayed on the site and may ask for their removal at any time. The Audiowide, Space Grotesk and Space Mono fonts are used under the SIL Open Font License 1.1.</p>`;
 
   function render(c) {
