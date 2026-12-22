@@ -4475,7 +4475,7 @@ returns void language plpgsql volatile security definer set search_path = public
 declare v_s text := lower(coalesce(p_section, ''));
 begin
   if v_s not in ('home', 'event', 'agenda', 'cinema', 'games', 'bets', 'infos', 'pot', 'inventory', 'gallery', 'ads', 'polls', 'guide', 'santa', 'werewolf', 'search', 'app', 'other', 'total',
-    'play', 'vivre', 'laundry', 'kitchen', 'printer', 'toybox', 'imposter', 'soiree', 'hunt', 'ligue', 'ville', 'regles') then v_s := 'other'; end if;
+    'play', 'vivre', 'laundry', 'kitchen', 'printer', 'toybox', 'imposter', 'soiree', 'hunt', 'ligue', 'ville', 'regles', 'salon', 'defis', 'table', 'terrain', 'concours', 'langues', 'dessin', 'histoire') then v_s := 'other'; end if;
   insert into visits (section, n) values (v_s, 1)
     on conflict (day, section) do update set n = least(visits.n + 1, 100000);
 end $$;
@@ -6234,6 +6234,203 @@ do $$
 declare f text;
 begin
   foreach f in array array['public_room_busy(text)', 'post_room_busy(text, text, text, int, text)', 'remove_room_busy(uuid, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
+
+-- =============================================================
+-- 🎮 SALONS DE JEU (js/salon.js) : un seul moteur pour tous les jeux « chacun son téléphone »
+-- (dessin téléphone, petit bac, puissance 4, morpion géant, échecs, bataille navale, cartes, killer, enquête…).
+-- Les règles sont dans le site ; la base garde l'état, vérifie qui joue (place + tour), évite les écrasements (p_ver)
+-- et ne donne à chacun QUE sa partie privée (main de cartes, flotte, cible, rôle).
+-- =============================================================
+create table if not exists public.rooms (
+  code       text primary key check (code ~ '^[A-Z]{4}$'),
+  kind       text not null check (kind ~ '^[a-z0-9]{2,16}$'),
+  status     text not null default 'lobby' check (status in ('lobby', 'play', 'over')),
+  state      jsonb not null default '{}'::jsonb,
+  turn       int,                       -- place qui doit jouer ; vide = tout le monde
+  ver        int not null default 0,
+  max_seats  int not null default 12 check (max_seats between 2 and 30),
+  host_hash  text not null,
+  ip_hash    text,
+  phase_at   timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '2 days',
+  created_at timestamptz not null default now()
+);
+create table if not exists public.room_players (
+  code        text not null references public.rooms(code) on delete cascade,
+  seat        int not null,
+  name        text not null check (length(name) between 1 and 24),
+  name_key    text not null,
+  device_hash text not null,
+  priv        jsonb,
+  joined_at   timestamptz not null default now(),
+  primary key (code, seat),
+  unique (code, device_hash),
+  unique (code, name_key)
+);
+create table if not exists public.room_entries (
+  code text not null references public.rooms(code) on delete cascade,
+  k    text not null check (k ~ '^[a-z0-9:_-]{1,40}$'),
+  seat int not null,
+  data jsonb not null,
+  primary key (code, k, seat)
+);
+create index if not exists room_players_dev on public.room_players (device_hash);
+alter table public.rooms enable row level security;
+alter table public.room_players enable row level security;
+alter table public.room_entries enable row level security;
+revoke all on public.rooms, public.room_players, public.room_entries from anon, authenticated;
+
+create or replace function public.leone_room_days(p_kind text) returns interval language sql immutable as $$
+  select case when p_kind = 'echecs' then interval '45 days' when p_kind = 'killer' then interval '21 days'
+              when p_kind in ('p4', 'morpion', 'navale') then interval '14 days' else interval '2 days' end;
+$$;
+create or replace function public.leone_room_join(p_code text, p_dev text, p_name text) returns int
+language plpgsql security definer set search_path = public as $$
+declare g rooms; s int; nm text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+begin
+  select * into g from rooms where code = upper(trim(coalesce(p_code, ''))) for update;
+  if g.code is null then raise exception 'ROOM_NOT_FOUND'; end if;
+  select seat into s from room_players where code = g.code and device_hash = p_dev;
+  if s is not null then return s; end if;
+  if length(nm) not between 1 and 24 or public.leone_name_key(nm) = '' then raise exception 'INVALID'; end if;
+  if g.status <> 'lobby' then raise exception 'ROOM_STARTED'; end if;
+  if (select count(*) from room_players where code = g.code) >= g.max_seats then raise exception 'ROOM_FULL'; end if;
+  if exists (select 1 from room_players where code = g.code and name_key = public.leone_name_key(nm)) then raise exception 'ROOM_NAME'; end if;
+  select coalesce(max(seat) + 1, 0) into s from room_players where code = g.code;
+  insert into room_players (code, seat, name, name_key, device_hash) values (g.code, s, nm, public.leone_name_key(nm), p_dev);
+  update rooms set ver = ver + 1 where code = g.code;
+  return s;
+end $$;
+
+-- Erreurs : INVALID, RATE_LIMIT
+create or replace function public.room_create(p_device text, p_kind text, p_name text, p_max int default 12, p_state jsonb default '{}')
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare c text; i int; dev text; iph text := public.leone_client_ip_hash(); alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ';
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or coalesce(p_kind, '') !~ '^[a-z0-9]{2,16}$' or p_max not between 2 and 30
+     or jsonb_typeof(p_state) is distinct from 'object' or length(p_state::text) > 20000 then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  delete from rooms where expires_at < now();
+  if (select count(*) from rooms where host_hash = dev and created_at > now() - interval '1 hour') >= 10
+     or (iph is not null and (select count(*) from rooms where ip_hash = iph and created_at > now() - interval '1 hour') >= 40)
+     or (select count(*) from rooms) >= 2000 then raise exception 'RATE_LIMIT'; end if;
+  loop
+    c := ''; for i in 1..4 loop c := c || substr(alpha, 1 + floor(random() * 23)::int, 1); end loop;
+    exit when not exists (select 1 from rooms where code = c) and not exists (select 1 from imp_games where code = c) and not exists (select 1 from ww_games where code = c);
+  end loop;
+  insert into rooms (code, kind, max_seats, host_hash, ip_hash, state, expires_at) values (c, p_kind, p_max, dev, iph, p_state, now() + public.leone_room_days(p_kind));
+  perform public.leone_room_join(c, dev, p_name);
+  return jsonb_build_object('code', c);
+end $$;
+
+-- Erreurs : INVALID, ROOM_NOT_FOUND, ROOM_STARTED, ROOM_FULL, ROOM_NAME
+create or replace function public.room_join(p_code text, p_device text, p_name text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  return jsonb_build_object('seat', public.leone_room_join(p_code, public.leone_hash(p_device), p_name));
+end $$;
+
+-- état vu par ce téléphone ; réponse minuscule si rien n'a changé depuis p_ver
+create or replace function public.room_get(p_code text, p_device text, p_ver int default -1) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare g rooms; me room_players; dev text;
+begin
+  select * into g from rooms where code = upper(trim(coalesce(p_code, ''))) and expires_at > now();
+  if g.code is null then raise exception 'ROOM_NOT_FOUND'; end if;
+  if g.ver = p_ver then return jsonb_build_object('ver', g.ver, 'same', true); end if;
+  dev := public.leone_hash(coalesce(p_device, ''));
+  select * into me from room_players where code = g.code and device_hash = dev;
+  return jsonb_build_object('code', g.code, 'kind', g.kind, 'status', g.status, 'ver', g.ver, 'turn', g.turn, 'max', g.max_seats,
+    'host', g.host_hash = dev, 'seat', me.seat, 'priv', me.priv,
+    'state', case when me.seat is null and g.status <> 'lobby' then null else g.state end,
+    'age', round(extract(epoch from now() - g.phase_at) * 1000),
+    'players', (select coalesce(jsonb_agg(jsonb_build_object('seat', p.seat, 'name', p.name, 'host', p.device_hash = g.host_hash) order by p.seat), '[]') from room_players p where p.code = g.code),
+    'have', case when me.seat is null then '[]'::jsonb else (select coalesce(jsonb_agg(jsonb_build_array(e.k, e.seat)), '[]') from room_entries e where e.code = g.code) end);
+end $$;
+
+-- contenus déposés par les joueurs (dessins, réponses) : joueurs du salon seulement
+create or replace function public.room_read(p_code text, p_device text, p_keys text[]) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v_code text := upper(trim(coalesce(p_code, '')));
+begin
+  if not exists (select 1 from room_players where code = v_code and device_hash = public.leone_hash(coalesce(p_device, ''))) then raise exception 'ROOM_NOT_FOUND'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('k', e.k, 'seat', e.seat, 'data', e.data)), '[]') from room_entries e where e.code = v_code and e.k = any(p_keys[1:60]));
+end $$;
+
+create or replace function public.room_put(p_code text, p_device text, p_k text, p_data jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare g rooms; s int;
+begin
+  select * into g from rooms where code = upper(trim(coalesce(p_code, ''))) for update;
+  select seat into s from room_players where code = g.code and device_hash = public.leone_hash(coalesce(p_device, ''));
+  if s is null then raise exception 'ROOM_NOT_FOUND'; end if;
+  if coalesce(p_k, '') !~ '^[a-z0-9:_-]{1,40}$' or p_data is null or length(p_data::text) > 60000 then raise exception 'INVALID'; end if;
+  if (select count(*) from room_entries where code = g.code) >= 1200 then raise exception 'RATE_LIMIT'; end if;
+  insert into room_entries (code, k, seat, data) values (g.code, p_k, s, p_data) on conflict (code, k, seat) do update set data = excluded.data;
+  update rooms set ver = ver + 1 where code = g.code;
+  return true;
+end $$;
+
+-- jouer : remplace l'état si personne n'a joué entre-temps. p_priv = { "place": données privées }. p_phase : relance le chrono.
+-- Erreurs : ROOM_NOT_FOUND, ROOM_CONFLICT (relire puis rejouer), ROOM_TURN, INVALID
+create or replace function public.room_move(p_code text, p_device text, p_ver int, p_state jsonb, p_status text default 'play',
+  p_turn int default null, p_priv jsonb default null, p_phase boolean default true, p_clear boolean default false) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare g rooms; s int; dev text := public.leone_hash(coalesce(p_device, ''));
+begin
+  select * into g from rooms where code = upper(trim(coalesce(p_code, ''))) for update;
+  select seat into s from room_players where code = g.code and device_hash = dev;
+  if s is null then raise exception 'ROOM_NOT_FOUND'; end if;
+  if g.ver <> p_ver then raise exception 'ROOM_CONFLICT'; end if;
+  if p_status not in ('lobby', 'play', 'over') or jsonb_typeof(p_state) is distinct from 'object' or length(p_state::text) > 120000
+     or (p_priv is not null and (jsonb_typeof(p_priv) <> 'object' or length(p_priv::text) > 60000)) then raise exception 'INVALID'; end if;
+  if g.status <> 'play' and g.host_hash <> dev then raise exception 'ROOM_TURN'; end if;            -- l'hôte lance et relance
+  if g.status = 'play' and g.turn is not null and g.turn <> s and not (g.host_hash = dev and g.phase_at < now() - interval '45 seconds')
+     then raise exception 'ROOM_TURN'; end if;                                                        -- l'hôte débloque un joueur parti
+  if p_clear then delete from room_entries where code = g.code; end if;
+  if p_priv is not null then update room_players set priv = coalesce(priv, '{}'::jsonb) || (p_priv -> seat::text) where code = g.code and p_priv ? seat::text; end if;
+  update rooms set state = p_state, status = p_status, turn = p_turn, ver = ver + 1, phase_at = case when p_phase then now() else phase_at end,
+    expires_at = now() + public.leone_room_days(kind) where code = g.code returning ver into g.ver;
+  return jsonb_build_object('ver', g.ver);
+end $$;
+
+-- quitter (ou, pour l'hôte, retirer quelqu'un) ; l'hôte qui part ferme le salon
+create or replace function public.room_leave(p_code text, p_device text, p_seat int default null) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare g rooms; s int; dev text := public.leone_hash(coalesce(p_device, ''));
+begin
+  select * into g from rooms where code = upper(trim(coalesce(p_code, ''))) for update;
+  select seat into s from room_players where code = g.code and device_hash = dev;
+  if s is null then return false; end if;
+  if p_seat is not null and p_seat <> s then
+    if g.host_hash <> dev or g.status = 'play' then raise exception 'ROOM_TURN'; end if;
+    delete from room_players where code = g.code and seat = p_seat;
+  elsif g.host_hash = dev then delete from rooms where code = g.code; return true;
+  elsif g.status = 'play' then raise exception 'ROOM_STARTED';
+  else delete from room_players where code = g.code and seat = s; end if;
+  update rooms set ver = ver + 1 where code = g.code;
+  return true;
+end $$;
+
+create or replace function public.room_mine(p_device text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('code', r.code, 'kind', r.kind, 'status', r.status, 'my_turn', r.status = 'play' and r.turn = p.seat,
+      'with', (select coalesce(jsonb_agg(o.name order by o.seat), '[]') from room_players o where o.code = r.code and o.seat <> p.seat), 'at', r.phase_at)
+      order by (r.status = 'play' and r.turn = p.seat) desc nulls last, r.phase_at desc), '[]')
+  from room_players p join rooms r on r.code = p.code
+  where coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and p.device_hash = public.leone_hash(p_device) and r.expires_at > now() and (r.status <> 'over' or r.phase_at > now() - interval '1 day');
+$$;
+revoke all on function public.leone_room_join(text, text, text), public.leone_room_days(text) from public, anon, authenticated;
+do $$
+declare f text;
+begin
+  foreach f in array array['room_create(text, text, text, int, jsonb)', 'room_join(text, text, text)', 'room_get(text, text, int)', 'room_read(text, text, text[])',
+    'room_put(text, text, text, jsonb)', 'room_move(text, text, int, jsonb, text, int, jsonb, boolean, boolean)', 'room_leave(text, text, int)', 'room_mine(text)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

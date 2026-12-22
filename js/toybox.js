@@ -21,6 +21,12 @@
   const ONLINE = [
     ["🕵️", "L'Imposteur", "The Impostor", "Tout le monde a le même mot… sauf l'imposteur. Classique, Undercover, Mr White, Questions, Chaos. Partie en ligne avec un code.",
       "Everyone has the same word… except the impostor. Classic, Undercover, Mr White, Questions, Chaos. Online game with a code.", "3-20", "#/imposteur", "#ff5a1f", "party words", true],
+    ["🎨", "Dessin téléphone", "Drawing telephone", "Phrase, dessin, phrase, dessin… et on découvre le massacre à la fin.", "Sentence, drawing, sentence, drawing… then enjoy the disaster at the end.", "3-12", "#/salon/telephone", "#ff6fb1", "party", true],
+    ["🙋", "Je n'ai jamais", "Never have I ever", "Réponds en secret sur ton téléphone, puis on découvre qui l'a déjà fait.", "Answer in secret on your phone, then find out who has done it.", "2-30", "#/salon/jamais", "#5ccfff", "party", true],
+    ["🔤", "Petit bac", "Categories", "Une lettre, des catégories, et le premier qui crie STOP !", "One letter, several categories, and the first to shout STOP!", "2-12", "#/salon/bac", "#2f8df5", "words", true],
+    ["📱", "Tous les jeux en ligne", "All online games", "4 à la suite, morpion géant, échecs, bataille navale, Arc-en-ciel, killer, soirée enquête…", "Four in a row, ultimate tic-tac-toe, chess, battleships, Rainbow, assassin, mystery party…", "2-30", "#/salon", "#33c26b", "party", true],
+    ["🍔", "Burger Quiz", "Burger Quiz", "Ketchup contre Mayo : le grand quiz sur l'écran, les buzzers sur les téléphones, et le Burger de la mort.", "Ketchup versus Mayo: the big quiz on the screen, buzzers on your phones. In French.", "4+",
+      "https://jk-asfc.github.io/burger-quiz/", "#ffc93c", "party teams", true],
     ["🃏", "Loup Garou : cartes & voix", "Werewolf: cards & voice", "Chacun tire sa carte sur son téléphone, puis une voix mène la nuit et le jour.",
       "Everyone draws their card on their phone, then a voice runs the night and the day.", "4-30", "#/loup-garou", "#8b5cf6", "party"],
     ["🐺", "Loup Garou : l'appli", "Werewolf: the app", "L'appli complète du Loup-Garou, avec tous les rôles.", "The full Werewolf app, with every role.", "6+",
@@ -29,7 +35,7 @@
       "Every phone becomes a buzzer, another one is the host's screen. Opens in AniGame (French).", "2-20", "https://jk-asfc.github.io/anigame/en-ligne/tel/buzzer.html", "#ff4d4d", "party", true]
   ];
   const PHONE = [
-    ["🤳", "Sur le front", "Heads up", "Fais deviner le mot sur ton front", "Get your team to guess the word on your forehead", "4+", "front", "#ffc93c", "words teams"],
+    ["🤳", "Sur le front", "Heads up", "Penche vers le sol : trouvé. Vers le plafond : je passe", "Tilt to the floor: got it. To the ceiling: skip", "4+", "front", "#ffc93c", "words teams"],
     ["💣", "La bombe à mots", "Word bomb", "Le téléphone explose… pas chez toi !", "The phone explodes… hopefully not in your hands!", "3+", "bombe", "#ff8c2b", "words quick"],
     ["⏱️", "5 secondes chrono", "5-second rule", "3 réponses en 5 secondes, sous pression", "3 answers in 5 seconds, under pressure", "2-12", "cinq-secondes", "#33c26b", "words quick"],
     ["🤔", "Tu préfères…", "Would you rather…", "Des dilemmes impossibles à trancher", "Impossible dilemmas", "2+", "tu-preferes", "#2f8df5", "party quick"],
@@ -42,7 +48,7 @@
     ["🧩", "Devinettes & énigmes", "Riddles", "40 devinettes avec la réponse cachée", "40 riddles with hidden answers", "2+", "cartes?jeu=devinettes", "#ffd02b", "words"],
     ["✅", "Vrai ou faux ?", "True or false?", "Des affirmations surprenantes à départager", "Surprising statements to settle", "2+", "cartes?jeu=vrai-faux", "#33c26b", "quick"],
     ["🤪", "Défis rigolos", "Silly dares", "Des défis gentils, on peut toujours passer", "Friendly dares, you can always pass", "3+", "cartes?jeu=defis", "#ff8c2b", "party"],
-    ["🙋", "Je n'ai jamais…", "Never have I ever…", "Pour mieux se connaître entre voisins", "Get to know your neighbours", "4+", "cartes?jeu=je-n-ai-jamais", "#5ccfff", "party"],
+    ["🙋", "Je n'ai jamais…", "Never have I ever…", "Pour mieux se connaître entre voisins", "Get to know your neighbours", "3+", "jamais", "#5ccfff", "party", true],
     ["🎤", "Débats express", "Quick debates", "45 s pour défendre un sujet absurde", "45 s to defend an absurd topic", "4+", "cartes?jeu=debats", "#9a63ff", "party words"],
     ["😱", "Dis-le avec émotion", "Say it with feeling", "Une phrase banale, une émotion à deviner", "A plain sentence, an emotion to guess", "3+", "cartes?jeu=emotions", "#ff5a1f", "party"],
     ["📖", "L'histoire à mots imposés", "Story with set words", "Continue l'histoire avec le mot tiré", "Continue the story with the drawn word", "2+", "cartes?jeu=histoire", "#a6e05a", "words"],
