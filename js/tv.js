@@ -27,7 +27,10 @@
   const THEMES = ["sunset", "tricolore", "ocean", "neon", "forest"];
   const AD_KINDS = {
     lend: ["🔁", "Je prête", "Lending"], give: ["🎁", "Je donne", "Giving away"],
-    seek: ["🔍", "Je cherche", "Looking for"], help: ["🤝", "Coup de main", "Helping hand"]
+    seek: ["🔍", "Je cherche", "Looking for"], help: ["🤝", "Coup de main", "Helping hand"],
+    ride: ["🚗", "Trajet / courses", "Ride / shopping"], parcel: ["📦", "Colis gardé", "Parcel kept"],
+    talent: ["🙌", "Je peux aider", "I can help"], thanks: ["💛", "Merci !", "Thank you!"], food: ["🥕", "Anti-gaspi", "Food to share"],
+    study: ["📚", "Révisions", "Study session"], outing: ["🎟️", "Sortie", "Outing"], deal: ["💸", "Bon plan", "Good deal"]
   };
   // les 20 langues du site
   const GREETINGS = [

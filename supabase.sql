@@ -827,7 +827,7 @@ $$;
 -- =============================================================
 create table if not exists public.classifieds (
   id          uuid primary key default gen_random_uuid(),
-  kind        text not null check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel')),
+  kind        text not null check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal')),
   title       text not null check (length(title) between 3 and 80),
   body        text not null default '' check (length(body) <= 600),
   contact     text not null default '' check (length(contact) <= 80),
@@ -841,10 +841,12 @@ create table if not exists public.classifieds (
 alter table public.classifieds enable row level security;
 -- 🚗 trajets & courses groupées, 📦 colis récupéré pour un voisin, 🔁 prêt d'objets suivi (emprunté par…)
 alter table public.classifieds drop constraint if exists classifieds_kind_check;
-alter table public.classifieds add constraint classifieds_kind_check check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel'));
+alter table public.classifieds add constraint classifieds_kind_check check (kind in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal'));
 alter table public.classifieds add column if not exists when_at timestamptz;
 alter table public.classifieds add column if not exists lent_to text check (lent_to is null or length(lent_to) <= 40);
 alter table public.classifieds add column if not exists lent_at timestamptz;
+-- 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans : lien facultatif (https)
+alter table public.classifieds add column if not exists link text check (link is null or (length(link) <= 300 and link ~ '^https://'));
 create table if not exists public.classified_joins (
   ad_id       uuid not null references public.classifieds(id) on delete cascade,
   device_hash text not null,
@@ -861,26 +863,34 @@ drop function if exists public.public_classifieds(text);
 create function public.public_classifieds(p_device text default null)
 returns table (id uuid, kind text, title text, body text, contact text, name text, photo_path text,
                created_at timestamptz, expires_at timestamptz, is_mine boolean,
-               when_at timestamptz, lent_to text, lent_at timestamptz, joins int, joined boolean)
+               when_at timestamptz, lent_to text, lent_at timestamptz, joins int, joined boolean, link text)
 language sql stable security definer set search_path = public as $$
   select c.id, c.kind, c.title, c.body, c.contact, c.name, c.photo_path, c.created_at, c.expires_at,
          (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and c.device_hash = public.leone_hash(p_device)),
          c.when_at, c.lent_to, c.lent_at,
          (select count(*)::int from classified_joins j where j.ad_id = c.id),
-         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and exists (select 1 from classified_joins j where j.ad_id = c.id and j.device_hash = public.leone_hash(p_device)))
-  from classifieds c where c.expires_at > now() order by c.created_at desc limit 100;
+         (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and exists (select 1 from classified_joins j where j.ad_id = c.id and j.device_hash = public.leone_hash(p_device))),
+         c.link
+  from classifieds c where c.expires_at > now() order by c.created_at desc limit 200;
 $$;
 
 drop function if exists public.post_classified(text, text, text, text, text, text, text);
+drop function if exists public.post_classified(text, text, text, text, text, text, text, timestamptz);
 create or replace function public.post_classified(p_device text, p_kind text, p_title text, p_body text,
-                                                  p_contact text, p_name text, p_photo text, p_when timestamptz default null)
+                                                  p_contact text, p_name text, p_photo text, p_when timestamptz default null,
+                                                  p_link text default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; ip text; rid uuid; v_exp timestamptz := now() + interval '30 days';
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  if p_kind not in ('lend', 'give', 'seek', 'help', 'ride', 'parcel') then raise exception 'INVALID'; end if;
-  if p_kind <> 'ride' or p_when < now() - interval '1 hour' or p_when > now() + interval '60 days' then p_when := null; end if;
+  if p_kind not in ('lend', 'give', 'seek', 'help', 'ride', 'parcel', 'talent', 'thanks', 'food', 'study', 'outing', 'deal') then raise exception 'INVALID'; end if;
+  if p_kind not in ('ride', 'study', 'outing', 'food') or p_when < now() - interval '1 hour' or p_when > now() + interval '90 days' then p_when := null; end if;
   if p_kind = 'parcel' then v_exp := now() + interval '7 days'; end if;
+  if p_kind = 'food' then v_exp := now() + interval '3 days'; end if;
+  if p_kind = 'talent' then v_exp := now() + interval '180 days'; end if;
+  if p_kind = 'deal' then v_exp := now() + interval '60 days'; end if;
+  p_link := nullif(trim(coalesce(p_link, '')), '');
+  if p_link is not null and (length(p_link) > 300 or p_link !~ '^https://[^[:space:]<>"]+$') then raise exception 'INVALID'; end if;
   if p_when is not null then v_exp := least(v_exp, p_when + interval '1 day'); end if;
   p_title := trim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g'));
   if length(p_title) not between 3 and 80 then raise exception 'INVALID'; end if;
@@ -895,9 +905,9 @@ begin
   if ip is not null and (select count(*) from classifieds where ip_hash = ip and created_at > now() - interval '1 hour') >= 10 then
     raise exception 'RATE_LIMIT';
   end if;
-  insert into classifieds (kind, title, body, contact, name, photo_path, device_hash, ip_hash, when_at, expires_at)
+  insert into classifieds (kind, title, body, contact, name, photo_path, device_hash, ip_hash, when_at, expires_at, link)
   values (p_kind, p_title, left(trim(coalesce(p_body, '')), 600), left(trim(coalesce(p_contact, '')), 80),
-          left(trim(coalesce(p_name, '')), 40), nullif(p_photo, ''), dev, ip, p_when, v_exp)
+          left(trim(coalesce(p_name, '')), 40), nullif(p_photo, ''), dev, ip, p_when, v_exp, p_link)
   returning id into rid;
   return jsonb_build_object('id', rid);
 end;
@@ -922,7 +932,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare dev text; v_on boolean;
 begin
   if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
-  if not exists (select 1 from classifieds where id = p_id and kind = 'ride' and expires_at > now()) then raise exception 'NOT_FOUND'; end if;
+  if not exists (select 1 from classifieds where id = p_id and kind in ('ride', 'thanks', 'food', 'study', 'outing', 'talent', 'deal') and expires_at > now()) then raise exception 'NOT_FOUND'; end if;
   dev := public.leone_hash(p_device);
   delete from classified_joins where ad_id = p_id and device_hash = dev;
   v_on := not found;
@@ -1124,6 +1134,8 @@ $$;
 
 -- clé publique des notifications (générée dans Organiser → Tableau de bord)
 insert into public.settings (key, data) values ('push', '{"vapidPublic": ""}'::jsonb) on conflict (key) do nothing;
+-- 🏡 Vivre ensemble : « où est quoi » et contacts de la résidence (listes modifiables dans la page par les organisateurs)
+insert into public.settings (key, data) values ('places', 'null'::jsonb), ('contacts', '[]'::jsonb) on conflict (key) do nothing;
 
 -- NB : Supabase interdit les UPDATE / DELETE sans clause WHERE (extension « safeupdate »),
 -- même dans les fonctions : chaque mise à jour ci-dessous a donc toujours un WHERE.
@@ -3256,7 +3268,7 @@ declare f text;
 begin
   foreach f in array array[
     'public_photos(text)', 'submit_photo(text, text, text, text)',
-    'public_classifieds(text)', 'post_classified(text, text, text, text, text, text, text, timestamptz)', 'remove_classified(uuid, text)',
+    'public_classifieds(text)', 'post_classified(text, text, text, text, text, text, text, timestamptz, text)', 'remove_classified(uuid, text)',
     'classified_lend(uuid, text, text)', 'classified_join(uuid, text)',
     'public_polls(text)', 'vote_poll(uuid, text, text)',
     'push_subscribe(text, text, text, text, text)', 'push_unsubscribe(text)',

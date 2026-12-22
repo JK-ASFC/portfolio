@@ -320,7 +320,20 @@ Onglet **Annonces** : Je prête, Je donne, Je cherche, Un coup de main.
 - **🔁 Prêt d'objets suivi** : sur une annonce « Je prête », l'auteur clique « 📤 Je l'ai prêté » (prénom ou pseudo de l'emprunteur), puis « ✅ C'est rendu ». Tout le monde voit « ✅ Disponible » ou « 📤 Prêté à… ».
 - **🚗 Trajet / courses groupées** : date et heure facultatives, bouton **🙋 Je viens** (un par appareil) avec le nombre de participants. L'annonce disparaît le lendemain du trajet.
 - **📦 Colis gardé** : prévenir qu'on a récupéré un colis pour un voisin (prénom ou pseudo écrit dessus, jamais l'appartement). L'annonce dure 7 jours.
+- **🙌 Je peux aider en…** (talents, 6 mois, bouton ✋ « Ça m'intéresse »), **💛 Merci !** (mur des remerciements, bouton ❤️), **🥕 Anti-gaspi** (nourriture à donner, 3 jours, « Je prends »), **📚 Révisions** et **🎟️ Sorties** (date et heure, « Je viens »), **💸 Bons plans** (2 mois, 👍 « Utile »). Talents, révisions, sorties et bons plans acceptent un **lien** facultatif (https).
+- Lien direct vers un type : `#/ads/talent`, `#/ads/thanks`, `#/ads/food`, `#/ads/study`, `#/ads/outing`, `#/ads/deal`, `#/ads/ride`…
 - L'auteur peut la retirer depuis son appareil. L'organisateur peut retirer n'importe quelle annonce (**Organiser → Annonces**).
+
+## 🏡 Vivre ensemble
+
+Menu **Plus → 🏡 Vivre ensemble** (`#/vivre`) : des tuiles vers tout ce qui facilite la vie à la résidence (`js/vivre.js`).
+
+- **🧺 Laverie** (`#/laverie`, aussi dans le menu) : bouton vers la résidence dans l'appli **WASHiN** (lien `laundryUrl` dans `js/config.js`), numéros des machines, mode d'emploi, et **minuteur « Ma lessive »** (30 à 120 min) : il continue si on change de page ou recharge, et prévient par vibration, message et notification.
+- **👋 Bienvenue** (`#/bienvenue`) : le livret des nouveaux arrivants, 10 étapes à cocher (WhatsApp, appli, notifications, mode d'emploi, laverie, imprimante, salles, urgences, première soirée, talents). La progression reste sur le téléphone.
+- **🗺️ Où est quoi ?** (`#/plan`) et **🆘 Urgences** (`#/urgences`) : numéros d'urgence français (112, 15, 18, 17, 114, 3114, 3919, 115, centre antipoison) à toucher pour appeler, bons réflexes (incendie, fuite d'eau, coupure, ascenseur, malaise, porte claquée) et lien vers le support Colonies. Les lieux de la résidence et ses contacts se modifient **directement dans la page** par un organisateur connecté (une ligne par élément : `emoji | nom | détail FR | détail EN`) ; jamais de numéro d'appartement.
+- Raccourcis vers les annonces d'entraide : talents, mercis, trajets & courses, anti-gaspi, révisions, sorties, bons plans.
+
+Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places` et `contacts`).
 
 ## 🔍 Recherche globale
 

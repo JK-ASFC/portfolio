@@ -1305,10 +1305,11 @@
     return confirm(t("warn.sensitive"));
   }
   const ctx = { t, tp, esc, loc, toast, locale, $, $$, errMsg, observeReveals, lang: () => lang, sensitiveOk };
+  if (window.LEONE_VIVRE) LEONE_VIVRE.boot(ctx); // minuteur de lessive en cours
 
   /* ---------------- Menu « Plus » ---------------- */
   const moreBtn = $("#moreBtn"), moreMenu = $("#moreMenu");
-  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree"];
+  const MORE_VIEWS = ["toybox", "imposter", "kitchen", "agenda", "inventory", "guide", "admin", "report", "polls", "app", "santa", "werewolf", "cinema", "bets", "games", "printer", "soiree", "vivre"];
   function setMore(open) { moreMenu.hidden = !open; moreBtn.setAttribute("aria-expanded", String(open)); }
   moreBtn.addEventListener("click", (e) => { e.stopPropagation(); setMore(moreMenu.hidden); if (!moreMenu.hidden) $("a", moreMenu).focus(); });
   document.addEventListener("click", (e) => { if (!moreMenu.hidden && !e.target.closest(".nav-more")) setMore(false); });
@@ -1328,15 +1329,19 @@
     if (name === "imposteur" || name === "impostor" || name === "imposter") parts[0] = "imposter";
     if (name === "cuisine" || name === "kitchen" || name === "recettes" || name === "recipes") parts[0] = "kitchen";
     if (name === "paris" || name === "pronos") parts[0] = "bets";
+    if (["vivre", "vivre-ensemble", "living"].includes(name)) parts[0] = "vivre";
+    if (["laverie", "laundry", "bienvenue", "welcome", "urgences", "emergency", "plan"].includes(name)) {
+      parts[1] = { laundry: "laverie", welcome: "bienvenue", emergency: "urgences" }[name] || name; parts[0] = "vivre";
+    }
     if (name === "imprimante" || name === "print") parts[0] = "printer";
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre"].includes(parts[0]) ? parts[0] : "home";
     LEONE_LIFE.urgent(ctx);
     if (v !== "admin" && v !== "legal") Store.visitHit(["report", "printer"].includes(v) ? "other" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
-    const navKey = v === "event" ? "home" : ["imposter", "werewolf"].includes(v) ? "toybox" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v;
+    const navKey = v === "event" ? "home" : ["imposter", "werewolf"].includes(v) ? "toybox" : v === "cinema" && ["plan", "propose", "room"].includes(sub) ? "cinema-plan" : v === "vivre" && parts[1] === "laverie" ? "vivre-laverie" : v;
     setMore(false);
 
     $$(".view").forEach((s) => (s.hidden = s.dataset.view !== v));
@@ -1357,7 +1362,7 @@
       if (v === "infos") await LEONE_EXT.renderInfos(ctx);
       if (v === "inventory") await LEONE_EXT.renderInventory(ctx);
       if (v === "guide") await LEONE_EXT.renderGuide(ctx);
-      if (v === "ads") await LEONE_COMM.renderAds(ctx);
+      if (v === "ads") await LEONE_COMM.renderAds(ctx, sub || "all");
       if (v === "gallery") await LEONE_COMM.renderGalleryPage(ctx);
       if (v === "report") await LEONE_COMM.renderReports(ctx);
       if (v === "polls") await LEONE_COMM.renderPolls(ctx);
@@ -1375,6 +1380,7 @@
       if (v === "toybox") LEONE_TOYBOX.render(ctx);
       if (v === "imposter") await LEONE_IMP.render(ctx, sub);
       if (v === "kitchen") LEONE_KITCHEN.render(ctx, sub, id);
+      if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
     } catch (err) {
       if (!err.code) console.error(err);
       // message affiché dans la page elle-même (plutôt qu'une page vide)
