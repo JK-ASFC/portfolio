@@ -48,7 +48,7 @@
   const link = (code) => `${location.href.split("#")[0].split("?")[0]}#/salon/${code}`;
   function wrap(c, d) { // ce que voit un jeu
     const fr = isFr(c), G = {
-      ...d, state: d.state || {}, c, fr, esc: c.esc, t: (a, b) => (fr ? a : b), shuffle, lang: fr ? "fr" : "en",
+      ...d, state: d.state || {}, screen: Boolean(R && R.screen), c, fr, esc: c.esc, t: (a, b) => (fr ? a : b), shuffle, lang: fr ? "fr" : "en",
       seats: d.players.map((p) => p.seat), name: (s) => { const p = d.players.find((x) => x.seat === s); return p ? p.name : "?"; },
       myTurn: d.status === "play" && d.turn === d.seat, el: (s) => c.$(`#slBody ${s}`), els: (s) => [...document.querySelectorAll(`#slBody ${s}`)],
       has: (k, s) => d.have.some((x) => x[0] === k && x[1] === (s == null ? d.seat : s)), count: (k) => d.have.filter((x) => x[0] === k).length,
@@ -95,10 +95,26 @@
       ${d.host ? `${g.options ? `<div id="slOpt">${g.options(wrap(c, d))}</div>` : ""}<div class="btn-row"><button type="button" class="btn btn-primary" data-sl="start" ${ok ? "" : "disabled"}>▶️ ${e(t("Commencer", "Start"))}</button></div>${ok ? "" : `<p class="card-meta">${e(t(`Il faut au moins ${g.min} joueurs.`, `You need at least ${g.min} players.`))}</p>`}` : `<p>⏳ ${e(t("L'hôte va lancer la partie…", "The host will start the game…"))}</p>`}
       ${g.how ? `<details><summary>${e(t("Comment jouer ?", "How to play?"))}</summary><ol class="sl-how">${g.how[fr ? 0 : 1].map((x) => `<li>${e(x)}</li>`).join("")}</ol></details>` : ""}</div>`;
   }
+  /** 📽️ page projetée : #/salon/ABCD/ecran. L'écran prend une place « Écran », sauf si cet appareil est déjà dans le salon. */
+  async function drawScreen(c, d, g, G, root) {
+    const me = R, fr = isFr(c), t = (a, b) => (fr ? a : b);
+    if (d.seat == null) {
+      if (me.joining) return; me.joining = true; root.innerHTML = `<p class="card-meta">⏳</p>`;
+      for (const n of ["Écran", "Écran 2", "Écran 3", "Écran 4"]) { try { await Store.roomJoin(d.code, n); break; } catch (err) { if (!err || err.code !== "ROOM_NAME") { root.innerHTML = `<div class="empty">${c.esc(msg(c, err))}</div>`; me.joining = false; return; } } }
+      me.joining = false; if (R === me) refresh(c, true); return;
+    }
+    const key = `S|${c.lang()}|${d.status}|${d.status === "lobby" ? d.ver : g.key(G)}`; me.G = G;
+    if (me.key === key && c.$("#slBody")) { if (g.update) g.update(G); return; } me.key = key; root.onclick = null;
+    const qr = (() => { try { return LEONE_QR.svg(link(d.code), { dark: "#14123a", light: "#fff" }); } catch (x) { return ""; } })();
+    root.innerHTML = `<div id="slBody" class="sc">${d.status === "lobby" ? `<h1>${g.emoji} ${c.esc(g.name[fr ? 0 : 1])}</h1><div class="sc-j"><div class="sl-qr">${qr}</div><div><p>${c.esc(t("Scanne, ou entre ce code dans Jouer en ligne", "Scan, or enter this code in Play online"))}</p><strong>${c.esc(d.code)}</strong></div></div><ul class="sl-players">${d.players.filter((p) => !/^Écran( \d)?$/.test(p.name)).map((p) => `<li>${c.esc(p.name)}</li>`).join("")}</ul>` : g.screen(G)}</div>`;
+    if (d.status !== "lobby" && g.bindScreen) g.bindScreen(G);
+    if (!me.snd) { const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-primary sc-son"; b.textContent = t("🔊 Appuie sur OK (ou clique) : plein écran et son", "🔊 Press OK (or click): full screen and sound"); root.appendChild(b); b.focus({ preventScroll: true }); b.onclick = () => { me.snd = true; b.remove(); const el = document.documentElement; if (el.requestFullscreen) el.requestFullscreen().catch(() => {}); if (d.status !== "lobby" && g.bindScreen) { const f = c.$("#riV iframe"); if (f) f.src = f.src; } }; }
+  }
   function draw(c, was) {
     const d = R.data, g = GAMES[d.kind], root = c.$("#slRoot"), e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b);
     if (!g) { root.innerHTML = `<div class="empty">${e(t("Recharge la page : ce jeu est plus récent que ta version du site.", "Reload the page: this game is newer than your version of the site."))}</div>`; return; }
     const inGame = d.status !== "lobby", G = wrap(c, d);
+    if (R.screen && g.screen) return drawScreen(c, d, g, G, root);
     if (inGame && d.seat == null) { root.innerHTML = `<div class="empty">${e(ERR.ROOM_STARTED[fr ? 0 : 1])}</div><p><a class="btn" href="#/salon">← ${e(t("Salons", "Rooms"))}</a></p>`; return; }
     const key = `${c.lang()}|${d.status}|${inGame && g.key ? g.key(G) : d.seat == null ? "entrer" : d.ver}`;
     if (R.key === key && c.$("#slBody")) { R.G = G; if (g.update) g.update(G); return; } // même écran : on ne touche pas à ce que le joueur écrit
@@ -131,13 +147,13 @@
     if (l <= 0 && g.force && Date.now() - R.data.phase0 > (R.data.state.sec + 7) * 1000 && !(R.forced > Date.now() - 4000)) { R.forced = Date.now(); g.force(R.G); }
   }
 
-  async function render(c, sub) {
+  async function render(c, sub, mode) {
     const fr = isFr(c), root = c.$("#slRoot");
     c.$("#slTitle").textContent = fr ? "Jouer en ligne" : "Play online"; c.$("#slLead").textContent = sub ? "" : fr ? "Entre voisins, chacun sur son téléphone. Un code, et c'est parti." : "With neighbours, everyone on their own phone. One code and you're off.";
     if (/^[A-Z]{4}$/.test(sub || "")) {
       if (!Store.remote) return renderList(c, root);
-      if (R && R.code === sub) { R.key = null; draw(c); return; }
-      stop(); R = { code: sub, data: null, cache: {}, changed: Date.now(), key: null };
+      const screen = mode === "ecran"; if (R && R.code === sub && R.screen === screen) { R.key = null; draw(c); return; }
+      stop(); R = { code: sub, screen, data: null, cache: {}, changed: Date.now(), key: null };
       root.innerHTML = `<p class="card-meta">⏳</p>`;
       R.timer = setInterval(() => clock(c), 250);
       return refresh(c, true);
@@ -153,5 +169,5 @@
   /** Boutons de choix d'un joueur (votes) */
   const pickList = (G, seats, mine) => `<div class="sl-pick">${seats.map((s) => `<button type="button" class="btn ${mine === s ? "btn-primary" : ""}" data-pick="${s}">${G.esc(G.name(s))}</button>`).join("")}</div>`;
   const board = (G, score) => `<ol class="lg-rank">${G.seats.slice().sort((a, b) => (Number(score[b]) || 0) - (Number(score[a]) || 0)).map((s, i) => `<li><span class="lg-pos">${["🥇", "🥈", "🥉"][i] || i + 1}</span><strong>${G.esc(G.name(s))}</strong><span></span><b>${Number(score[s]) || 0} pts</b></li>`).join("")}</ol>`;
-  window.LEONE_SALON = { _live: () => (R ? R.G : null), render, add, banner, shuffle, pickList, board, GAMES };
+  window.LEONE_SALON = { link, _live: () => (R ? R.G : null), _redraw: (c) => { if (R && R.data) draw(c); }, render, add, banner, shuffle, pickList, board, GAMES };
 })();

@@ -13,7 +13,7 @@
       name: "Prénom ou pseudo", howMany: "On sera", snack: "J'apporte à la buvette (facultatif)", snackPh: "ex. popcorn, chips, boissons", ok: "Valider", booked: "C'est noté, à tout à l'heure ! 🍿", unbooked: "C'est noté",
       buvette: "🍿 Buvette : {x}", remind: "🔔 Rappels à 18 h et 1 h avant si les notifications sont activées (réglables dans 📱 Appli)", vf: "VF", vostfr: "VOSTFR", vo: "VO",
       propLead: "Cherche un film ou une série : la fiche se remplit toute seule. Choisis le jour, l'heure et la version (VF, VOSTFR ou VO) : ta séance apparaît tout de suite au planning si la salle est libre.",
-      wishAdd: "❤️ Pas de date ? Ajoute-le à mes envies", wishAdded: "Ajouté aux envies ❤️", wishT: "❤️ Les envies des voisins", wishLead: "Les films que les voisins ont envie de voir. Dès que 3 voisins veulent le même, programme-le !", wishHot: "🔥 {n} voisins veulent le voir", wishPlan: "📅 Le programmer", wishEmpty: "Aucune envie pour l'instant.",
+      wishAdd: "❤️ Pas de date ? Ajoute-le à mes envies", wishAdded: "Ajouté aux envies ❤️", wishT: "❤️ Les envies des voisins", wishLead: "Les films que les voisins ont envie de voir. Dès que 3 voisins veulent le même, programme-le !", wishHot: "🔥 {n} voisins veulent le voir", wishPlan: "📅 Le programmer", wAll: "Tout", wShort: "Moins de 1 h 40", wPick: "On regarde quoi ?", wShare: "Partager la liste", wNone: "Rien dans ce filtre.", wCopied: "Copié ✓", wishEmpty: "Aucune envie pour l'instant.",
       progT: "📅 Programmer une séance", progDay: "Jour", progTime: "Heure", progVer: "Version", progEp: "Épisode (facultatif)", progEpPh: "ex. Saison 1 · épisodes 1 à 3", progName: "Ton prénom ou pseudo (affiché au planning, facultatif)", progGo: "📅 Programmer la séance",
       progDone: "Séance programmée ✓ Elle est au planning !", progNeed: "Choisis le jour et l'heure de la séance.", orPropose: "…ou seulement 💡 la proposer", errLimit: "Tu as déjà 3 séances à venir : attends qu'elles passent (ou annule-en une).",
       myProg: "🎟️ Ta séance", unprog: "Annuler ma séance", unprogConfirm: "Annuler cette séance ? Elle disparaît du planning.", unprogDone: "Séance annulée", by: "👤 Programmé par {x}", byYou: "👤 Programmé par toi",
@@ -49,7 +49,7 @@
       name: "First name or nickname", howMany: "We'll be", snack: "I'll bring to the snack bar (optional)", snackPh: "e.g. popcorn, crisps, drinks", ok: "Confirm", booked: "Got it, see you there! 🍿", unbooked: "Got it",
       buvette: "🍿 Snack bar: {x}", remind: "🔔 Reminders at 6 pm and 1 hour before if notifications are on (settings in 📱 App)", vf: "French dub", vostfr: "Original + French subs", vo: "Original version",
       propLead: "Search a film or series: its details fill in by themselves. Pick the day, time and version (French dub, subtitled or original): your screening shows up right away if the room is free.",
-      wishAdd: "❤️ No date? Add it to my wishlist", wishAdded: "Added to wishes ❤️", wishT: "❤️ Neighbours' wishes", wishLead: "Films neighbours want to watch. As soon as 3 want the same one, schedule it!", wishHot: "🔥 {n} neighbours want it", wishPlan: "📅 Schedule it", wishEmpty: "No wishes yet.",
+      wishAdd: "❤️ No date? Add it to my wishlist", wishAdded: "Added to wishes ❤️", wishT: "❤️ Neighbours' wishes", wishLead: "Films neighbours want to watch. As soon as 3 want the same one, schedule it!", wishHot: "🔥 {n} neighbours want it", wishPlan: "📅 Schedule it", wAll: "All", wShort: "Under 1h40", wPick: "What shall we watch?", wShare: "Share the list", wNone: "Nothing in this filter.", wCopied: "Copied ✓", wishEmpty: "No wishes yet.",
       progT: "📅 Schedule a screening", progDay: "Day", progTime: "Time", progVer: "Version", progEp: "Episode (optional)", progEpPh: "e.g. Season 1 · episodes 1 to 3", progName: "Your first name or nickname (shown on the schedule, optional)", progGo: "📅 Schedule the screening",
       progDone: "Screening scheduled ✓ It's on the schedule!", progNeed: "Pick the day and time of the screening.", orPropose: "…or just 💡 suggest it", errLimit: "You already have 3 upcoming screenings: wait until they're over (or cancel one).",
       myProg: "🎟️ Your screening", unprog: "Cancel my screening", unprogConfirm: "Cancel this screening? It disappears from the schedule.", unprogDone: "Screening cancelled", by: "👤 Scheduled by {x}", byYou: "👤 Scheduled by you",
@@ -226,8 +226,8 @@
         <div id="cp_pick"></div>
       </div>
       <h3>${c.esc(L.wishT)}</h3><p class="card-meta">${c.esc(L.wishLead)}</p>
-      <div class="cine-sugg">${list.length ? list.map((s) => `
-        <div class="cine-sugg-item ${s.votes >= 3 ? "is-hot" : ""}">
+      ${list.length > 1 ? `<div class="filters" id="cwF">${[["all", L.wAll], ["film", L.film], ["tv", L.serie], ["short", L.wShort]].map(([k, n]) => `<button type="button" class="chip ${k === "all" ? "is-active" : ""}" data-wf="${k}">${c.esc(n)}</button>`).join("")}</div><div class="btn-row"><button type="button" class="btn btn-sm" id="cwR">🎲 ${c.esc(L.wPick)}</button><button type="button" class="btn btn-sm" id="cwS">📤 ${c.esc(L.wShare)}</button></div><p class="sl-say" id="cwO" role="status" hidden></p>` : ""}<div class="cine-sugg">${list.length ? list.map((s) => `
+        <div class="cine-sugg-item ${s.votes >= 3 ? "is-hot" : ""}" data-wi="${c.esc(s.id)}">
           ${s.poster ? `<img src="${c.esc(s.poster)}" alt="" loading="lazy">` : `<span class="cf-res-noimg">🎬</span>`}
           <div><strong>${c.esc(s.title)}</strong> ${s.year ? `<small>(${c.esc(s.year)})</small>` : ""}
             <div class="card-meta">${s.media === "tv" ? "📺 " + c.esc(L.serie) : "🎬 " + c.esc(L.film)}${s.runtime ? ` · ${c.esc(C().fmtDuration(s.runtime))}` : ""}</div>
@@ -286,6 +286,13 @@
       } catch (err) { c.toast(L.tmdbErr); }
     }
     res.onclick = (e) => { const b = e.target.closest("[data-pk]"); if (b) { const [type, id] = b.dataset.pk.split(":"); pick(type, id); } };
+    // 🍿 watchlist commune : filtres, tirage au sort (une chance par ❤️), partage
+    if (c.$("#cwF")) {
+      let wf = "all"; const keep = (s) => wf === "all" || (wf === "tv" ? s.media === "tv" : wf === "film" ? s.media !== "tv" : s.runtime > 0 && s.runtime <= 100), shown = () => list.filter(keep);
+      c.$("#cwF").onclick = (e) => { const b = e.target.closest("[data-wf]"); if (!b) return; wf = b.dataset.wf; c.$("#cwF").querySelectorAll("[data-wf]").forEach((x) => x.classList.toggle("is-active", x === b)); box.querySelectorAll("[data-wi]").forEach((el) => { el.hidden = !keep(list.find((s) => String(s.id) === el.dataset.wi)); }); };
+      c.$("#cwR").onclick = () => { const A = shown(), out = c.$("#cwO"); if (!A.length) return c.toast(L.wNone); let r = Math.random() * A.reduce((n, s) => n + Math.max(1, s.votes), 0); const w = A.find((s) => (r -= Math.max(1, s.votes)) < 0) || A[0]; out.hidden = false; out.textContent = `🍿 ${w.title}`; box.querySelectorAll("[data-wi]").forEach((el) => el.classList.toggle("is-picked", el.dataset.wi === String(w.id))); };
+      c.$("#cwS").onclick = async () => { const text = `${L.wishT}\n${shown().slice(0, 15).map((s) => `• ${s.title}${s.year ? ` (${s.year})` : ""} ❤️ ${s.votes}`).join("\n")}\n${location.href}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); c.toast(L.wCopied); } } catch (e) { /* annulé */ } };
+    }
     box.querySelectorAll("[data-wplan]").forEach((b) => { b.onclick = () => { const [type, id] = b.dataset.wplan.split(":"); pick(type, id); }; });
     box.querySelectorAll("[data-like]").forEach((b) => { b.onclick = async () => { try { await Store.cinemaSuggestVote(b.dataset.like); renderPropose(c, box); } catch (err) { c.toast(errTxt(c, err)); } }; });
     bindMode(c, box);

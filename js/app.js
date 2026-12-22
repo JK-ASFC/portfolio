@@ -1335,6 +1335,9 @@
     if (["defi", "challenges"].includes(name)) parts[0] = "defis";
     if (["scores", "score"].includes(name)) parts[0] = "table";
     if (["escape", "rallye", "etages"].includes(name)) { parts[1] = name; parts[0] = "terrain"; }
+    if (["contest", "chips", "brets"].includes(name)) parts[0] = "concours";
+    if (["pays", "languages", "countries"].includes(name)) { if (name !== "languages") parts[1] = "pays"; parts[0] = "langues"; }
+    if (["dessin", "screen"].includes(name)) parts[0] = "ecran";
     if (["salon", "salons", "online", "en-ligne"].includes(name)) parts[0] = "salon";
     if (["regles", "règles", "rules", "jeux-de-societe"].includes(name)) parts[0] = "regles";
     if (["vivre", "vivre-ensemble", "living", "residence"].includes(name)) parts[0] = "vivre";
@@ -1350,9 +1353,10 @@
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }
     if (name === "jeux" || name === "quiz") { if (name === "quiz") parts[1] = "quiz"; parts[0] = "games"; }
-    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville", "play", "regles", "salon", "defis", "table", "terrain"].includes(parts[0]) ? parts[0] : "home";
+    const v = ["event", "admin", "pot", "infos", "inventory", "guide", "ads", "gallery", "report", "polls", "app", "legal", "santa", "werewolf", "cinema", "bets", "agenda", "games", "search", "printer", "toybox", "imposter", "kitchen", "soiree", "vivre", "hunt", "ligue", "ville", "play", "regles", "salon", "defis", "table", "terrain", "concours", "langues", "histoire", "ecran"].includes(parts[0]) ? parts[0] : "home";
+    document.body.classList.toggle("is-screen", v === "salon" && parts[2] === "ecran"); // jeu en plein écran (projecteur)
     LEONE_LIFE.urgent(ctx);
-    if (v !== "admin" && v !== "legal") Store.visitHit(v === "report" ? "other" : v === "vivre" && parts[1] === "laverie" ? "laundry" : v);
+    if (v !== "admin" && v !== "legal") Store.visitHit(v === "report" ? "other" : v === "vivre" && parts[1] === "laverie" ? "laundry" : v === "ecran" ? "dessin" : v);
     Store.pushPoke(); // fait partir les notifications automatiques en attente
     const navKey = LEONE_HUBS.TAB_OF[v] || ""; // les 4 onglets et le rangement des pages : js/hubs.js
 
@@ -1396,7 +1400,11 @@
       if (v === "defis") await LEONE_DEFIS.render(ctx, parts[1]);
       if (v === "table") LEONE_TABLE.render(ctx, parts[1]);
       if (v === "terrain") await LEONE_TERRAIN.render(ctx, parts[1]);
-      if (v === "salon") await LEONE_SALON.render(ctx, parts[1]);
+      if (v === "concours") await LEONE_CONCOURS.render(ctx, parts[1]);
+      if (v === "langues") await LEONE_VOISINS.render(ctx, parts[1]);
+      if (v === "histoire") LEONE_VOISINS.history(ctx);
+      if (v === "ecran") await LEONE_ECRAN.render(ctx, parts[1]);
+      if (v === "salon") await LEONE_SALON.render(ctx, parts[1], parts[2]);
       if (v === "regles") await LEONE_REGLES.render(ctx, parts[1]);
       if (v === "vivre") await LEONE_VIVRE.render(ctx, parts[1]);
       if (v === "hunt") await LEONE_HUNT.render(ctx, parts[1]);

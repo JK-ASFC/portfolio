@@ -23,7 +23,7 @@
   }
 
   const FR = (c) => `
-    <p class="legal-updated">Dernière mise à jour : 12 novembre 2026</p>
+    <p class="legal-updated">Dernière mise à jour : 22 décembre 2026</p>
     <div class="notice legal-aff"><strong>Site non affilié à Colonies.</strong> LEONE est une initiative personnelle et bénévole d'un résident pour organiser des événements entre voisins. Il n'est ni géré, ni validé, ni financé par Colonies, et Colonies ne reçoit rien de ce qui est envoyé ici. Pour toute demande liée à ton logement : <a href="#/report">contacter le support Colonies</a>.</div>
 
     <h2>1. Mentions légales</h2>
@@ -50,6 +50,10 @@
         <tr><td>Votes (idées, sondages)</td><td>Choix + identifiant technique anonyme de l'appareil</td><td>Compter une voix par appareil.</td><td>Consentement (6.1.a)</td><td>12 mois.</td></tr>
         <tr><td>Votes 👍 / 👎 sur les idées</td><td>Type d'appareil (modèle, système, navigateur) et adresse IP</td><td>Permettre aux organisateurs de voir qui a voté et de repérer les votes en double. Visible par les organisateurs seulement.</td><td>Intérêt légitime (6.1.f) : fiabilité des votes.</td><td>Adresse IP : 30 jours. Type d'appareil : comme le vote (12 mois).</td></tr>
         <tr><td>Petites annonces</td><td>Titre, détails, moyen de contact choisi, prénom facultatif, photo</td><td>Entraide entre voisins (contenu public).</td><td>Consentement (6.1.a)</td><td>En ligne 30 jours, effacée 30 jours après expiration (ou dès que tu la retires).</td></tr>
+        <tr><td>Échange de langues</td><td>Pseudo, langues, moyen de contact choisi, petit mot</td><td>Trouver un partenaire de conversation (contenu public).</td><td>Consentement (6.1.a)</td><td>6 mois, ou dès que tu la retires.</td></tr>
+        <tr><td>Mur des pays</td><td>Un pays + identifiant technique anonyme de l'appareil</td><td>Afficher un nombre par pays, jamais qui a choisi quoi.</td><td>Consentement (6.1.a)</td><td>Jusqu'à ce que tu choisisses « Aucun ».</td></tr>
+        <tr><td>Concours</td><td>Notes, goût deviné, identifiant technique anonyme de l'appareil</td><td>Calculer le classement. Seules les moyennes sont affichées.</td><td>Consentement (6.1.a)</td><td>Jusqu'à la suppression du concours par un organisateur.</td></tr>
+        <tr><td>Dessins à l'écran</td><td>Dessin, pseudo facultatif</td><td>Les afficher sur la TV de la salle commune après validation.</td><td>Consentement (6.1.a)</td><td>60 jours au maximum.</td></tr>
         <tr><td>Photos d'événements</td><td>Photo, légende</td><td>Galerie des événements, après validation. Les métadonnées (dont la position GPS) sont supprimées avant l'envoi.</td><td>Consentement (6.1.a)</td><td>Jusqu'au retrait par un organisateur ou sur simple demande.</td></tr>
         <tr><td>Secret Santa</td><td>Prénom, idée de cadeau facultative, code secret (conservé sous forme d'empreinte)</td><td>Tirage au sort des cadeaux. Seule la personne qui t'offre un cadeau voit ton prénom et ton idée ; les organisateurs voient la liste des prénoms inscrits, jamais qui offre à qui.</td><td>Consentement (6.1.a) — tu peux te désinscrire avant le tirage.</td><td>Effacé 60 jours après le tirage.</td></tr>
         <tr><td>Loup Garou (cartes)</td><td>Prénom, carte reçue</td><td>Distribuer les cartes d'une partie. Les joueurs de la partie voient les prénoms ; chacun ne voit que sa carte (le narrateur les voit toutes).</td><td>Consentement (6.1.a)</td><td>Effacé 2 jours après la création de la partie.</td></tr>
@@ -98,11 +102,12 @@
 
     <h2>4. Propriété intellectuelle</h2>
     <p>Les fiches de films et de séries (affiches, résumés, durées) proviennent de <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. Ce site utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.</p>
-    <p>Le jeu « Essaye de ne pas rire » affiche des vidéos avec les lecteurs officiels de YouTube, TikTok et Instagram. Quand une vidéo est lancée sur ton appareil, ou quand tu colles un lien court TikTok, ces sites reçoivent les mêmes informations que si tu les visitais (adresse IP, cookies éventuels). Les liens déposés s'effacent avec le salon.</p>
+    <p>Si tu utilises le micro 🎤, le son est transformé en texte par le service vocal de ton navigateur (Google, Apple, Microsoft…). LEONE ne reçoit et ne garde aucun enregistrement. La photo du frigo part uniquement vers l'appli que tu choisis toi-même.</p>
+    <p>Le jeu « Essaye de ne pas rire » affiche des vidéos avec les lecteurs officiels de YouTube, TikTok et Instagram. Quand une vidéo est lancée sur ton appareil, ou quand tu colles un lien court TikTok, ces sites reçoivent les mêmes informations que si tu les visitais (adresse IP, cookies éventuels). Les liens déposés s'effacent avec le salon. Un lien court « Partager » est ouvert par notre base pour retrouver la vidéo, puis oublié après 2 jours environ.</p>
     <p>Les photos restent la propriété de leurs auteurs, qui en autorisent l'affichage sur le site et peuvent en demander le retrait à tout moment. Les polices Audiowide, Space Grotesk et Space Mono sont utilisées sous licence SIL Open Font License 1.1.</p>`;
 
   const EN = (c) => `
-    <p class="legal-updated">Last updated: 12 November 2026 · The French version is the reference text.</p>
+    <p class="legal-updated">Last updated: 22 December 2026 · The French version is the reference text.</p>
     <div class="notice legal-aff"><strong>Not affiliated with Colonies.</strong> LEONE is a personal, volunteer initiative by a resident to organise events between neighbours. It is not run, approved or funded by Colonies, and Colonies receives nothing sent here. For anything about your accommodation: <a href="#/report">contact Colonies support</a>.</div>
 
     <h2>1. Legal notice</h2>
@@ -129,6 +134,10 @@
         <tr><td>Votes (ideas, polls)</td><td>Choice + anonymous technical device identifier</td><td>One vote per device.</td><td>Consent (6.1.a)</td><td>12 months.</td></tr>
         <tr><td>👍 / 👎 votes on ideas</td><td>Device type (model, system, browser) and IP address</td><td>Let organizers see who voted and spot duplicate votes. Visible to organizers only.</td><td>Legitimate interest (6.1.f): reliable votes.</td><td>IP address: 30 days. Device type: same as the vote (12 months).</td></tr>
         <tr><td>Classified ads</td><td>Title, details, chosen contact method, optional first name, photo</td><td>Neighbour-to-neighbour help (public content).</td><td>Consent (6.1.a)</td><td>Online 30 days, erased 30 days after expiry (or as soon as you remove it).</td></tr>
+        <tr><td>Language swap</td><td>Nickname, languages, contact method you choose, short note</td><td>Find a conversation partner (public content).</td><td>Consent (6.1.a)</td><td>6 months, or as soon as you remove it.</td></tr>
+        <tr><td>Country wall</td><td>One country + anonymous technical device identifier</td><td>Show a number per country, never who chose what.</td><td>Consent (6.1.a)</td><td>Until you choose “None”.</td></tr>
+        <tr><td>Contests</td><td>Scores, guessed flavour, anonymous technical device identifier</td><td>Work out the ranking. Only averages are shown.</td><td>Consent (6.1.a)</td><td>Until an organiser deletes the contest.</td></tr>
+        <tr><td>Drawings on screen</td><td>Drawing, optional nickname</td><td>Show them on the common room TV once approved.</td><td>Consent (6.1.a)</td><td>60 days at most.</td></tr>
         <tr><td>Event photos</td><td>Photo, caption</td><td>Event gallery, after approval. Metadata (including GPS location) is removed before upload.</td><td>Consent (6.1.a)</td><td>Until removed by an organiser or on request.</td></tr>
         <tr><td>Secret Santa</td><td>First name, optional gift idea, secret code (stored as a hash)</td><td>Gift draw. Only the person giving you a gift sees your first name and idea; organisers see the list of first names, never who gives to whom.</td><td>Consent (6.1.a) — you can withdraw before the draw.</td><td>Erased 60 days after the draw.</td></tr>
         <tr><td>Werewolf (cards)</td><td>First name, card received</td><td>Dealing the cards of a game. Players in the game see the names; each sees only their own card (the narrator sees them all).</td><td>Consent (6.1.a)</td><td>Erased 2 days after the game is created.</td></tr>
@@ -177,7 +186,8 @@
 
     <h2>4. Intellectual property</h2>
     <p>Film and series information (posters, synopses, lengths) comes from <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    <p>The “Try not to laugh” game shows videos in the official YouTube, TikTok and Instagram players. When a video starts on your device, or when you paste a TikTok short link, those sites receive the same information as if you visited them (IP address, possible cookies). The links you add are erased with the room.</p>
+    <p>If you use the 🎤 microphone, the sound is turned into text by your browser's voice service (Google, Apple, Microsoft…). LEONE never receives or stores the recording. The fridge photo is only sent to the app you choose yourself.</p>
+    <p>The “Try not to laugh” game shows videos in the official YouTube, TikTok and Instagram players. When a video starts on your device, or when you paste a TikTok short link, those sites receive the same information as if you visited them (IP address, possible cookies). The links you add are erased with the room. A short “Share” link is opened by our database to find the video, then forgotten after about 2 days.</p>
     <p>Photos remain the property of their authors, who allow them to be displayed on the site and may ask for their removal at any time. The Audiowide, Space Grotesk and Space Mono fonts are used under the SIL Open Font License 1.1.</p>`;
 
   function render(c) {

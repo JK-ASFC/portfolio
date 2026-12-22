@@ -514,3 +514,22 @@ h1, h2, h3, p { margin: 0; }
 .now-tr { display: flex; flex-wrap: wrap; gap: .6vw; }
 .now-tr span { padding: .3vw .8vw; border-radius: 99px; background: rgba(255, 255, 255, .12); }
 .now-alert { border-color: #ff5a5a !important; }
+
+/* 🎨 dessins des voisins */
+.tv-draws { display: grid; gap: 28px; align-items: center; justify-items: center; }
+.tv-draws.n2 { grid-template-columns: 1fr 1fr; }
+.tv-draws.n3 { grid-template-columns: repeat(3, 1fr); }
+.tv-draws figure { margin: 0; width: 100%; max-width: 860px; text-align: center; }
+.tv-draws svg { width: 100%; height: auto; border-radius: 26px; box-shadow: 0 16px 50px rgba(0, 0, 0, .4); display: block; }
+.tv-draws figcaption { margin-top: 14px; font-size: 32px; font-weight: 700; }
+/* 🎆 Nouvel An */
+.s-ny { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; text-align: center; }
+.tv-ny { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; background: radial-gradient(circle at 50% 40%, #3a1d7a, #0c0a28 70%); }
+.tv-ny[hidden] { display: none; }
+.tv-ny p { margin: 0; font-size: 64px; font-weight: 700; z-index: 1; }
+.ny-n, .ny-y { font-size: 420px; line-height: 1.1; color: var(--sun); font-variant-numeric: tabular-nums; z-index: 1; }
+.ny-n.is-ten { font-size: 640px; animation: nyPop .9s ease-out; }
+@keyframes nyPop { from { transform: scale(1.5); opacity: .2; } to { transform: none; opacity: 1; } }
+.ny-fw { position: absolute; inset: 0; }
+.ny-fw i { position: absolute; font-style: normal; font-size: 130px; animation: nyFw 2.4s infinite ease-out; }
+@keyframes nyFw { 0% { transform: scale(.2); opacity: 0; } 35% { opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }

@@ -8,8 +8,8 @@
   const TAB_OF = {
     home: "home", event: "home", infos: "home", agenda: "home", gallery: "home", polls: "home",
     cinema: "cinema",
-    play: "play", salon: "play", defis: "play", table: "play", terrain: "play", regles: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
-    vivre: "vivre", ads: "vivre", ville: "vivre", kitchen: "vivre", printer: "vivre", guide: "vivre", report: "vivre", inventory: "vivre", pot: "vivre", app: "vivre", admin: "vivre"
+    play: "play", salon: "play", defis: "play", table: "play", terrain: "play", concours: "play", regles: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
+    vivre: "vivre", langues: "vivre", histoire: "vivre", ecran: "vivre", ads: "vivre", ville: "vivre", kitchen: "vivre", printer: "vivre", guide: "vivre", report: "vivre", inventory: "vivre", pot: "vivre", app: "vivre", admin: "vivre"
   };
   const ROOT = { home: ["#/", "nav.home", "🏠"], cinema: ["#/cinema", "nav.cinema", "🍿"], play: ["#/jouer", "nav.catGames", "🎮"], vivre: ["#/vivre", "nav.residence", "🏡"] };
 
@@ -30,6 +30,7 @@
     [["Se défier", "Compete"], [
       ["🗓️", ["Défis du jour", "Daily challenges"], "#/defis", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "sudoku mots croises crossword geographie pays capitale memory defi streak"],
       ["🏃", ["Grandeur nature", "Real-life games"], "#/terrain", "Rallye photo, coupe des étages, escape game", "Photo rally, floors cup, escape game", "rallye photo etage escape enigme equipe"],
+      ["🥔", ["Concours", "Contests"], "#/concours", "Chips Bret's à l'aveugle, aliments, cuisine avec jury", "Blind crisps, food tasting, cooking with a jury", "concours gout degustation chips brets aliment cuisine jury vote taste"],
       ["🎯", "nav.bets", "#/paris", "Loups-Garous, sport et vie de la résidence", "Werewolves show, sport and residence life", "pronostic pari foot mpp"],
       ["🏆", "nav.games", "#/jeux", "Quiz du vendredi, tournois, ton profil", "Friday quiz, tournaments, your profile", "quiz tournoi badge profil"],
       ["🏓", "nav.ligue", "#/ligue", "Ping-pong, baby-foot, Mario Kart, défi de pas", "Ping-pong, table football, Mario Kart, steps", "elo pas marche baby foot fifa"]
@@ -46,6 +47,10 @@
     ]],
     [["Entre voisins", "Neighbours"], [
       ["🤝", "nav.ads", "#/ads", "Prêter, donner, coup de main, trajets", "Lend, give, help, rides", "pret don aide covoiturage colis talent merci anti gaspi"],
+      ["🗣️", ["Échange de langues", "Language swap"], "#/langues", "Tu m'apprends, je t'apprends", "Teach and learn", "langue apprendre anglais espagnol tandem"],
+      ["🌍", ["Mur des pays", "Country wall"], "#/langues/pays", "D'où viennent les voisins", "Where neighbours are from", "pays drapeau origine"],
+      ["💼", ["Jobs et stages", "Jobs"], "#/ads/job", "Proposer ou chercher", "Offer or find", "travail emploi stage alternance job etudiant"],
+      ["🔬", ["Enquêtes", "Surveys"], "#/ads/survey", "Mémoires, questionnaires", "Dissertations, questionnaires", "enquete memoire these questionnaire participant"],
       ["🏙️", "nav.ville", "#/ville", "Révisions, sorties, bons plans", "Study, outings, deals", "revision sortie bon plan etudiant"],
       ["🪙", "nav.pot", "#/pot", "La cagnotte et les dépenses", "The kitty and what it paid for", "cagnotte argent don"]
     ]],
@@ -55,6 +60,8 @@
       ["📍", ["Où est quoi ?", "Where is what?"], "#/vivre/plan", "Salles et locaux", "Rooms and spaces", "plan salle local velo poubelle"],
       ["📶", ["Wi-Fi", "Wi-Fi"], "#/vivre/wifi", "Est-ce que ça marche ?", "Is it working?", "internet reseau panne"],
       ["🎵", ["Musique", "Music"], "#/vivre/musique", "Dans la salle commune", "In the common room", "son playlist"],
+      ["📺", ["Écran TV", "TV screen"], "#/ecran", "Télécommande et dessins", "Remote and drawings", "telecommande tele dessin ecran"],
+      ["🏘️", ["Village olympique", "Olympic Village"], "#/histoire", "L'histoire du quartier", "Local history", "histoire jo jeux olympiques quartier saint-ouen"],
       ["📦", "nav.inventory", "#/inventory", "Le matériel commun", "Shared equipment", "materiel objet"]
     ]],
     [["Réglages", "Settings"], [
@@ -87,7 +94,7 @@
     if (!show) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.className = "crumb hub-back"; head.prepend(p); }
     const [href, key] = ROOT[tab];
-    p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>`;
+    p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>${view === "admin" ? "" : ` <button type="button" class="btn btn-sm pg-qr" data-pageqr aria-label="${isFr(c) ? "QR code de cette page" : "QR code for this page"}" title="QR">🔳 QR</button>`}`;
   }
   /** Toutes les pages, pour la recherche : { title, sub, href, words } */
   function pages(c) {

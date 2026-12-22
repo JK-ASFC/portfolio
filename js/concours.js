@@ -40,7 +40,7 @@
       <label><input type="checkbox" id="ccB" ${T.blind ? "checked" : ""}> 🙈 ${e(t("À l'aveugle : les numéros sont mélangés, les noms révélés à la fin", "Blind: numbers are shuffled, names revealed at the end"))}</label><div class="field"><label for="ccC">⚖️ ${e(t("Code du jury (facultatif)", "Jury code (optional)"))}</label><input type="text" id="ccC" maxlength="12" autocomplete="off" value="${T.jury ? "JURY" + Math.floor(10 + Math.random() * 90) : ""}"></div><button class="btn btn-primary" type="submit">▶️ ${e(t("Lancer", "Start"))}</button></form></details>`;
   }
   async function draw() {
-    const [L, adm] = await Promise.all([Store.contests(), Store.isAdmin().catch(() => false)]), cur = L.find((x) => x.id === open);
+    const [L, adm] = await Promise.all([Store.contests(), Store.isFullAdmin()]), cur = L.find((x) => x.id === open);
     if (cur) {
       root.innerHTML = `<p><a class="btn btn-sm" href="#/concours">← ${e(t("Tous les concours", "All contests"))}</a></p><h2>${cur.status === "done" ? "🏁" : "🗳️"} ${e(cur.data.t)}</h2>${cur.data.note ? `<p>${e(cur.data.note)}</p>` : ""}${cur.status === "open" ? `<p class="card-meta">⚠️ ${e(t("Allergie ? Demande la liste des ingrédients avant de goûter.", "Any allergies? Ask for the ingredients before tasting."))}</p>` : ""}<div id="ccV">${cur.status === "done" ? resultsHTML(cur) : votesHTML(cur)}</div>${adm ? admHTML(cur) : ""}`;
       root.querySelectorAll("[data-v]").forEach((f) => f.onsubmit = async (ev) => {

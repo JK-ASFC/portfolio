@@ -252,9 +252,40 @@
     Object.values(groups).forEach((l) => l.sort((a, b) => iname(a).localeCompare(iname(b), L)));
     return `<div class="panel"><h2>🧊 ${esc(tx.fridgeT)}</h2><p class="card-meta">${esc(tx.fridgeH)}</p>
       <div class="k-search"><input type="search" id="kFq" placeholder="${esc(tx.search)}" value="${esc(ui.fq)}" aria-label="${esc(tx.search)}"></div>
+      <details class="k-photo"><summary>📷 ${L === "fr" ? "À partir d'une photo du frigo" : "From a photo of the fridge"}</summary><p class="card-meta">${L === "fr" ? "1. Envoie ta photo à ton appli d'IA habituelle (ChatGPT, Gemini, Claude…) avec la question déjà écrite. 2. Colle ou dicte sa réponse ici. La photo ne passe pas par notre site." : "1. Send your photo to your usual AI app (ChatGPT, Gemini, Claude…) with the question already written. 2. Paste or dictate its answer here. The photo never goes through our site."}</p>
+        <div class="btn-row"><label class="btn btn-sm">📸 ${L === "fr" ? "Prendre et envoyer" : "Take and send"}<input type="file" id="kPh" accept="image/*" class="sr-only"></label><button type="button" class="btn btn-sm" id="kPhQ">📋 ${L === "fr" ? "Copier la question" : "Copy the question"}</button>${window.LEONE_VOICE && LEONE_VOICE.ok ? `<button type="button" class="btn btn-sm mic" id="kPhM" aria-pressed="false">🎤 ${L === "fr" ? "Dicter" : "Dictate"}</button>` : ""}</div>
+        <div class="field"><label for="kPhT">${L === "fr" ? "La liste d'aliments" : "The list of foods"}</label><textarea id="kPhT" rows="3" placeholder="${L === "fr" ? "tomates, œufs, courgette…" : "tomatoes, eggs, courgette…"}"></textarea></div><button type="button" class="btn btn-primary btn-sm" id="kPhA">🧊 ${L === "fr" ? "Mettre dans mon frigo" : "Put in my fridge"}</button></details>
       <div id="kMine">${fridgeMine()}</div>
       <div class="k-ings" id="kIngs">${Object.keys(tx.groups).filter((k) => groups[k]).map((k) => `<details data-kg="${k}" ${q || ui.openG.includes(k) ? "open" : ""}><summary>${esc(tx.groups[k])}</summary><div>${groups[k].map(chipHTML).join("")}</div></details>`).join("")}</div></div>
       <div id="kFRes">${fridgeResults()}</div>`;
+  }
+  // noms courants que donne une appli d'IA, quand ils diffèrent du nom de notre liste
+  const FOOD_ALIAS = { emmental: ["fromage râpé", "gruyère", "grated cheese"], poivron: ["pepper", "red pepper", "green pepper", "capsicum"], pdt: ["patate", "pomme de terre"], salade: ["laitue", "salad", "lettuce"], jambon: ["jambon", "ham"], poulet: ["poulet", "chicken"], hache: ["viande hachée", "steak haché", "mince", "ground beef"], saumon: ["saumon", "salmon"], thon: ["thon", "tuna"], yaourt: ["yaourt", "yogurt", "yoghurt"], steak: ["boeuf", "beef", "steak"], fromfrais: ["philadelphia", "saint môret"], courgette: ["zucchini"], pates: ["spaghetti", "penne", "coquillettes"] };
+  /** Retrouve les ingrédients cités dans un texte libre (pluriels compris ; « tomate cerise » avant « tomate »). */
+  function readFoods(text) {
+    const flat = (x) => ` ${norm(x).replace(/œ/g, "oe").replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w && !["de", "du", "des", "d", "l", "la", "le", "les", "a", "au", "of", "the"].includes(w)).map((w) => (w.length > 3 ? w.replace(/oes$/, "o").replace(/(s|x)$/, "") : w)).join(" ")} `;
+    let s = flat(text); const all = []; Object.values(D.ingredients).filter((g) => !g.staple).forEach((g) => [g.name, g.en].forEach((n) => { if (n) [n, ...String(n).split(/[(/,)]/)].forEach((k) => { const f = flat(k); if (f.trim().length > 2) all.push([f, g.id]); }); }));
+    Object.entries(FOOD_ALIAS).forEach(([id, l]) => { if (D.ingredients[id]) l.forEach((k) => all.push([flat(k), id])); });
+    const out = new Set(); all.sort((a, b) => b[0].length - a[0].length).forEach(([k, id]) => { if (s.includes(k)) { out.add(id); s = s.split(k).join(" | "); } });
+    return [...out];
+  }
+  function bindPhoto() {
+    const fr = L === "fr", T = c.$("#kPhT"); if (!T) return;
+    const Q = fr ? "Liste uniquement les aliments visibles sur cette photo de frigo, en français, séparés par des virgules, sans quantités ni phrase." : "List only the foods visible in this fridge photo, in English, separated by commas, with no quantities or sentences.";
+    const copy = async () => { try { await navigator.clipboard.writeText(Q); c.toast(fr ? "Question copiée ✓" : "Question copied ✓"); } catch (e) { prompt("", Q); } };
+    c.$("#kPhQ").onclick = copy;
+    c.$("#kPh").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; const d = { files: [f], text: Q }; if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share(d); } catch (x) { /* annulé */ } } else { await copy(); c.toast(fr ? "Question copiée : ouvre ton appli d'IA et ajoute la photo." : "Question copied: open your AI app and add the photo."); } };
+    const m = c.$("#kPhM"); if (m) m.onclick = () => LEONE_VOICE.listen(m, fr ? "fr-FR" : "en-GB", (x) => { T.value += (T.value ? ", " : "") + x; }, () => c.toast(fr ? "Je n'ai rien entendu." : "I didn't hear anything."));
+    c.$("#kPhA").onclick = () => { const ids = readFoods(T.value), add = ids.filter((id) => !st.fridge.includes(id)); if (!ids.length) return c.toast(fr ? "Je n'ai reconnu aucun aliment." : "I didn't recognise any food."); st.fridge = [...st.fridge, ...add]; save(); draw(); c.toast(fr ? `${ids.length} aliment${ids.length > 1 ? "s" : ""} reconnu${ids.length > 1 ? "s" : ""} ✓` : `${ids.length} food${ids.length > 1 ? "s" : ""} recognised ✓`); };
+  }
+  /** 📕 Livre de recettes : les favoris mis en page, à imprimer ou enregistrer en PDF. */
+  function printBook() {
+    const fr = L === "fr", R = st.favs.map((id) => D.recipes.find((r) => r.id === id)).filter(Boolean), w = R.length && window.open("", "_blank"); if (!w) return;
+    const cats = Object.keys(tx.cats).filter((k) => R.some((r) => r.cat === k)), all = cats.flatMap((k) => R.filter((r) => r.cat === k)), title = fr ? "Mon livre de recettes" : "My recipe book";
+    w.document.write(`<!doctype html><html lang="${fr ? "fr" : "en"}"><head><meta charset="utf-8"><title>${title}</title><style>@page{size:A4;margin:16mm}body{font-family:Georgia,serif;color:#14123a;margin:0;line-height:1.45}h1,h2,h3{font-family:system-ui,sans-serif}.cov{height:240mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;break-after:page}.cov h1{font-size:34pt;margin:8mm 0}.cov b{font-size:60pt}.toc{break-after:page}.toc li{margin:1.5mm 0}.r{break-before:page}.toc+.r{break-before:auto}.r h2{font-size:22pt;margin:0 0 2mm;border-bottom:2px solid #ff5a1f;padding-bottom:2mm}.m{color:#555;font-family:system-ui,sans-serif;font-size:10pt}.c{display:grid;grid-template-columns:62mm 1fr;gap:8mm}.c ul{padding:0;list-style:none}.c ul li{border-bottom:1px solid #ddd;padding:1.4mm 0;display:flex;justify-content:space-between;gap:3mm}.c ol li{margin-bottom:3mm}.t{background:#fff3df;padding:3mm;border-radius:2mm}</style></head><body>
+      <div class="cov"><b>🍳</b><h1>${title}</h1><p>${R.length} ${fr ? (R.length > 1 ? "recettes" : "recette") : (R.length === 1 ? "recipe" : "recipes")} · LEONE</p></div><div class="toc"><h2>${fr ? "Sommaire" : "Contents"}</h2>${cats.map((k) => `<h3>${esc(tx.cats[k])}</h3><ul>${R.filter((r) => r.cat === k).map((r) => `<li>${r.emoji} ${esc(rname(r))}</li>`).join("")}</ul>`).join("")}</div>
+      ${all.map((r) => { const f = ((st.servings && st.servings[r.id]) || r.serves) / r.serves; return `<div class="r"><h2>${r.emoji} ${esc(rname(r))}</h2><p class="m">${esc(tx.cats[r.cat])} · ${r.time} ${esc(tx.min)} · ${esc(tx.diff[r.diff])} · ${esc(fmt(tx.serves, { n: r.serves * f }))}</p><div class="c"><div><h3>${esc(tx.ingredients)}</h3><ul>${r.items.map((it) => `<li><span>${esc(iname(ING(it.id)))}</span><b>${esc(qtyText(it, f))}</b></li>`).join("")}</ul></div><div><h3>${esc(tx.steps)}</h3><ol>${rsteps(r).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>${rtip(r) ? `<p class="t">${esc(tx.tip)} : ${esc(rtip(r))}</p>` : ""}</div></div></div>`; }).join("")}</body></html>`);
+    w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (x) { /* fermé */ } }, 500);
   }
   // ajouter / retirer un ingrédient sans tout redessiner : les rayons restent ouverts et la page ne bouge pas
   function toggleFridge(id) {
@@ -404,7 +435,7 @@
   function viewFavs() {
     const favs = st.favs.map((id) => D.recipes.find((r) => r.id === id)).filter(Boolean);
     const cooked = Object.entries(st.cooked).sort((a, b) => b[1] - a[1]).map(([id, n]) => [D.recipes.find((r) => r.id === id), n]).filter((x) => x[0]);
-    return `<h2 class="k-h">❤️ ${esc(tx.favT)}</h2>${favs.length ? `<div class="k-grid">${favs.map((r) => card(r)).join("")}</div>` : `<p class="empty">${esc(tx.favEmpty)}</p>`}
+    return `<h2 class="k-h">❤️ ${esc(tx.favT)}</h2>${favs.length ? `<div class="btn-row"><button type="button" class="btn btn-sm" id="kBook">📕 ${L === "fr" ? "Mon livre de recettes (PDF)" : "My recipe book (PDF)"}</button></div><div class="k-grid">${favs.map((r) => card(r)).join("")}</div>` : `<p class="empty">${esc(tx.favEmpty)}</p>`}
       ${cooked.length ? `<h2 class="k-h">👨‍🍳 ${esc(tx.cookedT)}</h2><div class="k-grid">${cooked.map(([r, n]) => card(r, `<span class="k-have">${esc(fmt(tx.cookedN, { n }))}</span>`)).join("")}</div>` : ""}`;
   }
 
@@ -530,6 +561,7 @@
       const k = d.dataset.kg; ui.openG = d.open ? [...new Set([...ui.openG, k])] : ui.openG.filter((x) => x !== k);
     }));
     const on = (id, fn) => { const b = c.$(id); if (b) b.onclick = fn; };
+    on("#kBook", printBook); bindPhoto();
     on("#kClearF", () => { st.fridge = []; save(); draw(); });
     on("#kRoll", () => { roll(); draw(); });
     on("#kRoll3", () => { st.meal.include = ["entree", "plat", "dessert"]; compose(); go("repas"); });
@@ -595,6 +627,6 @@
   }
 
   // 👥 Ensemble (js/kitchen-share.js) : accès aux recettes et à la liste de courses
-  function api() { return { D, L, ING, rname, iname, info, addToList: (items, factor) => { addToList(items, factor); }, go, esc }; }
+  function api() { return { D, L, ING, rname, iname, info, addToList: (items, factor) => { addToList(items, factor); }, go, esc, readFoods }; }
   window.LEONE_KITCHEN = { render, info, season };
 })();

@@ -117,7 +117,7 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
 
 - `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (130 phrases dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.
-- `js/salon-rire.js` : Essaye de ne pas rire. Chacun colle ses liens TikTok, Instagram ou YouTube, l'appareil de l'hôte (relié au projecteur) les affiche avec le lecteur officiel de chaque site ; un lien court impossible à lire s'ouvre dans un onglet.
+- `js/salon-rire.js` : Essaye de ne pas rire. Chacun colle ses liens TikTok, Instagram ou YouTube, l'appareil de l'hôte (relié au projecteur) les affiche avec le lecteur officiel de chaque site ; un lien court impossible à lire s'ouvre dans un onglet. Page projetée : `#/salon/CODE/ecran`, envoyée au projecteur par la régie (`room_projector`) ou ouverte dans une fenêtre. Les liens courts « Partager » sont résolus par la base (`video_link`, extension `http`).
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
 
@@ -130,6 +130,10 @@ Les cartes, flottes et cibles ne sont envoyées qu'à leur joueur. En revanche l
 - **Défis du jour** (`#/defis`, `js/defis.js`, contenus dans `js/defis-data.js`) : défi à cocher, sudoku (3 niveaux), mots croisés de la semaine, pays mystère, memory avec les photos de la galerie. Les grilles sont calculées à partir de la date, donc identiques pour tout le monde, sans serveur.
 - **Table de jeu** (`#/table`, `js/table.js`) : scores de n'importe quel jeu, minuteur par tour ou pendule, choix d'un jeu selon le nombre de joueurs et le temps.
 - **Grandeur nature** (`#/terrain`, `js/terrain.js`) : rallye photo (photos gardées sur le téléphone), coupe des étages (points donnés par les organisateurs, réglage `etages`), escape game à imprimer (lieux choisis par les organisateurs, réglage `escape`, lisible par tous : un tricheur pourrait lire les lieux).
+- **Concours** (`#/concours`, `js/concours.js`) : chips Bret's, aliments, cuisine avec jury. Les organisateurs créent, chacun note depuis son téléphone. À l'aveugle, le site ne donne le nom des numéros qu'à la fin.
+- **Langues, pays, histoire** (`#/langues`, `#/langues/pays`, `#/histoire`, `js/voisins.js`).
+- **Écran TV** (`#/ecran`, `js/ecran.js`) : télécommande avec le code affiché en bas de la TV, dessins envoyés par les résidents et validés par un organisateur. Compte à rebours du Nouvel An automatique ; essai : `tv.html?minuit=20`.
+- **Outils** (`js/outils.js`) : dictée 🎤 et QR code de chaque page 🔳. La photo du frigo passe par l'appli d'IA du résident (aucune clé, aucun coût).
 
 ### 📖 Règles de jeux (`#/regles`, `js/regles.js`) : relié à AniGame
 - **🎲 Jeux de société** (299 règles à ce jour) et **🎉 Jeux de groupe** (ceux d'AniGame qui conviennent à des adultes ; ni chants, ni contes, ni outils d'animation). Recherche, famille, nombre de joueurs, durée, « Au hasard », lien vers la règle officielle, partage.
