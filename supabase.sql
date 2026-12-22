@@ -6437,3 +6437,235 @@ begin
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;
+
+-- =============================================================
+-- 🏆 CONCOURS (js/concours.js) : chips, aliments, cuisine. Dégustation à l'aveugle : le nom d'un numéro n'est donné qu'à la fin.
+-- =============================================================
+create table if not exists public.contests (
+  id uuid primary key default gen_random_uuid(),
+  data jsonb not null,                 -- { t, note, blind, crit: [[FR, EN]], items: ["nom du n° 1", …] }
+  status text not null default 'open' check (status in ('open', 'done')),
+  jury text,                           -- code du jury (facultatif, vu seulement par les organisateurs)
+  created_at timestamptz not null default now()
+);
+create table if not exists public.contest_votes (
+  contest_id uuid not null references public.contests(id) on delete cascade,
+  device_hash text not null, item int not null, scores int[] not null, guess text, jury boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (contest_id, device_hash, item)
+);
+alter table public.contests enable row level security;
+alter table public.contest_votes enable row level security;
+revoke all on public.contests, public.contest_votes from anon, authenticated;
+
+create or replace function public.contests_public(p_device text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'status', c.status, 'at', c.created_at,
+    'data', case when c.status = 'open' and coalesce((c.data->>'blind')::boolean, false) and not public.is_admin() then c.data - 'items' else c.data end,
+    'n', jsonb_array_length(c.data->'items'),
+    -- les goûts possibles, dans l'ordre alphabétique : ne dit pas quel numéro est quoi
+    'names', (select jsonb_agg(x order by x) from jsonb_array_elements_text(c.data->'items') x),
+    'has_jury', c.jury is not null, 'jury', case when public.is_admin() then c.jury end,
+    'voters', (select count(distinct device_hash) from contest_votes v where v.contest_id = c.id),
+    'mine', (select coalesce(jsonb_object_agg(v.item, jsonb_build_object('s', to_jsonb(v.scores), 'g', v.guess)), '{}') from contest_votes v
+             where v.contest_id = c.id and coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and v.device_hash = public.leone_hash(p_device)),
+    'results', case when c.status = 'done' then (select coalesce(jsonb_agg(r), '[]') from (
+        select v.item, count(*)::int n, round(avg(m.a), 2) avg, round(avg(m.a) filter (where v.jury), 2) jury,
+               (select jsonb_agg(z.a order by z.o) from (select o, round(avg(s), 1) a from contest_votes w, unnest(w.scores) with ordinality u(s, o) where w.contest_id = c.id and w.item = v.item group by o) z) crit,
+               count(v.guess)::int guesses, (count(*) filter (where v.guess = c.data->'items'->>(v.item - 1)))::int good
+        from contest_votes v, lateral (select avg(s) a from unnest(v.scores) s) m where v.contest_id = c.id group by v.item) r) end
+    ) order by (c.status = 'open') desc, c.created_at desc), '[]')
+  from (select * from contests order by (status = 'open') desc, created_at desc limit 20) c;
+$$;
+
+create or replace function public.contest_vote(p_id uuid, p_device text, p_item int, p_scores int[], p_guess text, p_jury text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare c contests; dev text;
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  select * into c from contests where id = p_id;
+  if c.id is null then raise exception 'NOT_FOUND'; end if;
+  if c.status <> 'open' then raise exception 'CLOSED'; end if;
+  if p_item is null or p_item not between 1 and jsonb_array_length(c.data->'items') or p_scores is null
+     or coalesce(array_length(p_scores, 1), 0) <> jsonb_array_length(c.data->'crit') or exists (select 1 from unnest(p_scores) s where s is null or s not between 1 and 5)
+     or (p_guess is not null and not exists (select 1 from jsonb_array_elements_text(c.data->'items') x where x = p_guess)) then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  p_jury := upper(trim(coalesce(p_jury, '')));
+  if p_jury <> '' and p_jury is distinct from c.jury then raise exception 'NOT_FOUND'; end if;
+  if (select count(distinct device_hash) from contest_votes where contest_id = p_id) >= 400 then raise exception 'FULL'; end if;
+  insert into contest_votes (contest_id, device_hash, item, scores, guess, jury) values (p_id, dev, p_item, p_scores, p_guess, p_jury <> '')
+  on conflict (contest_id, device_hash, item) do update set scores = excluded.scores, guess = excluded.guess, jury = contest_votes.jury or excluded.jury, created_at = now();
+  return true;
+end $$;
+
+create or replace function public.contest_save(p_data jsonb, p_jury text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v uuid;
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if jsonb_typeof(p_data) is distinct from 'object' or length(p_data::text) > 8000 or length(trim(coalesce(p_data->>'t', ''))) not between 3 and 80
+     or jsonb_typeof(p_data->'items') is distinct from 'array' or jsonb_array_length(p_data->'items') not between 2 and 40
+     or jsonb_typeof(p_data->'crit') is distinct from 'array' or jsonb_array_length(p_data->'crit') not between 1 and 6 then raise exception 'INVALID'; end if;
+  insert into contests (data, jury) values (p_data, nullif(upper(trim(left(coalesce(p_jury, ''), 12))), '')) returning id into v;
+  return v;
+end $$;
+
+create or replace function public.contest_set(p_id uuid, p_status text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if p_status = 'delete' then delete from contests where id = p_id;
+  elsif p_status in ('open', 'done') then update contests set status = p_status where id = p_id;
+  else raise exception 'INVALID'; end if;
+  return true;
+end $$;
+
+-- =============================================================
+-- 🗣️ ÉCHANGE DE LANGUES et 🌍 MUR DES PAYS (js/voisins.js)
+-- =============================================================
+create table if not exists public.lang_swaps (
+  id uuid primary key default gen_random_uuid(),
+  device_hash text not null unique, ip_hash text,
+  name text not null check (length(name) between 1 and 24), contact text not null check (length(contact) <= 80), note text not null default '' check (length(note) <= 160),
+  speaks text[] not null, wants text[] not null,
+  created_at timestamptz not null default now(), expires_at timestamptz not null default now() + interval '180 days'
+);
+create table if not exists public.country_pins (device_hash text primary key, ip_hash text, cc text not null check (cc ~ '^[A-Z]{2}$'), created_at timestamptz not null default now());
+alter table public.lang_swaps enable row level security;
+alter table public.country_pins enable row level security;
+revoke all on public.lang_swaps, public.country_pins from anon, authenticated;
+
+create or replace function public.swaps_public(p_device text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  with d as (select case when coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' then public.leone_hash(p_device) end h)
+  select jsonb_build_object(
+    'swaps', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'contact', s.contact, 'note', s.note, 'speaks', to_jsonb(s.speaks), 'wants', to_jsonb(s.wants), 'mine', coalesce(s.device_hash = d.h, false)) order by s.created_at desc), '[]')
+              from (select * from lang_swaps where expires_at > now() order by created_at desc limit 200) s, d),
+    'countries', (select coalesce(jsonb_object_agg(cc, n), '{}') from (select cc, count(*)::int n from country_pins group by cc) x),
+    'cc', (select p.cc from country_pins p, d where p.device_hash = d.h));
+$$;
+
+create or replace function public.swap_save(p_device text, p_name text, p_contact text, p_speaks text[], p_wants text[], p_note text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare dev text; iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device); p_name := trim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')); p_contact := trim(coalesce(p_contact, ''));
+  if length(p_name) not between 1 and 24 or length(p_contact) not between 2 and 80 or coalesce(array_length(p_speaks, 1), 0) not between 1 and 6 or coalesce(array_length(p_wants, 1), 0) not between 1 and 6
+     or exists (select 1 from unnest(p_speaks || p_wants) x where x is null or x !~ '^[a-z]{2,4}$') then raise exception 'INVALID'; end if;
+  delete from lang_swaps where expires_at < now();
+  if iph is not null and not exists (select 1 from lang_swaps where device_hash = dev) and (select count(*) from lang_swaps where ip_hash = iph and created_at > now() - interval '1 hour') >= 15 then raise exception 'RATE_LIMIT'; end if;
+  insert into lang_swaps (device_hash, ip_hash, name, contact, note, speaks, wants) values (dev, iph, p_name, p_contact, left(trim(coalesce(p_note, '')), 160), p_speaks, p_wants)
+  on conflict (device_hash) do update set name = excluded.name, contact = excluded.contact, note = excluded.note, speaks = excluded.speaks, wants = excluded.wants, expires_at = excluded.expires_at;
+  return true;
+end $$;
+
+create or replace function public.swap_delete(p_device text, p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from lang_swaps where id = p_id and (public.is_admin() or (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and device_hash = public.leone_hash(p_device)));
+  if not found then raise exception 'NOT_FOUND'; end if;
+  return true;
+end $$;
+
+create or replace function public.country_set(p_device text, p_cc text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare dev text; iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or (coalesce(p_cc, '') <> '' and p_cc !~ '^[A-Z]{2}$') then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if coalesce(p_cc, '') = '' then delete from country_pins where device_hash = dev; return true; end if;
+  if iph is not null and not exists (select 1 from country_pins where device_hash = dev) and (select count(*) from country_pins where ip_hash = iph and created_at > now() - interval '1 hour') >= 40 then raise exception 'RATE_LIMIT'; end if;
+  insert into country_pins (device_hash, ip_hash, cc) values (dev, iph, p_cc) on conflict (device_hash) do update set cc = excluded.cc;
+  return true;
+end $$;
+
+-- =============================================================
+-- 📺 TÉLÉCOMMANDE DE LA TV et 🎨 DESSINS À L'ÉCRAN (js/ecran.js, js/tv.js)
+-- La TV affiche un code ; seuls des ordres fixes passent (jamais de texte libre).
+-- =============================================================
+create table if not exists public.tv_screens (code text primary key check (code ~ '^[A-Z]{4}$'), seen_at timestamptz not null default now());
+create table if not exists public.tv_cmds (id bigserial primary key, code text not null, cmd text not null check (cmd in ('next', 'prev', 'pause', 'wake')), device_hash text not null, created_at timestamptz not null default now());
+create table if not exists public.tv_tries (device_hash text not null, ip_hash text, created_at timestamptz not null default now());
+create table if not exists public.tv_drawings (
+  id uuid primary key default gen_random_uuid(), name text not null default '' check (length(name) <= 24), data jsonb not null,
+  status text not null default 'new' check (status in ('new', 'ok')), device_hash text not null, ip_hash text, created_at timestamptz not null default now()
+);
+alter table public.tv_screens enable row level security;
+alter table public.tv_cmds enable row level security;
+alter table public.tv_tries enable row level security;
+alter table public.tv_drawings enable row level security;
+revoke all on public.tv_screens, public.tv_cmds, public.tv_tries, public.tv_drawings from anon, authenticated;
+
+create or replace function public.tv_poll(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if coalesce(p_code, '') !~ '^[A-Z]{4}$' then raise exception 'INVALID'; end if;
+  delete from tv_screens where seen_at < now() - interval '1 hour';
+  if not exists (select 1 from tv_screens where code = p_code) and (select count(*) from tv_screens) >= 50 then raise exception 'FULL'; end if;
+  insert into tv_screens (code) values (p_code) on conflict (code) do update set seen_at = now();
+  with c as (delete from tv_cmds where code = p_code or created_at < now() - interval '1 minute' returning id, code, cmd, created_at)
+  select coalesce(jsonb_agg(cmd order by id), '[]') into v from c where code = p_code and created_at > now() - interval '30 seconds';
+  return jsonb_build_object('cmds', v);
+end $$;
+
+create or replace function public.tv_send(p_device text, p_code text, p_cmd text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare dev text; iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or p_cmd not in ('next', 'prev', 'pause', 'wake') or p_cmd is null then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device); p_code := upper(trim(coalesce(p_code, '')));
+  delete from tv_tries where created_at < now() - interval '10 minutes';
+  if (select count(*) from tv_tries where device_hash = dev or (iph is not null and ip_hash = iph)) >= 25 then raise exception 'RATE_LIMIT'; end if;
+  if not exists (select 1 from tv_screens where code = p_code and seen_at > now() - interval '40 seconds') then
+    insert into tv_tries (device_hash, ip_hash) values (dev, iph); -- code faux : au bout de 25 essais, on attend
+    return false;
+  end if;
+  if (select count(*) from tv_cmds where device_hash = dev and created_at > now() - interval '10 seconds') >= 12 then raise exception 'RATE_LIMIT'; end if;
+  insert into tv_cmds (code, cmd, device_hash) values (p_code, p_cmd, dev);
+  return true;
+end $$;
+
+create or replace function public.drawing_send(p_device text, p_name text, p_data jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare dev text; iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or jsonb_typeof(p_data->'s') is distinct from 'array' or jsonb_array_length(p_data->'s') < 1 or length(p_data::text) > 70000 then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  delete from tv_drawings where created_at < now() - interval '60 days';
+  if (select count(*) from tv_drawings where device_hash = dev and created_at > now() - interval '1 day') >= 5
+     or (iph is not null and (select count(*) from tv_drawings where ip_hash = iph and created_at > now() - interval '1 hour') >= 20)
+     or (select count(*) from tv_drawings where status = 'new') >= 200 then raise exception 'RATE_LIMIT'; end if;
+  insert into tv_drawings (name, data, device_hash, ip_hash) values (left(trim(coalesce(p_name, '')), 24), jsonb_build_object('s', p_data->'s'), dev, iph);
+  return true;
+end $$;
+
+-- p_all : en attente aussi (organisateurs)
+create or replace function public.drawings_list(p_all boolean default false) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'data', x.data, 'status', x.status, 'at', x.created_at)), '[]') from (
+    select * from tv_drawings where status = 'ok' or (coalesce(p_all, false) and public.is_admin()) order by (status = 'new') desc, created_at desc limit 12) x;
+$$;
+
+create or replace function public.drawing_set(p_id uuid, p_ok boolean) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  if p_ok then update tv_drawings set status = 'ok' where id = p_id; else delete from tv_drawings where id = p_id; end if;
+  return true;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['contests_public(text)', 'contest_vote(uuid, text, int, int[], text, text)', 'swaps_public(text)', 'swap_save(text, text, text, text[], text[], text)', 'swap_delete(text, uuid)',
+    'country_set(text, text)', 'tv_poll(text)', 'tv_send(text, text, text)', 'drawing_send(text, text, jsonb)', 'drawings_list(boolean)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+  foreach f in array array['contest_save(jsonb, text)', 'contest_set(uuid, text)', 'drawing_set(uuid, boolean)'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
