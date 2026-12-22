@@ -23,7 +23,7 @@ Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque pag
 |---|---|
 | 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
 | 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
-| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Jouer en ligne, Boîte à Jeux, Burger Quiz ↗, Soirée, Chasse au trésor, Règles de jeux, Secret Santa (nov.-déc.) · *Se défier* : Paris & pronos, Jeux & classement, Ligue & défis |
+| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Jouer en ligne, Boîte à Jeux, Burger Quiz ↗, Soirée, Chasse au trésor, Table de jeu, Règles de jeux, Secret Santa (nov.-déc.) · *Se défier* : Défis du jour, Grandeur nature, Paris & pronos, Jeux & classement, Ligue & défis |
 | 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
 
 Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
@@ -101,7 +101,7 @@ Toute l'année (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recher
 Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de la résidence au même endroit.
 
 - **Entre voisins, chacun son téléphone** : 🕵️ **L'Imposteur** (`#/imposteur`, voir ci-dessous), 🃏 **Loup Garou : cartes & voix** (`#/loup-garou`) et 🐺 l'appli **Loup Garou**.
-- **Mini-jeux sur un seul téléphone** (dossier `boite/`) : Sur le front, La bombe à mots, 5 secondes chrono, Tu préfères…, Qui pourrait le plus…, La roue des défis, Dessin express, Synchro, Mots interdits, Mime express, Devinettes, Vrai ou faux, Défis rigolos, Je n'ai jamais…, Débats express, Dis-le avec émotion, L'histoire à mots imposés, Le plus proche gagne, Qui suis-je ?, Le doigt du destin, Réflexes, Code secret. Recherche et filtres (Ambiance, Mots, Équipes, Rapides).
+- **Mini-jeux sur un seul téléphone** (dossier `boite/`) : Sur le front, La bombe à mots, 5 secondes chrono, Tu préfères…, Qui pourrait le plus…, La roue des défis, Dessin express, Synchro, Mots interdits, Mime express, Devinettes, Vrai ou faux, Défis rigolos, Je n'ai jamais…, Action ou vérité 18+ (5 niveaux, cartes modifiables gardées sur le téléphone, ou tout à l'oral), Débats express, Dis-le avec émotion, L'histoire à mots imposés, Le plus proche gagne, Qui suis-je ?, Le doigt du destin, Réflexes, Code secret. Recherche et filtres (Ambiance, Mots, Équipes, Rapides).
 - Les mini-jeux viennent d'[AniGame](https://github.com/JK-ASFC/anigame) : mêmes règles, aux couleurs de LEONE, contenus adaptés à la résidence (`boite/contenus.js`, `boite/cartes-contenus.js`). Ils sont en français.
 
 ### ✨ Nouveaux mini-jeux et 🏓 Ligue & défis
@@ -117,12 +117,19 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
 
 - `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (130 phrases dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.
+- `js/salon-rire.js` : Essaye de ne pas rire. Chacun colle ses liens TikTok, Instagram ou YouTube, l'appareil de l'hôte (relié au projecteur) les affiche avec le lecteur officiel de chaque site ; un lien court impossible à lire s'ouvre dans un onglet.
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
 
 **Sur le front** (`boite/front.js`) : l'inclinaison est lue par `boite/incline.js`, qui corrige le sens inversé entre iPhone et Android et mesure la position de repos avant chaque manche.
 
 Les cartes, flottes et cibles ne sont envoyées qu'à leur joueur. En revanche la pioche d'Arc-en-ciel et la solution de l'enquête passent par l'état commun : quelqu'un qui fouille les outils du navigateur peut les lire. Un salon s'efface tout seul après 2 jours (14 pour les duels, 21 pour le killer, 45 pour les échecs).
+
+### 🗓️ Défis, 🧮 table de jeu, 🏃 grandeur nature
+
+- **Défis du jour** (`#/defis`, `js/defis.js`, contenus dans `js/defis-data.js`) : défi à cocher, sudoku (3 niveaux), mots croisés de la semaine, pays mystère, memory avec les photos de la galerie. Les grilles sont calculées à partir de la date, donc identiques pour tout le monde, sans serveur.
+- **Table de jeu** (`#/table`, `js/table.js`) : scores de n'importe quel jeu, minuteur par tour ou pendule, choix d'un jeu selon le nombre de joueurs et le temps.
+- **Grandeur nature** (`#/terrain`, `js/terrain.js`) : rallye photo (photos gardées sur le téléphone), coupe des étages (points donnés par les organisateurs, réglage `etages`), escape game à imprimer (lieux choisis par les organisateurs, réglage `escape`, lisible par tous : un tricheur pourrait lire les lieux).
 
 ### 📖 Règles de jeux (`#/regles`, `js/regles.js`) : relié à AniGame
 - **🎲 Jeux de société** (299 règles à ce jour) et **🎉 Jeux de groupe** (ceux d'AniGame qui conviennent à des adultes ; ni chants, ni contes, ni outils d'animation). Recherche, famille, nombre de joueurs, durée, « Au hasard », lien vers la règle officielle, partage.

@@ -79,8 +79,8 @@
 .q{border:2px dashed #14123a;border-radius:4mm;padding:5mm;text-align:center;break-inside:avoid}.q svg{width:60mm;height:60mm}
 .q b{display:block;font-size:16pt;margin-bottom:2mm}.q small{display:block;margin-top:2mm}</style></head><body><div class="g">
 ${saved.codes.map((code, i) => `<div class="q"><b>🗺️ ${h(t.qrLabel.replace("{x}", i + 1).replace("{n}", hunt.n))}</b>${LEONE_QR.svg(siteUrl() + "#/chasse/" + code, { dark: "#14123a", light: "#fff" })}<small>${h(TX.fr.qrHint)} · ${h(TX.en.qrHint)}</small></div>`).join("")}
-</div><script>setTimeout(()=>print(),300)<\/script></body></html>`);
-    w.document.close();
+</div></body></html>`);
+    w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (x) { /* fermé */ } }, 500);
   }
 
   async function render(c, code) {

@@ -98,6 +98,8 @@
     const t = T(c), e = c.esc;
     let j, fams, lib, admin;
     try { let d; [d, lib, admin] = await Promise.all([load("fiches"), library(), Store.isAdmin().catch(() => false)]); fams = d.fams; j = d.games.find((x) => x.id === id); } catch (err) { return fail(c, root); }
+    const en = !isFr(c) && j && (window.LEONE_REGLES_EN || {})[j.id];
+    if (en) j = { ...j, titreFr: j.nom, but: en[1], deroulement: en[2], sections: [], variantes: [], conseils: [], materiel: [], securite: "" };
     if (!j) { root.innerHTML = `<p><a class="btn btn-sm" href="#/regles">${e(t.back)}</a></p><div class="empty">${e(t.none)}</div>`; return; }
     const soc = j.categorie === "societe", row = lib.find((r) => key(r[1]) === key(j.nom));
     const li = (x) => { const s = String(x && typeof x === "object" ? x.texte || x.nom || "" : x), m = s.match(/^([^:.!?]{2,45}) : (.+)$/s); return `<li>${m ? `<b>${e(m[1])}</b> : ${e(m[2])}` : e(s)}</li>`; };
@@ -107,13 +109,13 @@
     const first = (j.sections || []).filter((s) => soc && /Mise en place/.test(s.titre)), rest = (j.sections || []).filter((s) => !first.includes(s));
     const url = j.regle && /^https:\/\//.test(j.regle.url || "") ? j.regle.url : "";
     root.innerHTML = `<article class="rg-game"><p><a class="btn btn-sm" href="#/regles${soc ? "" : "/groupe"}">${e(t.back)}</a></p>
-      <div class="panel"><h2 class="rg-name">${e(emo(j, fams))} ${e(j.nom)}</h2><p class="rg-goal">${e(j.but)}</p>
+      <div class="panel"><h2 class="rg-name">${e(emo(j, fams))} ${e(en ? en[0] : j.nom)}</h2><p class="rg-goal">${e(j.but)}</p>
         <p class="rg-facts"><span>👥 ${e(range(j.joueurs))}</span><span>⏱️ ${e(t.minT.replace("{n}", j.duree))}</span>${soc && Array.isArray(j.age) ? `<span>🎂 ${e(t.age.replace("{n}", j.age[0]))}</span>` : ""}</p>
         ${row ? `<p class="notice">📍 ${e(t.at)}${row[4] ? ` : <b>${e(row[4])}</b>` : ""} · <a href="#/ligue/ludo">${e(t.ask)}</a></p>` : ""}
         <div class="btn-row"><button type="button" class="btn btn-primary btn-sm" id="rgShare">${e(t.share)}</button>${url ? `<a class="btn btn-sm" href="${e(url)}" target="_blank" rel="noopener noreferrer">${e(t.official)} ↗</a>` : ""}
           ${admin && soc ? `<button type="button" class="btn btn-sm" id="rgLib">${e(row ? t.del : t.add)}</button>` : ""}</div></div>
       ${block(t.mat, ul(j.materiel))}${first.map(sec).join("")}${block(t.how, ul(j.deroulement, "ol"))}${rest.map(sec).join("")}${block(t.vari, ul(j.variantes))}${block(t.tips, ul(j.conseils))}${block(t.safe, j.securite ? `<p>${e(j.securite)}</p>` : "")}
-      <p class="card-meta">${soc ? e(t.note) + " " : ""}<a href="${e(BASE)}jeu.html?id=${encodeURIComponent(j.id)}" target="_blank" rel="noopener">${e(t.from)} ↗</a>${!isFr(c) && window.LEONE_APPX ? ` ${LEONE_APPX.tr(c, [j.nom, j.but, ...(j.deroulement || [])].join("\n"))}` : ""}</p></article>`;
+      <p class="card-meta">${soc ? e(t.note) + " " : ""}<a href="${e(BASE)}jeu.html?id=${encodeURIComponent(j.id)}" target="_blank" rel="noopener">${e(t.from)} ↗</a>${en ? ` · ${e("English summary by LEONE. The full French sheet has more details and variants.")}` : ""}${!isFr(c) && !en && window.LEONE_APPX ? ` ${LEONE_APPX.tr(c, [j.nom, j.but, ...(j.deroulement || [])].join("\n"))}` : ""}</p></article>`;
     c.$("#rgShare").onclick = async () => {
       const link = `${location.href.split("#")[0].split("?")[0]}#/regles/${encodeURIComponent(j.id)}`, text = `${emo(j, fams)} ${j.nom} (👥 ${range(j.joueurs)} · ⏱️ ${j.duree} min)\n${j.but}`;
       try { if (navigator.share) await navigator.share({ title: j.nom, text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); c.toast(t.shared); } } catch (err) { /* annulé */ }
@@ -137,5 +139,12 @@
     const tab = sub === "groupe" ? "grp" : "soc"; if (tab !== st.tab) Object.assign(st, { tab, q: "", fam: "", n: 0, time: 0, shown: 40, have: false });
     return renderList(c, root);
   }
-  window.LEONE_REGLES = { render, links, index };
+  /** Trois jeux au hasard pour n joueurs et une durée maximale (table de jeu) */
+  async function suggest(n, max, mine) {
+    const [{ games, fams }, lib] = await Promise.all([load("liste-societe"), library()]), has = new Set(lib.map((r) => key(r[1])));
+    const L = games.filter((j) => Array.isArray(j.joueurs) && j.joueurs[0] <= n && j.joueurs[1] >= n && Number(j.duree) <= max && (!mine || has.has(key(j.nom))));
+    for (let i = L.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; }
+    return L.slice(0, 3).map((j) => ({ name: j.nom, emoji: emo(j, fams), goal: j.but, players: range(j.joueurs), min: j.duree, href: `#/regles/${encodeURIComponent(j.id)}` }));
+  }
+  window.LEONE_REGLES = { render, links, index, suggest };
 })();

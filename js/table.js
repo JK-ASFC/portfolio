@@ -1,0 +1,66 @@
+/* LEONE — 🧮 Table de jeu (#/table) : tableau des scores, minuteur de tour, choix du jeu. Tout reste sur l'appareil. */
+(function () {
+  "use strict";
+  const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf"), LS = "leone.table";
+  const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } }; let S = load(); const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { /* ignore */ } };
+  let c, fr, e, t, root, tick = null, lock = null, ac = null;
+  const beep = (f, d = .15) => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); const o = ac.createOscillator(), g = ac.createGain(); o.connect(g); g.connect(ac.destination); o.frequency.value = f; g.gain.setValueAtTime(.2, ac.currentTime); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d); o.start(); o.stop(ac.currentTime + d + .02); } catch (x) { /* muet */ } };
+  const awake = async (on) => { try { if (on) lock = await navigator.wakeLock.request("screen"); else if (lock) { lock.release(); lock = null; } } catch (x) { /* ignore */ } };
+  const names = () => (S.names && S.names.length ? S.names : []), parse = (v) => [...new Set(v.split(/[\n,;]+/).map((x) => x.trim().slice(0, 20)).filter(Boolean))].slice(0, 20);
+  const namesField = () => `<div class="field"><label for="tbN">👥 ${e(t("Joueurs ou équipes (un par ligne)", "Players or teams (one per line)"))}</label><textarea id="tbN" rows="4">${e(names().join("\n"))}</textarea></div>`;
+
+  /* ---------- 🧮 scores ---------- */
+  function score() {
+    const G = S.game;
+    if (!G) {
+      root.querySelector("#taB").innerHTML = `<form class="panel form" id="scF">${namesField()}<div class="row"><div class="field"><label for="scW">${e(t("Qui gagne ?", "Who wins?"))}</label><select id="scW"><option value="1">${e(t("Le plus de points", "Most points"))}</option><option value="-1">${e(t("Le moins de points (Skyjo, 6 qui prend…)", "Fewest points (Skyjo, 6 nimmt!…)"))}</option></select></div><div class="field"><label for="scM">${e(t("Fin à combien de points ? (facultatif)", "Ends at how many points? (optional)"))}</label><input id="scM" type="number" inputmode="numeric" min="1" max="100000"></div></div><button class="btn btn-primary" type="submit">${e(t("Commencer", "Start"))}</button></form>`;
+      c.$("#scF").onsubmit = (ev) => { ev.preventDefault(); const n = parse(c.$("#tbN").value); if (n.length < 2) return c.toast(t("Il faut au moins 2 joueurs.", "You need at least 2 players.")); S.names = n; S.game = { n, w: +c.$("#scW").value, max: +c.$("#scM").value || 0, r: [] }; save(); score(); }; return;
+    }
+    const tot = G.n.map((_, i) => G.r.reduce((a, r) => a + (r[i] || 0), 0)), order = G.n.map((_, i) => i).sort((a, b) => (tot[b] - tot[a]) * G.w), rank = (i) => 1 + tot.filter((x) => (x - tot[i]) * G.w > 0).length, end = G.max && tot.some((x) => x >= G.max);
+    root.querySelector("#taB").innerHTML = `${end ? `<p class="notice">🏁 ${e(t("Limite atteinte !", "Limit reached!"))} 🏆 <b>${order.filter((i) => rank(i) === 1).map((i) => e(G.n[i])).join(" & ")}</b></p>` : ""}
+      <ol class="lg-rank">${order.map((i) => `<li><span class="lg-pos">${G.r.length ? ["🥇", "🥈", "🥉"][rank(i) - 1] || rank(i) : "•"}</span><strong>${e(G.n[i])}</strong><span></span><b>${tot[i]}</b></li>`).join("")}</ol>
+      <form class="panel form" id="scR"><h2>${e(t("Manche", "Round"))} ${G.r.length + 1}</h2><div class="sc-g">${G.n.map((n, i) => `<div class="field"><label for="sc${i}">${e(n)}</label><div class="sc-i"><button type="button" class="btn btn-sm" data-neg="${i}" aria-label="${e(t("Changer le signe", "Change the sign"))} ${e(n)}">±</button><input id="sc${i}" type="number" inputmode="decimal" step="any" placeholder="0"></div></div>`).join("")}</div><button class="btn btn-primary" type="submit">➕ ${e(t("Ajouter la manche", "Add the round"))}</button></form>
+      ${G.r.length ? `<details class="panel"><summary>${e(t("Détail des manches", "Round by round"))}</summary><div class="sc-t"><table><tr><th></th>${G.n.map((n) => `<th>${e(n)}</th>`).join("")}</tr>${G.r.map((r, k) => `<tr><th>${k + 1}</th>${r.map((x) => `<td>${x}</td>`).join("")}</tr>`).join("")}</table></div></details>` : ""}
+      <div class="btn-row"><button type="button" class="btn btn-sm" id="scU" ${G.r.length ? "" : "disabled"}>↩️ ${e(t("Annuler la dernière", "Undo last"))}</button><button type="button" class="btn btn-sm" id="scS">📤 ${e(t("Partager", "Share"))}</button><button type="button" class="btn btn-sm" id="scZ">🔁 ${e(t("Rejouer", "Play again"))}</button><button type="button" class="btn btn-sm btn-danger" id="scX">${e(t("Changer les joueurs", "Change players"))}</button></div>`;
+    root.querySelectorAll("[data-neg]").forEach((b) => b.onclick = () => { const i = c.$(`#sc${b.dataset.neg}`); if (i.value) i.value = -i.value; i.focus(); });
+    c.$("#scR").onsubmit = (ev) => { ev.preventDefault(); const r = G.n.map((_, i) => { const x = Number(c.$(`#sc${i}`).value); return Number.isFinite(x) ? Math.max(-1e6, Math.min(1e6, x)) : 0; }); if (r.every((x) => !x) && !confirm(t("Tout le monde à 0 ?", "Everyone on 0?"))) return; G.r.push(r); save(); score(); };
+    c.$("#scU").onclick = () => { G.r.pop(); save(); score(); }; c.$("#scZ").onclick = () => { if (!G.r.length || confirm(t("Remettre les scores à zéro ?", "Reset the scores?"))) { G.r = []; save(); score(); } }; c.$("#scX").onclick = () => { if (!G.r.length || confirm(t("Effacer cette partie ?", "Erase this game?"))) { S.game = null; save(); score(); } };
+    c.$("#scS").onclick = async () => { const text = `🧮 LEONE\n${order.map((i) => `${rank(i)}. ${G.n[i]} : ${tot[i]}`).join("\n")}`; try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); c.toast(t("Copié ✓", "Copied ✓")); } } catch (x) { /* annulé */ } };
+  }
+
+  /* ---------- ⏳ minuteur ---------- */
+  function timer() {
+    clearInterval(tick); const B = root.querySelector("#taB"), T = S.t || { s: 60, mode: "tour" };
+    B.innerHTML = `<form class="panel form" id="tiF">${namesField()}<div class="row"><div class="field"><label for="tiM">${e(t("Type", "Type"))}</label><select id="tiM"><option value="tour">${e(t("Temps par tour", "Time per turn"))}</option><option value="tot" ${T.mode === "tot" ? "selected" : ""}>${e(t("Temps total chacun (façon échecs)", "Total time each (chess clock)"))}</option></select></div><div class="field"><label for="tiS">${e(t("Durée", "Time"))}</label><select id="tiS">${[15, 30, 45, 60, 90, 120, 180, 300, 600, 900].map((s) => `<option value="${s}" ${s === T.s ? "selected" : ""}>${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}`}</option>`).join("")}</select></div></div><button class="btn btn-primary" type="submit">▶️ ${e(t("Lancer", "Start"))}</button></form>`;
+    c.$("#tiF").onsubmit = (ev) => {
+      ev.preventDefault(); const n = parse(c.$("#tbN").value); if (n.length < 2) return c.toast(t("Il faut au moins 2 joueurs.", "You need at least 2 players.")); S.names = n; S.t = { s: +c.$("#tiS").value, mode: c.$("#tiM").value }; save(); beep(660); awake(true);
+      const ms = n.map(() => S.t.s * 1000), out = new Set(); let i = 0, last = performance.now(), run = true, sec = -1;
+      const fmt = (x) => { const s = Math.max(0, Math.ceil(x / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+      B.innerHTML = `<button type="button" class="ti" id="tiN"><span id="tiW"></span><b id="tiV"></b><small>${e(t("Touche pour passer au suivant", "Tap for the next player"))}</small></button><p id="tiL" class="card-meta"></p><div class="btn-row sl-mid"><button type="button" class="btn" id="tiP"></button><button type="button" class="btn btn-danger" id="tiX">${e(t("Arrêter", "Stop"))}</button></div>`;
+      const pz = () => { c.$("#tiP").textContent = run ? `⏸️ ${t("Pause", "Pause")}` : `▶️ ${t("Reprendre", "Resume")}`; }, show = () => { c.$("#tiW").textContent = n[i]; c.$("#tiV").textContent = fmt(ms[i]); c.$("#tiN").classList.toggle("is-low", ms[i] <= 10000); if (S.t.mode === "tot") c.$("#tiL").textContent = n.map((x, k) => `${x} ${out.has(k) ? "⌛" : fmt(ms[k])}`).join(" · "); };
+      const next = () => { if (S.t.mode === "tour") ms[i] = S.t.s * 1000; for (let k = 0; k < n.length; k++) { i = (i + 1) % n.length; if (!out.has(i)) break; } sec = -1; last = performance.now(); beep(520, .08); show(); };
+      c.$("#tiN").onclick = () => { if (!run) { run = true; last = performance.now(); pz(); return; } next(); }; c.$("#tiP").onclick = () => { run = !run; last = performance.now(); pz(); }; c.$("#tiX").onclick = () => { clearInterval(tick); awake(false); timer(); }; pz(); show();
+      tick = setInterval(() => {
+        const box = c.$("#tiN"); if (!box || root.closest(".view").hidden) { clearInterval(tick); awake(false); return; } const now = performance.now(); if (!run) { last = now; return; } ms[i] -= now - last; last = now; const s = Math.ceil(ms[i] / 1000); if (s !== sec && s <= 5 && s > 0) beep(990, .06); sec = s; show();
+        if (ms[i] <= 0) { beep(200, .6); try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch (x) { /* ignore */ } c.toast(`⌛ ${n[i]}`); if (S.t.mode === "tot") { ms[i] = 0; out.add(i); if (out.size >= n.length - 1) { const w = n.findIndex((_, k) => !out.has(k)); clearInterval(tick); awake(false); c.$("#tiL").textContent = `🏆 ${n[w]}`; c.$("#tiN").disabled = true; c.$("#tiP").disabled = true; return; } } next(); }
+      }, 100);
+    };
+  }
+
+  /* ---------- 🎲 choisir ---------- */
+  function choose() {
+    const B = root.querySelector("#taB");
+    B.innerHTML = `<form class="panel form" id="chF"><div class="row"><div class="field"><label for="chN">👥 ${e(t("Combien êtes-vous ?", "How many of you?"))}</label><input id="chN" type="number" inputmode="numeric" min="1" max="30" value="${Number(S.cn) || 4}"></div><div class="field"><label for="chT">⏱️ ${e(t("Combien de temps ?", "How long?"))}</label><select id="chT">${[15, 30, 45, 60, 120].map((m) => `<option value="${m}" ${m === (S.ct || 45) ? "selected" : ""}>${m} min max</option>`).join("")}</select></div></div><label><input type="checkbox" id="chL" ${S.cl ? "checked" : ""}> 📍 ${e(t("Seulement ceux de la résidence", "Only those we have at the residence"))}</label><button class="btn btn-primary" type="submit">🎲 ${e(t("Propose-moi 3 jeux", "Suggest 3 games"))}</button></form><div id="chR"></div>
+      <div class="panel"><h2>👆 ${e(t("Qui commence ?", "Who goes first?"))}</h2>${names().length ? `<button type="button" class="btn" id="chW">🎯 ${e(t("Tirer au sort", "Pick at random"))}</button><p class="sl-say" id="chO" aria-live="polite"></p>` : `<p class="card-meta">${e(t("Entre les joueurs dans « Scores » ou « Minuteur » d'abord.", "Enter the players in “Scores” or “Timer” first."))}</p>`}<p><a href="boite/doigt.html">${e(t("Ou chacun pose un doigt sur l'écran", "Or everyone puts a finger on the screen"))} →</a></p></div>`;
+    c.$("#chF").onsubmit = async (ev) => { ev.preventDefault(); S.cn = Math.max(1, Math.min(30, +c.$("#chN").value || 4)); S.ct = +c.$("#chT").value; S.cl = c.$("#chL").checked; save(); const R = c.$("#chR"); R.innerHTML = `<p class="card-meta">⏳</p>`;
+      try { const L = await LEONE_REGLES.suggest(S.cn, S.ct, S.cl); R.innerHTML = L.length ? `<div class="hub-grid is-list">${L.map((g) => `<a class="hub-tile" href="${e(g.href)}"><span class="hub-ico" aria-hidden="true">${e(g.emoji)}</span><span class="hub-txt"><strong>${e(g.name)}</strong><small>${e(g.goal)}</small><small class="rg-meta">👥 ${e(g.players)} · ⏱️ ${e(g.min)} min</small></span></a>`).join("")}</div>` : `<div class="empty">${e(t("Aucun jeu ne correspond. Essaie plus de temps.", "No game matches. Try more time."))}</div>`; } catch (x) { R.innerHTML = `<div class="empty">${e(t("Les règles ne répondent pas pour le moment.", "The rules can't be reached right now."))}</div>`; } };
+    const w = c.$("#chW"); if (w) w.onclick = () => { const L = names(); let k = 0; w.disabled = true; const h = setInterval(() => { const o = c.$("#chO"); if (!o) return clearInterval(h); o.textContent = L[Math.floor(Math.random() * L.length)]; beep(700, .03); if (++k > 14) { clearInterval(h); o.textContent = `👉 ${o.textContent}`; beep(990, .3); w.disabled = false; } }, 90); };
+  }
+  function render(ctx, sub) {
+    c = ctx; fr = isFr(c); e = c.esc; t = (a, b) => (fr ? a : b); root = c.$("#taRoot"); clearInterval(tick); awake(false); S = load();
+    c.$("#taTitle").textContent = t("Table de jeu", "Game table"); c.$("#taLead").textContent = t("Pour n'importe quel jeu de société : plus besoin de papier ni de sablier.", "For any board game: no more paper or sand timer.");
+    const T = { score: ["🧮", t("Scores", "Scores"), score], minuteur: ["⏳", t("Minuteur", "Timer"), timer], choix: ["🎲", t("Quel jeu ?", "Which game?"), choose] }, k = T[sub] ? sub : "score";
+    root.innerHTML = `<div class="filters">${Object.entries(T).map(([id, x]) => `<a class="chip ${id === k ? "is-active" : ""}" href="#/table/${id}">${x[0]} ${e(x[1])}</a>`).join("")}</div><div id="taB"></div>`; T[k][2]();
+  }
+  window.LEONE_TABLE = { render };
+})();

@@ -8,7 +8,7 @@
   const TAB_OF = {
     home: "home", event: "home", infos: "home", agenda: "home", gallery: "home", polls: "home",
     cinema: "cinema",
-    play: "play", salon: "play", regles: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
+    play: "play", salon: "play", defis: "play", table: "play", terrain: "play", regles: "play", toybox: "play", imposter: "play", werewolf: "play", soiree: "play", hunt: "play", ligue: "play", games: "play", bets: "play", santa: "play",
     vivre: "vivre", ads: "vivre", ville: "vivre", kitchen: "vivre", printer: "vivre", guide: "vivre", report: "vivre", inventory: "vivre", pot: "vivre", app: "vivre", admin: "vivre"
   };
   const ROOT = { home: ["#/", "nav.home", "🏠"], cinema: ["#/cinema", "nav.cinema", "🍿"], play: ["#/jouer", "nav.catGames", "🎮"], vivre: ["#/vivre", "nav.residence", "🏡"] };
@@ -17,15 +17,18 @@
   const santaOn = () => new Date().getMonth() >= 10; // novembre et décembre
   const PLAY = [
     [["Jouer ensemble", "Play together"], [
-      ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Je n'ai jamais, dessin téléphone, petit bac, échecs, killer…", "Never have I ever, drawing telephone, categories, chess…", "je n'ai jamais never have i ever gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
+      ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Essaye de ne pas rire, je n'ai jamais, dessin téléphone, échecs…", "Try not to laugh, never have I ever, drawing telephone, chess…", "essaye de ne pas rire try not to laugh tiktok insta video eau je n'ai jamais never have i ever gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
       ["🎲", "nav.toybox", "#/boite", "Imposteur, Loup Garou et 28 mini-jeux sur un téléphone", "Impostor, Werewolf and 28 mini-games on one phone", "imposteur loup garou bingo mime time's up werewolf"],
       ["🍔", ["Burger Quiz", "Burger Quiz"], "https://jk-asfc.github.io/burger-quiz/", "Ketchup ou Mayo ? Le quiz sur grand écran, buzzers sur téléphone ↗", "Ketchup or Mayo? The big-screen quiz with phone buzzers (in French) ↗", "burger quizz ketchup mayo buzzer burgerquiz"],
       ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],
+      ["🧮", ["Table de jeu", "Game table"], "#/table", "Scores, minuteur de tour, quel jeu choisir", "Scores, turn timer, which game to pick", "score points sablier chrono compteur timer qui commence jeu de societe"],
       ["🗺️", "nav.hunt", "#/chasse", "Des QR codes cachés dans la résidence", "QR codes hidden around the residence", "tresor qr"],
       ["📖", ["Règles de jeux", "Game rules"], "#/regles", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "jeux de societe ludotheque uno cartes des belote tarot plateau"],
       ["🎅", "nav.santa", "#/santa", "Le tirage au sort des cadeaux", "The gift draw", "noel cadeau pere", santaOn]
     ]],
     [["Se défier", "Compete"], [
+      ["🗓️", ["Défis du jour", "Daily challenges"], "#/defis", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "sudoku mots croises crossword geographie pays capitale memory defi streak"],
+      ["🏃", ["Grandeur nature", "Real-life games"], "#/terrain", "Rallye photo, coupe des étages, escape game", "Photo rally, floors cup, escape game", "rallye photo etage escape enigme equipe"],
       ["🎯", "nav.bets", "#/paris", "Loups-Garous, sport et vie de la résidence", "Werewolves show, sport and residence life", "pronostic pari foot mpp"],
       ["🏆", "nav.games", "#/jeux", "Quiz du vendredi, tournois, ton profil", "Friday quiz, tournaments, your profile", "quiz tournoi badge profil"],
       ["🏓", "nav.ligue", "#/ligue", "Ping-pong, baby-foot, Mario Kart, défi de pas", "Ping-pong, table football, Mario Kart, steps", "elo pas marche baby foot fifa"]

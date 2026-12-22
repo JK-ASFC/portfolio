@@ -1144,6 +1144,8 @@ insert into public.settings (key, data) values ('hunt', 'null'::jsonb) on confli
 insert into public.settings (key, data) values ('ludo', '[]'::jsonb), ('steps_goal', '500000'::jsonb) on conflict (key) do nothing;
 -- 🏙️ Saint-Ouen & études : lieux et liens utiles (null = valeurs par défaut du site, voir js/ville.js)
 insert into public.settings (key, data) values ('ville', 'null'::jsonb) on conflict (key) do nothing;
+-- 🏃 coupe des étages et escape game grandeur nature (js/terrain.js)
+insert into public.settings (key, data) values ('etages', 'null'::jsonb), ('escape', 'null'::jsonb) on conflict (key) do nothing;
 
 -- NB : Supabase interdit les UPDATE / DELETE sans clause WHERE (extension « safeupdate »),
 -- même dans les fonctions : chaque mise à jour ci-dessous a donc toujours un WHERE.
