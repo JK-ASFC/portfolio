@@ -155,10 +155,10 @@ Tout le monde reçoit le même mot secret… sauf l'imposteur. Chacun donne un i
   - 👻 **Undercover + Mr White** : en plus, Mr White n'a aucun mot ;
   - ❓ **Questions** : chacun répond à une question, l'imposteur en a reçu une autre ;
   - 🌀 **Chaos** (option) : nombre d'imposteurs secret, peut-être zéro (vote « Il n'y a pas d'imposteur »).
-- Réglages : 1 à 4 imposteurs, 0 à 2 Mr White, thème (10 thèmes, 188 paires en français et en anglais), indices **écrits** sur les téléphones (dévoilés quand tout le monde a répondu) ou **à voix haute** (ordre de parole qui tourne), chrono du débat, rôle dévoilé ou non à l'élimination.
+- Réglages : 1 à 4 imposteurs, 0 à 2 Mr White, thème (15 thèmes, plus de 1 000 paires en français et en anglais, 80 questions), indices **écrits** sur les téléphones (dévoilés quand tout le monde a répondu) ou **à voix haute** (ordre de parole qui tourne), chrono du débat, rôle dévoilé ou non à l'élimination.
 - Déroulé : indices → vote sur les téléphones (égalité = personne) → élimination → l'imposteur classique ou Mr White démasqué peut **deviner le mot** pour gagner quand même → tour suivant jusqu'à la victoire d'un camp.
 - **Points** cumulés d'une manche à l'autre : civils gagnants +2, imposteurs gagnants +3, bonne devinette +2.
-- Banque de mots : `js/imposter-words.js`. Après l'avoir modifiée, lancer `node tools/imposter-sql.js` pour la recopier dans `supabase.sql` (table `imp_words`), puis relancer `supabase.sql`.
+- Banque de mots : `js/imposter-words.js`. Sur un seul téléphone, les mots déjà sortis sont retenus et ne reviennent qu'une fois le thème épuisé. Après l'avoir modifiée, lancer `node tools/imposter-sql.js` pour la recopier dans `supabase.sql` (table `imp_words`), puis relancer `supabase.sql`.
 - Parties effacées au bout de 2 jours. Nécessite d'avoir relancé `supabase.sql` (tables `imp_*`).
 
 ## Loup Garou : cartes & voix

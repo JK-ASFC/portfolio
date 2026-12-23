@@ -464,13 +464,19 @@
     st.local = { step: "setup" };
     renderLocal();
   }
+  /** Tirage sans répétition : ce qui est déjà sorti est retenu sur ce téléphone jusqu'à épuisement de la liste. */
+  function fresh(list) {
+    const LS = "leone.imp.vus", id = (x) => `${x[0]}|${x[1]}`; let seen = []; try { seen = JSON.parse(localStorage.getItem(LS) || "[]"); } catch (e) { /* ignore */ } if (!Array.isArray(seen)) seen = [];
+    let l = list.filter((x) => !seen.includes(id(x))); if (!l.length) { l = list; const all = list.map(id); seen = seen.filter((x) => !all.includes(x)); }
+    const x = pick(l); seen.push(id(x)); try { localStorage.setItem(LS, JSON.stringify(seen)); } catch (e) { /* ignore */ } return x;
+  }
   function localDeal(names, s) {
     const words = W();
     let a, b, cat = null;
-    if (s.mode === "questions") { const q = pick(words.questions); a = L === "en" ? q[2] : q[0]; b = L === "en" ? q[3] : q[1]; }
+    if (s.mode === "questions") { const q = fresh(words.questions); a = L === "en" ? q[2] : q[0]; b = L === "en" ? q[3] : q[1]; }
     else {
       const k = s.cat === "random" ? pick(words.cats) : words.cats.find((x) => x.id === s.cat) || pick(words.cats);
-      const p = pick(k.pairs); const pa = L === "en" ? [p[2], p[3]] : [p[0], p[1]];
+      const p = fresh(k.pairs); const pa = L === "en" ? [p[2], p[3]] : [p[0], p[1]];
       [a, b] = Math.random() < 0.5 ? pa : [pa[1], pa[0]]; cat = k;
     }
     let imps = s.imps; const whites = s.mode === "white" ? s.whites : 0;
