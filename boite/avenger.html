@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <title>Quel Avenger es-tu ? · LEONE</title>
+  <meta name="theme-color" content="#14123a">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="tel.css">
+  <style>body { --c: #e5383b; } .av-barre { height: 8px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; } .av-barre i { display: block; height: 100%; background: var(--accent); } .av-r { text-align: left; justify-content: flex-start; font-family: var(--font); font-size: 1.05rem; } .av-e { font-size: 5rem; line-height: 1; text-align: center; }</style>
+</head>
+<body>
+  <header class="barre">
+    <a href="../index.html#/boite" class="leone"><i aria-hidden="true"></i><span id="ret">Boîte à Jeux</span></a>
+    <h1 id="titre">🦸 Quel Avenger es-tu ?</h1>
+    <button class="regles" type="button" aria-label="Règles">?</button>
+  </header>
+  <main id="jeu"></main>
+  <dialog id="dlg">
+    <h2 id="dlgT">🦸 Règles</h2>
+    <ol id="dlgR"></ol>
+    <form method="dialog"><button class="b" id="dlgOk">Compris !</button></form>
+  </dialog>
+  <script src="tel.js"></script>
+  <script src="page.js"></script>
+  <script src="avenger.js"></script>
+</body>
+</html>

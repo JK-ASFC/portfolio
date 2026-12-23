@@ -64,6 +64,8 @@
     ["🟩", "Mot du jour", "Word of the day", "5 lettres, 6 essais, le même mot pour tous", "5 letters, 6 tries, same word for everyone", "1", "mot-du-jour", "#33c26b", "words quick", true],
     ["🎯", "Roue de la soirée", "Party wheel", "Tes propres choix : qui choisit le film, corvées, gages…", "Your own choices: who picks the film, chores, dares…", "2+", "roue-soiree", "#ff4f8b", "party quick", true],
     ["💬", "Qui a dit ça ?", "Who said it?", "Citations célèbres, 4 réponses possibles", "Famous quotes, 4 possible answers", "1+", "qui-a-dit", "#2f8df5", "quick", true],
+    ["🦸", "Quel Avenger es-tu ?", "Which Avenger are you?", "12 questions, 15 héros, et l'équipe du groupe", "12 questions, 15 heroes, and your group's team", "1+", "avenger", "#e5383b", "party quick", true],
+    ["🦸‍♀️", "Crée ton Avenger", "Create your own Avenger", "Un entretien, une fiche de héros, puis de l'impro", "An interview, a hero sheet, then improv", "1+", "heros", "#9a63ff", "party", true],
     ["🔓", "Escape game : la salle ciné", "Escape game: the cinema room", "6 énigmes et 30 minutes pour sortir avant le film", "6 riddles and 30 minutes to get out before the film", "1-6", "escape", "#9a63ff", "teams", true]
   ];
   let c, L, tx, filter = "all", q = "";
