@@ -23,7 +23,7 @@ Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque pag
 |---|---|
 | 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
 | 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
-| 🎮 **Jeux** (`#/jouer`) | *Jouer ensemble* : Jouer en ligne, Boîte à Jeux, Burger Quiz ↗, Soirée, Chasse au trésor, Table de jeu, Règles de jeux, Secret Santa (nov.-déc.) · *Se défier* : Défis du jour, Grandeur nature, Paris & pronos, Jeux & classement, Ligue & défis |
+| 🎮 **Jeux** (`#/jouer`) | *Tous les jeux* : 🎲 Boîte à Jeux (jeux en ligne, sur un téléphone, Burger Quiz ↗, défis du jour, table de jeu, règles) · *En vrai, ensemble* : Soirée, Chasse au trésor, Secret Santa (nov.-déc.) · *Se défier* : Grandeur nature, Concours, Pronos, Jeux & classement, Ligue. **Un nouveau jeu va dans la Boîte à Jeux, pas dans l'onglet.** |
 | 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
 
 Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
