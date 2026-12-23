@@ -1,6 +1,6 @@
 /* Repris d'AniGame (github.com/JK-ASFC/anigame), adapté à LEONE. */
 const C = window.CONTENUS;
-const suivant = Tel.pioche(C.quiPourrait);
+const suivant = Tel.pioche(C.quiPourrait, "pourrait");
 
 function carte() {
   const q = suivant();

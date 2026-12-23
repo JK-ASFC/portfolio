@@ -2,7 +2,10 @@
 const C = window.CONTENUS;
 const HASARD = "🎲 Au hasard";
 let cfg = { theme: HASARD, duree: 60 }, equipes = [["Équipe A", 0], ["Équipe B", 0]], tourEq = 0;
-const piocheMot = () => { const t = cfg.theme === HASARD ? Tel.hasard(Object.keys(C.mots)) : cfg.theme; return Tel.hasard(C.mots[t]); };
+// les thèmes qui se dessinent, complétés par les mots de « Sur le front »
+for (const t in C.mots) if (window.FRONT_MOTS && FRONT_MOTS[t]) C.mots[t] = [...new Set([...C.mots[t], ...FRONT_MOTS[t].split("|")])];
+const sacs = Object.fromEntries(Object.keys(C.mots).map(t => [t, Tel.pioche(C.mots[t], "dessin." + t)]));
+const piocheMot = () => sacs[cfg.theme === HASARD ? Tel.hasard(Object.keys(C.mots)) : cfg.theme]();
 
 function accueil() {
   Tel.ecran(`

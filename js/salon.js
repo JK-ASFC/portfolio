@@ -169,5 +169,11 @@
   /** Boutons de choix d'un joueur (votes) */
   const pickList = (G, seats, mine) => `<div class="sl-pick">${seats.map((s) => `<button type="button" class="btn ${mine === s ? "btn-primary" : ""}" data-pick="${s}">${G.esc(G.name(s))}</button>`).join("")}</div>`;
   const board = (G, score) => `<ol class="lg-rank">${G.seats.slice().sort((a, b) => (Number(score[b]) || 0) - (Number(score[a]) || 0)).map((s, i) => `<li><span class="lg-pos">${["🥇", "🥈", "🥉"][i] || i + 1}</span><strong>${G.esc(G.name(s))}</strong><span></span><b>${Number(score[s]) || 0} pts</b></li>`).join("")}</ol>`;
-  window.LEONE_SALON = { link, _live: () => (R ? R.G : null), _redraw: (c) => { if (R && R.data) draw(c); }, render, add, banner, shuffle, pickList, board, GAMES };
+  /** n cartes au hasard, d'abord celles qui ne sont pas encore sorties (retenu sur l'appareil de l'hôte) */
+  function fresh(list, key, n) {
+    const LS = "leone.salon.vus." + key, k = (x) => String(x); let seen = []; try { seen = JSON.parse(localStorage.getItem(LS) || "[]"); } catch (x) { /* ignore */ } if (!Array.isArray(seen)) seen = [];
+    const mix = (a) => a.slice().sort(() => Math.random() - 0.5), nw = mix(list.filter((x) => !seen.includes(k(x)))), out = [...nw, ...mix(list.filter((x) => seen.includes(k(x))))].slice(0, n);
+    if (nw.length < n) seen = seen.filter((s) => !list.some((x) => k(x) === s)); try { localStorage.setItem(LS, JSON.stringify([...new Set([...seen, ...out.map(k)])])); } catch (x) { /* ignore */ } return out;
+  }
+  window.LEONE_SALON = { link, fresh, _live: () => (R ? R.G : null), _redraw: (c) => { if (R && R.data) draw(c); }, render, add, banner, shuffle, pickList, board, GAMES };
 })();

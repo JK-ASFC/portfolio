@@ -21,7 +21,7 @@
     Tel.$("#dg").onchange = e => { doigts = e.target.checked; Tel.$("#ed").hidden = !doigts; };
     Tel.$("#go").onclick = () => {
       if (doigts) { const j = ed.lire(); if (!j) return; joueurs = j.map(n => ({ n, d: 10 })); }
-      tirer = Tel.pioche(J.themes.filter(x => choix.has(x.id)).flatMap(x => x.cards.map((_, i) => [x.id, i]))); nb = 0; Tel.ecranAllume(); carte();
+      tirer = Tel.pioche(J.themes.filter(x => choix.has(x.id)).flatMap(x => x.cards.map((_, i) => [x.id, i])), "jamais"); nb = 0; Tel.ecranAllume(); carte();
     };
   }
   function carte() {

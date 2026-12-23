@@ -10,8 +10,8 @@ Tel.$("#dlgAge").textContent = J.age || "";
 Tel.$("#dlgRegles").innerHTML = J.regles.map(r => `<li>${Tel.esc(r)}</li>`).join("");
 
 const tirer = J.combinaisons
-  ? (() => { const p = Tel.pioche(J.combinaisons.phrases), e = Tel.pioche(J.combinaisons.emotions); return () => [p(), e()]; })()
-  : Tel.pioche(J.cartes);
+  ? (() => { const p = Tel.pioche(J.combinaisons.phrases, cle), e = Tel.pioche(J.combinaisons.emotions, cle + ".e"); return () => [p(), e()]; })()
+  : Tel.pioche(J.cartes, cle);
 const texte = c => Array.isArray(c) ? c[0] : c;
 let nb = 0;
 

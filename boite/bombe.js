@@ -14,7 +14,7 @@ function accueil() {
 
 function jouer() {
   const syllabe = mode.startsWith("🔤");
-  const pioche = Tel.pioche(syllabe ? C.syllabes : C.themesBombe);
+  const pioche = Tel.pioche(syllabe ? C.syllabes : C.themesBombe, syllabe ? "syllabes" : "bombe");
   const total = 20 + Math.random() * 40, debut = Date.now();
   let consigne = pioche(), fini = false, tic = null;
   Tel.ecran(`<div class="pousse" id="z" style="border-radius:24px;transition:background .3s">

@@ -1,6 +1,6 @@
 /* Repris d'AniGame (github.com/JK-ASFC/anigame), adapté à LEONE. */
 const C = window.CONTENUS;
-const suivant = Tel.pioche(C.synchro);
+const suivant = Tel.pioche(C.synchro, "synchro");
 let serie = 0, record = 0;
 
 function carte() {

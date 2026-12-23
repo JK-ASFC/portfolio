@@ -116,10 +116,12 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 
 Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
 
-- `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (130 phrases dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.
+- `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (378 phrases en 9 thèmes dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.
 - `js/salon-rire.js` : Essaye de ne pas rire. Chacun colle ses liens TikTok, Instagram ou YouTube, l'appareil de l'hôte (relié au projecteur) les affiche avec le lecteur officiel de chaque site ; un lien court impossible à lire s'ouvre dans un onglet. Page projetée : `#/salon/CODE/ecran`, envoyée au projecteur par la régie (`room_projector`) ou ouverte dans une fenêtre. Les liens courts « Partager » sont résolus par la base (`video_link`, extension `http`).
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
+
+**Cartes en plus et mémoire** : `boite/plus.js` et `boite/plus-2.js` complètent les contenus de tous les mini-jeux ; `boite/verite-cartes-1.js` et `-2.js` donnent à Action ou vérité plus de 500 vérités et 500 actions sur 5 niveaux (`V|fr|en`, `A|fr|en`, `[a;b;c]` = une carte par choix). `Tel.pioche(liste, clé)` retient sur le téléphone les cartes déjà passées (`leone.boite.vus.<clé>`) : rien ne revient avant la fin de la liste. En ligne, `LEONE_SALON.fresh` fait pareil sur l'appareil de l'hôte. Dans `js/jamais-data.js`, `QS` et `MISSIONS`, n'ajouter qu'à la fin d'une liste (les parties en cours gardent des numéros).
 
 **Sur le front** (`boite/front.js`) : plus de 3 000 mots en 18 thèmes (`boite/front-mots.js`, en plus de `contenus.js`) ; les mots déjà passés sont retenus sur le téléphone et ne reviennent qu'une fois le thème épuisé. l'inclinaison est lue par `boite/incline.js`, qui corrige le sens inversé entre iPhone et Android et mesure la position de repos avant chaque manche.
 

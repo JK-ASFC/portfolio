@@ -6,8 +6,18 @@ const Tel = (() => {
   const hasard = a => a[Math.floor(Math.random() * a.length)];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  /* Pioche sans répétition tant que la pile n'est pas vide */
-  function pioche(liste) { let pile = []; return () => { if (!pile.length) pile = melanger(liste); return pile.pop(); }; }
+  /* Pioche sans répétition. Avec une clé, les cartes déjà passées sont retenues sur ce téléphone :
+     une carte ne revient que lorsque toute la liste est passée, même après avoir fermé le jeu. */
+  function pioche(liste, cle) {
+    if (!cle) { let pile = []; return () => { if (!pile.length) pile = melanger(liste); return pile.pop(); }; }
+    const LS = "leone.boite.vus." + cle, id = c => { const s = JSON.stringify(c); let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+    let vus = new Set(), dernier = null; try { vus = new Set((localStorage.getItem(LS) || "").split(" ").filter(Boolean)); } catch (e) { }
+    return () => {
+      let l = liste.filter(c => !vus.has(id(c)));
+      if (!l.length) { liste.forEach(c => vus.delete(id(c))); l = liste.length > 1 ? liste.filter(c => c !== dernier) : liste; }
+      dernier = hasard(l); vus.add(id(dernier)); try { localStorage.setItem(LS, [...vus].join(" ")); } catch (e) { } return dernier;
+    };
+  }
 
   /* Sons générés (pas de fichiers à télécharger) */
   let ctx = null;

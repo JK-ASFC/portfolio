@@ -2,7 +2,7 @@
 const C = window.CONTENUS;
 const CATS = Object.keys(C.roue);
 const COUL = ["#ff4d4d", "#ffd02b", "#33c26b", "#2f8df5", "#ff6fb1", "#9a63ff", "#ff8c2b"];
-const pioches = Object.fromEntries(CATS.map(k => [k, Tel.pioche(C.roue[k])]));
+const pioches = Object.fromEntries(CATS.map(k => [k, Tel.pioche(C.roue[k], "roue." + k)]));
 let angle = 0, tourne = false;
 
 function dessiner(cv) {
