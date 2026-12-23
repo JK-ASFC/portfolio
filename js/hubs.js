@@ -1,6 +1,6 @@
 /* LEONE — 🧭 Navigation : 4 onglets (Accueil, Cinéma, Jeux, Résidence). Chaque page du site appartient à UN seul onglet.
    Ce fichier dit où se range chaque page (TAB_OF), dessine les pages d'onglet « Jeux » (#/jouer) et « Résidence » (#/vivre),
-   et donne la liste des pages à la recherche. Pour ajouter une page : une ligne dans PLAY ou HOME_LIFE + une dans TAB_OF. */
+   et donne la liste des pages à la recherche. Un jeu se range dans la Boîte à Jeux (js/toybox.js), pas dans PLAY. Pour ajouter une page : une ligne dans PLAY ou HOME_LIFE + une dans TAB_OF. */
 (function () {
   "use strict";
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
@@ -13,30 +13,37 @@
   };
   const ROOT = { home: ["#/", "nav.home", "🏠"], cinema: ["#/cinema", "nav.cinema", "🍿"], play: ["#/jouer", "nav.catGames", "🎮"], vivre: ["#/vivre", "nav.residence", "🏡"] };
 
+  const BOX_VIEWS = ["salon", "defis", "table", "regles"]; // pages ouvertes depuis la Boîte à Jeux : leur retour y mène
+
   // [emoji, clé du menu ou [FR, EN], lien, description FR, description EN, mots pour la recherche]
   const santaOn = () => new Date().getMonth() >= 10; // novembre et décembre
   const PLAY = [
-    [["Jouer ensemble", "Play together"], [
-      ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Essaye de ne pas rire, je n'ai jamais, dessin téléphone, échecs…", "Try not to laugh, never have I ever, drawing telephone, chess…", "essaye de ne pas rire try not to laugh tiktok insta video eau je n'ai jamais never have i ever gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
-      ["🌶️", ["Action ou vérité 18+", "Truth or dare 18+"], "boite/verite.html", "Ça monte en température, avec vos propres cartes", "It heats up as you go, with your own cards", "action verite truth dare gage soiree adulte 18"],
-      ["🦸", ["Quel Avenger es-tu ?", "Which Avenger are you?"], "boite/avenger.html", "12 questions pour découvrir ton héros", "12 questions to find your hero", "avenger marvel heros quiz iron man thor hulk doomsday personnalite"],
-      ["🦸‍♀️", ["Crée ton Avenger", "Create your own Avenger"], "boite/heros.html", "Pouvoir, histoire, costume : repars avec ta fiche de héros", "Power, story, costume: leave with your hero sheet", "avenger marvel super heros creer pouvoir origine impro ia"],
-      ["🎲", "nav.toybox", "#/boite", "Imposteur, Loup Garou et 30 mini-jeux sur un téléphone", "Impostor, Werewolf and 30 mini-games on one phone", "imposteur loup garou bingo mime time's up werewolf"],
-      ["🍔", ["Burger Quiz", "Burger Quiz"], "https://jk-asfc.github.io/burger-quiz/", "Ketchup ou Mayo ? Le quiz sur grand écran, buzzers sur téléphone ↗", "Ketchup or Mayo? The big-screen quiz with phone buzzers (in French) ↗", "burger quizz ketchup mayo buzzer burgerquiz"],
+    [["Tous les jeux", "All the games"], [
+      ["🎲", "nav.toybox", "#/boite", "Tous les jeux : en ligne, sur un seul téléphone, tout seul ou autour de la table", "Every game: online, on one phone, on your own or around the table", "imposteur loup garou bingo mime time's up werewolf"]
+    ]],
+    [["En vrai, ensemble", "In person, together"], [
       ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],
-      ["🧮", ["Table de jeu", "Game table"], "#/table", "Scores, minuteur de tour, quel jeu choisir", "Scores, turn timer, which game to pick", "score points sablier chrono compteur timer qui commence jeu de societe"],
       ["🗺️", "nav.hunt", "#/chasse", "Des QR codes cachés dans la résidence", "QR codes hidden around the residence", "tresor qr"],
-      ["📖", ["Règles de jeux", "Game rules"], "#/regles", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "jeux de societe ludotheque uno cartes des belote tarot plateau"],
       ["🎅", "nav.santa", "#/santa", "Le tirage au sort des cadeaux", "The gift draw", "noel cadeau pere", santaOn]
     ]],
     [["Se défier", "Compete"], [
-      ["🗓️", ["Défis du jour", "Daily challenges"], "#/defis", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "sudoku mots croises crossword geographie pays capitale memory defi streak"],
       ["🏃", ["Grandeur nature", "Real-life games"], "#/terrain", "Rallye photo, coupe des étages, escape game", "Photo rally, floors cup, escape game", "rallye photo etage escape enigme equipe"],
       ["🥔", ["Concours", "Contests"], "#/concours", "Chips Bret's à l'aveugle, aliments, cuisine avec jury", "Blind crisps, food tasting, cooking with a jury", "concours gout degustation chips brets aliment cuisine jury vote taste"],
       ["🎯", "nav.bets", "#/paris", "Loups-Garous, sport et vie de la résidence", "Werewolves show, sport and residence life", "pronostic pari foot mpp"],
       ["🏆", "nav.games", "#/jeux", "Quiz du vendredi, tournois, ton profil", "Friday quiz, tournaments, your profile", "quiz tournoi badge profil"],
       ["🏓", "nav.ligue", "#/ligue", "Ping-pong, baby-foot, Mario Kart, défi de pas", "Ping-pong, table football, Mario Kart, steps", "elo pas marche baby foot fifa"]
     ]]
+  ];
+  // Rangés dans la Boîte à Jeux (js/toybox.js) : plus de tuile dans l'onglet, mais la recherche les trouve toujours.
+  const IN_BOX = [
+    ["📱", ["Jouer en ligne", "Play online"], "#/salon", "Essaye de ne pas rire, je n'ai jamais, dessin téléphone, échecs…", "Try not to laugh, never have I ever, drawing telephone, chess…", "essaye de ne pas rire try not to laugh tiktok insta video eau je n'ai jamais never have i ever gartic phone uno morpion puissance 4 echecs chess dessin petit bac killer enquete arc-en-ciel salon multijoueur"],
+    ["🌶️", ["Action ou vérité 18+", "Truth or dare 18+"], "boite/verite.html", "Ça monte en température, avec vos propres cartes", "It heats up as you go, with your own cards", "action verite truth dare gage soiree adulte 18"],
+    ["🦸", ["Quel Avenger es-tu ?", "Which Avenger are you?"], "boite/avenger.html", "12 questions pour découvrir ton héros", "12 questions to find your hero", "avenger marvel heros quiz iron man thor hulk doomsday personnalite"],
+    ["🦸‍♀️", ["Crée ton Avenger", "Create your own Avenger"], "boite/heros.html", "Pouvoir, histoire, costume : repars avec ta fiche de héros", "Power, story, costume: leave with your hero sheet", "avenger marvel super heros creer pouvoir origine impro ia"],
+    ["🍔", ["Burger Quiz", "Burger Quiz"], "https://jk-asfc.github.io/burger-quiz/", "Ketchup ou Mayo ? Le quiz sur grand écran, buzzers sur téléphone ↗", "Ketchup or Mayo? The big-screen quiz with phone buzzers (in French) ↗", "burger quizz ketchup mayo buzzer burgerquiz"],
+    ["🧮", ["Table de jeu", "Game table"], "#/table", "Scores, minuteur de tour, quel jeu choisir", "Scores, turn timer, which game to pick", "score points sablier chrono compteur timer qui commence jeu de societe"],
+    ["📖", ["Règles de jeux", "Game rules"], "#/regles", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "jeux de societe ludotheque uno cartes des belote tarot plateau"],
+    ["🗓️", ["Défis du jour", "Daily challenges"], "#/defis", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "sudoku mots croises crossword geographie pays capitale memory defi streak"]
   ];
   const HOME_LIFE = [
     [["Au quotidien", "Every day"], [
@@ -95,13 +102,13 @@
     const show = tab && (view !== tab || inside) && !head.querySelector(".crumb:not(.hub-back)");
     if (!show) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.className = "crumb hub-back"; head.prepend(p); }
-    const [href, key] = ROOT[tab];
+    const [href, key] = BOX_VIEWS.includes(view) ? ["#/boite", "nav.toybox"] : ROOT[tab];
     p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>${view === "admin" ? "" : ` <button type="button" class="btn btn-sm pg-qr" data-pageqr aria-label="${isFr(c) ? "QR code de cette page" : "QR code for this page"}" title="QR">🔳 QR</button>`}`;
   }
   /** Toutes les pages, pour la recherche : { title, sub, href, words } */
   function pages(c) {
     const fr = isFr(c);
-    return [...HOME, ...PLAY.flatMap((g) => g[1]), ...HOME_LIFE.flatMap((g) => g[1])].filter(live)
+    return [...HOME, ...PLAY.flatMap((g) => g[1]), ...IN_BOX, ...HOME_LIFE.flatMap((g) => g[1])].filter(live)
       .map((p) => ({ title: `${p[0]} ${name(c, p[1])}`, sub: p[fr ? 3 : 4], href: p[2], words: `${name(c, p[1])} ${p[3]} ${p[4]} ${p[5]}` }));
   }
   window.LEONE_HUBS = { TAB_OF, renderPlay, residenceHTML, back, pages };

@@ -5,16 +5,16 @@
   "use strict";
   const TX = {
     fr: {
-      title: "Boîte à Jeux", lead: "Les jeux d'ambiance de la résidence : à plusieurs autour d'une table, chacun sur son téléphone ou sur un seul.",
+      title: "Boîte à Jeux", lead: "Tous les jeux de la résidence, au même endroit.",
       online: "🔥 Entre voisins, chacun son téléphone", phone: "📱 Mini-jeux sur un seul téléphone", phoneLead: "Posez un téléphone au milieu, ou passez-le de main en main.",
-      more: "🏆 Aussi dans Jeux", play: "Jouer", open: "Ouvrir ↗", isNew: "Nouveau", search: "Chercher un jeu…", none: "Aucun jeu ne correspond.",
-      filters: { all: "Tous", party: "🎉 Ambiance", words: "💬 Mots", teams: "👥 Équipes", quick: "⚡ Rapides" }
+      solo: "🧩 Tout seul ou autour de la table", play: "Jouer", open: "Ouvrir ↗", isNew: "Nouveau", search: "Chercher un jeu…", none: "Aucun jeu ne correspond.",
+      filters: { all: "Tous", online: "🔥 En ligne", phone: "📱 Un téléphone", solo: "🧩 Seul ou à table", party: "🎉 Ambiance", words: "💬 Mots", teams: "👥 Équipes", quick: "⚡ Rapides" }
     },
     en: {
-      title: "Game box", lead: "The residence's party games: around a table, each on their own phone or on just one.",
-      online: "🔥 With neighbours, everyone on their phone", phone: "📱 Mini-games on one phone", phoneLead: "Put a phone in the middle, or pass it around. (Mini-games are in French.)",
-      more: "🏆 Also in Games", play: "Play", open: "Open ↗", isNew: "New", search: "Find a game…", none: "No game matches.",
-      filters: { all: "All", party: "🎉 Party", words: "💬 Words", teams: "👥 Teams", quick: "⚡ Quick" }
+      title: "Game box", lead: "All the residence's games, in one place.",
+      online: "🔥 With neighbours, everyone on their phone", phone: "📱 Mini-games on one phone", phoneLead: "Put a phone in the middle, or pass it around. (Most mini-games are in French.)",
+      solo: "🧩 On your own or around the table", play: "Play", open: "Open ↗", isNew: "New", search: "Find a game…", none: "No game matches.",
+      filters: { all: "All", online: "🔥 Online", phone: "📱 One phone", solo: "🧩 Solo or table", party: "🎉 Party", words: "💬 Words", teams: "👥 Teams", quick: "⚡ Quick" }
     }
   };
   // [emoji, titre FR, titre EN, description FR, description EN, joueurs, lien, couleur, catégories]
@@ -68,29 +68,37 @@
     ["🦸‍♀️", "Crée ton Avenger", "Create your own Avenger", "Un entretien, une fiche de héros, puis de l'impro", "An interview, a hero sheet, then improv", "1+", "heros", "#9a63ff", "party", true],
     ["🔓", "Escape game : la salle ciné", "Escape game: the cinema room", "6 énigmes et 30 minutes pour sortir avant le film", "6 riddles and 30 minutes to get out before the film", "1-6", "escape", "#9a63ff", "teams", true]
   ];
+  const SOLO = [
+    ["🗓️", "Défis du jour", "Daily challenges", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "1", "#/defis", "#5ccfff", "words quick"],
+    ["🧮", "Table de jeu", "Game table", "Scores, minuteur de tour, quel jeu choisir", "Scores, turn timer, which game to pick", "2+", "#/table", "#ffc93c", "teams"],
+    ["📖", "Règles de jeux", "Game rules", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "2+", "#/regles", "#33c26b", "teams"]
+  ];
   let c, L, tx, filter = "all", q = "";
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[m]);
   const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   const phoneHref = (link) => `boite/${link.replace("?", ".html?").replace(/^([a-z-]+)$/, "$1.html")}`;
-  function tile(g, online) {
+  function tile(g, direct, big) {
     const [emoji, fr, en, dfr, den, players, link, color, , isNew] = g;
     const ext = /^https:/.test(link);
-    const href = online ? link : phoneHref(link);
-    return `<a class="tb-tile ${online ? "is-big" : ""}" href="${esc(href)}" style="--tb:${esc(color)}" ${ext ? 'target="_blank" rel="noopener"' : ""}>
+    const href = direct ? link : phoneHref(link);
+    return `<a class="tb-tile ${big ? "is-big" : ""}" href="${esc(href)}" style="--tb:${esc(color)}" ${ext ? 'target="_blank" rel="noopener"' : ""}>
       <span class="tb-emoji" aria-hidden="true">${emoji}</span>
       <span class="tb-body"><strong>${esc(L === "en" ? en : fr)}${isNew ? ` <em class="tb-new">${esc(tx.isNew)}</em>` : ""}</strong>
         <small>${esc(L === "en" ? den : dfr)}</small><span class="tb-players">👥 ${esc(players)}</span></span>
       <span class="tb-go" aria-hidden="true">${ext ? "↗" : "▶"}</span></a>`;
   }
-  function phoneList() {
-    const nq = norm(q);
-    return PHONE.filter((g) => (filter === "all" || g[8].split(" ").includes(filter)) && (!nq || norm(g[1] + " " + g[2] + " " + g[3] + " " + g[4]).includes(nq)));
-  }
-  function drawPhone() {
-    const list = phoneList();
-    c.$("#tbPhone").innerHTML = list.length ? list.map((g) => tile(g, false)).join("") : `<div class="empty">${esc(tx.none)}</div>`;
+  const SECTIONS = [["online", ONLINE], ["phone", PHONE], ["solo", SOLO]];
+  /** La recherche et les filtres portent sur toute la boîte ; une section vide disparaît. */
+  function drawList() {
+    const words = norm(q).split(/\s+/).filter(Boolean);
+    const html = SECTIONS.map(([k, list]) => {
+      const hit = list.filter((g) => (filter === "all" || filter === k || g[8].split(" ").includes(filter)) && words.every((w) => norm(g.slice(1, 5).join(" ")).includes(w)));
+      if (!hit.length) return "";
+      return `<h2 class="tb-h">${esc(tx[k])}</h2>${k === "phone" && !words.length ? `<p class="card-meta">${esc(tx.phoneLead)}</p>` : ""}<div class="tb-grid ${k === "online" ? "is-big" : ""}" data-tbs="${k}">${hit.map((g) => tile(g, k !== "phone", k === "online")).join("")}</div>`;
+    }).join("");
+    c.$("#tbList").innerHTML = html || `<div class="empty">${esc(tx.none)}</div>`;
   }
 
   function render(ctx) {
@@ -100,23 +108,19 @@
     c.$("#tbTitle").textContent = tx.title;
     c.$("#tbLead").textContent = tx.lead;
     c.$("#tbRoot").innerHTML = `
-      <h2 class="tb-h">${esc(tx.online)}</h2>
-      <div class="tb-grid is-big">${ONLINE.map((g) => tile(g, true)).join("")}</div>
-      <h2 class="tb-h">${esc(tx.phone)}</h2>
-      <p class="card-meta">${esc(tx.phoneLead)}</p>
       <div class="tb-tools">
         <input type="search" id="tbSearch" placeholder="${esc(tx.search)}" value="${esc(q)}" aria-label="${esc(tx.search)}">
         <div class="tb-filters" role="group">${Object.entries(tx.filters).map(([k, v]) => `<button type="button" class="chip ${filter === k ? "is-active" : ""}" data-tbf="${k}" aria-pressed="${filter === k}">${esc(v)}</button>`).join("")}</div>
       </div>
-      <div class="tb-grid" id="tbPhone"></div>`;
-    drawPhone();
-    c.$("#tbSearch").oninput = (e) => { q = e.target.value; drawPhone(); };
+      <div id="tbList"></div>`;
+    drawList();
+    c.$("#tbSearch").oninput = (e) => { q = e.target.value; drawList(); };
     c.$("#tbRoot").querySelectorAll("[data-tbf]").forEach((b) => b.onclick = () => {
       filter = b.dataset.tbf;
       c.$("#tbRoot").querySelectorAll("[data-tbf]").forEach((x) => { x.classList.toggle("is-active", x === b); x.setAttribute("aria-pressed", x === b); });
-      drawPhone();
+      drawList();
     });
   }
 
-  window.LEONE_TOYBOX = { render, PHONE, ONLINE, phoneHref };
+  window.LEONE_TOYBOX = { render, PHONE, ONLINE, SOLO, phoneHref };
 })();
