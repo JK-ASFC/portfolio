@@ -74,6 +74,9 @@ A|Enlève un vêtement de ton choix, ou passe.|Take off one item of clothing of 
 A|Joue avec {x} la scène d'amour la plus exagérée du cinéma.|Act out cinema's most over-the-top love scene with {x}.
 # 💣|Sans filtre|No filter`;
   const NIV = []; L.trim().split("\n").forEach(x => { if (x[0] === "#") { const [e, f, a] = x.slice(2).split("|"); NIV.push({ e, n: fr ? f : a, V: [], A: [] }); } else { const [k, f, a] = x.split("|"); NIV[NIV.length - 1][k].push(fr ? f : a); } });
+  // paquets en plus : [a;b;c] donne une carte par choix
+  const ouvrir = s => { const m = s.match(/^(.*?)\s*\[(.*?)\]\s*(.*)$/); return m ? m[2].split(";").map(c => `${m[1]}${/[(«“]$|^$/.test(m[1]) ? "" : " "}${c.trim()}${!m[3] || /^[.,):;'’]/.test(m[3]) || (!fr && /^[?!]/.test(m[3])) ? "" : " "}${m[3]}`) : [s]; };
+  (window.VERITE_CARTES || []).forEach((s, n) => s.trim().split("\n").forEach(x => { const [k, f, a] = x.split("|"); ouvrir(fr ? f : a).map(c => (/[.?!…)»”]$/.test(c) ? c : c + ".")).forEach(c => { if (!NIV[n][k].includes(c)) NIV[n][k].push(c); }); }));
   let perso = {}; try { perso = JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { }
   const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(perso)); } catch (e) { } }, id = (n, k) => k + n, cartes = (n, k) => (Array.isArray(perso[id(n, k)]) ? perso[id(n, k)] : NIV[n][k]);
   document.documentElement.lang = fr ? "fr" : "en"; document.title = t("Action ou vérité 18+ · LEONE", "Truth or dare 18+ · LEONE");
@@ -99,7 +102,7 @@ A|Joue avec {x} la scène d'amour la plus exagérée du cinéma.|Act out cinema'
       <p class="doux">${t("Une carte par ligne. Écris {x} pour le nom d'un autre joueur. Case vide = posé à l'oral. Gardé sur ce téléphone.", "One card per line. Write {x} for another player's name. Empty box = asked out loud. Kept on this phone.")}</p>
       ${[["V", "🗣️", t("Vérités", "Truths")], ["A", "🎬", t("Actions", "Dares")]].map(([k, e, x]) => `<label class="champ"><span>${e} ${x}</span><textarea id="t${k}" rows="9">${esc(cartes(n, k).join("\n"))}</textarea></label>`).join("")}
       <button class="b xl" id="ok">✅ ${t("Terminé", "Done")}</button><button class="b gris" id="raz">↺ ${t("Remettre les cartes d'origine de ce niveau", "Restore this level's original cards")}</button>`);
-    const lire = () => { for (const k of ["V", "A"]) { const v = $("#t" + k).value.split("\n").map(x => x.trim().slice(0, 200)).filter(Boolean).slice(0, 200); if (v.join("\n") === NIV[n][k].join("\n")) delete perso[id(n, k)]; else perso[id(n, k)] = v; } garder(); };
+    const lire = () => { for (const k of ["V", "A"]) { const v = $("#t" + k).value.split("\n").map(x => x.trim().slice(0, 220)).filter(Boolean).slice(0, 400); if (v.join("\n") === NIV[n][k].join("\n")) delete perso[id(n, k)]; else perso[id(n, k)] = v; } garder(); };
     document.querySelectorAll("textarea").forEach(x => x.oninput = lire); document.querySelectorAll("[data-n]").forEach(b => b.onclick = () => editer(+b.dataset.n));
     $("#ok").onclick = accueil; $("#raz").onclick = () => { if (!confirm(t("Effacer tes changements sur ce niveau ?", "Erase your changes to this level?"))) return; delete perso[id(n, "V")]; delete perso[id(n, "A")]; garder(); editer(n); };
   }
@@ -113,9 +116,10 @@ A|Joue avec {x} la scène d'amour la plus exagérée du cinéma.|Act out cinema'
     $("#bas").onclick = () => { niv--; depuis = 0; choisir(); }; $("#haut").onclick = () => { niv++; depuis = 0; choisir(); }; $("#fin").onclick = fin;
   }
   function carte(k) {
-    const j = J[tour % J.length], autres = J.filter(x => x !== j), x = Tel.hasard(autres).n, liste = mode === "oral" ? [] : cartes(niv, k), cle = id(niv, k); if (liste.length && !pio[cle]) pio[cle] = Tel.pioche(liste);
-    const nom = k === "V" ? t("Vérité", "Truth") : t("Action", "Dare"), texte = liste.length ? pio[cle]().replace(/\{x\}/gi, x) : k === "V" ? t(`${x} pose la question de son choix à ${j.n}.`, `${x} asks ${j.n} any question.`) : t(`${x} donne une action de son choix à ${j.n}.`, `${x} gives ${j.n} any dare.`);
-    Tel.ecran(`${tete()}<div class="pousse"><p class="doux">${k === "V" ? "🗣️" : "🎬"} ${nom} · ${esc(j.n)}</p><div class="carte vive centre" style="width:100%"><div class="moyen">${esc(texte)}</div></div></div>
+    const j = J[tour % J.length], autres = J.filter(x => x !== j), x = Tel.hasard(autres).n, liste = mode === "oral" ? [] : cartes(niv, k), cle = id(niv, k); if (liste.length && !pio[cle]) pio[cle] = Tel.pioche(liste, "verite." + cle);
+    const brut = liste.length ? pio[cle]() : "", duo = k === "A" && niv > 0 && /\{x\}/i.test(brut) && !/d'accord|agree/.test(brut);
+    const nom = k === "V" ? t("Vérité", "Truth") : t("Action", "Dare"), texte = liste.length ? brut.replace(/\{x\}/gi, x) : k === "V" ? t(`${x} pose la question de son choix à ${j.n}.`, `${x} asks ${j.n} any question.`) : t(`${x} donne une action de son choix à ${j.n}.`, `${x} gives ${j.n} any dare.`);
+    Tel.ecran(`${tete()}<div class="pousse"><p class="doux">${k === "V" ? "🗣️" : "🎬"} ${nom} · ${esc(j.n)}</p><div class="carte vive centre" style="width:100%"><div class="moyen">${esc(texte)}</div></div>${duo ? `<p class="doux centre">🤝 ${t(`Seulement si ${esc(x)} est d'accord. Sinon, autre carte !`, `Only if ${esc(x)} agrees. Otherwise, pick another card!`)}</p>` : ""}</div>
       <button class="b xl" id="ok">✅ ${t("C'est fait", "Done")}</button><div class="duo"><button class="b gris" id="autre">🔄 ${liste.length ? t("Autre carte", "Another card") : t("Quelqu'un d'autre", "Someone else")}</button><button class="b gris" id="non">🙅 ${t("Je passe", "Skip")}</button></div>`);
     const suite = c => { j[c]++; Tel.son(c === "ok" ? "ok" : "tic"); tour++; depuis++; const m = depuis >= rythme * J.length && niv < NIV.length - 1; if (m) { niv++; depuis = 0; } choisir(m); };
     $("#ok").onclick = () => suite("ok"); $("#non").onclick = () => suite("non"); $("#autre").onclick = () => carte(k);

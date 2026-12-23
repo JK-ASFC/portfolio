@@ -1,7 +1,7 @@
 /* Repris d'AniGame (github.com/JK-ASFC/anigame), adapté à LEONE. */
 const C = window.CONTENUS;
 let joueurs = [], scores = {}, tourDe = 0, objectif = 5;
-const question = Tel.pioche(C.cinqSecondes);
+const question = Tel.pioche(C.cinqSecondes, "cinq");
 
 function accueil() {
   const ed = Tel.editeurJoueurs(2);

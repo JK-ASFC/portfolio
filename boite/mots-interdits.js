@@ -1,6 +1,6 @@
 /* Repris d'AniGame (github.com/JK-ASFC/anigame), adapté à LEONE. */
 const C = window.CONTENUS;
-const piocheCarte = Tel.pioche(C.motsInterdits);
+const piocheCarte = Tel.pioche(C.motsInterdits, "interdits");
 let equipes = [["Équipe A", 0], ["Équipe B", 0]], tourEq = 0, duree = 60;
 
 function accueil() {

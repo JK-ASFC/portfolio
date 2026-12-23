@@ -8,6 +8,8 @@ const CARTES = [
   "La Seine", "Un sapin de Noël", "Un téléphone", "Un dinosaure", "Albert Einstein", "Mickey", "Une licorne", "Un fantôme", "Le Loup-Garou", "Un professeur",
   "Lionel Messi", "Aya Nakamura", "Un chef cuisinier", "Un robot", "Une montgolfière", "Les Avengers", "Un pirate", "Une sirène", "Un vélo", "Un escalator"
 ];
+if (window.FRONT_MOTS) ["⭐ Personnalités", "🎬 Films & séries", "🍥 Mangas & dessins animés", "🧚 Contes & légendes", "🎒 Objets", "🐾 Animaux", "📍 Lieux", "💼 Métiers", "🍕 Bouffe", "⚽ Sports & loisirs"].forEach(t => FRONT_MOTS[t].split("|").forEach(m => { if (!CARTES.includes(m)) CARTES.push(m); }));
+const tirer = Tel.pioche(CARTES, "timesup");
 const MANCHES = [["🗣️ Manche 1", "Décris librement (sans dire le mot)"], ["☝️ Manche 2", "Un seul mot !"], ["🙊 Manche 3", "Mime, sans parler !"]];
 let jeu;
 
@@ -21,7 +23,7 @@ function accueil() {
   Tel.$("#go").onclick = () => {
     const n = +Tel.$("#nb").textContent;
     jeu = { eq: [Tel.$("#e1").value.trim() || "Équipe 1", Tel.$("#e2").value.trim() || "Équipe 2"], sec: +Tel.$("#sec").textContent,
-      cartes: Tel.melanger(CARTES).slice(0, n), manche: 0, tour: 0, score: [[0, 0, 0], [0, 0, 0]] };
+      cartes: Array.from({ length: n }, tirer), manche: 0, tour: 0, score: [[0, 0, 0], [0, 0, 0]] };
     debutManche();
   };
 }
