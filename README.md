@@ -121,6 +121,8 @@ Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon
 - `js/salon-duel.js` : 4 à la suite, morpion géant, échecs (règles dans `js/chess.js`), bataille navale. Jouables en direct ou un coup de temps en temps : « À toi de jouer » s'affiche dans l'onglet Jeux.
 - `js/salon-role.js` : killer (plusieurs jours) et soirée enquête.
 
+**🦸 Avengers** : `boite/avenger.html` (quiz, 12 questions et 15 héros ; `avenger.js`) et `boite/heros.html` (créer son héros : entretien guidé, fiche en image, scènes d'impro, texte à copier pour une vraie IA ; `heros.js`). FR/EN, tout reste sur le téléphone, aucune IA n'est appelée par le site. Quiz de fans, sans lien avec Marvel.
+
 **Cartes en plus et mémoire** : `boite/plus.js` et `boite/plus-2.js` complètent les contenus de tous les mini-jeux ; `boite/verite-cartes-1.js` et `-2.js` donnent à Action ou vérité plus de 500 vérités et 500 actions sur 5 niveaux (`V|fr|en`, `A|fr|en`, `[a;b;c]` = une carte par choix). `Tel.pioche(liste, clé)` retient sur le téléphone les cartes déjà passées (`leone.boite.vus.<clé>`) : rien ne revient avant la fin de la liste. En ligne, `LEONE_SALON.fresh` fait pareil sur l'appareil de l'hôte. Dans `js/jamais-data.js`, `QS` et `MISSIONS`, n'ajouter qu'à la fin d'une liste (les parties en cours gardent des numéros).
 
 **Sur le front** (`boite/front.js`) : plus de 3 000 mots en 18 thèmes (`boite/front-mots.js`, en plus de `contenus.js`) ; les mots déjà passés sont retenus sur le téléphone et ne reviennent qu'une fois le thème épuisé. l'inclinaison est lue par `boite/incline.js`, qui corrige le sens inversé entre iPhone et Android et mesure la position de repos avant chaque manche.
