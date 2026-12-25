@@ -92,15 +92,14 @@
   ];
 
   let tab = "annee", quizTimer = 0, quizState = null, quizSent = {}, year = null, period = "year", month = new Date().getMonth() + 1, myTeam = "";
-  const views = ["annee", "defi", "quiz", "tournois", "podium", "profil"];
+  const views = ["maintenant", "annee", "defi", "quiz", "tournois", "podium", "profil"];
 
   async function render(c, sub) {
-    tab = views.includes(sub) ? sub : tab;
+    tab = views.includes(sub) ? sub : "annee"; // les onglets sont communs à toute la rubrique : js/hubs.js, COMPETE
     const L = T(c), root = c.$("#gamesRoot");
     clearInterval(quizTimer);
-    root.innerHTML = `<nav class="cine-tabs" role="tablist">${views.map((k) => `<button type="button" role="tab" class="cine-tab ${tab === k ? "is-on" : ""}" aria-selected="${tab === k}" data-gtab="${k}">${c.esc(L.tabs[k])}</button>`).join("")}</nav>
-      <p class="card-meta gm-more">🎯 <a href="#/paris">${isFr(c) ? "Paris & pronos (Loup Garou, LEONE, émissions…)" : "Bets & predictions (Werewolf, LEONE, shows…)"}</a></p><div id="gamesBody"></div>`;
-    root.querySelector(".cine-tabs").onclick = (e) => { const b = e.target.closest("[data-gtab]"); if (b && b.dataset.gtab !== tab) { tab = b.dataset.gtab; history.replaceState(null, "", "#/jeux/" + tab); render(c, tab); } };
+    if (tab === "maintenant") return LEONE_HUBS.renderNow(c, root);
+    root.innerHTML = `<p class="card-meta gm-more">🎯 <a href="#/paris">${isFr(c) ? "Paris & pronos (Loup Garou, LEONE, émissions…)" : "Bets & predictions (Werewolf, LEONE, shows…)"}</a></p><div id="gamesBody"></div>`;
     const body = c.$("#gamesBody");
     if (!Store.remote) { body.innerHTML = `<p class="notice">${c.esc(L.online)}</p>`; return; }
     if (tab === "profil") return renderProfile(c, body);

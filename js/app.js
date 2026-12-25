@@ -1338,6 +1338,7 @@
     if (["defi", "challenges"].includes(name)) parts[0] = "defis";
     if (["scores", "score"].includes(name)) parts[0] = "table";
     if (["escape", "rallye", "etages"].includes(name)) { parts[1] = name; parts[0] = "terrain"; }
+    if (["defier", "tournois", "tournaments"].includes(name)) { parts[1] = name === "defier" ? "maintenant" : "tournois"; parts[0] = "games"; }
     if (["contest", "chips", "brets"].includes(name)) parts[0] = "concours";
     if (["pays", "languages", "countries"].includes(name)) { if (name !== "languages") parts[1] = "pays"; parts[0] = "langues"; }
     if (["dessin", "screen"].includes(name)) parts[0] = "ecran";
@@ -1370,6 +1371,7 @@
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     LEONE_HUBS.back(ctx, v, Boolean(v === "vivre" && parts[1]));
+    if (["games", "ligue", "concours", "terrain"].includes(v)) LEONE_HUBS.compete(ctx, v, parts[1]);
     if (keepScroll !== true) window.scrollTo(0, 0);
     if (v !== "home") clearInterval(countdownTimer);
 

@@ -23,10 +23,17 @@ Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque pag
 |---|---|
 | 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
 | 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
-| 🎮 **Jeux** (`#/jouer`) | *Tous les jeux* : 🎲 Boîte à Jeux (jeux en ligne, sur un téléphone, Burger Quiz ↗, défis du jour, table de jeu, règles) · *En vrai, ensemble* : Soirée, Chasse au trésor, Secret Santa (nov.-déc.) · *Se défier* : Grandeur nature, Concours, Pronos, Jeux & classement, Ligue. **Un nouveau jeu va dans la Boîte à Jeux, pas dans l'onglet.** |
+| 🎮 **Jeux** (`#/jouer`) | *Tous les jeux* : 🎲 Boîte à Jeux (jeux en ligne, sur un téléphone, Burger Quiz ↗, défis du jour, table de jeu, règles, ludothèque) · *En vrai, ensemble* : Soirée, Grandeur nature (rallye, escape game, chasse au trésor, killer) · *Se défier* : **🏆 Défis & tournois** (`#/defier`), Pronos. **Un nouveau jeu va dans la Boîte à Jeux, pas dans l'onglet.** |
 | 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
 
 Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
+
+### 🏆 Défis & tournois (`#/defier`)
+Une seule page à onglets réunit ce qui était dispersé : en ce moment, défi de la semaine, tournois, matchs (Elo), concours, coupe des étages, défi de pas, quiz, classement, podium et profil. La liste des onglets est `COMPETE` dans `js/hubs.js` ; chaque rubrique garde son fichier et ses anciens liens. **Un nouveau concours ou classement s'ajoute là, pas dans l'onglet Jeux.**
+
+### 🎁 Page Soirée : groupe et soirées clés en main (`js/soiree-kits.js`)
+- **👥 Le groupe de ce soir** : prénoms écrits une fois (ou repris de la partie en cours), gardés sur le téléphone. Bouton **🐺 Loup Garou** : `https://jk-asfc.github.io/loup-garou/?joueurs=Ana,Bob&retour=leone` (prénoms encodés, 40 au plus).
+- **🎁 Soirées clés en main** : 7 soirées avec étapes à cocher de la semaine d'avant au rangement, plan B, message pour le groupe et idée préremplie.
 
 ## Cinéma (salle ciné automatisée)
 

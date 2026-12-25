@@ -112,10 +112,10 @@
   async function render(c, sub) {
     const t = T(c), e = c.esc, root = c.$("#lgRoot");
     sub = ["pas", "ludo"].includes(sub) ? sub : "elo";
-    c.$("#lgTitle").textContent = t.title; c.$("#lgLead").textContent = t.lead;
+    c.$("#lgTitle").textContent = sub === "ludo" ? t.tabs.ludo : t.title; c.$("#lgLead").textContent = sub === "ludo" ? "" : t.lead;
     const admin = sub === "ludo" ? await Store.isAdmin().catch(() => false) : false;
     const body = sub === "pas" ? await viewSteps(c) : sub === "ludo" ? await viewLudo(c, admin) : await viewElo(c);
-    root.innerHTML = `<div class="filters" role="tablist">${Object.entries(t.tabs).map(([k, l]) => `<a class="chip ${k === sub ? "is-active" : ""}" href="#/ligue${k === "elo" ? "" : "/" + k}">${e(l)}</a>`).join("")}</div>${body}`;
+    root.innerHTML = body;
     root.onclick = async (ev) => {
       const lg = ev.target.closest("[data-lg]"), res = ev.target.closest("[data-res]"), un = ev.target.closest("[data-undo]"), ln = ev.target.closest("[data-lun]"), ls = ev.target.closest("[data-lusave]");
       if (lg) { game = lg.dataset.lg; return render(c, sub); }

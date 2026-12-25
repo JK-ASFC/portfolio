@@ -23,15 +23,12 @@
     ]],
     [["En vrai, ensemble", "In person, together"], [
       ["🎉", "nav.soiree", "#/soiree", "Blind test, quiz et karaoké sur le projecteur", "Music quiz, trivia and karaoke on the projector", "karaoke blind test musique quiz"],
-      ["🗺️", "nav.hunt", "#/chasse", "Des QR codes cachés dans la résidence", "QR codes hidden around the residence", "tresor qr"],
+      ["🏃", ["Grandeur nature", "Real-life games"], "#/terrain", "Rallye photo, escape game, chasse au trésor, killer", "Photo rally, escape game, treasure hunt, assassin", "rallye photo escape enigme equipe tresor killer"],
       ["🎅", "nav.santa", "#/santa", "Le tirage au sort des cadeaux", "The gift draw", "noel cadeau pere", santaOn]
     ]],
     [["Se défier", "Compete"], [
-      ["🏃", ["Grandeur nature", "Real-life games"], "#/terrain", "Rallye photo, coupe des étages, escape game", "Photo rally, floors cup, escape game", "rallye photo etage escape enigme equipe"],
-      ["🥔", ["Concours", "Contests"], "#/concours", "Chips Bret's à l'aveugle, aliments, cuisine avec jury", "Blind crisps, food tasting, cooking with a jury", "concours gout degustation chips brets aliment cuisine jury vote taste"],
-      ["🎯", "nav.bets", "#/paris", "Loups-Garous, sport et vie de la résidence", "Werewolves show, sport and residence life", "pronostic pari foot mpp"],
-      ["🏆", "nav.games", "#/jeux", "Quiz du vendredi, tournois, ton profil", "Friday quiz, tournaments, your profile", "quiz tournoi badge profil"],
-      ["🏓", "nav.ligue", "#/ligue", "Ping-pong, baby-foot, Mario Kart, défi de pas", "Ping-pong, table football, Mario Kart, steps", "elo pas marche baby foot fifa"]
+      ["🏆", ["Défis & tournois", "Challenges & tournaments"], "#/defier", "Défi de la semaine, tournois, matchs, concours, étages, défi de pas", "Weekly challenge, tournaments, matches, contests, floors, steps", "defi concours coupe ligue tournoi classement podium"],
+      ["🎯", "nav.bets", "#/paris", "Loups-Garous, sport et vie de la résidence", "Werewolves show, sport and residence life", "pronostic pari foot mpp"]
     ]]
   ];
   // Rangés dans la Boîte à Jeux (js/toybox.js) : plus de tuile dans l'onglet, mais la recherche les trouve toujours.
@@ -43,8 +40,53 @@
     ["🍔", ["Burger Quiz", "Burger Quiz"], "https://jk-asfc.github.io/burger-quiz/", "Ketchup ou Mayo ? Le quiz sur grand écran, buzzers sur téléphone ↗", "Ketchup or Mayo? The big-screen quiz with phone buzzers (in French) ↗", "burger quizz ketchup mayo buzzer burgerquiz"],
     ["🧮", ["Table de jeu", "Game table"], "#/table", "Scores, minuteur de tour, quel jeu choisir", "Scores, turn timer, which game to pick", "score points sablier chrono compteur timer qui commence jeu de societe"],
     ["📖", ["Règles de jeux", "Game rules"], "#/regles", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "jeux de societe ludotheque uno cartes des belote tarot plateau"],
+    ["🗺️", "nav.hunt", "#/chasse", "Des QR codes cachés dans la résidence", "QR codes hidden around the residence", "tresor qr"],
+    ["📚", ["Ludothèque", "Game library"], "#/ligue/ludo", "Les jeux de société de la résidence, à emprunter", "The residence's board games, to borrow", "ludo jeu de societe emprunter"],
     ["🗓️", ["Défis du jour", "Daily challenges"], "#/defis", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "sudoku mots croises crossword geographie pays capitale memory defi streak"]
   ];
+  /* 🏆 Défis & tournois : une seule page à onglets pour les défis, tournois, matchs, concours, coupe des étages et pas.
+     [vue, sous-page, emoji, nom, lien, mots pour la recherche]. Chaque rubrique garde son fichier et son ancien lien. */
+  const COMPETE = [
+    ["games", "maintenant", "✨", ["En ce moment", "Right now"], "#/defier", ""],
+    ["games", "defi", "📆", ["Défi de la semaine", "Weekly challenge"], "#/jeux/defi", "question semaine"],
+    ["games", "tournois", "🥊", ["Tournois", "Tournaments"], "#/jeux/tournois", "coupe bracket inscription"],
+    ["ligue", "", "🏓", ["Matchs", "Matches"], "#/ligue", "ping-pong elo baby foot fifa mario kart billard ligue"],
+    ["concours", "", "🥔", ["Concours", "Contests"], "#/concours", "gout degustation chips brets aliment cuisine jury vote taste"],
+    ["terrain", "etages", "🏢", ["Étages", "Floors"], "#/terrain/etages", "coupe des etages floors cup equipe"],
+    ["ligue", "pas", "👟", ["Pas", "Steps"], "#/ligue/pas", "marche steps defi"],
+    ["games", "quiz", "🧠", ["Quiz", "Quiz"], "#/jeux/quiz", "quiz vendredi friday"],
+    ["games", "annee", "🏆", ["Classement", "Ranking"], "#/jeux/annee", "points annee"],
+    ["games", "podium", "🥇", ["Podium", "Podium"], "#/jeux/podium", "vainqueur"],
+    ["games", "profil", "👤", ["Mon profil", "My profile"], "#/jeux/profil", "badge pseudo"]
+  ];
+  /** Onglets communs au-dessus de la rubrique ouverte (appelé par js/app.js à chaque changement de page). */
+  function compete(c, view, sub) {
+    const v = c.$(`.view[data-view="${view}"]`); let nav = v.querySelector(".compete");
+    const cur = view === "games" && !sub ? "annee" : sub || "", on = COMPETE.some((x) => x[0] === view && x[1] === cur) || view === "concours";
+    v.classList.toggle("is-compete", on);
+    if (!on) { if (nav) nav.remove(); return; }
+    if (!nav) { nav = document.createElement("nav"); nav.className = "compete"; v.querySelector(".page-head").append(nav); }
+    const e = c.esc, fr = isFr(c);
+    nav.setAttribute("aria-label", fr ? "Défis & tournois" : "Challenges & tournaments");
+    nav.innerHTML = `<h1>🏆 ${fr ? "Défis & tournois" : "Challenges & tournaments"}</h1><div class="k-tabs">${COMPETE.map((x) => { const a = x[0] === view && (x[1] === cur || view === "concours"); return `<a class="chip ${a ? "is-active" : ""}" href="${x[4]}" ${a ? 'aria-current="page"' : ""}>${x[2]} ${e(name(c, x[3]))}</a>`; }).join("")}</div>`;
+    const a = nav.querySelector(".is-active"), row = nav.querySelector(".k-tabs"); if (a) row.scrollLeft = a.offsetLeft - row.offsetLeft - 20;
+  }
+  /** « En ce moment » : ce qui est ouvert aujourd'hui, toutes rubriques confondues. */
+  async function renderNow(c, root) {
+    const fr = isFr(c), e = c.esc, t = (a, b) => (fr ? a : b), ok = (p) => p.then((x) => x, () => null);
+    root.innerHTML = `<p class="card-meta">⏳</p>`;
+    const [T, K, D, S, F, M] = await Promise.all([ok(Store.tournamentsPublic()), ok(Store.contests()), ok(Store.challengeCurrent()), ok(Store.steps()), ok(Store.getSetting("etages", null)), ok(Store.listLeague("pingpong"))]);
+    const out = [], add = (emoji, title, sub, href, cta) => out.push(`<a class="hub-tile" href="${href}"><span class="hub-ico" aria-hidden="true">${emoji}</span><span class="hub-txt"><strong>${e(title)}</strong><small>${e(sub)}${cta ? ` · <b>${e(cta)}</b>` : ""}</small></span></a>`);
+    if (D && D.current) add("📆", fr || !D.current.q_en ? D.current.q : D.current.q_en, t("Défi de la semaine", "Weekly challenge"), "#/jeux/defi", D.current.mine == null ? t("à toi de répondre", "your turn to answer") : t("répondu ✓", "answered ✓"));
+    (T || []).filter((x) => x.status !== "done").forEach((x) => add(x.emoji || "🥊", x.title, x.status === "signup" ? t(`Inscriptions ouvertes (${x.players.length}/${x.max})`, `Sign-up open (${x.players.length}/${x.max})`) : t("Tournoi en cours", "Tournament in progress"), "#/jeux/tournois"));
+    (K || []).filter((x) => x.status === "open").forEach((x) => add("🗳️", x.data.t, t("Concours : vote ouvert", "Contest: voting open"), `#/concours/${encodeURIComponent(x.id)}`));
+    if (F && Array.isArray(F.f) && F.f.length) add("🏢", t("Coupe des étages", "Floors cup"), F.f.length + t(" équipes en jeu", " teams taking part"), "#/terrain/etages");
+    if (S) add("👟", t("Défi de pas", "Step challenge"), `${Number(S.total || 0).toLocaleString(c.locale())} / ${Number(S.goal || 0).toLocaleString(c.locale())} ${t("pas cette semaine", "steps this week")}`, "#/ligue/pas");
+    add("🏓", t("Enregistrer un match", "Record a match"), M && M.length ? t(`${M.length} matchs de ping-pong, et 7 autres jeux`, `${M.length} ping-pong matches, and 7 other games`) : t("Ping-pong, baby-foot, Mario Kart, échecs…", "Ping-pong, table football, Mario Kart, chess…"), "#/ligue");
+    if (!root.isConnected) return;
+    root.innerHTML = `<div class="hub-grid is-list">${out.join("")}</div>${(T || []).some((x) => x.status !== "done") || (K || []).some((x) => x.status === "open") ? "" : `<p class="card-meta">${e(t("Pas de tournoi ni de concours ouvert. Les organisateurs peuvent en lancer un.", "No tournament or contest open. The organisers can start one."))} <a href="#/propose">💡 ${e(t("Proposer une idée", "Suggest an idea"))}</a></p>`}`;
+  }
+
   const HOME_LIFE = [
     [["Au quotidien", "Every day"], [
       ["🧺", "nav.laundry", "#/laverie", "WASHiN et minuteur", "WASHiN and timer", "washin linge machine lessive"],
@@ -102,14 +144,15 @@
     const show = tab && (view !== tab || inside) && !head.querySelector(".crumb:not(.hub-back)");
     if (!show) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.className = "crumb hub-back"; head.prepend(p); }
-    const [href, key] = BOX_VIEWS.includes(view) ? ["#/boite", "nav.toybox"] : ROOT[tab];
+    const [href, key] = BOX_VIEWS.includes(view) || location.hash === "#/ligue/ludo" ? ["#/boite", "nav.toybox"] : ROOT[tab];
     p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>${view === "admin" ? "" : ` <button type="button" class="btn btn-sm pg-qr" data-pageqr aria-label="${isFr(c) ? "QR code de cette page" : "QR code for this page"}" title="QR">🔳 QR</button>`}`;
   }
   /** Toutes les pages, pour la recherche : { title, sub, href, words } */
   function pages(c) {
     const fr = isFr(c);
     return [...HOME, ...PLAY.flatMap((g) => g[1]), ...IN_BOX, ...HOME_LIFE.flatMap((g) => g[1])].filter(live)
+      .concat(COMPETE.slice(1).map((x) => [x[2], x[3], x[4], "Défis & tournois", "Challenges & tournaments", x[5]]))
       .map((p) => ({ title: `${p[0]} ${name(c, p[1])}`, sub: p[fr ? 3 : 4], href: p[2], words: `${name(c, p[1])} ${p[3]} ${p[4]} ${p[5]}` }));
   }
-  window.LEONE_HUBS = { TAB_OF, renderPlay, residenceHTML, back, pages };
+  window.LEONE_HUBS = { compete, renderNow, TAB_OF, renderPlay, residenceHTML, back, pages };
 })();

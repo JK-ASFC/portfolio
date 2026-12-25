@@ -2404,3 +2404,16 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .k-mate h4 { font-size: 1.15rem; margin: 0 0 6px; }
 .k-mate p { margin: 8px 0 4px; }
 .k-mate .k-steps { list-style: none; padding: 0; }
+
+/* ---------- 🏆 Défis & tournois : onglets communs (js/hubs.js, COMPETE) ---------- */
+.compete h1 { margin: 0 0 12px; }
+.compete .chip { flex: none; text-decoration: none; }
+.is-compete .page-head > h1, .is-compete .page-head > .lead { display: none; }
+.is-compete .block { margin-top: 28px; }
+
+/* ---------- 🎁 Soirées clés en main (js/soiree-kits.js) ---------- */
+#srKits h3 { margin: 18px 0 6px; } #srKits h4 { margin: 14px 0 6px; }
+.kit-l { list-style: none; padding: 0; margin: 0; }
+#soireeRoot { grid-template-columns: minmax(0, 1fr); }
+#soireeRoot .panel { min-width: 0; }
+#soireeRoot .panel + .panel { margin-top: 0; }

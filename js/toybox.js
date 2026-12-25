@@ -71,6 +71,7 @@
   const SOLO = [
     ["🗓️", "Défis du jour", "Daily challenges", "Sudoku, mots croisés, pays mystère, memory", "Sudoku, crossword, mystery country, memory", "1", "#/defis", "#5ccfff", "words quick"],
     ["🧮", "Table de jeu", "Game table", "Scores, minuteur de tour, quel jeu choisir", "Scores, turn timer, which game to pick", "2+", "#/table", "#ffc93c", "teams"],
+    ["📚", "Ludothèque", "Game library", "Les jeux de société de la résidence, à emprunter", "The residence's board games, to borrow", "2+", "#/ligue/ludo", "#ff9f1c", "teams"],
     ["📖", "Règles de jeux", "Game rules", "Jeux de société et jeux de groupe, expliqués simplement", "Board games and group games, simply explained", "2+", "#/regles", "#33c26b", "teams"]
   ];
   let c, L, tx, filter = "all", q = "";
