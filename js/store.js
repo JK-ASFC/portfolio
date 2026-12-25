@@ -1487,6 +1487,36 @@
       await this.removeUpload(photo.path);
     },
 
+    /* ----- 📷 Photos des recettes cuisinées par les résidents (validées par un organisateur) ----- */
+    async recipePhotos(recipeId) {
+      if (!REMOTE) return local.read("leone.recPh", []).filter((p) => p.recipeId === recipeId && p.status === "approved");
+      return (await rpc("public_recipe_photos", { p_recipe: recipeId })).map((p) => ({ id: p.id, path: p.path, caption: p.caption, createdAt: p.created_at }));
+    },
+    async submitRecipePhoto(recipeId, file, caption) {
+      caption = String(caption || "").replace(/\s+/g, " ").trim().slice(0, 140);
+      const path = await this.uploadPublic(file, "gallery");
+      if (!REMOTE) {
+        const all = local.read("leone.recPh", []); all.push({ id: uid(), recipeId, path, caption, status: "pending", createdAt: new Date().toISOString() }); local.write("leone.recPh", all);
+        if (local.read("leone.recPh", []).length !== all.length) throw fail("STORAGE");
+        return;
+      }
+      await rpc("submit_recipe_photo", { p_recipe: recipeId, p_device: device(), p_path: path, p_caption: caption });
+    },
+    async adminRecipePhotos() {
+      if (!REMOTE) return local.read("leone.recPh", []);
+      return (await sb("recipe_photos?select=id,recipe_id,path,caption,status,created_at&order=created_at.desc&limit=300", {}, true))
+        .map((p) => ({ id: p.id, recipeId: p.recipe_id, path: p.path, caption: p.caption, status: p.status, createdAt: p.created_at }));
+    },
+    async setRecipePhotoStatus(id, status) {
+      if (!REMOTE) { local.write("leone.recPh", local.read("leone.recPh", []).map((x) => (x.id === id ? { ...x, status } : x))); return; }
+      await sb(`recipe_photos?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) }, true);
+    },
+    async deleteRecipePhoto(photo) {
+      if (!REMOTE) { local.write("leone.recPh", local.read("leone.recPh", []).filter((x) => x.id !== photo.id)); return; }
+      await sb(`recipe_photos?id=eq.${encodeURIComponent(photo.id)}`, { method: "DELETE" }, true);
+      await this.removeUpload(photo.path);
+    },
+
     /* ----- 💬 Discussion d'un événement ----- */
     async listEventComments(eventId) {
       if (!REMOTE) {

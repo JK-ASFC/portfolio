@@ -92,6 +92,14 @@ Menu **Résidence → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien mange
 - **👩‍🍳 Recettes des résidents** : nom, emoji, catégorie, personnes, temps, ingrédients, étapes, pays d'origine, pseudo facultatif (3 par jour et par appareil ; l'auteur retire la sienne, les organisateurs tout).
 - **🧮 Courses pour un événement** : choisir un événement à venir (nombre d'inscrits repris automatiquement, modifiable) et des recettes de la base : quantités recalculées, coût estimé, tout ajouter à la liste de courses.
 
+### 🍳 Outils de cuisine en plus (`js/kitchen-tools.js`), rangés dans les onglets existants
+- **🔌 Mon matériel** (⚙️ Mes goûts) : four, plaques (0, 1, 2 feux), casserole, poêle, mixeur… Les recettes impossibles sont cachées. Le matériel d'une recette est deviné dans ses étapes (expressions `RE`).
+- **💶 Mes prix** (fiche recette) : prix payé et quantité par ingrédient ; tous les coûts suivent, sur ce téléphone seulement.
+- **🍲 10, 20 ou 40 personnes** (fiche recette) : quantités, temps estimé seul ou à plusieurs, nombre de fournées, conseils.
+- **👥 Cuisiner à plusieurs** (fiche recette) : préparation et étapes partagées entre 2 à 8 prénoms. Tout est dans le lien (`#/cuisine/recette/<id>/equipe/<personnes>/<prénoms>`), rien n'est envoyé à la base ; les coches restent sur chaque téléphone.
+- **📷 Vos réalisations** (fiche recette) : photos des résidents, validées dans Organiser → Photos (table `recipe_photos`, **relancer `supabase.sql`** ; avant cela le bloc reste caché).
+- **🌍 Cuisine d'un pays** (👥 Ensemble) : recettes du site et des résidents, musique, volontaires (annonce « Je cuisine » préremplie) et idée de soirée préremplie.
+
 ## 🎟️ Easter egg
 
 Toute l'année (`js/prize.js`) : taper `RESIDENCELEONE` dans une barre de recherche du site (majuscules, espaces et accents n'ont pas d'importance) déclenche une explosion de confettis et le message « Félicitations, tu viens de remporter une place de cinéma de ton choix ! », avec la date et l'heure du gain pour la capture d'écran.

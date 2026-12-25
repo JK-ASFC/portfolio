@@ -268,6 +268,8 @@ window.LEONE_COMM = (function () {
     kindUI();
     form.addEventListener("change", (e) => { if (e.target.name === "kind") kindUI(); });
     c.$("#adCancel").onclick = () => setOpen(false);
+    const draft = window.LEONE_DRAFT && LEONE_DRAFT.take("ad"); // annonce préparée par une autre page
+    if (draft) { const k = c.$(`#adk_${draft.kind}`); if (k) k.checked = true; kindUI(); setOpen(true); form.title.value = String(draft.title || "").slice(0, 80); form.body.value = String(draft.body || "").slice(0, 600); if (draft.link) form.link.value = draft.link; }
     const shownAt = Date.now();
     form.onsubmit = async (e) => {
       e.preventDefault();
@@ -457,13 +459,15 @@ window.LEONE_COMM = (function () {
   /* ================= ORGANISER : photos, annonces, signalements, sondages ================= */
   async function renderAdminPhotos(c, tabs) {
     const root = c.$("#adminRoot");
-    const [photos, events] = await Promise.all([Store.adminListPhotos(), Store.listEvents()]);
+    const [evPhotos, events, dishes] = await Promise.all([Store.adminListPhotos(), Store.listEvents(), Store.adminRecipePhotos().catch(() => [])]);
+    const photos = [...dishes, ...evPhotos].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))); // événements et plats 🍳
+    const recipe = (id) => { const r = LEONE_KITCHEN_DATA.recipes.find((x) => x.id === id); return `🍳 ${r ? r.name : id}`; };
     const title = (id) => { const ev = events.find((e) => e.id === id); return ev ? `${ev.emoji || ""} ${c.loc(ev, "title")}` : id; };
     const pending = photos.filter((p) => p.status === "pending"), approved = photos.filter((p) => p.status === "approved");
     const card = (p) => `
       <div class="mod-photo">
         <button type="button" class="gallery-item" data-zoom="${c.esc(Store.uploadUrl(p.path))}"><img src="${c.esc(Store.uploadUrl(p.path))}" alt="" loading="lazy"></button>
-        <div class="card-meta">${c.esc(title(p.eventId))} · ${c.esc(fmtDay(c, p.createdAt))}</div>
+        <div class="card-meta">${c.esc(p.recipeId ? recipe(p.recipeId) : title(p.eventId))} · ${c.esc(fmtDay(c, p.createdAt))}${p.recipeId && p.caption ? `<br>${c.esc(p.caption)}` : ""}</div>
         <div class="admin-actions">
           ${p.status === "pending" ? `<button class="btn btn-sm btn-primary" data-ok="${c.esc(p.id)}">✓ ${c.esc(c.t("amod.approve"))}</button>` : ""}
           <button class="btn btn-sm btn-danger" data-no="${c.esc(p.id)}">${c.esc(c.t(p.status === "pending" ? "amod.reject" : "amod.remove"))}</button>
@@ -517,8 +521,9 @@ window.LEONE_COMM = (function () {
     root.onclick = async (e) => {
       const ok = e.target.closest("[data-ok]"), no = e.target.closest("[data-no]");
       try {
-        if (ok) await Store.setPhotoStatus(ok.dataset.ok, "approved");
-        else if (no) { if (!confirm(c.t("amod.removeConfirm"))) return; await Store.deletePhoto(photos.find((p) => p.id === no.dataset.no)); }
+        const cur = photos.find((p) => p.id === (ok ? ok.dataset.ok : no && no.dataset.no));
+        if (ok) await (cur.recipeId ? Store.setRecipePhotoStatus(cur.id, "approved") : Store.setPhotoStatus(cur.id, "approved"));
+        else if (no) { if (!confirm(c.t("amod.removeConfirm"))) return; await (cur.recipeId ? Store.deleteRecipePhoto(cur) : Store.deletePhoto(cur)); }
         else return;
         renderAdminPhotos(c, tabs);
       } catch (err) { c.toast(c.errMsg(err)); }
@@ -841,7 +846,7 @@ window.LEONE_COMM = (function () {
   }
 
   return {
-    calendarHTML, bindCalendar, buildIcs, googleUrl, renderGallery, renderGalleryPage, renderAds, renderReports, renderPolls, initPwa, renderApp,
+    zoom: zoomHandler, calendarHTML, bindCalendar, buildIcs, googleUrl, renderGallery, renderGalleryPage, renderAds, renderReports, renderPolls, initPwa, renderApp,
     renderAdminPhotos, renderAdminAds, renderAdminReports, renderAdminPolls, renderDashboard
   };
 })();

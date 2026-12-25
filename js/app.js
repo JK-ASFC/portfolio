@@ -1027,7 +1027,7 @@
     main.hidden = !open;
     btn.setAttribute("aria-expanded", String(open));
     if (open) {
-      if (!$("#propForm")) renderProposeForm();
+      if (!$("#propForm") || (window.LEONE_DRAFT && LEONE_DRAFT.has("prop"))) renderProposeForm();
       if (focus) { $("#ideas").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => { const f = $("#p_title"); if (f) f.focus({ preventScroll: true }); }, 400); }
     }
   }
@@ -1052,7 +1052,8 @@
         </div>
       </form>`;
     $("#propCancel").onclick = () => { root.innerHTML = ""; setIdeaForm(false); $("#ideaToggle").focus(); };
-    const form = $("#propForm");
+    const form = $("#propForm"), draft = window.LEONE_DRAFT && LEONE_DRAFT.take("prop"); // idée préparée par une autre page
+    if (draft) { form.ptitle.value = String(draft.title || "").slice(0, 80); form.pdesc.value = String(draft.desc || "").slice(0, 1000); form.pneeds.value = String(draft.needs || "").slice(0, 300); }
     const shownAt = Date.now();
     const thanks = () => {
       root.innerHTML = `<div class="panel success"><span class="big">💡</span><h2>${esc(t("prop.thanksT"))}</h2><p>${esc(t("prop.thanksP"))}</p><button class="btn" id="propAgain">${esc(t("prop.another"))}</button></div>`;
@@ -1096,7 +1097,7 @@
     const count = (p, f) => p.then((l) => l.filter(f).length, () => 0);
     const [n, nPhotos] = await Promise.all([
       count(Store.listProposals(), (p) => p.status === "new"),
-      count(Store.adminListPhotos(), (p) => p.status === "pending")
+      Promise.all([count(Store.adminListPhotos(), (p) => p.status === "pending"), count(Store.adminRecipePhotos(), (p) => p.status === "pending")]).then(([a, b]) => a + b)
     ]);
     const badge = (x) => (x ? ` (${x})` : "");
     const tab = (key, href, label) =>

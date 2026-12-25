@@ -83,6 +83,7 @@
   const ALCOHOL = ["vinblanc", "vinrouge", "cidre", "cremant", "cassis", "rhum", "amer", "gin", "vodka", "biere"];
   const SIDES = ["puree-patdouce", "haricots-amandes", "gratin-dauphinois", "raclette"];
 
+  const KT = window.LEONE_KTOOLS; // js/kitchen-tools.js : prix, matériel, équipe, grandes quantités, photos
   let c, L = "fr", tx = TX.fr, D = null, st = null;
   const ui = { openG: ["leg", "via", "cre", "fec"], tab: "frigo", q: "", cat: "all", maxTime: 0, maxPrice: 0, occ: "", fq: "", surprise: null, menu3: null, dq: "", cookIdx: 0, timer: null };
 
@@ -97,7 +98,7 @@
   function load() {
     let s = {};
     try { s = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch (e) { s = {}; }
-    return { prefs: { allergens: [], dislikes: [], diet: "all", ...(s.prefs || {}) }, fridge: s.fridge || [], favs: s.favs || [], cooked: s.cooked || {}, list: s.list || [], week: s.week || null, weekN: s.weekN || 5, weekP: s.weekP || 2, servings: s.servings || {}, meal: { include: ["apero", "entree", "plat", "dessert"], occ: "", people: 4, picks: {}, locks: [], ...(s.meal || {}) } };
+    return { prefs: { allergens: [], dislikes: [], diet: "all", ...(s.prefs || {}) }, fridge: s.fridge || [], favs: s.favs || [], cooked: s.cooked || {}, list: s.list || [], week: s.week || null, weekN: s.weekN || 5, weekP: s.weekP || 2, servings: s.servings || {}, prices: s.prices || {}, team: s.team || [], meal: { include: ["apero", "entree", "plat", "dessert"], occ: "", people: 4, picks: {}, locks: [], ...(s.meal || {}) } };
   }
   function save() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* ignore */ } }
 
@@ -110,10 +111,11 @@
   const rtip = (r) => (L === "en" && r.en ? r.en.tip || "" : r.tip);
   function costOf(item, factor = 1) {
     const g = ING(item.id); if (!g || !item.qty) return 0;
-    const q = item.qty * factor;
+    const q = item.qty * factor, mine = st && st.prices && st.prices[g.id]; // [prix payé, quantité] : js/kitchen-tools.js
+    if (mine) return q / mine[1] * mine[0];
     return g.unit === "g" || g.unit === "ml" ? q / 1000 * g.price : q * g.price;
   }
-  const infoCache = {};
+  let infoCache = {};
   function info(r) {
     if (infoCache[r.id]) return infoCache[r.id];
     const al = new Set(); let meat = false, fish = false, anim = false, price = 0;
@@ -127,6 +129,7 @@
     if (p.allergens.some((a) => inf.allergens.includes(a))) return false;
     if (p.dislikes.some((d) => r.items.some((it) => it.id === d))) return false;
     if (p.noAlcohol && r.items.some((it) => ALCOHOL.includes(it.id))) return false;
+    if (!KT.can(r, p)) return false;
     if (f.cat && f.cat !== "all" && r.cat !== f.cat) return false;
     if (f.maxTime && r.time > f.maxTime) return false;
     if (f.maxPrice && inf.per > f.maxPrice) return false;
@@ -177,7 +180,7 @@
     L = c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "fr" : "en";
     tx = TX[L];
     D = window.LEONE_KITCHEN_DATA;
-    st = load();
+    st = load(); K.L = L; K.D = D; infoCache = {};
     c.$("#kTitle").textContent = tx.title;
     c.$("#kLead").textContent = tx.lead;
     if (sub === "recette" && id) return renderRecipe(id);
@@ -196,6 +199,7 @@
     if (p.diet !== "all") bits.push(tx.diets[p.diet]);
     if (p.allergens.length) bits.push("🚫 " + p.allergens.map((a) => tx.allergens[a]).join(", "));
     if (p.noAlcohol) bits.push(tx.noAlcohol.split(" (")[0]);
+    if (KT.prefsText(K)) bits.push(KT.prefsText(K));
     if (p.dislikes.length) bits.push("👎 " + p.dislikes.map((d) => iname(ING(d))).filter(Boolean).join(", "));
     return bits.length ? `<p class="card-meta k-prefs">${esc(fmt(tx.respects, { x: bits.join(" · ") }))} · <a href="#/cuisine/gouts" data-ktab="gouts">⚙️</a></p>` : "";
   }
@@ -452,15 +456,16 @@
         <p>${p.dislikes.map((id) => ING(id)).filter(Boolean).map((g) => `<button type="button" class="k-ing is-off" data-kdis="${g.id}">${g.emoji} ${esc(iname(g))} ✕</button>`).join("")}</p>
         <div class="k-search"><input type="search" id="kDq" placeholder="${esc(tx.search)}" value="${esc(ui.dq)}" aria-label="${esc(tx.search)}"></div>
         <div>${cand.filter((g) => !p.dislikes.includes(g.id)).map((g) => `<button type="button" class="k-ing" data-kdis="${g.id}">${g.emoji} ${esc(iname(g))}</button>`).join("")}</div></fieldset>
+      ${KT.prefsHTML(K)}
       <p class="card-meta">${esc(tx.warn)}</p></div>`;
   }
 
   /* ----- Fiche recette ----- */
   let factor = 1;
-  function renderRecipe(id) {
+  function renderRecipe(id, stay) {
     const r = D.recipes.find((x) => x.id === id);
     if (!r) { ui.tab = "recettes"; return draw(); }
-    const want = st.servings && st.servings[r.id];
+    const TM = KT.teamFromHash(), want = (TM && TM.n) || (st.servings && st.servings[r.id]);
     const n = want || r.serves; factor = n / r.serves;
     const i = info(r), fav = st.favs.includes(r.id);
     const conflict = i.allergens.filter((a) => st.prefs.allergens.includes(a));
@@ -472,7 +477,7 @@
         <div><h2>${esc(rname(r))}</h2>
         <p class="k-meta">${esc(tx.cats[r.cat])} · ⏱️ ${r.time} ${esc(tx.min)} · ${esc(tx.diff[r.diff])}${r.occ.length ? " · " + r.occ.map((o) => esc(tx.occ[o])).join(" · ") : ""}</p>
         <p class="k-tags">${badges(r)}</p>
-        <p class="k-price">💶 ${esc(fmt(tx.price, { x: money(i.price * factor), y: money(i.per) }))}</p>
+        <p class="k-price">💶 ${esc(fmt(tx.price, { x: money(i.price * factor), y: money(i.per) }))}</p>${KT.realCost(K, r)}${KT.needsHTML(K, r)}
         ${i.allergens.length ? `<p class="card-meta">${esc(fmt(tx.contains, { x: i.allergens.map((a) => tx.allergens[a]).join(", ") }))}</p>` : ""}
         ${conflict.length ? `<p class="notice k-warn">${esc(fmt(tx.conflict, { x: conflict.map((a) => tx.allergens[a]).join(", ") }))}</p>` : ""}
         ${dis.length ? `<p class="notice k-warn">👎 ${esc(dis.join(", "))}</p>` : ""}</div></div>
@@ -482,15 +487,17 @@
         <button type="button" class="btn btn-sm" id="kCooked">${esc(tx.cooked)}${st.cooked[r.id] ? ` (${st.cooked[r.id]})` : ""}</button></div>
       <div class="k-cols">
         <div class="panel"><h3>${esc(tx.ingredients)}</h3>
-          <div class="ww-step k-serv"><button class="btn btn-sm" type="button" data-kserv="-1">−</button><output>${esc(fmt(tx.serves, { n }))}</output><button class="btn btn-sm" type="button" data-kserv="1">+</button></div>
+          <div class="ww-step k-serv"><button class="btn btn-sm" type="button" data-kserv="-1">−</button><output>${esc(fmt(tx.serves, { n }))}</output><button class="btn btn-sm" type="button" data-kserv="1">+</button></div>${KT.bigHTML(K, r, n)}
           <ul class="k-ingl">${r.items.map((it) => { const g = ING(it.id); const has = st.fridge.includes(it.id) && !g.staple; return `<li class="${has ? "is-have" : ""}"><span>${g.emoji} ${esc(iname(g))}</span><strong>${esc(qtyText(it, factor))}</strong>${has ? `<small>✓ ${esc(tx.inFridge)}</small>` : ""}</li>`; }).join("")}</ul>
           <div class="btn-row"><button type="button" class="btn btn-sm" id="kToList">${esc(st.fridge.length && m.missing.length < m.need ? tx.toList : tx.toListAll)}</button></div></div>
         <div class="panel"><h3>${esc(tx.steps)}</h3>
           <ol class="k-steps">${rsteps(r).map((s, k) => `<li><label><input type="checkbox"> <span>${esc(s)}</span></label>${timerBtn(s)}</li>`).join("")}</ol>
           ${rtip(r) ? `<p class="notice">${esc(tx.tip)} : ${esc(rtip(r))}</p>` : ""}
-          <p class="card-meta">${esc(tx.warn)}</p></div></div></div>`;
-    bindRecipe(r);
-    window.scrollTo(0, 0);
+          <p class="card-meta">${esc(tx.warn)}</p></div></div>
+      ${KT.teamBlock(K, r, factor)}${KT.pricesHTML(K, r)}<div class="panel" id="kPhotos" hidden></div></div>`;
+    K.open = "";
+    bindRecipe(r); KT.bindRecipe(K, c, r, root(), factor); KT.photos(K, c, r);
+    if (!stay) window.scrollTo(0, 0);
   }
   function stepMinutes(s) {
     const h = s.match(/(\d+)\s*h\s*(\d+)?/); if (h) return +h[1] * 60 + (+h[2] || 0);
@@ -596,6 +603,7 @@
     on("#kCopyL", async () => { try { await navigator.clipboard.writeText(listText()); c.toast(tx.copied); } catch (e) { prompt(tx.copy, listText()); } });
     on("#kShareL", () => shareText(`🛒 ${tx.listT}\n${listText()}`));
     r.querySelectorAll("input[name=kdiet]").forEach((b) => b.onchange = () => { st.prefs.diet = b.value; save(); c.toast(tx.saved); draw(); });
+    KT.bindPrefs(K, r);
     const na = c.$("#kNoAlc"); if (na) na.onchange = () => { st.prefs.noAlcohol = na.checked; save(); c.toast(tx.saved); };
     r.querySelectorAll("[data-kal]").forEach((b) => b.onchange = () => { const a = b.dataset.kal; st.prefs.allergens = b.checked ? [...st.prefs.allergens, a] : st.prefs.allergens.filter((x) => x !== a); save(); c.toast(tx.saved); });
     r.querySelectorAll("[data-kdis]").forEach((b) => b.onclick = () => { const id = b.dataset.kdis; st.prefs.dislikes = st.prefs.dislikes.includes(id) ? st.prefs.dislikes.filter((x) => x !== id) : [...st.prefs.dislikes, id]; ui.dq = ""; save(); draw(); });
@@ -604,6 +612,8 @@
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   }
+  // changer le nombre de personnes quitte le lien d'équipe reçu (son nombre est dans l'adresse)
+  function noTeam(r) { const T = KT.teamFromHash(); if (T) history.replaceState(null, "", `#/cuisine/recette/${r.id}/equipe/${st.servings[r.id]}/${encodeURIComponent(T.names.join(","))}`); }
   function bindRecipe(r) {
     const on = (id, fn) => { const b = c.$(id); if (b) b.onclick = fn; };
     on("#kBack", (e) => { e.preventDefault(); history.back(); });
@@ -621,12 +631,19 @@
     root().querySelectorAll("[data-kserv]").forEach((b) => b.onclick = () => {
       st.servings = st.servings || {};
       const cur = st.servings[r.id] || r.serves;
-      st.servings[r.id] = Math.max(1, Math.min(30, cur + +b.dataset.kserv)); save(); renderRecipe(r.id);
+      st.servings[r.id] = Math.max(1, Math.min(60, cur + +b.dataset.kserv)); save(); noTeam(r); renderRecipe(r.id, true);
     });
     root().querySelectorAll("[data-ktimer]").forEach((b) => b.onclick = () => startTimer(+b.dataset.ktimer));
   }
 
   // 👥 Ensemble (js/kitchen-share.js) : accès aux recettes et à la liste de courses
-  function api() { return { D, L, ING, rname, iname, info, addToList: (items, factor) => { addToList(items, factor); }, go, esc, readFoods }; }
+  // ce que js/kitchen-tools.js peut lire et faire
+  const K = {
+    L, D, open: "", esc, ING, iname, rname, rsteps, info, money, st: () => st, save, units: () => tx.units, qty: (it, f) => qtyText(it, f), timer: (s) => timerBtn(s), share: (x) => shareText(x),
+    saved: () => c.toast(tx.saved), reprice: () => { infoCache = {}; }, redraw: (r) => renderRecipe(r.id, true),
+    serve: (r, n) => { st.servings = st.servings || {}; st.servings[r.id] = n; save(); noTeam(r); renderRecipe(r.id, true); },
+    timers: () => root().querySelectorAll("[data-ktimer]").forEach((b) => b.onclick = () => startTimer(+b.dataset.ktimer))
+  };
+  function api() { return { D, L, ING, ok, rname, iname, info, addToList: (items, factor) => { addToList(items, factor); }, go, esc, readFoods }; }
   window.LEONE_KITCHEN = { render, info, season };
 })();

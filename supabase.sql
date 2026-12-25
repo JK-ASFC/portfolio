@@ -7668,3 +7668,56 @@ begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- =============================================================
+-- 📷 PHOTOS DES RECETTES CUISINÉES PAR LES RÉSIDENTS (Cuisine → fiche recette)
+-- Invisibles tant qu'un organisateur ne les a pas validées (Organiser → Photos). 6 par jour et par appareil.
+-- recipe_id : identifiant d'une recette du site (js/kitchen-*.js), en minuscules, chiffres et tirets.
+-- =============================================================
+create table if not exists public.recipe_photos (
+  id          uuid primary key default gen_random_uuid(),
+  recipe_id   text not null check (recipe_id ~ '^[a-z0-9-]{2,60}$'),
+  path        text not null unique check (path ~ '^gallery/[0-9]{4}/[0-9a-f-]{36}\.jpg$'),
+  caption     text not null default '' check (length(caption) <= 140),
+  status      text not null default 'pending' check (status in ('pending', 'approved')),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists recipe_photos_recipe_idx on public.recipe_photos(recipe_id, status);
+alter table public.recipe_photos enable row level security;
+drop policy if exists "recipe photos admin" on public.recipe_photos;
+create policy "recipe photos admin" on public.recipe_photos for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.recipe_photos from anon;
+
+create or replace function public.public_recipe_photos(p_recipe text)
+returns table (id uuid, path text, caption text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.path, p.caption, p.created_at from recipe_photos p
+  where p.recipe_id = p_recipe and p.status = 'approved' order by p.created_at desc limit 24;
+$$;
+
+-- Erreurs : INVALID, RATE_LIMIT
+create or replace function public.submit_recipe_photo(p_recipe text, p_device text, p_path text, p_caption text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare dev text; iph text := public.leone_client_ip_hash();
+begin
+  if p_device is null or p_device !~ '^[0-9a-f]{32,128}$' or coalesce(p_recipe, '') !~ '^[a-z0-9-]{2,60}$'
+     or coalesce(p_path, '') !~ '^gallery/[0-9]{4}/[0-9a-f-]{36}\.jpg$' or not public.leone_upload_exists(p_path) then raise exception 'INVALID'; end if;
+  dev := public.leone_hash(p_device);
+  if (select count(*) from recipe_photos where device_hash = dev and created_at > now() - interval '24 hours') >= 6
+     or (iph is not null and (select count(*) from recipe_photos where ip_hash = iph and created_at > now() - interval '1 hour') >= 20) then raise exception 'RATE_LIMIT'; end if;
+  insert into recipe_photos (recipe_id, path, caption, device_hash, ip_hash)
+  values (p_recipe, p_path, left(trim(coalesce(p_caption, '')), 140), dev, iph);
+  return true;
+end;
+$$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['public_recipe_photos(text)', 'submit_recipe_photo(text, text, text, text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+end $$;
