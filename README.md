@@ -76,6 +76,9 @@ Une seule page à onglets réunit ce qui était dispersé : en ce moment, défi 
 
 Il faut relancer `supabase.sql` pour activer le cinéma.
 
+### ✅ Contrôle la veille d'une séance (régie Linux)
+Dès 24 h avant la séance, `regie_linux.py` vérifie la place libre sur la passerelle, la mémoire du projecteur, l'appli de la plateforme et le lien du film (vidéo YouTube retirée, page disparue). Si `mediaDir` est rempli dans `regie.config.json`, il cherche aussi le fichier du film dans ce dossier et vérifie qu'il est complet. Il recommence toutes les 6 h, ou toutes les heures tant qu'un point reste à régler. Résultat dans Organiser → Régie. Il n'allume jamais le projecteur : s'il dort, ses points sont notés « pas encore vérifiés ». Réglage de la place minimale : `diskMinGB` (2 par défaut). La version Windows (`regie.ps1`) n'a pas ce contrôle.
+
 ## 🍳 Cuisine
 
 Menu **Résidence → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans se ruiner. Tout reste sur le téléphone (aucun compte, aucune donnée envoyée).
@@ -556,6 +559,12 @@ Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre 
 - **Journal** : qui (identifiant d'équipe) a ajouté / modifié / supprimé quoi (événement, info, mode d'emploi, pot, inventaire, sondage, séance, prono, quiz, tournoi, défi, photo, réglage, équipe), gardé 180 jours. Le contenu des réglages (clés) n'est jamais noté, seulement leur nom.
 - **Sauvegarde** : un fichier JSON avec tout le contenu du site (y compris les prénoms des réponses : à garder en lieu sûr). Jamais les clés TMDB / régie, ni les abonnements aux notifications, ni les comptes.
 - **Restauration** : remet ce qui manque, sans rien écraser ni dupliquer (confirmation en tapant RESTAURER).
+
+### 🧭 Passation (`#/admin/passation`, `js/passation.js`)
+Lien depuis le tableau de bord et l'onglet Équipe, sans onglet en plus.
+- **Tutoriel de deux minutes** : 8 étapes pour la personne qui reprend le site, chacune avec un lien vers la bonne page.
+- **Dossier de passation** : une page HTML à imprimer (ce qu'il faut transmettre, accès par rôle, à venir, cagnotte, inventaire, contacts, mode d'emploi). Toute ligne qui parle d'un mot de passe, d'un code ou d'une clé est retirée ; relire quand même avant l'envoi.
+- **Données du site** (propriétaire) : la sauvegarde complète avec le même filtre, sans le code des ligues. Elle se recharge dans l'onglet Équipe.
 
 ### ⚡ Vitesse
 Polices préchargées et servies depuis la copie locale de l'appli, connexion à la base ouverte dès le début, affiches TMDB à la taille de l'écran (w342 sur téléphone), images chargées seulement quand elles apparaissent.

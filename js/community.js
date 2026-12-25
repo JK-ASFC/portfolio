@@ -716,6 +716,7 @@ window.LEONE_COMM = (function () {
         <div class="kpi"><span class="kpi-v">${c.esc(money(inn - out))}</span><span class="kpi-l">${c.esc(c.t("pot.balance"))}</span></div>
         <div class="kpi"><span class="kpi-v">${subs}</span><span class="kpi-l">${c.esc(c.t("dash.kSubs"))}</span></div>
       </div>
+      <p>${LEONE_PASSATION.link(c)}</p>
       <div class="dash-grid">
         <section class="panel">
           <h2>✅ ${c.esc(c.t("dash.todo"))}</h2>

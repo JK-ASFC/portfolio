@@ -2435,3 +2435,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .lq li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .lq small { display: block; color: var(--muted); }
 #lqOut .panel { margin-top: 16px; }
+
+/* ---------- 🧭 Passation (js/passation.js) ---------- */
+.pa-tx { font-size: 1.1rem; min-height: 6.5em; }
+.pa h2:focus { outline: none; }

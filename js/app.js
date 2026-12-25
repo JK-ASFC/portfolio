@@ -488,6 +488,7 @@
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (sub === "place") return LEONE_LIFE.renderAdmin(ctx, await adminTabs("place"));
     if (sub === "printer") return LEONE_PRINTER.renderAdmin(ctx, await adminTabs("printer"));
+    if (sub === "passation") return LEONE_PASSATION.renderAdmin(ctx, await adminTabs("dashboard"));
     if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
