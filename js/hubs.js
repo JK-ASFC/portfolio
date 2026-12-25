@@ -99,14 +99,15 @@
     [["Entre voisins", "Neighbours"], [
       ["🤝", "nav.ads", "#/ads", "Prêter, donner, coup de main, trajets", "Lend, give, help, rides", "pret don aide covoiturage colis talent merci anti gaspi"],
       ["🗣️", ["Échange de langues", "Language swap"], "#/langues", "Tu m'apprends, je t'apprends", "Teach and learn", "langue apprendre anglais espagnol tandem"],
+      ["📖", ["Lexique", "Word list"], "#/langues/lexique", "Les mots de la résidence en 20 langues", "Residence words in 20 languages", "traduction vocabulaire mot dictionnaire langue"],
       ["🌍", ["Mur des pays", "Country wall"], "#/langues/pays", "D'où viennent les voisins", "Where neighbours are from", "pays drapeau origine"],
       ["💼", ["Jobs et stages", "Jobs"], "#/ads/job", "Proposer ou chercher", "Offer or find", "travail emploi stage alternance job etudiant"],
       ["🔬", ["Enquêtes", "Surveys"], "#/ads/survey", "Mémoires, questionnaires", "Dissertations, questionnaires", "enquete memoire these questionnaire participant"],
-      ["🏙️", "nav.ville", "#/ville", "Révisions, sorties, bons plans", "Study, outings, deals", "revision sortie bon plan etudiant"],
+      ["🏙️", "nav.ville", "#/ville", "Révisions, sorties, bons plans", "Study, outings, deals", "revision sortie bon plan etudiant adresse carte balade piscine cinema crous mediatheque"],
       ["🪙", "nav.pot", "#/pot", "La cagnotte et les dépenses", "The kitty and what it paid for", "cagnotte argent don"]
     ]],
     [["Infos pratiques", "Good to know"], [
-      ["👋", ["Bienvenue", "Welcome"], "#/bienvenue", "Les premiers pas", "First steps", "nouveau arrivant livret"],
+      ["👋", ["Bienvenue", "Welcome"], "#/bienvenue", "Premiers pas et démarches", "First steps and paperwork", "nouveau arrivant livret demarche papiers titre sejour visa caf apl ameli banque securite sociale"],
       ["🆘", ["Urgences", "Emergencies"], "#/urgences", "Numéros et réflexes", "Numbers and what to do", "pompier samu police incendie"],
       ["📍", ["Où est quoi ?", "Where is what?"], "#/vivre/plan", "Salles et locaux", "Rooms and spaces", "plan salle local velo poubelle"],
       ["📶", ["Wi-Fi", "Wi-Fi"], "#/vivre/wifi", "Est-ce que ça marche ?", "Is it working?", "internet reseau panne"],

@@ -2417,3 +2417,21 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 #soireeRoot { grid-template-columns: minmax(0, 1fr); }
 #soireeRoot .panel { min-width: 0; }
 #soireeRoot .panel + .panel { margin-top: 0; }
+
+/* ---------- 📍 Bonnes adresses, carte et balades (js/quartier.js) ---------- */
+#villeRoot { grid-template-columns: minmax(0, 1fr); }
+.q-list { list-style: none; }
+.q-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.q-src { font-size: .85rem; } .q-src b { color: var(--ink); }
+.qm { position: relative; overflow: hidden; width: 100%; max-width: 640px; margin: 10px 0; border: 2px solid var(--ink); background: var(--paper, #f4f1ea); }
+.qm img { position: absolute; display: block; max-width: none; }
+.qm b { position: absolute; transform: translate(-50%, -50%); min-width: 26px; height: 26px; line-height: 22px; text-align: center; border: 2px solid #fff; border-radius: 13px; background: #14213d; color: #fff; font-size: .85rem; }
+.q-walk { border-top: 1px solid var(--line, #e5e0d8); padding: 10px 0; }
+.q-walk summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.q-walk ol { padding-left: 1.3em; }
+
+/* ---------- 📖 Lexique (js/lexique.js) ---------- */
+.lq { list-style: none; padding: 0; margin: 8px 0 0; }
+.lq li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.lq small { display: block; color: var(--muted); }
+#lqOut .panel { margin-top: 16px; }

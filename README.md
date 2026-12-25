@@ -425,6 +425,12 @@ Menu **Résidence → 🏙️ Saint-Ouen & études** (`#/ville`, `js/ville.js`) 
 - **📚 Sessions de révision**, **🎟️ Sorties** et **💸 Bons plans** des résidents (annonces de type révisions, sortie, bon plan), avec un bouton pour en proposer.
 - **📍 À voir à Saint-Ouen** (Puces, Grand Parc des Docks, château, médiathèques, Stade de France, métro 14 / 13 / RER C) et **🎓 liens utiles pour les étudiants** (Mes services étudiant, Crous, Navigo étudiant, musées, 1 jeune 1 solution).
 - Ces deux listes se modifient **dans la page** par un organisateur connecté (réglage `ville` ; une ligne = `emoji | nom | détail | lien https`).
+- **📍 Bonnes adresses étudiantes** (`js/quartier.js`) : prix, source et **date de contrôle** pour chaque adresse, carte sur demande (fond IGN, chargé seulement après un appui). Au-delà d'un an, la fiche affiche « Prix à confirmer ». Troisième rubrique du même réglage : `emoji | nom | adresse | prix | contrôlé le AAAA-MM-JJ | lien source | latitude, longitude`.
+- **🚶 Balades à faire ensemble** : point de rendez-vous, étapes, itinéraire à pied ; « Proposer une date » prépare une annonce Sortie avec « Je viens ».
+
+**📑 Démarches en France** (`js/demarches.js`, sous les premiers pas de `#/bienvenue`) : visa et titre de séjour, assurance maladie, logement, Caf, banque, travail, soutien psychologique, filtrés par situation. Chaque fiche cite la page officielle, sa date et le jour du contrôle (`SEEN`) : **à relire à chaque rentrée**, les montants changent.
+
+**📖 Lexique** (`js/lexique.js`, `#/langues/lexique`) : une quarantaine de mots en français et dans les 19 autres langues, avec écoute en français. Traductions **à faire relire** par des personnes dont c'est la langue ; marche sans la base partagée.
 
 ## 🔍 Recherche globale
 
