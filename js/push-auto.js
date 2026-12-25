@@ -22,9 +22,9 @@
     ["tournament", "games", "🥊 Tournoi : inscriptions et début", "🥊 Tournament: sign-up and start"],
     ["polls", "polls", "📊 Sondage ouvert / terminé", "📊 Poll opened / closed"],
     ["ads", "ads", "🤝 Nouvelle petite annonce", "🤝 New classified ad"]
-  ];
+  ].filter((k) => k[0] !== "santa" || (window.LEONE_CONFIG || {}).secretSanta === true);
   const CATS = [
-    ["events", "📅 Événements & Secret Santa", "📅 Events & Secret Santa"],
+    ["events", "📅 Événements", "📅 Events"],
     ["infos", "📢 Infos importantes", "📢 Important news"],
     ["cinema", "🎬 Cinéma", "🎬 Cinema"],
     ["cine18", "🕕 Rappel à 18 h le jour d'une séance où je viens", "🕕 6 pm reminder on the day of a screening I'm coming to"],

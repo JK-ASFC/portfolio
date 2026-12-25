@@ -44,7 +44,10 @@ window.LEONE_CONFIG = {
   contactEmail: "",
 
   // Thème de Noël : "auto" = du 1er au 26 décembre ; "on" = toujours ; "off" = jamais
-  christmas: "auto",
+  christmas: "off",
+
+  // Secret Santa : true = tuile dans Jeux, bandeau d'accueil et page Organiser (novembre-décembre) ; false = caché partout
+  secretSanta: false,
 
   // Clé TMDB (themoviedb.org, gratuite, lecture seule) : fiches de films / séries automatiques.
   // Peut être remplacée dans Organiser → Cinéma → « Clé TMDB ».
