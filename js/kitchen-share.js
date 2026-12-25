@@ -73,6 +73,7 @@
       <div class="panel"><h2>${e(t.cookT)}</h2><p class="card-meta">${e(t.cookLead)}</p>
         ${cook.length ? `<ul class="vv-list">${cook.slice(0, 8).map((a) => adCard(a, "🍲")).join("")}</ul>` : `<p class="empty">${e(t.cookNone)}</p>`}
         <div class="btn-row"><a class="btn btn-primary btn-sm" href="#/ads/cook">${e(t.cookAdd)}</a>${cook.length ? `<a class="btn btn-sm" href="#/ads/cook">${e(t.seeAll)}</a>` : ""}</div></div>
+      ${LEONE_KTOOLS.countryHTML(c, K, recipes, ads)}
       <div class="panel"><h2>${e(t.foodT)}</h2><p class="card-meta">${e(t.foodLead)}</p>
         ${food.length ? `<ul class="vv-list">${food.slice(0, 6).map((a) => adCard(a, "🥕")).join("")}</ul>` : `<p class="card-meta">${e(t.foodNone)}</p>`}
         <a class="btn btn-sm" href="#/ads/food">${e(t.foodAdd)}</a></div>
@@ -117,6 +118,7 @@
     const upd = () => box.querySelectorAll("[data-tend]").forEach((b) => { const ms = new Date(b.dataset.tend) - Date.now(); b.textContent = ms > 0 ? t.tmLeft.replace("{x}", left(ms)) : `✅ ${t.tmDone}`; });
     upd(); tick = setInterval(() => { if (!document.body.contains(box)) return clearInterval(tick); upd(); }, 1000);
 
+    LEONE_KTOOLS.bindCountry(c, K, box, recipes, ads);
     const redraw = () => fill(c, box, K);
     const saveEv = () => lsSet(LS_EV, evState);
     box.onclick = async (ev2) => {

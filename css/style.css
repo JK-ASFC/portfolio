@@ -2391,3 +2391,51 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .sc-b .filters { margin: 0; flex-wrap: wrap; }
 .sc-son { position: fixed; left: 50%; bottom: 11vh; transform: translateX(-50%); z-index: 60; font-size: 1.2rem; }
 .ri-p { text-align: left; margin: 14px 0; }
+
+/* ---------- 🍳 Cuisine : matériel, prix, équipe, grandes quantités, pays (js/kitchen-tools.js) ---------- */
+.k-big-q .label { font-weight: 700; margin: 12px 0 0; }
+.k-tips { margin: 8px 0; padding-inline-start: 1.2em; display: grid; gap: 4px; }
+.k-team, .k-prices, #kPhotos { margin-top: 24px; }
+.k-team > summary, .k-prices > summary { font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+.k-prl { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
+.k-prl li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; }
+.k-prl input { width: 5.6em; padding: 6px 8px; }
+.k-mate { border-top: 2px solid var(--ink); margin-top: 14px; padding-top: 10px; }
+.k-mate h4 { font-size: 1.15rem; margin: 0 0 6px; }
+.k-mate p { margin: 8px 0 4px; }
+.k-mate .k-steps { list-style: none; padding: 0; }
+
+/* ---------- 🏆 Défis & tournois : onglets communs (js/hubs.js, COMPETE) ---------- */
+.compete h1 { margin: 0 0 12px; }
+.compete .chip { flex: none; text-decoration: none; }
+.is-compete .page-head > h1, .is-compete .page-head > .lead { display: none; }
+.is-compete .block { margin-top: 28px; }
+
+/* ---------- 🎁 Soirées clés en main (js/soiree-kits.js) ---------- */
+#srKits h3 { margin: 18px 0 6px; } #srKits h4 { margin: 14px 0 6px; }
+.kit-l { list-style: none; padding: 0; margin: 0; }
+#soireeRoot { grid-template-columns: minmax(0, 1fr); }
+#soireeRoot .panel { min-width: 0; }
+#soireeRoot .panel + .panel { margin-top: 0; }
+
+/* ---------- 📍 Bonnes adresses, carte et balades (js/quartier.js) ---------- */
+#villeRoot { grid-template-columns: minmax(0, 1fr); }
+.q-list { list-style: none; }
+.q-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.q-src { font-size: .85rem; } .q-src b { color: var(--ink); }
+.qm { position: relative; overflow: hidden; width: 100%; max-width: 640px; margin: 10px 0; border: 2px solid var(--ink); background: var(--paper, #f4f1ea); }
+.qm img { position: absolute; display: block; max-width: none; }
+.qm b { position: absolute; transform: translate(-50%, -50%); min-width: 26px; height: 26px; line-height: 22px; text-align: center; border: 2px solid #fff; border-radius: 13px; background: #14213d; color: #fff; font-size: .85rem; }
+.q-walk { border-top: 1px solid var(--line, #e5e0d8); padding: 10px 0; }
+.q-walk summary { cursor: pointer; font-weight: 700; min-height: 32px; }
+.q-walk ol { padding-left: 1.3em; }
+
+/* ---------- 📖 Lexique (js/lexique.js) ---------- */
+.lq { list-style: none; padding: 0; margin: 8px 0 0; }
+.lq li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.lq small { display: block; color: var(--muted); }
+#lqOut .panel { margin-top: 16px; }
+
+/* ---------- 🧭 Passation (js/passation.js) ---------- */
+.pa-tx { font-size: 1.1rem; min-height: 6.5em; }
+.pa h2:focus { outline: none; }

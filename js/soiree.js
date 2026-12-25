@@ -75,7 +75,9 @@
     clearTimeout(timer);
     const errText = (e) => L.err[e && e.code] || L.err.other;
     root.innerHTML = `<div id="srGame" aria-live="polite"></div>
+      <section class="panel" id="srGroup"></section><section class="panel" id="srKits"></section>
       <section class="panel sr-depot" id="srDepot"></section>`;
+    if (window.LEONE_KITS) LEONE_KITS.render(ctx, $("#srGroup"), $("#srKits")); // js/soiree-kits.js
     const game = $("#srGame"), depot = $("#srDepot");
     Store.soireePid().then((p) => { pid = p; paint(); });
 
@@ -88,7 +90,7 @@
         const r = await Store.soireeEtat(st && st.online ? st.ver : -1);
         if (!alive()) return;
         if (r.same) { if (st && st.online !== r.online) { st.online = r.online; paint(); } }
-        else { st = r; paint(); }
+        else { st = r; paint(); if (window.LEONE_KITS) LEONE_KITS.fromParty((st.scores || []).map((x) => x.name)); }
         if (!r.online) next = 5000;
       } catch (e) { next = 4000; }
       if (document.hidden) next = Math.max(next, 4000);

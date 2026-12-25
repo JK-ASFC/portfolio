@@ -121,6 +121,7 @@
         <div id="tmLog"><p class="card-meta">…</p></div>
       </div>
       <div class="panel team-admin">
+        <p>${LEONE_PASSATION.link(c)}</p>
         <h2>${c.esc(L.bkT)}</h2><p class="lead-sm">${c.esc(L.bkLead)}</p>
         <div class="btn-row"><button class="btn btn-primary" type="button" id="bkDl">${c.esc(L.bkDl)}</button></div>
         <h3>${c.esc(L.bkRestT)}</h3><p class="card-meta">${c.esc(L.bkRestLead)}</p>

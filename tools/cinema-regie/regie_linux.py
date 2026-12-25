@@ -9,6 +9,7 @@ Même rôle et même protocole que regie.ps1 (Windows) :
   • allume le projecteur quelques minutes avant une séance (Wake-on-LAN s'il dort) ;
   • met le projecteur en veille s'il reste inutilisé (30 min) ou la nuit (après 2 h) ;
   • affiche l'écran d'accueil LEONE quand le projecteur reste sur le menu (10 min) ;
+  • la veille d'une séance, vérifie la place libre, le lien ou le fichier du film et l'appli (résultat dans Organiser → Régie) ;
   • compte les heures d'allumage (rappel d'entretien) et l'utilisation par appli (statistiques du site) ;
   • retrouve tout seul le port du « Débogage sans fil » quand il change (mDNS, puis scan nmap).
 
@@ -36,12 +37,14 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -119,6 +122,9 @@ class Regie:
         self.remote_at = 0.0
         self.remote_sent = None
         self.waking = False
+        self.eve = None            # dernier contrôle de veille de séance
+        self.eve_at = 0.0
+        self.eve_busy = False
         if os.path.exists(self.state_path):
             try:
                 with open(self.state_path, encoding="utf-8-sig") as f:
@@ -152,6 +158,8 @@ class Regie:
         self.wake_before_min = int(o("wakeBeforeMinutes", 3))      # -1 = pas d'allumage auto
         self.public_title = bool(o("publicTitle", True))           # titre visible dans le bandeau du site
         self.resident_remote = bool(o("residentRemote", True))     # télécommande des résidents (code à l'écran)
+        self.media_dir = str(o("mediaDir", ""))                    # dossier des films gardés sur ce PC (vide = pas de fichiers)
+        self.disk_min_gb = float(o("diskMinGB", 2))                # place libre minimale sur ce PC
         self.pkg = {"disney": "com.disney.disneyplus", "netflix": "com.netflix.ninja",
                     "prime": "com.amazon.amazonvideo.livingroom", "youtube": "com.google.android.youtube.tv", "other": ""}
         self.pkg.update({k: str(v) for k, v in (self.cfg.get("packages") or {}).items()})
@@ -1131,6 +1139,9 @@ class Regie:
             log("Site : %d séance(s) à venir" % len(ss), "Green")
             for s in ss[:3]:
                 log("   · %s  %s (%s)" % (self.start_of(s).strftime("%d/%m %H:%M"), s.get("title"), s.get("platform")))
+            nx = self.next_session(ss)
+            if nx:
+                self._bg_eve(nx, self.ensure_connected())
         except Exception as e:
             ok_all = False
             log("Site injoignable : %s" % e, "Red")
@@ -1158,6 +1169,124 @@ class Regie:
                 self.install_smarttube(quiet=True)
         except Exception as e:
             log("YouTube sans pub (mise à jour) : %s" % e, "Yellow")
+
+    # ------------------------------------------------------------ contrôle la veille d'une séance
+    VIDEO = (".mp4", ".mkv", ".webm", ".m4v", ".mov", ".avi", ".ts", ".m3u8")
+
+    @staticmethod
+    def plain(x):
+        x = unicodedata.normalize("NFD", str(x or "").lower())
+        return re.sub(r"[^a-z0-9]+", " ", "".join(c for c in x if not unicodedata.combining(c))).strip()
+
+    def _head(self, url):
+        """Code HTTP et taille annoncée ; (0, 0) si le site ne répond pas."""
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}, method="HEAD")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, int(r.headers.get("Content-Length") or -1)
+        except urllib.error.HTTPError as e:
+            return e.code, -1
+        except (OSError, ValueError):
+            return 0, 0
+
+    def find_media(self, title):
+        """Fichier du film dans mediaDir : le nom doit contenir tous les mots du titre."""
+        words = self.plain(title).split()
+        for base, _, files in os.walk(self.media_dir):
+            for f in sorted(files):
+                name, ext = os.path.splitext(f)
+                if ext.lower() in self.VIDEO and words and all(w in self.plain(name).split() for w in words):
+                    return os.path.join(base, f)
+        return None
+
+    @staticmethod
+    def readable(path):
+        """Vrai si le début et la fin du fichier se lisent (disque débranché ou copie coupée : non)."""
+        try:
+            size = os.path.getsize(path)
+            if size < 1024 * 1024:
+                return False
+            with open(path, "rb") as f:
+                if not any(f.read(65536)):
+                    return False
+                f.seek(-65536, os.SEEK_END)
+                return any(f.read(65536))   # une copie interrompue finit souvent par des zéros
+        except OSError:
+            return False
+
+    def eve_check(self, s, ok):
+        """Contrôle complet d'une séance. Renvoie la liste des problèmes (phrases courtes) et des points non vérifiés."""
+        bad, skip = [], []
+        try:
+            free = shutil.disk_usage(HERE).free / 1e9
+            if free < self.disk_min_gb:
+                bad.append("Disque de la passerelle presque plein (%.1f Go libres)" % free)
+        except OSError:
+            bad.append("Disque de la passerelle illisible")
+        platform = s.get("platform") or "other"
+        if ok:
+            m = re.search(r"^\S+\s+\d+\s+\d+\s+(\d+)\s", self.shell("df -k /data | tail -1") or "", re.M)
+            if m and int(m.group(1)) < 500 * 1024:
+                bad.append("Mémoire du projecteur presque pleine (%d Mo libres)" % (int(m.group(1)) // 1024))
+            pkg = self.pkg_for(platform)
+            if pkg and pkg not in self.packages():
+                bad.append("Appli %s absente du projecteur" % platform)
+        else:
+            skip.append("projecteur en veille")
+        if self.media_dir and not os.path.isdir(self.media_dir):
+            bad.append("Dossier des films introuvable (disque débranché ?)")
+        for p in self.get_plan(s):
+            name = (p["title"] or str(s.get("title") or ""))[:40]
+            url = p["url"] or str(s.get("watch_url") or "")
+            if url.startswith("/"):                        # fichier gardé sur le projecteur
+                if ok and not re.match(r"[1-9]", self.shell("stat -c %%s %s" % shlex.quote(url)) or ""):
+                    bad.append("Fichier absent du projecteur : %s" % name)
+            elif re.match(r"https?://", url):
+                if platform == "youtube":
+                    code, _ = self._head("https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(url, safe=""))
+                    if code in (400, 401, 403, 404):
+                        bad.append("Vidéo YouTube retirée ou privée : %s" % name)
+                else:
+                    code, size = self._head(url)
+                    is_file = urllib.parse.urlparse(url).path.lower().endswith(self.VIDEO)
+                    if code in (404, 410) or (is_file and (code >= 400 or size == 0)):
+                        bad.append("Lien du film mort : %s" % name)
+                if code == 0:
+                    skip.append("lien sans réponse : %s" % name)
+            elif platform == "other" and not (self.media_dir and os.path.isdir(self.media_dir)):
+                bad.append("Aucun lien pour le film : %s" % name)
+            if self.media_dir and os.path.isdir(self.media_dir) and platform == "other":
+                f = self.find_media(p["title"] or s.get("title"))
+                if not f and not url:
+                    bad.append("Fichier du film introuvable : %s" % name)
+                elif f and not self.readable(f):
+                    bad.append("Fichier du film abîmé ou incomplet : %s" % name)
+        return bad, skip
+
+    def _bg_eve(self, s, ok):
+        try:
+            bad, skip = self.eve_check(s, ok)
+            self.eve = {"id": s["id"], "t": str(s.get("title") or "")[:40], "at": datetime.now().strftime("%d/%m %H:%M"),
+                        "ok": not bad, "p": [x[:90] for x in bad[:4]], "s": [x[:60] for x in skip[:2]]}
+            log("%s Contrôle avant « %s » : %s" % ("✅" if not bad else "⚠️ ", s.get("title"), " ; ".join(bad) or "tout est prêt"
+                + (" (non vérifié : %s)" % ", ".join(skip) if skip else "")), "Green" if not bad else "Yellow")
+        except Exception as e:
+            log("Contrôle de la séance impossible : %s" % e, "Yellow")
+        finally:
+            self.eve_busy = False
+
+    def eve_tick(self, t, ok, nxt):
+        """Dès 24 h avant la séance, puis toutes les 6 h (toutes les heures s'il y a un problème). Jamais pendant un film."""
+        if not nxt or not timedelta(0) < self.start_of(nxt) - t <= timedelta(hours=24):
+            if self.eve and not (nxt and self.eve["id"] == nxt["id"]):
+                self.eve = None
+            return
+        fresh = self.eve and self.eve["id"] == nxt["id"]
+        wait = 0 if not fresh else 6 * 3600 if self.eve["ok"] and not self.eve["s"] else 3600
+        if self.live or self.eve_busy or (time.time() - self.eve_at < max(wait, 60)):
+            return
+        self.eve_busy, self.eve_at = True, time.time()
+        threading.Thread(target=self._bg_eve, args=(nxt, ok), daemon=True).start()
 
     KEYS = {"playpause": "KEYCODE_MEDIA_PLAY_PAUSE", "stop": "KEYCODE_MEDIA_STOP", "rewind": "KEYCODE_MEDIA_REWIND",
             "forward": "KEYCODE_MEDIA_FAST_FORWARD", "up": "KEYCODE_DPAD_UP", "down": "KEYCODE_DPAD_DOWN",
@@ -1324,6 +1453,7 @@ class Regie:
                     self.track(dev)
                     self.remote_tick(ok, dev)
                     self.idle_tick(t, ok, dev, sessions)
+                    self.eve_tick(t, ok, nxt)
                 info = {"v": 3, "adb": bool(ok), "port": self.serial.split(":")[-1]}
                 for k in ("screen", "app", "vol", "max", "muted", "play"):
                     if k in dev:
@@ -1360,8 +1490,13 @@ class Regie:
                     info["alertAt"] = al["at"]
                 if self.sleep_at:
                     info["sleepAt"] = self.sleep_at.strftime("%H:%M")
+                status = json.dumps(info, ensure_ascii=False, separators=(",", ":"))
+                if self.eve:   # le site garde 1500 caractères : le contrôle ne doit jamais couper le reste
+                    more = json.dumps(dict(info, eve={k: self.eve[k] for k in ("t", "at", "ok", "p", "s")}), ensure_ascii=False, separators=(",", ":"))
+                    if len(more) <= 1500:
+                        status = more
                 r = self.api_rpc("cinema_regie_poll", {"p_key": self.regie_key,
-                                                       "p_status": json.dumps(info, ensure_ascii=False, separators=(",", ":")),
+                                                       "p_status": status,
                                                        "p_done": done_list}) or {}
                 done_list = []
                 for c in r.get("commands") or []:

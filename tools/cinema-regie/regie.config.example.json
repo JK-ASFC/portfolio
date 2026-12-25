@@ -9,6 +9,8 @@
   "playKeyDelaySec": 12,
   "pollSeconds": 2,
   "adBlock": true,
+  "mediaDir": "",
+  "diskMinGB": 2,
   "packages": {
     "disney": "com.disney.disneyplus",
     "netflix": "com.netflix.ninja",

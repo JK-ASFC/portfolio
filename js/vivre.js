@@ -196,7 +196,7 @@
         const link = href === "wa" ? wa : href;
         return `<li class="${done.includes(i) ? "is-done" : ""}"><label><input type="checkbox" data-step="${i}" ${done.includes(i) ? "checked" : ""}> <span aria-hidden="true">${e}</span> ${c.esc(label)}</label>
           ${link ? `<a class="btn btn-sm" href="${c.esc(link)}" ${href === "wa" ? 'target="_blank" rel="noopener noreferrer"' : ""}>→</a>` : ""}</li>`;
-      }).join("")}</ol></div>`);
+      }).join("")}</ol></div>${window.LEONE_DEMARCHES ? LEONE_DEMARCHES.html(c) : ""}`);
   }
 
   function adminBox(c, key, rows, hint) {
@@ -280,6 +280,7 @@
       : sub === "musique" ? await musique(c) : home(c);
     if (sub === "laverie" && washState()) startWashWatch(c);
     root.onclick = async (e) => {
+      if (sub === "bienvenue" && window.LEONE_DEMARCHES && LEONE_DEMARCHES.click(c, e)) return;
       const wb = e.target.closest("[data-wash]"), sv = e.target.closest("[data-admsave]"), re = e.target.closest("[data-rend]"), mu = e.target.closest("[data-music]");
       if (re) { try { await Store.removeRoomBusy(re.dataset.rend); } catch (er) { c.toast(c.errMsg(er)); } return render(c, sub); }
       if (mu) { try { await Store.musicSend(mu.dataset.music); c.toast(t.mSent); setTimeout(() => render(c, sub), 4000); } catch (er) { c.toast(c.errMsg(er)); } return; }

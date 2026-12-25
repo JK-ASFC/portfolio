@@ -23,10 +23,17 @@ Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque pag
 |---|---|
 | 🏠 **Accueil** | Événements, idées, et en haut : Infos, Agenda, Galerie, Sondages |
 | 🍿 **Cinéma** | Programme, réservations, votes, planifier un film |
-| 🎮 **Jeux** (`#/jouer`) | *Tous les jeux* : 🎲 Boîte à Jeux (jeux en ligne, sur un téléphone, Burger Quiz ↗, défis du jour, table de jeu, règles) · *En vrai, ensemble* : Soirée, Chasse au trésor, Secret Santa (nov.-déc.) · *Se défier* : Grandeur nature, Concours, Pronos, Jeux & classement, Ligue. **Un nouveau jeu va dans la Boîte à Jeux, pas dans l'onglet.** |
+| 🎮 **Jeux** (`#/jouer`) | *Tous les jeux* : 🎲 Boîte à Jeux (jeux en ligne, sur un téléphone, Burger Quiz ↗, défis du jour, table de jeu, règles, ludothèque) · *En vrai, ensemble* : Soirée, Grandeur nature (rallye, escape game, chasse au trésor, killer) · *Se défier* : **🏆 Défis & tournois** (`#/defier`), Pronos. **Un nouveau jeu va dans la Boîte à Jeux, pas dans l'onglet.** |
 | 🏡 **Résidence** (`#/vivre`) | *Au quotidien* : Laverie, Imprimante, Cuisine, Salles, Mode d'emploi, Signaler · *Entre voisins* : Annonces, Saint-Ouen & études, Pot commun · *Infos pratiques* : Bienvenue, Urgences, Où est quoi ?, Wi-Fi, Musique, Inventaire · *Réglages* : Appli, Organiser |
 
 Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les pages (« linge » → Laverie). Les choix viennent des visites réelles (tableau de bord), qui comptent maintenant aussi les nouvelles rubriques.
+
+### 🏆 Défis & tournois (`#/defier`)
+Une seule page à onglets réunit ce qui était dispersé : en ce moment, défi de la semaine, tournois, matchs (Elo), concours, coupe des étages, défi de pas, quiz, classement, podium et profil. La liste des onglets est `COMPETE` dans `js/hubs.js` ; chaque rubrique garde son fichier et ses anciens liens. **Un nouveau concours ou classement s'ajoute là, pas dans l'onglet Jeux.**
+
+### 🎁 Page Soirée : groupe et soirées clés en main (`js/soiree-kits.js`)
+- **👥 Le groupe de ce soir** : prénoms écrits une fois (ou repris de la partie en cours), gardés sur le téléphone. Bouton **🐺 Loup Garou** : `https://jk-asfc.github.io/loup-garou/?joueurs=Ana,Bob&retour=leone` (prénoms encodés, 40 au plus).
+- **🎁 Soirées clés en main** : 7 soirées avec étapes à cocher de la semaine d'avant au rangement, plan B, message pour le groupe et idée préremplie.
 
 ## Cinéma (salle ciné automatisée)
 
@@ -69,6 +76,9 @@ Les anciens liens fonctionnent toujours. La 🔍 recherche trouve aussi les page
 
 Il faut relancer `supabase.sql` pour activer le cinéma.
 
+### ✅ Contrôle la veille d'une séance (régie Linux)
+Dès 24 h avant la séance, `regie_linux.py` vérifie la place libre sur la passerelle, la mémoire du projecteur, l'appli de la plateforme et le lien du film (vidéo YouTube retirée, page disparue). Si `mediaDir` est rempli dans `regie.config.json`, il cherche aussi le fichier du film dans ce dossier et vérifie qu'il est complet. Il recommence toutes les 6 h, ou toutes les heures tant qu'un point reste à régler. Résultat dans Organiser → Régie. Il n'allume jamais le projecteur : s'il dort, ses points sont notés « pas encore vérifiés ». Réglage de la place minimale : `diskMinGB` (2 par défaut). La version Windows (`regie.ps1`) n'a pas ce contrôle.
+
 ## 🍳 Cuisine
 
 Menu **Résidence → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien manger sans se ruiner. Tout reste sur le téléphone (aucun compte, aucune donnée envoyée).
@@ -91,6 +101,14 @@ Menu **Résidence → 🍳 Cuisine** (`#/cuisine`) : l'assistant pour bien mange
 - **⏲️ Minuteurs de la cuisine commune** : « Four : lasagnes, encore 12:30 », visibles par tout le monde (1 à 240 min, 3 par appareil).
 - **👩‍🍳 Recettes des résidents** : nom, emoji, catégorie, personnes, temps, ingrédients, étapes, pays d'origine, pseudo facultatif (3 par jour et par appareil ; l'auteur retire la sienne, les organisateurs tout).
 - **🧮 Courses pour un événement** : choisir un événement à venir (nombre d'inscrits repris automatiquement, modifiable) et des recettes de la base : quantités recalculées, coût estimé, tout ajouter à la liste de courses.
+
+### 🍳 Outils de cuisine en plus (`js/kitchen-tools.js`), rangés dans les onglets existants
+- **🔌 Mon matériel** (⚙️ Mes goûts) : four, plaques (0, 1, 2 feux), casserole, poêle, mixeur… Les recettes impossibles sont cachées. Le matériel d'une recette est deviné dans ses étapes (expressions `RE`).
+- **💶 Mes prix** (fiche recette) : prix payé et quantité par ingrédient ; tous les coûts suivent, sur ce téléphone seulement.
+- **🍲 10, 20 ou 40 personnes** (fiche recette) : quantités, temps estimé seul ou à plusieurs, nombre de fournées, conseils.
+- **👥 Cuisiner à plusieurs** (fiche recette) : préparation et étapes partagées entre 2 à 8 prénoms. Tout est dans le lien (`#/cuisine/recette/<id>/equipe/<personnes>/<prénoms>`), rien n'est envoyé à la base ; les coches restent sur chaque téléphone.
+- **📷 Vos réalisations** (fiche recette) : photos des résidents, validées dans Organiser → Photos (table `recipe_photos`, **relancer `supabase.sql`** ; avant cela le bloc reste caché).
+- **🌍 Cuisine d'un pays** (👥 Ensemble) : recettes du site et des résidents, musique, volontaires (annonce « Je cuisine » préremplie) et idée de soirée préremplie.
 
 ## 🎟️ Easter egg
 
@@ -410,6 +428,12 @@ Menu **Résidence → 🏙️ Saint-Ouen & études** (`#/ville`, `js/ville.js`) 
 - **📚 Sessions de révision**, **🎟️ Sorties** et **💸 Bons plans** des résidents (annonces de type révisions, sortie, bon plan), avec un bouton pour en proposer.
 - **📍 À voir à Saint-Ouen** (Puces, Grand Parc des Docks, château, médiathèques, Stade de France, métro 14 / 13 / RER C) et **🎓 liens utiles pour les étudiants** (Mes services étudiant, Crous, Navigo étudiant, musées, 1 jeune 1 solution).
 - Ces deux listes se modifient **dans la page** par un organisateur connecté (réglage `ville` ; une ligne = `emoji | nom | détail | lien https`).
+- **📍 Bonnes adresses étudiantes** (`js/quartier.js`) : prix, source et **date de contrôle** pour chaque adresse, carte sur demande (fond IGN, chargé seulement après un appui). Au-delà d'un an, la fiche affiche « Prix à confirmer ». Troisième rubrique du même réglage : `emoji | nom | adresse | prix | contrôlé le AAAA-MM-JJ | lien source | latitude, longitude`.
+- **🚶 Balades à faire ensemble** : point de rendez-vous, étapes, itinéraire à pied ; « Proposer une date » prépare une annonce Sortie avec « Je viens ».
+
+**📑 Démarches en France** (`js/demarches.js`, sous les premiers pas de `#/bienvenue`) : visa et titre de séjour, assurance maladie, logement, Caf, banque, travail, soutien psychologique, filtrés par situation. Chaque fiche cite la page officielle, sa date et le jour du contrôle (`SEEN`) : **à relire à chaque rentrée**, les montants changent.
+
+**📖 Lexique** (`js/lexique.js`, `#/langues/lexique`) : une quarantaine de mots en français et dans les 19 autres langues, avec écoute en français. Traductions **à faire relire** par des personnes dont c'est la langue ; marche sans la base partagée.
 
 ## 🔍 Recherche globale
 
@@ -535,6 +559,12 @@ Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre 
 - **Journal** : qui (identifiant d'équipe) a ajouté / modifié / supprimé quoi (événement, info, mode d'emploi, pot, inventaire, sondage, séance, prono, quiz, tournoi, défi, photo, réglage, équipe), gardé 180 jours. Le contenu des réglages (clés) n'est jamais noté, seulement leur nom.
 - **Sauvegarde** : un fichier JSON avec tout le contenu du site (y compris les prénoms des réponses : à garder en lieu sûr). Jamais les clés TMDB / régie, ni les abonnements aux notifications, ni les comptes.
 - **Restauration** : remet ce qui manque, sans rien écraser ni dupliquer (confirmation en tapant RESTAURER).
+
+### 🧭 Passation (`#/admin/passation`, `js/passation.js`)
+Lien depuis le tableau de bord et l'onglet Équipe, sans onglet en plus.
+- **Tutoriel de deux minutes** : 8 étapes pour la personne qui reprend le site, chacune avec un lien vers la bonne page.
+- **Dossier de passation** : une page HTML à imprimer (ce qu'il faut transmettre, accès par rôle, à venir, cagnotte, inventaire, contacts, mode d'emploi). Toute ligne qui parle d'un mot de passe, d'un code ou d'une clé est retirée ; relire quand même avant l'envoi.
+- **Données du site** (propriétaire) : la sauvegarde complète avec le même filtre, sans le code des ligues. Elle se recharge dans l'onglet Équipe.
 
 ### ⚡ Vitesse
 Polices préchargées et servies depuis la copie locale de l'appli, connexion à la base ouverte dès le début, affiches TMDB à la taille de l'écran (w342 sur téléphone), images chargées seulement quand elles apparaissent.

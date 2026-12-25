@@ -123,6 +123,12 @@
     catch (err) { c.toast(c.errMsg(err)); }
   }
 
+  // contrôle fait par la régie dès la veille de la séance (place libre, film, appli)
+  function eveHTML(c, v) {
+    const F = fr(c), P = Array.isArray(v.p) ? v.p : [], S = Array.isArray(v.s) ? v.s : [], n = c.esc(v.t || "");
+    return `<div class="notice ${v.ok ? "" : "rg-warn"}">${v.ok ? "✅" : "⚠️"} <strong>${F ? `Contrôle avant « ${n} »` : `Check before “${n}”`}</strong> (${c.esc(v.at || "")}) : ${v.ok ? (F ? "tout est prêt." : "all set.") : `${F ? "à régler avant la séance" : "to fix before the screening"}<ul>${P.map((x) => `<li>${c.esc(x)}</li>`).join("")}</ul>`}${S.length ? ` <small>${F ? "Pas encore vérifié" : "Not checked yet"} : ${c.esc(S.join(", "))}.</small>` : ""}</div>`;
+  }
+
   /* ---------- parties qui se rafraîchissent toutes les 2 secondes ---------- */
   function statusHTML(c, L, reg) {
     const lastMs = reg && reg.lastSeen ? new Date(reg.now) - new Date(reg.lastSeen) : null;
@@ -144,6 +150,7 @@
         ${st.live || st.part ? pill("is-ok", "🍿", L.partNow, st.live || st.part) : ""}
       </div>
       ${online && st.alert ? `<p class="notice rg-alert">🚨 <strong>${c.esc(st.alertAt || "")}</strong> ${c.esc(st.alert)}</p>` : ""}
+      ${online && st.eve ? eveHTML(c, st.eve) : ""}
       ${online && st.sleepAt ? `<p class="card-meta">🌙 ${c.esc(fill(L.sleepAt, { x: st.sleepAt }))}</p>` : ""}
       ${online && st.t ? `<p class="card-meta">🎞️ ${c.esc(st.t)}${st.pos != null ? ` · ${c.esc(Math.floor(st.pos / 3600) + " h " + String(Math.floor(st.pos % 3600 / 60)).padStart(2, "0"))}` : ""}${st.pt === 0 ? (fr(c) ? " (titre masqué sur le site)" : " (title hidden on the site)") : ""}</p>` : ""}
       ${online && st.idle != null ? `<p class="card-meta">💤 ${c.esc(fr(c) ? `Projecteur inutilisé depuis ${st.idle} min (écran d'accueil à 10 min, veille à 30 min)` : `Projector idle for ${st.idle} min (welcome screen at 10 min, sleep at 30 min)`)}</p>` : ""}

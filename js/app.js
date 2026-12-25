@@ -488,6 +488,7 @@
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (sub === "place") return LEONE_LIFE.renderAdmin(ctx, await adminTabs("place"));
     if (sub === "printer") return LEONE_PRINTER.renderAdmin(ctx, await adminTabs("printer"));
+    if (sub === "passation") return LEONE_PASSATION.renderAdmin(ctx, await adminTabs("dashboard"));
     if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
@@ -1027,7 +1028,7 @@
     main.hidden = !open;
     btn.setAttribute("aria-expanded", String(open));
     if (open) {
-      if (!$("#propForm")) renderProposeForm();
+      if (!$("#propForm") || (window.LEONE_DRAFT && LEONE_DRAFT.has("prop"))) renderProposeForm();
       if (focus) { $("#ideas").scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => { const f = $("#p_title"); if (f) f.focus({ preventScroll: true }); }, 400); }
     }
   }
@@ -1052,7 +1053,8 @@
         </div>
       </form>`;
     $("#propCancel").onclick = () => { root.innerHTML = ""; setIdeaForm(false); $("#ideaToggle").focus(); };
-    const form = $("#propForm");
+    const form = $("#propForm"), draft = window.LEONE_DRAFT && LEONE_DRAFT.take("prop"); // idée préparée par une autre page
+    if (draft) { form.ptitle.value = String(draft.title || "").slice(0, 80); form.pdesc.value = String(draft.desc || "").slice(0, 1000); form.pneeds.value = String(draft.needs || "").slice(0, 300); }
     const shownAt = Date.now();
     const thanks = () => {
       root.innerHTML = `<div class="panel success"><span class="big">💡</span><h2>${esc(t("prop.thanksT"))}</h2><p>${esc(t("prop.thanksP"))}</p><button class="btn" id="propAgain">${esc(t("prop.another"))}</button></div>`;
@@ -1096,7 +1098,7 @@
     const count = (p, f) => p.then((l) => l.filter(f).length, () => 0);
     const [n, nPhotos] = await Promise.all([
       count(Store.listProposals(), (p) => p.status === "new"),
-      count(Store.adminListPhotos(), (p) => p.status === "pending")
+      Promise.all([count(Store.adminListPhotos(), (p) => p.status === "pending"), count(Store.adminRecipePhotos(), (p) => p.status === "pending")]).then(([a, b]) => a + b)
     ]);
     const badge = (x) => (x ? ` (${x})` : "");
     const tab = (key, href, label) =>
@@ -1337,6 +1339,7 @@
     if (["defi", "challenges"].includes(name)) parts[0] = "defis";
     if (["scores", "score"].includes(name)) parts[0] = "table";
     if (["escape", "rallye", "etages"].includes(name)) { parts[1] = name; parts[0] = "terrain"; }
+    if (["defier", "tournois", "tournaments"].includes(name)) { parts[1] = name === "defier" ? "maintenant" : "tournois"; parts[0] = "games"; }
     if (["contest", "chips", "brets"].includes(name)) parts[0] = "concours";
     if (["pays", "languages", "countries"].includes(name)) { if (name !== "languages") parts[1] = "pays"; parts[0] = "langues"; }
     if (["dessin", "screen"].includes(name)) parts[0] = "ecran";
@@ -1369,6 +1372,7 @@
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     LEONE_HUBS.back(ctx, v, Boolean(v === "vivre" && parts[1]));
+    if (["games", "ligue", "concours", "terrain"].includes(v)) LEONE_HUBS.compete(ctx, v, parts[1]);
     if (keepScroll !== true) window.scrollTo(0, 0);
     if (v !== "home") clearInterval(countdownTimer);
 
