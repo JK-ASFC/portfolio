@@ -16,7 +16,7 @@
   const BOX_VIEWS = ["salon", "defis", "table", "regles"]; // pages ouvertes depuis la Boîte à Jeux : leur retour y mène
 
   // [emoji, clé du menu ou [FR, EN], lien, description FR, description EN, mots pour la recherche]
-  const santaOn = () => new Date().getMonth() >= 10; // novembre et décembre
+  const santaOn = () => (window.LEONE_CONFIG || {}).secretSanta === true && new Date().getMonth() >= 10; // novembre et décembre
   const PLAY = [
     [["Tous les jeux", "All the games"], [
       ["🎲", "nav.toybox", "#/boite", "Tous les jeux : en ligne, sur un seul téléphone, tout seul ou autour de la table", "Every game: online, on one phone, on your own or around the table", "imposteur loup garou bingo mime time's up werewolf"]

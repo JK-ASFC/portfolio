@@ -212,6 +212,8 @@ Menu **Jeux → 🎯 Paris & pronos** (`#/paris`). Façon « Mon Petit Prono » 
 
 ## Secret Santa
 
+> **Coupé pour l'instant** : `secretSanta: false` dans `js/config.js` cache la tuile, le bandeau d'accueil, la page et l'onglet Organiser. Mettre `true` pour la prochaine édition.
+
 L'onglet **Jeux → Secret Santa** (et un bandeau sur l'accueil en novembre et décembre) fonctionne en 4 temps :
 1. Les résidents **s'inscrivent** avec leur prénom et, s'ils veulent, une idée de cadeau. Un **code secret** leur est donné pour retrouver leur résultat depuis un autre téléphone.
 2. L'organisateur lance le tirage dans **Organiser → Secret Santa**. Il faut au moins 3 participants.
@@ -230,6 +232,8 @@ Les données sont effacées 60 jours après le tirage. Il faut relancer `supabas
 
 ## Thème de Noël
 
+> **Coupé pour l'instant** : `christmas: "off"` dans `js/config.js`. Mettre `"auto"` pour le retrouver du 1er au 26 décembre.
+
 Du **1er au 26 décembre inclus** (heure de Paris), le site et l'écran TV passent en thème de Noël :
 - neige animée en fond ;
 - sapins lumineux de part et d'autre du soleil (un seul sapin sur téléphone, à côté du titre) ;
@@ -239,7 +243,7 @@ Du **1er au 26 décembre inclus** (heure de Paris), le site et l'écran TV passe
 Le 27 décembre, tout disparaît tout seul, y compris sur la TV allumée en continu. La neige ne bloque aucun clic.
 
 - Avec le réglage « réduire les animations » du téléphone, tout reste immobile.
-- Dans `js/config.js`, `christmas` vaut `"auto"` (par défaut), `"on"` ou `"off"`.
+- Dans `js/config.js`, `christmas` vaut `"auto"` (du 1er au 26 décembre), `"on"` ou `"off"`.
 - Pour un aperçu à n'importe quelle date, ajouter `?noel=1` à l'adresse (`?noel=0` pour couper), par exemple `tv.html?noel=1`.
 
 ## Langues

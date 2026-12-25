@@ -7,6 +7,7 @@
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  const SANTA_ON = () => (window.LEONE_CONFIG || {}).secretSanta === true;
   const THEMES = ["sunset", "tricolore", "ocean", "neon", "forest"];
   const AV_COLORS = ["#7b5cff", "#ff5a1f", "#19b5a5", "#ff4f8b", "#1d3fbb", "#2f9e5b"];
   const EMPTY_STATS = { headcount: 0, replies: 0, brought: {}, attendees: [] };
@@ -479,7 +480,7 @@
     if (sub === "photos") return LEONE_COMM.renderAdminPhotos(ctx, await adminTabs("photos"));
     if (sub === "ads") return LEONE_COMM.renderAdminAds(ctx, await adminTabs("ads"));
     if (sub === "polls") return LEONE_COMM.renderAdminPolls(ctx, await adminTabs("polls"));
-    if (sub === "santa") return LEONE_SANTA.renderAdmin(ctx, await adminTabs("santa"));
+    if (sub === "santa" && SANTA_ON()) return LEONE_SANTA.renderAdmin(ctx, await adminTabs("santa"));
     if (sub === "paris") return LEONE_BETS.renderAdmin(ctx, await adminTabs("bets"));
     if (sub === "quiz") return LEONE_GAMES_ADMIN.renderQuiz(ctx, await adminTabs("quiz"));
     if (sub === "tournois") return LEONE_GAMES_ADMIN.renderTourn(ctx, await adminTabs("tournois"));
@@ -1120,7 +1121,7 @@
         ${tab("bets", "#/admin/paris", FRL ? "🎯 Paris & pronos" : "🎯 Bets")}
         ${tab("quiz", "#/admin/quiz", "🧠 Quiz")}
         ${tab("tournois", "#/admin/tournois", FRL ? "🥊 Tournois" : "🥊 Tournaments")}
-        ${tab("santa", "#/admin/santa", "🎅 Secret Santa")}`)}
+        ${SANTA_ON() ? tab("santa", "#/admin/santa", "🎅 Secret Santa") : ""}`)}
       ${group(FRL ? "🎬 Cinéma" : "🎬 Cinema", `
         ${tab("cinema", "#/admin/cinema", "🍿 " + (FRL ? "Séances & avant-séance" : "Screenings & pre-show"))}
         ${tab("regie", "#/admin/regie", FRL ? "🛰️ Régie" : "🛰️ Control room")}`)}
@@ -1325,6 +1326,7 @@
     const [name = "", sub, id] = parts;
     if (name === "tv") { location.replace("tv.html"); return; } // écran TV de la salle commune
     const openIdea = name === "propose"; // ancien lien « Proposer » : accueil + formulaire ouvert
+    if (name === "santa" && !SANTA_ON()) { location.replace("#/jouer"); return; } // Secret Santa coupé (js/config.js)
     if (name === "loup-garou") parts[0] = "werewolf";
     if (name === "boite" || name === "boite-a-jeux" || name === "toybox") parts[0] = "toybox";
     if (name === "imposteur" || name === "impostor" || name === "imposter") parts[0] = "imposter";

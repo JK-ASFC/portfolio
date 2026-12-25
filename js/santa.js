@@ -214,7 +214,7 @@
     const box = c.$(sel);
     if (!box) return;
     const m = new Date().getMonth() + 1;
-    if (m !== 11 && m !== 12) { box.innerHTML = ""; return; }
+    if ((window.LEONE_CONFIG || {}).secretSanta !== true || (m !== 11 && m !== 12)) { box.innerHTML = ""; return; }
     let st;
     try { st = await Store.santaStatus(); } catch (e) { box.innerHTML = ""; return; }
     if (!st) { box.innerHTML = ""; return; }
