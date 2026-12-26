@@ -28,7 +28,7 @@
     if (!isWolf(ev)) return "";
     const f = isFr(x), title = x.loc(ev, "title"), at = new Date(ev.start).toLocaleString(x.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
     return `<div class="${onList ? "notice" : "panel reveal"}">${onList ? `<p><strong>🐺 ${x.esc(title)}</strong><br>${x.esc(at)}</p>` : `<h2>🐺 ${x.esc(f ? "La partie de Loup Garou" : "The Werewolf game")}</h2>`}
-      <p>${x.esc(f ? "Le même lien pour tout le monde : pas de code à taper. L'organisateur l'ouvre en premier et garde la page allumée, la partie commence à l'heure prévue." : "One link for everyone: no code to type. The host opens it first and keeps the page on; the game starts at the set time.")}</p>
+      <p>${x.esc(f ? "Le même lien pour tout le monde : pas de code à taper. L'organisateur appuie sur « J'organise », les autres sur « Entrer dès l'ouverture ». La partie s'ouvre à l'heure si la page de l'organisateur reste allumée." : "One link for everyone: no code to type. The host taps “I'm organising”, everyone else taps to enter. The game opens on time if the host keeps their page on.")}</p>
       <div class="btn-row"><a class="btn btn-primary btn-sm" href="${x.esc(nightUrl(ev, title))}" target="_blank" rel="noopener">${x.esc(f ? "Ouvrir la partie" : "Open the game")} ↗</a>${onList ? `<a class="btn btn-sm" href="#/event/${encodeURIComponent(ev.id)}">${x.esc(f ? "Voir la soirée" : "See the event")}</a>` : ""}</div></div>`;
   }
   async function drawNight(ctx) {
