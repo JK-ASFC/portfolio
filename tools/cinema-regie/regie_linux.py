@@ -253,6 +253,20 @@ class Regie:
             return "UNAUTHORIZED"
         return state
 
+    def use_fixed_port(self):
+        """Le port du « Débogage sans fil » change à chaque activation : on bascule sur 5555, qui reste le même."""
+        found, fixed = self.serial, "%s:5555" % self.projector_ip
+        if found == fixed:
+            return
+        self.adb(["-s", found, "tcpip", "5555"], timeout=15)
+        time.sleep(3)   # le service adb du projecteur redémarre
+        if self.try_connect(fixed) == "OK":
+            self.serial = fixed
+            self.adb(["disconnect", found], timeout=10)
+        else:
+            self.try_connect(found)
+        self.save_cfg_value("adbPort", int(self.serial.rsplit(":", 1)[1]))
+
     def ensure_connected(self, force=False):
         state = self.adb(["-s", self.serial, "get-state"], timeout=10)
         if state.startswith("device"):
@@ -267,8 +281,6 @@ class Regie:
                 log("Débogage sans fil : nouveau port trouvé (%s)" % port, "Cyan")
                 self.serial = "%s:%s" % (self.projector_ip, port)
                 r = self.try_connect(self.serial)
-                if r == "OK":
-                    self.save_cfg_value("adbPort", port)
             # mDNS muet : si le projecteur répond au ping, on cherche le port nous-mêmes (au plus toutes les 5 min)
             if r not in ("OK", "UNAUTHORIZED") and time.time() - self.last_scan > 300 and self.projector_pings():
                 self.last_scan = time.time()
@@ -279,9 +291,9 @@ class Regie:
                     if self.try_connect(serial) == "OK":
                         log("Débogage sans fil : port retrouvé par scan (%s)" % port, "Cyan")
                         self.serial, r = serial, "OK"
-                        self.save_cfg_value("adbPort", port)
                         break
         if r == "OK":
+            self.use_fixed_port()
             log("Projecteur connecté (%s)" % self.serial, "Green")
             return True
         if r == "UNAUTHORIZED":
@@ -315,7 +327,7 @@ class Regie:
             self.serial = "%s:%s" % (self.projector_ip, port)
             r = self.try_connect(self.serial)
             if r == "OK":
-                self.save_cfg_value("adbPort", port)
+                self.use_fixed_port()
                 log("Projecteur connecté (%s) ✓ — c'est réglé." % self.serial, "Green")
             else:
                 log("Connexion : %s" % r, "Yellow")
