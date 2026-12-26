@@ -35,6 +35,8 @@ Une seule page à onglets réunit ce qui était dispersé : en ce moment, défi 
 - **👥 Le groupe de ce soir** : prénoms écrits une fois (ou repris de la partie en cours), gardés sur le téléphone. Bouton **🐺 Loup Garou** : `https://jk-asfc.github.io/loup-garou/?joueurs=Ana,Bob&retour=leone` (prénoms encodés, 40 au plus).
 - **🎁 Soirées clés en main** : 7 soirées avec étapes à cocher de la semaine d'avant au rangement, plan B, message pour le groupe et idée préremplie.
 
+**🐺 Soirée Loup Garou programmée** : un événement dont le titre contient « Loup Garou » affiche, dans sa page et sur la page Soirée, un seul lien pour tous (`loup-garou/?soiree=ID&titre=…&heure=ISO&retour=leone`). Le jeu en déduit le code de la partie et l'ouvre à l'heure si la page de l'organisateur reste allumée. Aucun prénom dans ce lien. Format décrit dans le README de `JK-ASFC/loup-garou`.
+
 ## Cinéma (salle ciné automatisée)
 
 - **Onglet Cinéma** (barre du bas, et bandeau « Prochaine séance » sur l'accueil) : le programme des séances, comme sur le site d'un cinéma. Pour chaque film : affiche, horaire, durée, genre, âge, plateforme, résumé et bande-annonce.
