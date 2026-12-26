@@ -49,6 +49,11 @@
         description_en: "Bring your favourite games (Uno, Dixit, Codenames, Werewolf…) and come and play in the common room! Beginners welcome: we explain the rules.",
         items: it([["🎲", "Jeu de société", "Board game", 5], ["🥨", "Chips & biscuits", "Chips & snacks", 4], ["🥤", "Boissons", "Drinks", 4]]),
         questions: [{ label: "Quel jeu tu apportes ?", label_en: "Which game are you bringing?", type: "text", options: [], options_en: [] }] } },
+      { name: n("🐺 Soirée Loup Garou", "🐺 Werewolf night"), data: { emoji: "🐺", title: "Soirée Loup Garou", title_en: "Werewolf night", theme: "neon", allowGuests: true,
+        category: "Jeux", category_en: "Games",
+        description: "Loups contre villageois, une partie par téléphone et par la voix ! Viens avec un téléphone chargé. Débutants bienvenus : on explique tout.",
+        description_en: "Wolves against villagers, played with phones and out loud! Bring a charged phone. Beginners welcome: we explain everything.",
+        items: it([["🥨", "Chips & biscuits", "Chips & snacks", 4], ["🥤", "Boissons", "Drinks", 4]]), questions: [] } },
       { name: n("🥞 Soirée crêpes", "🥞 Crêpe night"), data: { emoji: "🥞", title: "Soirée crêpes", title_en: "Crêpe night", theme: "sunset", allowGuests: true,
         category: "Repas", category_en: "Food", playlist: true,
         description: "Crêpes sucrées et salées à volonté ! Recettes dans l'onglet 🍳 Cuisine (Fêtes → Chandeleur).",
@@ -144,7 +149,7 @@
   const yt = (q) => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
   function eventHTML(c, ev, st) {
     const t = T(c), e = c.esc;
-    let html = "";
+    let html = window.LEONE_KITS ? LEONE_KITS.nightHTML(c, ev) : ""; // 🐺 js/soiree-kits.js
     if (ev.playlist) {
       const seen = new Set(), songs = [];
       (st.attendees || []).forEach((a) => { const s = String(a.song || "").trim(); const k = s.toLowerCase(); if (s && !seen.has(k)) { seen.add(k); songs.push(s); } });

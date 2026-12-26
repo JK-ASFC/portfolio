@@ -18,6 +18,25 @@
   }
   /** Lien vers Loup Garou avec les mêmes joueurs : ?joueurs=Ana,Bob&retour=leone (format convenu entre les deux sites). */
   const wolfUrl = (g) => `${WOLF}${g.length ? `?joueurs=${g.map(encodeURIComponent).join(",")}&retour=leone` : ""}`;
+  /* 🐺 soirée programmée : un seul lien pour tous, avec l'identifiant de l'événement, son titre et son heure (ISO, avec fuseau).
+     Le jeu en déduit le même code de partie sur chaque téléphone et l'ouvre à l'heure. Aucun prénom dans ce lien. */
+  const evEnd = (ev) => (ev.end ? new Date(ev.end) : new Date(new Date(ev.start).getTime() + 3 * 3600e3));
+  const isWolf = (ev) => Boolean(ev) && !ev.infoOnly && /loups?[ -]?garous?|werewol/i.test(`${ev.title || ""} ${ev.title_en || ""}`) && /^[\w-]{1,40}$/.test(ev.id || "") && !isNaN(new Date(ev.start)) && evEnd(ev) > new Date();
+  const nightUrl = (ev, title) => `${WOLF}?soiree=${ev.id}&titre=${encodeURIComponent(String(title || ev.title).slice(0, 60))}&heure=${encodeURIComponent(new Date(ev.start).toISOString())}&retour=leone`;
+  /** Bloc affiché dans l'événement et sur la page Soirée ; vide si l'événement n'est pas une soirée Loup Garou à venir. */
+  function nightHTML(x, ev, onList) {
+    if (!isWolf(ev)) return "";
+    const f = isFr(x), title = x.loc(ev, "title"), at = new Date(ev.start).toLocaleString(x.locale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    return `<div class="${onList ? "notice" : "panel reveal"}">${onList ? `<p><strong>🐺 ${x.esc(title)}</strong><br>${x.esc(at)}</p>` : `<h2>🐺 ${x.esc(f ? "La partie de Loup Garou" : "The Werewolf game")}</h2>`}
+      <p>${x.esc(f ? "Le même lien pour tout le monde : pas de code à taper. L'organisateur appuie sur « J'organise », les autres sur « Entrer dès l'ouverture ». La partie s'ouvre à l'heure si la page de l'organisateur reste allumée." : "One link for everyone: no code to type. The host taps “I'm organising”, everyone else taps to enter. The game opens on time if the host keeps their page on.")}</p>
+      <div class="btn-row"><a class="btn btn-primary btn-sm" href="${x.esc(nightUrl(ev, title))}" target="_blank" rel="noopener">${x.esc(f ? "Ouvrir la partie" : "Open the game")} ↗</a>${onList ? `<a class="btn btn-sm" href="#/event/${encodeURIComponent(ev.id)}">${x.esc(f ? "Voir la soirée" : "See the event")}</a>` : ""}</div></div>`;
+  }
+  async function drawNight(ctx) {
+    const box = gBox, L = await Store.listEvents().catch(() => []), ev = L.filter(isWolf).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
+    if (!ev || !box.isConnected || box !== gBox) return;
+    const old = document.getElementById("gNight"); if (old) old.remove();
+    box.insertAdjacentHTML("beforebegin", `<div id="gNight">${nightHTML(ctx, ev, true)}</div>`);
+  }
   function drawGroup(focus) {
     const g = group(), more = party.filter((n) => !g.some((x) => key(x) === key(n)));
     gBox.innerHTML = `<h2>👥 ${e(t("Le groupe de ce soir", "Tonight's group"))}</h2><p class="card-meta">${e(t("Écris les prénoms une fois : ils servent pour les jeux ci-dessous. Ils restent sur ce téléphone, sauf si tu ouvres Loup Garou, qui les reçoit dans le lien.", "Write the names once: they're used for the games below. They stay on this phone, unless you open Werewolf, which gets them in the link."))}</p>
@@ -95,6 +114,6 @@
     };
     box.onchange = (ev) => { const i = ev.target.closest("[data-kdone]"); if (!i) return; if (i.checked) S.done[i.dataset.kdone] = 1; else delete S.done[i.dataset.kdone]; set(LSK, S); const y = window.scrollY; drawKits(box); window.scrollTo(0, y); };
   }
-  function render(ctx, g, k) { c = ctx; fr = isFr(c); e = c.esc; t = (a, b) => (fr ? a : b); gBox = g; drawGroup(); drawKits(k); }
-  window.LEONE_KITS = { render, fromParty, wolfUrl, group };
+  function render(ctx, g, k) { c = ctx; fr = isFr(c); e = c.esc; t = (a, b) => (fr ? a : b); gBox = g; drawGroup(); drawKits(k); drawNight(ctx); }
+  window.LEONE_KITS = { render, fromParty, wolfUrl, nightUrl, nightHTML, group };
 })();
