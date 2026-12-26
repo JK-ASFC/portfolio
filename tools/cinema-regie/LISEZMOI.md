@@ -52,7 +52,7 @@ La régie est un petit programme Windows qui pilote le projecteur **JMGO N1S Ult
 > 1. Sur le projecteur, ouvre Options pour les développeurs → Débogage sans fil → **« Associer l'appareil avec un code d'association »**.
 > 2. Recopie l'adresse:port et le code à 6 chiffres que le projecteur affiche.
 >
-> Ensuite, la régie retrouve toute seule le port de connexion, même s'il change après un redémarrage.
+> Ensuite, la régie retrouve toute seule le port de connexion, même s'il change après un redémarrage. La version Linux bascule alors le projecteur sur le port fixe **5555**.
 
 ## 3. Vérifier puis tester avec Cars
 
