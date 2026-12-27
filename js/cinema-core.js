@@ -94,8 +94,9 @@
      media  : photo / vidéo { url, type, title, dur }  → photo 8 s, vidéo en entier
      coming : bandes-annonces des prochaines séances (auto)
      event  : prochain événement LEONE (auto) · sessions : prochaines séances (auto)
-     quiz   : 🧠 quiz ciné (auto) : 3 questions, dont une sur le film de la séance */
-  const PROG_KINDS = ["yt", "text", "media", "coming", "event", "sessions", "quiz"];
+     quiz   : 🧠 quiz ciné (auto) : 3 questions, dont une sur le film de la séance
+     bets   : 🎯 pronos (auto) : QR code et personnages, si la séance a sa ligue de pronos (ajouté tout seul s'il manque) */
+  const PROG_KINDS = ["yt", "text", "media", "coming", "event", "sessions", "quiz", "bets"];
   const okUrl = (u) => (/^https:\/\/[^\s"'<>]+$/.test(u || "") || /^data:image\/jpeg;base64,/.test(u || "")) && String(u).length < 2e6;
   function cleanProgram(list) {
     return (Array.isArray(list) ? list : []).slice(0, 40).map((x) => {
@@ -128,6 +129,7 @@
     if (x.k === "media") return x.type === "video" ? x.dur || 30 : 8;
     if (x.k === "coming") return (nComing || 0) * YT_EST;
     if (x.k === "quiz") return 36;
+    if (x.k === "bets") return 26;
     return 10;
   }
   window.LEONE_CINE = { cleanProgram, programOf, itemSec, PROG_KINDS, PLATFORMS, AGES, ytId, ytEmbed, ytThumb, endOf, fmtDuration, posterHTML, bindPosters, platformBadge, esc, partsOf, planOf, KINDS, okBadge, crestHTML, matchLineHTML, matchPosterHTML };

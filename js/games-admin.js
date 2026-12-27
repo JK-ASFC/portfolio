@@ -181,12 +181,12 @@
     const [cur, set] = await Promise.all([Store.tvLive().catch(() => ({})), Store.betsSettings().catch(() => ({}))]);
     const leagues = [["lg", "🐺 Loup Garou"], ["leone", "🎯 LEONE"], ...((set && set.leagues) || []).map((x) => [x.id, `${x.emoji || "🎯"} ${x.name || x.id}`])];
     const on = cur.mode && cur.until && new Date(cur.until) > new Date();
-    const what = !on ? "" : cur.mode === "bets" ? `${L.tvBets} (${(leagues.find((x) => x[0] === cur.league) || [0, cur.league])[1]})` : cur.mode === "podium" ? L.tvPod : L.tvPodM;
+    const what = !on ? "" : cur.mode === "bets" ? `${L.tvBets} (${(leagues.find((x) => x[0] === cur.league) || [0, cur.league])[1]})` : cur.mode === "podium" ? L.tvPod : cur.mode === "podium_month" ? L.tvPodM : (LEONE_BETS.TV_MODES.find((x) => x[0] === cur.mode) || [0, "", ""])[isFr(c) ? 1 : 2];
     box.innerHTML = `<h2>${c.esc(L.tvT)}</h2><p class="card-meta">${c.esc(L.tvLead)}</p>
       <p class="${on ? "app-ok" : "card-meta"}">${c.esc(on ? fill(L.tvOn, { x: what, h: new Date(cur.until).toLocaleTimeString(c.locale(), { hour: "2-digit", minute: "2-digit" }) }) : L.tvNone)}</p>
       <div class="row"><div class="field"><label for="tv_lg">🎯</label><select id="tv_lg">${leagues.map(([id, n]) => `<option value="${c.esc(id)}" ${cur.league === id ? "selected" : ""}>${c.esc(n)}</option>`).join("")}</select></div>
         <div class="field"><label for="tv_h">${c.esc(L.tvHours)}</label><input id="tv_h" type="number" min="1" max="12" value="3"></div></div>
-      <div class="btn-row"><button class="btn btn-primary" data-tvm="bets">${c.esc(L.tvBets)}</button><button class="btn" data-tvm="podium">${c.esc(L.tvPod)}</button><button class="btn" data-tvm="podium_month">${c.esc(L.tvPodM)}</button>
+      <div class="btn-row"><button class="btn btn-primary" data-tvm="bets">${c.esc(L.tvBets)}</button>${LEONE_BETS.TV_MODES.slice(1).map(([k, fr, en]) => `<button class="btn" data-tvm="${k}">${c.esc(isFr(c) ? fr : en)}</button>`).join("")}<button class="btn" data-tvm="podium">${c.esc(L.tvPod)}</button><button class="btn" data-tvm="podium_month">${c.esc(L.tvPodM)}</button>
         ${on ? `<button class="btn btn-danger" data-tvm="">${c.esc(L.tvOff)}</button>` : ""}<a class="btn" href="tv.html" target="_blank" rel="noopener">${c.esc(L.qTv)}</a></div>`;
     box.onclick = async (ev) => {
       const b = ev.target.closest("[data-tvm]"); if (!b) return;

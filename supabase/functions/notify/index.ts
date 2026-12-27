@@ -39,7 +39,8 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(subject, pub, priv);
   const admin = createClient(url, service);
 
-  type Sub = { endpoint: string; p256dh: string; auth: string; lang: string; prefs?: Record<string, unknown> };
+  type Sub = { endpoint: string; p256dh: string; auth: string; lang: string; prefs?: Record<string, unknown>; device_hash?: string };
+  type Item = { category: string; title: string; body: string; title_en: string; body_en: string; url: string; ttl: number; devices?: string[] | null };
   const sendTo = async (subs: Sub[], make: (fr: boolean) => string, ttl?: number) => {
     let sent = 0, removed = 0, failed = 0;
     await Promise.all(subs.map(async (s) => {
@@ -66,11 +67,14 @@ Deno.serve(async (req) => {
   // File automatique : chaque abonné peut couper une catégorie (prefs[catégorie] = false)
   const drainOutbox = async () => {
     const { data: items, error: takeErr } = await admin.rpc("push_outbox_take");
-    if (takeErr || !items || !(items as unknown[]).length) return { items: 0, sent: 0, removed: 0, failed: 0 };
-    const { data: all } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang, prefs");
+    // rappels réservés à certains appareils (ex. paris pas encore faits une heure avant la soirée)
+    const { data: targeted } = await admin.rpc("push_outbox_take_targeted");
+    const queue = [...(takeErr ? [] : items ?? []), ...(targeted ?? [])] as Item[];
+    if (!queue.length) return { items: 0, sent: 0, removed: 0, failed: 0 };
+    const { data: all } = await admin.from("push_subscriptions").select("endpoint, p256dh, auth, lang, prefs, device_hash");
     let total = { items: 0, sent: 0, removed: 0, failed: 0 };
-    for (const it of items as { category: string; title: string; body: string; title_en: string; body_en: string; url: string; ttl: number }[]) {
-      const subs = ((all ?? []) as Sub[]).filter((s) => !s.prefs || (s.prefs[it.category] !== false && (it.category === "urgent" || !quiet(s.prefs))));
+    for (const it of queue) {
+      const subs = ((all ?? []) as Sub[]).filter((s) => !it.devices || it.devices.includes(s.device_hash ?? "")).filter((s) => !s.prefs || (s.prefs[it.category] !== false && (it.category === "urgent" || !quiet(s.prefs))));
       const link = /^#\/[A-Za-z0-9/_%.-]{0,120}$/.test(it.url) ? it.url : "#/";
       const r = await sendTo(subs, (fr) => JSON.stringify({ title: clip(fr ? it.title : it.title_en || it.title, 80), body: clip(fr ? it.body : it.body_en || it.body, 240), url: link }), it.ttl);
       total = { items: total.items + 1, sent: total.sent + r.sent, removed: total.removed + r.removed, failed: total.failed + r.failed };

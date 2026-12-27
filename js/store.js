@@ -1183,6 +1183,9 @@
     async betsPick(id, choice) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_pick", { p_device: device(), p_bet: id, p_choice: Number(choice) }); },
     async betsLeave() { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_leave", { p_device: device() }); },
     async betsAdminList(league) { if (!REMOTE) return []; return sb(`bets?select=*&league=eq.${encodeURIComponent(league)}&order=closes_at.desc.nullsfirst&limit=300`, {}, true); },
+    /** ☕ entracte : classement, points de la soirée, places gagnées · 🏅 trophées (organisateur : aussi avant qu'ils soient dévoilés). */
+    async betsTonight(league) { if (!REMOTE) throw fail("ONLINE"); return rpc("bets_tonight", { p_league: league }); },
+    async betsTrophies(league, admin) { if (!REMOTE) return { shown: false, list: [] }; return rpc("bets_trophies", { p_league: league }, !!admin); },
     async betsReset(league) { return rpc("bets_reset", { p_league: league }, true); },
     async betsReorder(league, ids) { return rpc("bets_reorder", { p_league: league, p_ids: ids }, true); },
     async betsAdminCounts() { if (!REMOTE) return {}; return (await rpc("bets_admin_counts", {}, true)) || {}; },
@@ -1258,6 +1261,8 @@
         lgPlayers: (d.lgPlayers || []).map((x) => ({ name: str(x.name, 40), job: str(x.job, 60), photo: /^(https:\/\/|data:image\/jpeg;base64,)/.test(x.photo || "") && String(x.photo).length <= 200000 ? String(x.photo) : "", out: !!x.out, roles: list(x.roles, 6), fate: str(x.fate, 60), outRound: str(x.outRound, 60) })).filter((x) => x.name).slice(0, 30),
         cats: (d.cats || []).map((x) => ({ k: str(x.k, 24).toLowerCase().replace(/[^a-z0-9_]/g, ""), emoji: str(x.emoji, 8), label: str(x.label, 40) })).filter((x) => x.k && x.label).slice(0, 20),
         lgRoles: list(d.lgRoles, 29), lgFates: list(d.lgFates, 29),
+        // ligues dont les trophées sont dévoilés, et ligues sans coup de pouce aux nouveaux
+        trophies: list(d.trophies, 20), welcomeOff: list(d.welcomeOff, 20),
         leagues: (d.leagues || []).map((x) => ({ id: str(x.id, 12).toLowerCase().replace(/[^a-z0-9]/g, ""), emoji: str(x.emoji, 8), name: str(x.name, 30), lead: str(x.lead, 160) }))
           .filter((x) => /^[a-z0-9]{2,12}$/.test(x.id) && !["lg", "leone"].includes(x.id) && x.name).slice(0, 12),
         // personnages gardés de côté (candidats retirés ou sauvegardés)
@@ -1984,7 +1989,7 @@
     async challengeDelete(id) { await sb(`challenges?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" }, true); },
     async tvLive() { if (!REMOTE) return {}; const r = await sb("settings?select=data&key=eq.tv_live"); return (r[0] && r[0].data) || {}; },
     async tvLiveSet(d) {
-      const ok = ["", "bets", "podium", "podium_month"].includes(d.mode) ? d.mode : "";
+      const ok = ["", "bets", "cast", "break", "trophies", "podium", "podium_month"].includes(d.mode) ? d.mode : "";
       const data = { mode: ok, league: /^[a-z0-9]{2,12}$/.test(d.league || "") ? d.league : "", until: ok ? new Date(Date.now() + Math.min(Math.max(Number(d.hours) || 3, 1), 12) * 3600e3).toISOString() : null };
       await sb("settings?key=eq.tv_live", { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
       return data;
