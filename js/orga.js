@@ -53,7 +53,8 @@
       ["reglages", "🔧", ["Réglages du site", "Site settings"], "#/admin/reglages", "whatsapp instagram laverie washin contact mentions legales secret santa lien groupe"],
       ["team", "👥", ["Équipe & sauvegarde", "Team & backup"], "#/admin/team", "compte mot de passe acces journal restaurer", { on: owner }],
       ["stats", "📊", ["Statistiques", "Statistics"], "#/admin/stats", "visites participation chiffres"],
-      ["passation", "🤝", ["Passation", "Handover"], "#/admin/passation", "tutoriel dossier transmettre"]
+      ["passation", "🤝", ["Passation", "Handover"], "#/admin/passation", "tutoriel dossier transmettre"],
+      ["prive", "🔒", ["Mes liens privés", "My private links"], "#/admin/prive", "raccourci personnel", { on: owner }]
     ]]
   ];
   const live = (p) => !(p[5] && p[5].on) || p[5].on();
@@ -186,14 +187,17 @@
       ...setting("ludo", () => []), fields: [EMO, { t: ["Nom du jeu", "Game name"], max: 60, need: true }, { t: ["Joueurs (ex. 2-6)", "Players (e.g. 2-6)"], max: 20 }, { t: ["Durée", "Length"], max: 20 }, { t: ["Où il est rangé", "Where it's kept"], max: 60 }] },
     hub: { tab: "hub", see: "#/admin/hub", title: ["🛰️ Liens du hub", "🛰️ Hub links"], hint: ["Visibles par les organisateurs seulement. N'écris ici ni mot de passe, ni code, ni clé.", "Only organisers can see these. Never write a password, code or key here."], max: 40, blank: "🔗", sql: true, key: "hub_links",
       load: async () => (await Store.hubLinks()) || [], save: (rows) => Store.saveSetting("hub_links", rows),
-      fields: [EMO, { t: ["Nom", "Name"], max: 60, need: true }, { t: ["Adresse web ou dossier partagé", "Web address or shared folder"], type: "text", http: true, need: true, max: 300 }, { t: ["À quoi ça sert", "What it's for"], max: 200 }, { t: ["Marche depuis", "Works from"], type: "select", opt: NETS }] }
+      fields: [EMO, { t: ["Nom", "Name"], max: 60, need: true }, { t: ["Adresse web ou dossier partagé", "Web address or shared folder"], type: "text", http: true, need: true, max: 300 }, { t: ["À quoi ça sert", "What it's for"], max: 200 }, { t: ["Marche depuis", "Works from"], type: "select", opt: NETS }] },
+    prive: { tab: "prive", see: "#/admin/prive", title: ["🔒 Mes liens privés", "🔒 My private links"], hint: ["Seul ton compte peut les lire. N'écris ici ni mot de passe, ni code, ni clé.", "Only your account can read them. Never write a password, code or key here."], max: 40, blank: "🔗", on: owner,
+      ready: async () => (await Store.myLinks()) !== null, load: async () => (await Store.myLinks()) || [], save: (rows) => Store.saveMyLinks(rows) }
   };
+  LISTS.prive.fields = LISTS.hub.fields;
   const CITY = ["adresses", "lieux", "plans"];
 
   async function renderList(c, tabsFor, id) {
-    const L = LISTS[id]; if (!L) { location.replace("#/admin"); return; }
+    const L = LISTS[id]; if (!L || (L.on && !L.on())) { location.replace("#/admin"); return; }
     const root = c.$("#adminRoot"), e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b), k = fr ? 0 : 1;
-    const tabs = await tabsFor(L.tab), ready = !L.sql || (await Store.hasSetting(L.key));
+    const tabs = await tabsFor(L.tab), ready = L.ready ? await L.ready() : !L.sql || (await Store.hasSetting(L.key));
     const textOf = (r) => L.fields.map((f, j) => (f.type === "url" || f.http || f.type === "num" || f.type === "date" || f.type === "select" ? "" : r[j])).join(" ");
     let rows = (await L.load()).map((r) => L.fields.map((_, i) => String(r[i] == null || r[i] === 0 ? "" : r[i])).concat(r.slice(L.fields.length)));
     const seen = new Set(rows.map(textOf)); // l'alerte « donnée sensible » ne regarde que ce qui a changé
@@ -249,7 +253,7 @@
         out.push(r);
       }
       if (L.min && out.length < L.min) { c.toast(t("Garde au moins une fiche.", "Keep at least one entry.")); return; }
-      if (id !== "hub" && !c.sensitiveOk(out.map(textOf).filter((x) => !seen.has(x)).join("\n"))) return;
+      if (id !== "hub" && id !== "prive" && !c.sensitiveOk(out.map(textOf).filter((x) => !seen.has(x)).join("\n"))) return;
       const b = c.$("#oaSave"); b.disabled = true;
       try { await L.save(out); mark(false); c.toast(t("Enregistré ✓", "Saved ✓")); await renderList(c, tabsFor, id); } catch (err) { b.disabled = false; c.toast(c.errMsg(err)); }
     };
@@ -276,18 +280,36 @@
       ["🔑", "Tailscale", "https://login.tailscale.com/admin/machines", t("Les appareils connectés à distance", "Devices connected remotely")]
     ];
   }
+  /** Liste de liens, ou la raison pour laquelle elle est vide (rows = null : base pas à jour) */
+  function linkGrid(c, rows) {
+    const e = c.esc, t = (a, b) => (isFr(c) ? a : b);
+    return rows && rows.length ? `<div class="hub-grid oa-links">${rows.filter((r) => HTTP.test(r[2] || "") || SHARE.test(r[2] || "")).map((r) => linkCard(c, r)).join("")}</div>`
+      : `<p class="empty">${e(rows ? t("Aucun lien pour l'instant. Ajoute-les avec « Modifier les liens ».", "No links yet. Add them with “Edit links”.") : t("Pour activer les liens, il faut relancer supabase.sql dans Supabase.", "To turn links on, supabase.sql must be run again in Supabase."))}</p>`;
+  }
+  const copyOn = (c, root) => { root.onclick = async (ev) => { const b = ev.target.closest("[data-cp]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.cp); c.toast(isFr(c) ? "Copié ✓" : "Copied ✓"); } catch (x) { c.toast(b.dataset.cp); } }; };
+
+  /* ---------- 🔒 liens privés du propriétaire ---------- */
+  async function renderPrive(c, tabs) {
+    if (!owner()) { location.replace("#/admin"); return; }
+    const root = c.$("#adminRoot"), e = c.esc, t = (a, b) => (isFr(c) ? a : b), rows = await Store.myLinks();
+    root.innerHTML = `${tabs}
+      <section class="panel"><div class="admin-bar"><h2>🔒 ${e(t("Mes liens privés", "My private links"))}</h2><a class="btn btn-sm" href="#/admin/liste/prive">✏️ ${e(t("Modifier les liens", "Edit links"))}</a></div>
+        <p class="card-meta">${e(t("Seul ton compte peut les lire : ni les autres organisateurs, ni les visiteurs.", "Only your account can read them: not other organisers, not visitors."))}</p>
+        ${linkGrid(c, rows)}</section>`;
+    copyOn(c, root);
+  }
+
   async function renderHub(c, tabs) {
     const root = c.$("#adminRoot"), e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b), k = fr ? 0 : 1;
     const rows = await safe(Store.hubLinks(), null);
     root.innerHTML = `${tabs}
       <section class="panel"><div class="admin-bar"><h2>🔗 ${e(t("Liens du hub", "Hub links"))}</h2><a class="btn btn-sm" href="#/admin/liste/hub">✏️ ${e(t("Modifier les liens", "Edit links"))}</a></div>
-        ${rows && rows.length ? `<div class="hub-grid oa-links">${rows.filter((r) => HTTP.test(r[2] || "") || SHARE.test(r[2] || "")).map((r) => linkCard(c, r)).join("")}</div>`
-        : `<p class="empty">${e(rows ? t("Aucun lien pour l'instant. Ajoute-les avec « Modifier les liens ».", "No links yet. Add them with “Edit links”.") : t("Pour activer les liens, il faut relancer supabase.sql dans Supabase.", "To turn links on, supabase.sql must be run again in Supabase."))}</p>`}</section>
+        ${linkGrid(c, rows)}</section>
       <section class="panel"><h2>🌐 ${e(t("Le site et ses outils", "The site and its tools"))}</h2><div class="hub-grid oa-links">${tools(c).map((r) => linkCard(c, r)).join("")}</div></section>
       <section class="panel"><h2>🩺 ${e(t("État du hub", "Hub status"))}</h2><div id="oaHub"><p class="card-meta">…</p></div></section>
       <section class="panel"><h2>⌨️ ${e(t("Commandes utiles", "Useful commands"))}</h2><p class="card-meta">${e(t("À taper dans un terminal, une fois connecté au hub.", "Type these in a terminal once connected to the hub."))}</p>
         <ul class="vv-list">${CMDS.map((x) => `<li><span aria-hidden="true">›</span><div><code>${x[0]}</code><p>${e(x[k + 1])}</p></div><button type="button" class="btn btn-sm" data-cp="${x[0]}" aria-label="${e(t("Copier", "Copy"))} ${x[0]}">📋</button></li>`).join("")}</ul></section>`;
-    root.onclick = async (ev) => { const b = ev.target.closest("[data-cp]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.cp); c.toast(t("Copié ✓", "Copied ✓")); } catch (x) { c.toast(b.dataset.cp); } };
+    copyOn(c, root);
     const H = await health(c), b = c.$("#oaHub"); if (b) b.innerHTML = healthHTML(c, H);
   }
 
@@ -320,5 +342,5 @@
   watchNav();
   /** Lien « modifier » posé dans les pages publiques, pour les organisateurs. */
   const editLink = (c, id) => `<p class="btn-row"><a class="btn btn-sm" href="#/admin/liste/${id}">✏️ ${c.esc(isFr(c) ? "Modifier dans Organiser" : "Edit in Organiser")}</a></p>`;
-  window.LEONE_ORGA = { nav, renderHome, renderList, renderHub, renderSite, fromOrga, arrive, editLink };
+  window.LEONE_ORGA = { nav, renderHome, renderList, renderHub, renderSite, renderPrive, fromOrga, arrive, editLink };
 })();
