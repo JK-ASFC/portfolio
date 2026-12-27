@@ -45,3 +45,12 @@
 .cs-bets { padding: 50px 70px; background: radial-gradient(1200px 700px at 50% 20%, rgba(90, 60, 200, .4), transparent 70%), #0c0a28; }
 .cs-bets .cs-corner { top: 40px; right: 60px; }
 .cs-bets .bs { height: 980px; }
+/* classement complet et écran des pronos au projecteur (cinema.html#paris/<ligue>/<écran>) */
+.bs-board.is-top { flex: 1; min-height: 0; grid-template-rows: repeat(var(--rows, 5), minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
+.bs-board.is-top li { grid-template-columns: 64px minmax(0, 1fr) auto auto; font-size: 38px; }
+.bs-none { margin: auto 0; font-size: 54px; font-weight: 700; }
+.cs-paris { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 44px; align-items: center; }
+.cs-paris-qr { display: grid; gap: 18px; text-align: center; color: #fff; }
+.cs-paris-qr svg { display: block; width: 100%; height: auto; border-radius: 18px; }
+.cs-paris-qr p { margin: 0; font-size: 32px; font-weight: 800; line-height: 1.2; } .cs-paris-qr small { font-size: 23px; font-weight: 500; opacity: .75; }
+.cs-paris .bs-face { width: 96px; height: 96px; } .cs-paris .is-dense .bs-face { width: 72px; height: 72px; }

@@ -390,14 +390,42 @@
     C.bindPosters(stage);
   }
 
+  /* ================= 🎯 Pronos en grand (télécommande de soirée) ================= */
+  async function paris(league, mode) {
+    keepAwake();
+    const BS = window.LEONE_BETSCREEN;
+    let last = "";
+    const draw = async () => {
+      let html = "";
+      try {
+        const set = await Store.betsSettings(), extra = (set.leagues || []).find((x) => x.id === league);
+        const name = league === "lg" ? "🐺 Loup Garou" : league === "leone" ? "🎯 LEONE" : extra ? `${extra.emoji || "🎯"} ${extra.name}` : "🎯 " + league;
+        if (mode === "cast" && league === "lg") html = BS.wall(set);
+        else if (mode === "break") html = BS.pause(await Store.betsTonight(league), name);
+        else if (mode === "trophies") html = BS.trophies(await Store.betsTrophies(league), name);
+        if (!html) html = BS.board(await Store.betsPublic(league), name); // rien à montrer : le classement
+      } catch (e) {
+        if (last) return; // coupure de réseau : on garde l'image
+        html = `<div class="bs"><p class="bs-none">🎯 Connexion au site…</p></div>`;
+      }
+      if (html === last) return; // rien de neuf : pas de clignotement des photos
+      last = html;
+      stage.innerHTML = `<div class="cs-pre cs-bets cs-paris">${html}<aside class="cs-paris-qr">${qr(SITE + "#/paris/" + league)}<p>Scanne pour jouer<br><small>Scan to play</small></p></aside></div>`;
+      BS.bind(stage);
+    };
+    await draw();
+    setInterval(draw, 15e3);
+  }
+
   /* ================= Aiguillage ================= */
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/");
-    document.body.dataset.mode = ["preshow", "intermission", "end"].includes(parts[0]) ? "preshow" : "lobby";
+    document.body.dataset.mode = ["preshow", "intermission", "end", "paris"].includes(parts[0]) ? "preshow" : "lobby";
     if (parts[0] === "preshow" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[2] === "test");
     else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1, parts[3] === "at" ? Number(parts[4]) : null);
     else if (parts[0] === "end" && parts[1]) endScreen(decodeURIComponent(parts[1]));
-    else lobby();
+    else if (parts[0] === "paris" && parts[1]) paris(decodeURIComponent(parts[1]), parts[2] || "bets");
+    else lobby(); // #retour compris : c'est la régie qui rouvre l'épisode, une régie pas à jour montre cet écran
   }
   window.addEventListener("hashchange", () => location.reload());
   route();

@@ -111,6 +111,8 @@ class Regie:
             pass
         self.idle_since = None
         self.lobby_auto = False
+        self.party_at = None        # écran des pronos demandé depuis la télécommande de soirée
+        self.party_back = None      # appli à rouvrir ensuite : (paquet, lecture mise en pause par la régie)
         self.last_track = None
         self.last_usage_push = 0.0
         self.adb_lost_since = None
@@ -342,6 +344,9 @@ class Regie:
         if "'" in url:
             raise RuntimeError("Adresse invalide (apostrophe) : %s" % url)
         # -f 0x10008000 = nouvelle tâche + on vide l'ancienne : l'appli ouvre bien CE lien même si elle était déjà ouverte
+        self.party_at = now() if "cinema.html#paris/" in url else None
+        if self.party_at:
+            self.sleep_at = None   # ouverts depuis l'écran de fin : la veille prévue est annulée
         c = "am start -a android.intent.action.VIEW -f 0x10008000 -d '%s'" % url
         if pkg:
             c += " -p " + pkg
@@ -815,10 +820,15 @@ class Regie:
 
     def idle_tick(self, t, ok, dev, sessions):
         """Projecteur allumé mais inutilisé : écran d'accueil LEONE, puis veille ; la nuit, veille plus tôt."""
+        if self.party_at and dev.get("app") and dev["app"] != self.browser and t - self.party_at > timedelta(seconds=15):
+            self.party_at = None   # pronos quittés à la main : la surveillance de la lecture reprend
         if not ok or dev.get("screen") != "Awake":
             self.idle_since, self.lobby_auto = None, False
             return
         app = str(dev.get("app") or "")
+        if app == self.browser and self.party_on():   # pronos affichés exprès : ni veille ni écran d'accueil
+            self.idle_since = None
+            return
         ps = dev.get("pstate")
         on_menu = bool(self.IDLE_APPS.search(app))
         on_lobby = app == self.browser and self.lobby_auto
@@ -910,12 +920,48 @@ class Regie:
         app_pkg = self.pkg_for(name)
         if not app_pkg:
             return "appli inconnue"
+        if not self.start_pkg(app_pkg):
+            return "%s n'est pas installé (%s)" % (name, app_pkg)
+        return "%s ouvert" % name
+
+    def start_pkg(self, app_pkg):
+        """Ouvre une appli, ou la remet devant telle qu'on l'a laissée. Faux si elle n'est pas installée."""
         o = self.shell("monkey -p %s -c android.intent.category.LEANBACK_LAUNCHER 1" % app_pkg)
         if "No activities found" in o:
             o = self.shell("monkey -p %s -c android.intent.category.LAUNCHER 1" % app_pkg)
-        if re.search(r"No activities found|not found", o):
-            return "%s n'est pas installé (%s)" % (name, app_pkg)
-        return "%s ouvert" % name
+        return not re.search(r"No activities found|not found", o)
+
+    # ------------------------------------------------------------ écran des pronos (télécommande de soirée du site)
+    def party_on(self):
+        return bool(self.party_at and now() - self.party_at < timedelta(hours=4))
+
+    def show_party(self, url):
+        """Pronos par-dessus l'épisode : on retient l'appli affichée et on met la lecture en pause."""
+        dev = self.get_device_state()
+        app = str(dev.get("app") or "")
+        if dev.get("screen") != "Awake":
+            self.key("KEYCODE_WAKEUP")
+        if app and app != self.browser and not self.IDLE_APPS.search(app):
+            playing = dev.get("pstate") == 3 and dev.get("ppkg") == app
+            if playing:
+                self.key("KEYCODE_MEDIA_PAUSE")
+            self.party_back = (app, playing)
+        elif not (app == self.browser and self.party_on()):   # d'un écran de pronos à l'autre, on garde l'appli retenue
+            self.party_back = None
+        self.open_url(url, self.browser)
+        return "pronos affichés"
+
+    def leave_party(self):
+        """Rend la main à l'appli d'avant, sinon à l'écran « Prochaine séance »."""
+        back, self.party_back = self.party_back, None
+        if back and self.start_pkg(back[0]):
+            self.party_at = None
+            if back[1]:
+                time.sleep(3)
+                self.key("KEYCODE_MEDIA_PLAY")
+            return "retour à l'épisode"
+        self.show_lobby()
+        return "rien à reprendre : écran « Prochaine séance »"
 
     # ------------------------------------------------------------ surveillance de la lecture
     def raise_alert(self, msg):
@@ -924,6 +970,7 @@ class Regie:
 
     def start_watch(self, s, part):
         t = now()
+        self.party_at = None
         self.live = {"s": s, "part": part, "at": t, "played": 0.0, "last": t, "seen": False, "idle_since": None,
                      "retry": 0, "alerted": False, "pkg": self.pkg_for(s.get("platform"))}
         self.sleep_at = None
@@ -957,9 +1004,13 @@ class Regie:
         L = self.live
         if not L:
             return
-        pb = self.get_playback()
         dt = (t - L["last"]).total_seconds()
         L["last"] = t
+        if self.party_on():   # pronos par-dessus l'épisode : ni relance, ni entracte, ni écran de fin
+            L["at"] += timedelta(seconds=dt)
+            L["idle_since"] = None
+            return
+        pb = self.get_playback()
         playing = bool(pb and pb["state"] == 3 and (not L["pkg"] or pb["pkg"] == L["pkg"]))
         if playing:
             L["played"] += dt
@@ -1379,6 +1430,10 @@ class Regie:
             return self.launch_app(arg)
         if cmd == "openurl":
             u = str(arg or "")
+            if u.startswith(self.site_url + "cinema.html#paris/"):
+                return self.show_party(u)
+            if u == self.site_url + "cinema.html#retour":
+                return self.leave_party()
             if re.search(r"youtube\.com|youtu\.be", u):
                 self.open_youtube(u)
                 return "vidéo YouTube ouverte" + (" (sans pub)" if self.yt_pkg() != self.pkg["youtube"] else "")
