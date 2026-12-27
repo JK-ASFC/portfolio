@@ -1447,6 +1447,8 @@ img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line);
 .bt-rm-cast > summary { font-weight: 800; padding: 10px 0; }
 .bt-rm-tv { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
 .bt-rm-tv .btn { min-height: 48px; }
+.bt-rm-state { margin: 4px 0; font-weight: 700; }
+.bt-rm-state:empty { display: none; }
 .bt-rm-tv .is-on { background: var(--teal); color: #fff; }
 /* 🏅 trophées */
 .bt-tro { margin: 0 0 16px; }

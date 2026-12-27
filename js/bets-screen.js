@@ -39,6 +39,13 @@
       <div class="bs-break ${tiles.length ? "" : "is-solo"}"><ol class="bs-board">${list.slice(0, 8).map((p) => `<li class="r${p.rank}"><span>${medal(p.rank)}</span><strong>${esc(clip(p.pseudo, 18))}</strong><i class="${p.up > 0 ? "is-up" : p.up < 0 ? "is-down" : ""}">${p.up > 0 ? "▲ " + p.up : p.up < 0 ? "▼ " + -p.up : ""}</i><small>${p.gain ? "+" + p.gain : ""}</small><em>${p.points} pts</em></li>`).join("")}</ol>
       ${tiles.length ? `<div class="bs-tiles">${tiles.map((x) => `<div class="bs-tile"><b>${x[0]}</b><div><p>${x[1]} <span>· ${x[2]}</span></p><strong>${x[3]}</strong><em>${x[4]}</em></div></div>`).join("")}</div>` : ""}</div></div>`;
   }
+  /** 🏆 Classement des pronos : les dix premiers, sur deux colonnes. */
+  function board(d, name) {
+    const l = ((d && d.board) || []).slice(0, 10);
+    return `<div class="bs">${head("🏆 CLASSEMENT DES PRONOS · LEADERBOARD", name, "")}
+      ${l.length ? `<ol class="bs-board is-top" style="--rows:${Math.max(5, Math.ceil(l.length / 2))}">${l.map((p) => `<li class="r${p.rank}"><span>${medal(p.rank)}</span><strong>${esc(clip(p.pseudo, 18))}</strong><small>${p.good || 0} ✓</small><em>${p.points} pts</em></li>`).join("")}</ol>`
+        : `<p class="bs-none">${d && d.private ? "🔒 Partie privée" : "Pas encore de points… à vos pronos !"}</p>`}</div>`;
+  }
   // trophées : [emoji, nom FR, nom EN, détail FR, détail EN]
   const TROPHIES = {
     flair: (x) => ["🐕", "Meilleur flair", "Best instinct", `${x.good} bonnes réponses sur ${x.played}`, `${x.good} right out of ${x.played}`],
@@ -55,5 +62,5 @@
   }
   /** Photo qui ne charge pas : l'initiale reste visible. */
   function bind(root) { root.querySelectorAll(".bs-face img").forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener("error", () => i.remove(), { once: true }); }); }
-  window.LEONE_BETSCREEN = { leagueOf, wall, pause, trophies, trophyList, bind };
+  window.LEONE_BETSCREEN = { leagueOf, wall, pause, board, trophies, trophyList, bind };
 })();

@@ -50,7 +50,7 @@
   // 📱 télécommande de soirée : affichée ou non, question en cours, rafraîchissement des votes, écran gardé allumé
   let aRemote = false, aStep = "", aSeen = "", remoteTimer = 0, wake = null;
   const NIGHT = 10 * 3600e3; // une question révélée reste dans la soirée pendant 10 h
-  // affichages de l'écran TV pour une ligue : [mode, FR, EN]
+  // affichages en grand (projecteur du cinéma, écran TV) pour une ligue : [mode, FR, EN]
   const TV_MODES = [["bets", "🏆 Classement", "🏆 Leaderboard"], ["cast", "🐺 Personnages", "🐺 Characters"], ["break", "☕ Entracte", "☕ Intermission"], ["trophies", "🏅 Trophées", "🏅 Awards"]];
   const TX = {
     fr: {
@@ -580,8 +580,8 @@
     const L = T(c), root = c.$("#adminRoot");
     if (!Store.remote) { root.innerHTML = `${tabs}<p class="notice">${c.esc(L.online)}</p>`; return; }
     clearInterval(remoteTimer);
-    const [list, counts, set, pub, code, tv, awards] = await Promise.all([Store.betsAdminList(league), Store.betsAdminCounts().catch(() => ({})), Store.betsSettings(),
-      Store.betsPublic(league).catch(() => ({ board: [] })), Store.betsCode().catch(() => ""), Store.tvLive().catch(() => ({})), Store.betsTrophies(league, true).catch(() => null)]);
+    const [list, counts, set, pub, code, awards] = await Promise.all([Store.betsAdminList(league), Store.betsAdminCounts().catch(() => ({})), Store.betsSettings(),
+      Store.betsPublic(league).catch(() => ({ board: [] })), Store.betsCode().catch(() => ""), Store.betsTrophies(league, true).catch(() => null)]);
     const now = Date.now(), t = (a, b) => (isFr(c) ? a : b);
     list.forEach((b) => { b.topic = topicOf(b, set.lgPlayers); });
     const st = (b) => (b.cancelled ? "cancelled" : b.answers ? "resolved" : now < new Date(b.opens_at) ? "upcoming" : b.closes_at && now >= new Date(b.closes_at) ? "closed" : "open");
@@ -626,7 +626,6 @@
     if (!steps.some((b) => b.id === aStep)) aStep = (steps.find((b) => !b.answers) || steps[0] || {}).id || "";
     const pos = steps.findIndex((b) => b.id === aStep), cur = steps[pos];
     const nextOne = steps.slice(pos + 1).find((b) => !b.answers) || steps.find((b) => !b.answers && b.id !== aStep);
-    const tvOn = tv.mode && tv.until && new Date(tv.until) > now && (tv.league || "lg") === league ? tv.mode : "";
     const remote = !aRemote ? "" : `<section class="panel bt-remote">
         <div class="bt-rm-top"><h2>📱 ${c.esc(t("Télécommande", "Remote"))}</h2><button type="button" class="btn btn-sm" data-remote="0">✕ ${c.esc(t("Fermer", "Close"))}</button></div>
         ${cur ? `<div class="bt-rm-nav"><button type="button" class="btn" data-rstep="-1" ${pos ? "" : "disabled"} aria-label="${c.esc(t("Question précédente", "Previous question"))}">◀</button><strong>${pos + 1} / ${steps.length}</strong><button type="button" class="btn" data-rstep="1" ${pos < steps.length - 1 ? "" : "disabled"} aria-label="${c.esc(t("Question suivante", "Next question"))}">▶</button></div>
@@ -635,9 +634,10 @@
           ${steps.every((b) => b.answers) ? `<p class="app-ok">🎉 ${c.esc(t("Toutes les questions de la soirée sont révélées.", "All of tonight's questions are revealed."))}</p>` : ""}`
         : `<p class="card-meta">${c.esc(t("Aucune question pour la soirée.", "No question for tonight."))}</p><button type="button" class="btn btn-primary" data-rprep>📅 ${c.esc(t("Préparer un épisode", "Prepare an episode"))}</button>`}
         ${league === "lg" && cast.length ? `<details class="bt-box bt-rm-cast"><summary>🐺 ${c.esc(t("Un personnage est révélé ou éliminé", "A character is revealed or eliminated"))}</summary><div class="bt-quick">${cast.map((p, i) => (p.out ? "" : quickRow(c, L, p, i))).join("")}</div></details>` : ""}
-        <h3>📺 ${c.esc(t("À l'écran TV", "On the TV screen"))}</h3>
-        <div class="bt-rm-tv">${TV_MODES.filter((x) => (x[0] !== "cast" || league === "lg") && x[0] !== "trophies").map(([k, fr, en]) => `<button type="button" class="btn ${tvOn === k ? "is-on" : ""}" aria-pressed="${tvOn === k}" data-tvshow="${k}">${c.esc(t(fr, en))}</button>`).join("")}<button type="button" class="btn" data-tvshow="" ${tvOn ? "" : "disabled"}>⏹️ ${c.esc(t("Arrêter", "Stop"))}</button></div>
-        <p class="card-meta">${c.esc(t("Ouvre tv.html sur l'écran. Le changement arrive en 30 secondes au plus.", "Open tv.html on the screen. Changes show within 30 seconds."))} <a href="tv.html" target="_blank" rel="noopener">tv.html</a></p></section>`;
+        <h3>📽️ ${c.esc(t("Au projecteur", "On the projector"))}</h3>
+        <div class="bt-rm-tv">${TV_MODES.filter((x) => (x[0] !== "cast" || league === "lg") && x[0] !== "trophies").map(([k, fr, en]) => `<button type="button" class="btn" aria-pressed="false" data-proj="${k}">${c.esc(t(fr, en))}</button>`).join("")}<button type="button" class="btn" data-proj="">🎬 ${c.esc(t("Revenir à l'épisode", "Back to the episode"))}</button></div>
+        <p class="bt-rm-state" id="btProj" role="status"></p>
+        <p class="card-meta">${c.esc(t("L'épisode se met en pause tout seul, puis reprend avec « Revenir à l'épisode ». Compte environ 5 secondes.", "The episode pauses by itself, then resumes with “Back to the episode”. Allow about 5 seconds."))} <a href="#/admin/regie">${c.esc(t("Régie", "Control room"))}</a></p></section>`;
     root.innerHTML = `${tabs}
       <div class="bt-admin ${aRemote ? "is-remote" : ""}">
         ${lgTabsHTML(c, L, "data-aleague")}
@@ -735,7 +735,7 @@
         <section class="panel"><h2>🏅 ${c.esc(t("Trophées de fin de saison", "End-of-season awards"))}</h2>
           <p class="card-meta">${c.esc(t("Calculés avec les réponses déjà révélées. Toi seul les vois jusqu'à ce que tu les dévoiles, dans l'onglet Classement des joueurs.", "Worked out from the answers revealed so far. Only you can see them until you reveal them in the players' leaderboard tab."))}</p>
           ${trophiesHTML(c, awards && { ...awards, shown: true }) || `<p class="card-meta">${c.esc(t("Pas encore assez de réponses révélées.", "Not enough revealed answers yet."))}</p>`}
-          <div class="btn-row">${(set.trophies || []).includes(league) ? `<button type="button" class="btn btn-sm" data-trophies="0">🙈 ${c.esc(t("Cacher les trophées", "Hide the awards"))}</button><button type="button" class="btn btn-sm" data-tvshow="trophies">📺 ${c.esc(t("Afficher à l'écran TV", "Show on the TV"))}</button>` : `<button type="button" class="btn btn-sm btn-primary" data-trophies="1">🎉 ${c.esc(t("Dévoiler les trophées", "Reveal the awards"))}</button>`}</div></section>
+          <div class="btn-row">${(set.trophies || []).includes(league) ? `<button type="button" class="btn btn-sm" data-trophies="0">🙈 ${c.esc(t("Cacher les trophées", "Hide the awards"))}</button><button type="button" class="btn btn-sm" data-proj="trophies">📽️ ${c.esc(t("Afficher au projecteur", "Show on the projector"))}</button>` : `<button type="button" class="btn btn-sm btn-primary" data-trophies="1">🎉 ${c.esc(t("Dévoiler les trophées", "Reveal the awards"))}</button>`}</div></section>
         <section class="panel"><h2>🤝 ${c.esc(t("Coup de pouce aux nouveaux", "Head start for newcomers"))}</h2>
           <label class="check"><input type="checkbox" id="btWelcome" ${(set.welcomeOff || []).includes(league) ? "" : "checked"}><span>${c.esc(t("Donner aux nouveaux la moitié des points gagnés en moyenne sur les questions fermées avant leur arrivée (classement général seulement).", "Give newcomers half the average points earned on questions that closed before they joined (overall leaderboard only)."))}</span></label></section>
         <section class="panel"><h2>${c.esc(L.aCodeT)}</h2><p class="card-meta">${c.esc(L.aCodeHelp)}</p>
@@ -1001,13 +1001,35 @@
     }
     const ask = (facts, fr, en) => confirm(`${isFr(c) ? fr : en}\n\n${facts.map((x) => "• " + factTxt(c, x)).join("\n")}`);
     const toForm = () => { aTab = "quest"; aRemote = false; again(); setTimeout(() => { const b = c.$("#btFormBox"); if (b) b.scrollIntoView({ behavior: "smooth" }); }, 600); };
-    const showTv = (mode) => Store.tvLiveSet({ mode, league, hours: 4 });
+    // projecteur du cinéma : la régie ouvre la page demandée, ou rend la main à l'épisode (#retour)
+    const SCREEN = location.origin + location.pathname.replace(/[^/]*$/, "") + "cinema.html#";
+    const showProj = (mode) => Store.cinemaCommand("openurl", SCREEN + (mode ? `paris/${league}/${mode}` : "retour"));
+    async function projState() {
+      const t = (a, b) => (isFr(c) ? a : b);
+      const box = root.querySelector("#btProj"); if (!box) return;
+      const r = await Store.regieStatus().catch(() => null); if (!document.contains(box)) return;
+      let s = {}; try { s = JSON.parse(r.status) || {}; } catch (e) { /* état illisible */ }
+      const online = r && r.lastSeen && new Date(r.now) - new Date(r.lastSeen) < 60e3;
+      const last = ((r && r.log) || []).find((x) => ["openurl", "app", "lobby", "film", "next", "preshow", "test", "endscreen", "home", "sleep"].includes(x.cmd));
+      const ours = last && last.cmd === "openurl" && last.arg.startsWith(SCREEN) ? last : null;
+      const on = ours && ours.ok !== false && ours.arg.startsWith(SCREEN + `paris/${league}/`) ? ours.arg.split("/").pop() : "";
+      const isFull = online && s.adb && s.screen === "Awake";
+      box.textContent = !r ? t("⚠️ État du projecteur inconnu.", "⚠️ Projector state unknown.")
+        : !online ? t("⚠️ La régie ne répond pas : le projecteur ne changera pas.", "⚠️ The control program is offline: the projector won't change.")
+        : ours && !ours.done_at ? t("⏳ Envoyé au projecteur…", "⏳ Sent to the projector…")
+        : ours && ours.ok === false ? "⚠️ " + ours.result
+        : !isFull ? t("💤 Projecteur éteint ou en veille.", "💤 Projector off or asleep.")
+        : on ? t("🟢 Affiché au projecteur.", "🟢 Showing on the projector.") : t("🟢 Projecteur prêt.", "🟢 Projector ready.");
+      root.querySelectorAll(".bt-rm-tv [data-proj]").forEach((b) => { const x = !!b.dataset.proj && b.dataset.proj === on && isFull; b.classList.toggle("is-on", x); b.setAttribute("aria-pressed", String(x)); });
+    }
     // télécommande ouverte : écran gardé allumé, nombre de votes à jour toutes les 8 s (sans redessiner la page)
     if (aRemote) {
+      projState();
       if (!wake && navigator.wakeLock) navigator.wakeLock.request("screen").then((w) => { wake = w; w.addEventListener("release", () => { wake = null; }); if (!aRemote) w.release(); }).catch(() => {});
       remoteTimer = setInterval(async () => {
         const box = root.querySelector(".bt-remote .bt-arow.is-open"), b = box && list.find((x) => x.id === box.dataset.bid);
         if (!document.body.contains(root) || !root.querySelector(".bt-remote")) return clearInterval(remoteTimer);
+        if (!document.hidden) projState();
         if (!b || document.hidden || box.querySelector("details[open]")) return;
         const n = await Store.betsAdminCounts().catch(() => null);
         if (n && document.contains(box)) box.outerHTML = adminRow(c, L, b, n[b.id], "open");
@@ -1091,8 +1113,8 @@
       const cp = t.closest("#btCopy");
       if (cp) { try { await navigator.clipboard.writeText(cp.dataset.link); c.toast(L.aCopied); } catch (e) { prompt(L.aCodeLink, cp.dataset.link); } return; }
       try {
-        const show = t.closest("[data-tvshow]");
-        if (show) { await showTv(show.dataset.tvshow); c.toast(isFr(c) ? "Écran TV mis à jour ✓" : "TV screen updated ✓"); return again(); }
+        const show = t.closest("[data-proj]");
+        if (show) { await showProj(show.dataset.proj); c.toast(isFr(c) ? "Envoyé au projecteur ✓" : "Sent to the projector ✓"); projState(); return setTimeout(projState, 5e3); }
         const tro = t.closest("[data-trophies]");
         if (tro) {
           const on = tro.dataset.trophies === "1";
