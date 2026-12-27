@@ -110,6 +110,7 @@ class Regie:
         except (OSError, ValueError):
             pass
         self.idle_since = None
+        self.bets_until = 0.0
         self.lobby_auto = False
         self.last_track = None
         self.last_usage_push = 0.0
@@ -341,6 +342,10 @@ class Regie:
     def open_url(self, url, pkg):
         if "'" in url:
             raise RuntimeError("Adresse invalide (apostrophe) : %s" % url)
+        # paris affichés sur le projecteur : page sans vidéo, donc pas de veille automatique pendant 4 h
+        self.bets_until = time.time() + 4 * 3600 if "cinema.html#paris/" in url else 0.0
+        if self.bets_until:
+            self.sleep_at = None   # ouverts depuis l'écran de fin : la veille prévue est annulée
         # -f 0x10008000 = nouvelle tâche + on vide l'ancienne : l'appli ouvre bien CE lien même si elle était déjà ouverte
         c = "am start -a android.intent.action.VIEW -f 0x10008000 -d '%s'" % url
         if pkg:
@@ -830,6 +835,9 @@ class Regie:
                 self.lobby_auto = False
             return
         if self.live or self.pending_film or self.sleep_at or self.soon_session(sessions, t):
+            self.idle_since = None
+            return
+        if app == self.browser and time.time() < self.bets_until:
             self.idle_since = None
             return
         if self.soiree_active():   # blind test, quiz ou karaoké affiché par la passerelle (service leone-soiree)
