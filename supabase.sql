@@ -4053,19 +4053,42 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.bets_scores(text) from public, anon, authenticated;
 
+-- 🤝 coup de pouce aux nouveaux : la moitié des points gagnés en moyenne sur chaque question fermée avant leur premier pronostic.
+-- Classement général de la ligue seulement (ni par épisode, ni dans le classement de l'année). Coupé ligue par ligue : settings bets → welcomeOff.
+create or replace function public.bets_welcome(p_league text)
+returns table (device_hash text, points bigint)
+language sql stable security definer set search_path = public as $$
+  with arr as (
+    select pk.device_hash, min(pk.created_at) as t0 from bet_picks pk join bets b on b.id = pk.bet_id
+     where b.league = p_league and not b.cancelled group by pk.device_hash),
+  av as (select s.bet_id, avg(s.base + s.rare + s.streak + s.early) as pts from public.bets_scores(p_league) s group by s.bet_id)
+  select arr.device_hash, round(sum(av.pts) / 2)::bigint
+    from arr join bets b on b.league = p_league and not b.cancelled and b.answers is not null and coalesce(b.closes_at, b.revealed_at) < arr.t0
+    join av on av.bet_id = b.id
+   where not coalesce((select data->'welcomeOff' ? p_league from settings where key = 'bets'), false)
+   group by arr.device_hash having round(sum(av.pts) / 2) > 0;
+$$;
+revoke all on function public.bets_welcome(text) from public, anon, authenticated;
+
 -- classement d'une ligue (toute la saison, ou un seul épisode)
 drop function if exists public.bets_board(text);
+drop function if exists public.bets_board(text, text);
 create or replace function public.bets_board(p_league text, p_round text default null)
-returns table (device_hash text, pseudo text, points bigint, good bigint, played bigint, bonus bigint, rank bigint)
+returns table (device_hash text, pseudo text, points bigint, good bigint, played bigint, bonus bigint, welcome bigint, rank bigint)
 language sql stable security definer set search_path = public as $$
   with sc as (
     select s.device_hash, sum(s.base + s.rare + s.streak + s.early) as points, count(*) filter (where s.ok) as good, count(*) as played, sum(s.rare + s.streak + s.early) as bonus
       from public.bets_scores(p_league) s where p_round is null or s.round = p_round
-     group by s.device_hash)
-  select sc.device_hash, pl.pseudo, sc.points, sc.good, sc.played, sc.bonus,
-         rank() over (order by sc.points desc, sc.good desc) as rank
-    from sc join bet_players pl on pl.device_hash = sc.device_hash
-   order by sc.points desc, sc.good desc, pl.pseudo;
+     group by s.device_hash),
+  w as (select x.device_hash, x.points from public.bets_welcome(p_league) x where p_round is null),
+  t as (
+    select coalesce(sc.device_hash, w.device_hash) as device_hash, coalesce(sc.points, 0) + coalesce(w.points, 0) as points, coalesce(sc.good, 0) as good,
+           coalesce(sc.played, 0) as played, coalesce(sc.bonus, 0) as bonus, coalesce(w.points, 0) as welcome
+      from sc full join w on w.device_hash = sc.device_hash)
+  select t.device_hash, pl.pseudo, t.points::bigint, t.good, t.played, t.bonus::bigint, t.welcome,
+         rank() over (order by t.points desc, t.good desc) as rank
+    from t join bet_players pl on pl.device_hash = t.device_hash
+   order by t.points desc, t.good desc, pl.pseudo;
 $$;
 revoke all on function public.bets_board(text, text) from public, anon, authenticated;
 
@@ -4082,7 +4105,7 @@ begin
   if coalesce(cfg, '') <> '' and not exists (select 1 from bet_players where device_hash = dev and bets_ok) then
     return jsonb_build_object('private', true, 'me', null, 'bets', '[]'::jsonb, 'board', '[]'::jsonb, 'rounds', '{}'::jsonb, 'now', now());
   end if;
-  select jsonb_build_object('pseudo', pl.pseudo, 'points', coalesce(bd.points, 0), 'good', coalesce(bd.good, 0), 'played', coalesce(bd.played, 0), 'bonus', coalesce(bd.bonus, 0), 'rank', bd.rank)
+  select jsonb_build_object('pseudo', pl.pseudo, 'points', coalesce(bd.points, 0), 'good', coalesce(bd.good, 0), 'played', coalesce(bd.played, 0), 'bonus', coalesce(bd.bonus, 0), 'welcome', coalesce(bd.welcome, 0), 'rank', bd.rank)
     into me from bet_players pl left join public.bets_board(p_league) bd on bd.device_hash = pl.device_hash where pl.device_hash = dev;
   select coalesce(jsonb_object_agg(s.bet_id, jsonb_build_object('base', s.base, 'rare', s.rare, 'streak', s.streak, 'early', s.early)), '{}'::jsonb)
     into my from public.bets_scores(p_league) s where s.device_hash = dev;
@@ -4101,7 +4124,7 @@ begin
          (select coalesce(jsonb_object_agg(choice, n), '{}'::jsonb) from (select choice, count(*) n from bet_picks where bet_id = b.id group by choice) c) end
     ) order by coalesce(b.closes_at, 'infinity'::timestamptz) desc), '[]'::jsonb)
     into list from bets b where b.league = p_league and coalesce(b.closes_at, now()) > now() - interval '300 days';
-  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'points', points, 'good', good, 'played', played, 'bonus', bonus, 'rank', rank, 'me', device_hash = dev) order by rank, pseudo), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'points', points, 'good', good, 'played', played, 'bonus', bonus, 'welcome', welcome, 'rank', rank, 'me', device_hash = dev) order by rank, pseudo), '[]'::jsonb)
     into board from (select * from public.bets_board(p_league) limit 100) t;
   -- classement de chaque épisode (top 30)
   select coalesce(jsonb_object_agg(rd, lst), '{}'::jsonb) into rounds from (
@@ -4112,6 +4135,74 @@ begin
   return jsonb_build_object('private', false, 'me', me, 'bets', list, 'board', board, 'rounds', rounds, 'now', now());
 end;
 $$;
+
+-- ☕ entracte (écran TV et cinéma) : classement, points gagnés ce soir (10 dernières heures) et places gagnées
+create or replace function public.bets_tonight(p_league text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare out jsonb; n int;
+begin
+  if p_league !~ '^[a-z0-9]{2,12}$' then raise exception 'INVALID'; end if;
+  if exists (select 1 from bet_config where id and coalesce(code, '') <> '') then return jsonb_build_object('private', true, 'revealed', 0, 'board', '[]'::jsonb); end if;
+  select count(*) into n from bets where league = p_league and not cancelled and answers is not null and revealed_at > now() - interval '10 hours';
+  with g as (
+    select s.device_hash, sum(s.base + s.rare + s.streak + s.early) as gain from public.bets_scores(p_league) s join bets b on b.id = s.bet_id
+     where b.revealed_at > now() - interval '10 hours' group by s.device_hash),
+  r as (
+    select bd.pseudo, bd.points, bd.rank, coalesce(g.gain, 0) as gain, rank() over (order by bd.points - coalesce(g.gain, 0) desc) as before,
+           rank() over (order by bd.points desc) as after
+      from public.bets_board(p_league) bd left join g on g.device_hash = bd.device_hash)
+  select coalesce(jsonb_agg(jsonb_build_object('pseudo', pseudo, 'points', points, 'rank', rank, 'gain', gain, 'up', before - after) order by rank, pseudo), '[]'::jsonb)
+    into out from (select * from r order by rank, pseudo limit 100) x;
+  return jsonb_build_object('private', false, 'revealed', n, 'board', out);
+end $$;
+revoke all on function public.bets_tonight(text) from public;
+grant execute on function public.bets_tonight(text) to anon, authenticated;
+
+-- 🏅 trophées de fin de saison : visibles de tous quand l'organisateur les dévoile (settings bets → trophies), avant : lui seul
+create or replace function public.bets_trophies(p_league text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare shown boolean; res jsonb;
+begin
+  if p_league !~ '^[a-z0-9]{2,12}$' then raise exception 'INVALID'; end if;
+  shown := coalesce((select data->'trophies' ? p_league from settings where key = 'bets'), false);
+  if public.is_game_master() is not true and (not shown or exists (select 1 from bet_config where id and coalesce(code, '') <> '')) then
+    return jsonb_build_object('shown', false, 'list', '[]'::jsonb);
+  end if;
+  with s as (
+    select x.*, pl.pseudo, b.title, b.options, b.closes_at, x.base + x.rare + x.streak + x.early as pts,
+           (select pk.choice from bet_picks pk where pk.bet_id = x.bet_id and pk.device_hash = x.device_hash) as choice,
+           count(*) over (partition by x.bet_id) as total, count(*) filter (where x.ok) over (partition by x.bet_id) as nright
+      from public.bets_scores(p_league) x join bets b on b.id = x.bet_id join bet_players pl on pl.device_hash = x.device_hash),
+  p as (select pseudo, count(*) as played, count(*) filter (where ok) as good, sum(early) as early from s group by pseudo),
+  -- meilleur flair : le plus haut taux de réussite, avec au moins la moitié des questions du plus assidu
+  flair as (select pseudo, played, good from p where good > 0 and played >= greatest(3, (select max(played) from p) / 2.0) order by good::numeric / played desc, good desc, pseudo limit 1),
+  -- plus gros pari : bonne réponse trouvée par le moins de monde
+  big as (select * from s where ok and total >= 3 order by nright::numeric / total, pts desc, closes_at, pseudo limit 1),
+  -- pire intuition : raté là où presque tout le monde avait trouvé
+  worst as (select * from s where not ok and total >= 3 and nright > 0 order by nright::numeric / total desc, total desc, closes_at, pseudo limit 1),
+  early as (select pseudo, early from p where early > 0 order by early desc, pseudo limit 1),
+  r as (select s.*, row_number() over (partition by device_hash order by closes_at nulls last, bet_id) - row_number() over (partition by device_hash, ok order by closes_at nulls last, bet_id) as grp from s),
+  run as (select pseudo, count(*) as n from r where ok group by pseudo, grp having count(*) >= 2 order by count(*) desc, pseudo limit 1),
+  l as (
+    select 1 as o, jsonb_build_object('k', 'flair', 'pseudo', pseudo, 'good', good, 'played', played) as j from flair
+    union all select 2, jsonb_build_object('k', 'big', 'pseudo', pseudo, 'title', title, 'choice', options->>choice, 'right', nright, 'total', total) from big
+    union all select 3, jsonb_build_object('k', 'worst', 'pseudo', pseudo, 'title', title, 'choice', options->>choice, 'right', nright, 'total', total) from worst
+    union all select 4, jsonb_build_object('k', 'early', 'pseudo', pseudo, 'n', early) from early
+    union all select 5, jsonb_build_object('k', 'streak', 'pseudo', pseudo, 'n', n) from run)
+  select coalesce(jsonb_agg(j order by o), '[]'::jsonb) into res from l;
+  return jsonb_build_object('shown', shown, 'list', res);
+end $$;
+revoke all on function public.bets_trophies(text) from public;
+grant execute on function public.bets_trophies(text) to anon, authenticated;
+
+-- ligue de pronos qui correspond à une séance de cinéma (« Loups garous » → lg, sinon le nom d'une ligue ajoutée dans Organiser)
+create or replace function public.bets_league_for(p_title text)
+returns text language sql stable security definer set search_path = public as $$
+  select case when p_title ~* 'loups?[ -]*garous?' then 'lg' else (
+    select x->>'id' from settings, jsonb_array_elements(case when jsonb_typeof(data->'leagues') = 'array' then data->'leagues' else '[]'::jsonb end) x
+     where key = 'bets' and length(x->>'name') >= 3 and strpos(lower(p_title), lower(x->>'name')) > 0 limit 1) end;
+$$;
+revoke all on function public.bets_league_for(text) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -5087,6 +5178,8 @@ create table if not exists public.push_outbox (
   created_at timestamptz not null default now(),
   sent_at    timestamptz
 );
+-- envoi réservé à certains appareils (rappel des paris) ; null = tous les abonnés
+alter table public.push_outbox add column if not exists devices text[];
 -- configuration privée (adresse du projet, pour l'envoi minute par minute)
 create table if not exists public.push_auto_cfg (
   id     boolean primary key default true check (id),
@@ -5144,7 +5237,7 @@ language sql immutable as $$ select to_char(p at time zone 'Europe/Paris', 'DD/M
 -- Repère ce qui vient d'être publié, ce qui commence et ce qui se termine
 create or replace function public.push_collect() returns int
 language plpgsql security definer set search_path = public as $$
-declare v_since timestamptz; v_n int := 0; k text[]; t text[]; u text;
+declare v_since timestamptz; v_n int := 0; k text[]; t text[]; u text; r record; v_add int;
 begin
   select greatest(since, now() - interval '3 hours') into v_since from push_auto_cfg;
   if v_since is null then v_since := now() - interval '3 hours'; end if;
@@ -5233,7 +5326,7 @@ begin
 
   -- 🎯 paris : ouverture, dernière heure, résultat
   select array_agg('bet_open:' || id), array_agg(title) into k, t from bets
-   where not cancelled and opens_at > v_since and opens_at <= now() and closes_at > now();
+   where not cancelled and answers is null and opens_at > v_since and opens_at <= now() and (closes_at is null or closes_at > now()); -- sans heure de fermeture : bloqué à la main
   v_n := v_n + push_queue('bets_open', 'games', k, t, '🎯 Nouveau pari ouvert', '{t}', '🎯 New bet open', '{t}',
     '🎯 {n} nouveaux paris ouverts', '🎯 {n} new bets open', '#/paris', '#/paris');
   select array_agg('bet_last:' || id), array_agg(title) into k, t from bets
@@ -5244,6 +5337,29 @@ begin
   select array_agg('bet_res:' || id), array_agg(title) into k, t from bets where not cancelled and revealed_at > v_since and revealed_at <= now();
   v_n := v_n + push_queue('bets_result', 'games', k, t, '🏆 Résultat du pari', '{t} : regarde le classement !', '🏆 Bet result', '{t}: check the leaderboard!',
     '🏆 {n} résultats de paris', '🏆 {n} bet results', '#/paris', '#/paris');
+
+  -- 🐺 une heure avant une séance liée à une ligue : rappel aux joueurs qui ont encore des paris ouverts à faire (et à eux seuls)
+  if public.push_kind_on('bets_remind') then
+    for r in select s.id, s.title, s.starts_at, public.bets_league_for(s.title) as lg from cinema_sessions s
+              where s.status = 'scheduled' and s.starts_at between now() and now() + interval '1 hour' and s.starts_at - interval '1 hour' > v_since - interval '1 hour' loop
+      if r.lg is null then continue; end if;
+      insert into push_seen (key) values ('bet_remind:' || r.id) on conflict do nothing;
+      if not found then continue; end if;
+      insert into push_outbox (category, title, body, title_en, body_en, url, ttl, devices)
+      select 'games', '⏰ ' || r.title || ' à ' || h.t, 'Il te reste ' || q.n || case when q.n > 1 then ' paris ouverts' else ' pari ouvert' end || ' : fais tes pronos avant la soirée !',
+             '⏰ ' || r.title || ' at ' || h.t, q.n || case when q.n > 1 then ' open bets' else ' open bet' end || ' left: make your predictions before the show!',
+             '#/paris/' || r.lg, 3600, array_agg(d.dev)
+        from (select to_char(r.starts_at at time zone 'Europe/Paris', 'HH24"h"MI') as t) h,
+             (select pl.device_hash as player, count(*) as n from bet_players pl join bets b on b.league = r.lg and not b.cancelled and b.answers is null
+                and b.opens_at <= now() and (b.closes_at is null or b.closes_at > now())
+                and not exists (select 1 from bet_picks pk where pk.bet_id = b.id and pk.device_hash = pl.device_hash)
+               where pl.bets_ok group by pl.device_hash) q,
+             lateral (select q.player as dev union select bd.device_hash from bet_devices bd where bd.player = q.player) d
+       where exists (select 1 from push_subscriptions ps where ps.device_hash = d.dev)
+       group by h.t, q.n;
+      get diagnostics v_add = row_count; v_n := v_n + v_add;
+    end loop;
+  end if;
 
   -- 🧠 quiz qui commence · 🏆 tournoi : inscriptions ouvertes / tableau lancé
   select array_agg('quiz:' || id || ':' || to_char(started_at, 'YYYYMMDDHH24MI')), array_agg(title) into k, t from quizzes where status = 'live' and started_at > v_since;
@@ -5271,6 +5387,7 @@ begin
   -- ménage
   delete from push_seen where created_at < now() - interval '120 days';
   delete from push_outbox where sent_at < now() - interval '30 days';
+  delete from push_outbox where devices is not null and sent_at is null and created_at < now() - interval '1 hour'; -- rappel périmé
   return v_n;
 end $$;
 revoke execute on function public.push_collect() from public, anon, authenticated;
@@ -5282,12 +5399,20 @@ begin
   perform public.push_collect();
   return query
     update push_outbox set sent_at = now()
-     where id in (select id from push_outbox where sent_at is null order by id limit 20 for update skip locked)
+     where id in (select id from push_outbox where sent_at is null and devices is null order by id limit 20 for update skip locked)
     returning *;
 end $$;
 revoke execute on function public.push_outbox_take() from public, anon, authenticated;
+-- messages réservés à certains appareils : prise séparée, pour qu'une ancienne version de « notify » ne les envoie jamais à tout le monde
+create or replace function public.push_outbox_take_targeted()
+returns setof public.push_outbox language sql security definer set search_path = public as $$
+  update push_outbox set sent_at = now()
+   where id in (select id from push_outbox where sent_at is null and devices is not null order by id limit 20 for update skip locked)
+  returning *;
+$$;
+revoke execute on function public.push_outbox_take_targeted() from public, anon, authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then
-  grant execute on function public.push_outbox_take() to service_role;
+  grant execute on function public.push_outbox_take(), public.push_outbox_take_targeted() to service_role;
   grant select, delete on public.push_subscriptions to service_role;
 end if; end $$;
 

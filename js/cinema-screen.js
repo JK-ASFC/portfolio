@@ -240,10 +240,11 @@
     try { s = await Store.cinemaGet(id); } catch (e) { s = null; }
     if (!s) { stage.innerHTML = `<div class="cs-lobby cs-empty">${logo(true)}<h1>Séance introuvable</h1><p>Screening not found</p></div>`; return; }
     if (!test) reactions(s.id);
-    const [set, all, events] = await Promise.all([
+    const [set, all, events, bset] = await Promise.all([
       Store.cinemaSettings().catch(() => ({})),
       Store.cinemaList().catch(() => []),
-      (Store.listEvents ? Store.listEvents() : Promise.resolve([])).catch(() => [])
+      (Store.listEvents ? Store.listEvents() : Promise.resolve([])).catch(() => []),
+      Store.betsSettings().catch(() => ({}))
     ]);
     const plan = C.planOf(s), inter = partIndex != null && partIndex > 0 && plan[partIndex];
     const part = inter ? plan[partIndex] : plan[0], multi = plan.length > 1 && s.kind !== "film";
@@ -255,12 +256,24 @@
     // programme : celui de la séance, sinon le programme par défaut ; les lignes automatiques sont développées ici
     const program = Array.isArray(s.preshow) ? C.cleanProgram(s.preshow) : C.programOf(set);
     const queue = [];
+    // 🎯 pronos : la séance a sa ligue (ex. « Loups garous ») → QR code et personnages ; à l'entracte, le classement d'abord
+    const BS = window.LEONE_BETSCREEN, lg = BS.leagueOf(s.title, bset);
+    if (lg && !program.some((x) => x.k === "bets")) program.unshift({ k: "bets" });
+    const tonight = lg && inter ? await Store.betsTonight(lg.id).catch(() => null) : null;
     program.forEach((x) => {
       if (x.k === "yt") queue.push({ yt: x.yt, title: x.title, kicker: "Bande-annonce · Trailer" });
       else if (x.k === "text") queue.push({ ad: { emoji: x.emoji || "📣", title: x.title, text: x.text } });
       else if (x.k === "media") queue.push({ media: x });
       else if (x.k === "coming") others.filter((o) => o.trailer).forEach((o) => queue.push({ yt: o.trailer, title: o.title, kicker: `Prochainement · Coming soon — ${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)}` }));
       else if (x.k === "event" && nextEvent) queue.push({ ad: { emoji: nextEvent.emoji || "🎉", title: `À ne pas manquer : ${nextEvent.title}`, text: `${new Date(nextEvent.start).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} · ${hhmm(nextEvent.start)} — réponds sur le site LEONE`, en: "Don't miss our next residence event!", qr: SITE + "#/event/" + encodeURIComponent(nextEvent.id) } });
+      else if (x.k === "bets" && lg) {
+        const wall = lg.id === "lg" ? BS.wall(bset) : "", pause = inter ? BS.pause(tonight, lg.name) : "";
+        if (pause) queue.push({ bets: pause });
+        const qrAd = { ad: { emoji: "🎯", title: "Fais tes pronos !", text: `${lg.name}\nScanne le code, choisis un pseudo et joue avec nous.`, en: "Scan, pick a nickname and make your predictions", qr: SITE + "#/paris/" + lg.id, big: true } };
+        if (!inter) queue.push(qrAd);
+        if (wall) queue.push({ bets: wall });
+        if (inter) queue.push(qrAd);
+      }
       else if (x.k === "quiz") { const qs = quizFor(s); qs.forEach((q, i) => queue.push({ quiz: q, n: i + 1, total: qs.length })); }
       else if (x.k === "sessions" && others.length) queue.push({ ad: { emoji: "🎬", title: "Prochaines séances", text: others.slice(0, 3).map((o) => `${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)} · ${o.title}`).join("\n"), en: "Upcoming screenings", qr: SITE + "#/cinema" } });
     });
@@ -290,7 +303,7 @@
     function adSlide(a) {
       return `<div class="cs-pre cs-ad">${logo(false)}${corner()}
         <div class="cs-ad-in"><span class="cs-ad-emoji">${esc(a.emoji)}</span><h1>${esc(a.title)}</h1>${a.text ? `<p>${esc(a.text).replace(/\n/g, "<br>")}</p>` : ""}${a.en ? `<p class="cs-en">${esc(a.en)}</p>` : ""}
-        ${a.qr ? `<div class="cs-qr is-small">${qr(a.qr)}</div>` : ""}</div></div>`;
+        ${a.qr ? `<div class="cs-qr ${a.big ? "" : "is-small"}">${qr(a.qr)}</div>` : ""}</div></div>`;
     }
     function next() {
       const left = start - Date.now();
@@ -338,6 +351,7 @@
         return;
       }
       lastKind = "ad";
+      if (item.bets) { show(`<div class="cs-pre cs-bets">${corner()}${item.bets}</div>`, Math.min(15e3, avail)); return BS.bind(stage); }
       if (item.media) return mediaSlide(item.media, avail);
       return show(adSlide(item.ad), Math.min(10e3, avail));
     }

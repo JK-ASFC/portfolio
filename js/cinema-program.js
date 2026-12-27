@@ -10,6 +10,7 @@
       event: "Prochain événement LEONE", eventD: "Automatique : titre, date et QR code du prochain événement.",
       sessions: "Prochaines séances", sessionsD: "Automatique : les 3 prochaines séances avec QR code.",
       quiz: "Quiz ciné", quizD: "Automatique : 3 questions (dont une sur le film du soir), la réponse s'affiche après quelques secondes.",
+      bets: "Pronos de la soirée", betsD: "Automatique : QR code des paris et mur des personnages, seulement si la séance a sa ligue (ex. Loups garous). Sans cette ligne, il passe en premier.",
       addYt: "🎞️ Bande-annonce", addText: "📝 Annonce", addMedia: "🖼️ Photo / vidéo", addAuto: "✨ Automatique…",
       ytUrl: "Lien YouTube", ytTitle: "Titre affiché (facultatif)", emoji: "Emoji", title: "Titre", textPh: "Texte (facultatif)", mTitle: "Titre (facultatif)",
       up: "Monter", down: "Descendre", del: "Retirer", empty: "Aucune ligne : ajoute une bande-annonce, une annonce ou une photo.",
@@ -25,6 +26,7 @@
       event: "Next LEONE event", eventD: "Automatic: title, date and QR code of the next event.",
       sessions: "Upcoming screenings", sessionsD: "Automatic: the next 3 screenings with a QR code.",
       quiz: "Cinema quiz", quizD: "Automatic: 3 questions (one about tonight's film), the answer shows after a few seconds.",
+      bets: "Tonight's predictions", betsD: "Automatic: betting QR code and character wall, only if the screening has its own league (e.g. Werewolves). Without this row, it plays first.",
       addYt: "🎞️ Trailer", addText: "📝 Announcement", addMedia: "🖼️ Photo / video", addAuto: "✨ Automatic…",
       ytUrl: "YouTube link", ytTitle: "Displayed title (optional)", emoji: "Emoji", title: "Title", textPh: "Text (optional)", mTitle: "Title (optional)",
       up: "Move up", down: "Move down", del: "Remove", empty: "No rows yet: add a trailer, an announcement or a photo.",
@@ -36,8 +38,8 @@
     }
   };
   const L = (c) => { const l = String(c.lang ? c.lang() : "fr"); return l === "fr" || l.startsWith("gcf") ? TX.fr : TX.en; };
-  const ICON = { yt: "🎞️", text: "📝", media: "🖼️", coming: "🎬", event: "🎉", sessions: "📅", quiz: "🧠" };
-  const AUTO = ["coming", "event", "sessions", "quiz"];
+  const ICON = { yt: "🎞️", text: "📝", media: "🖼️", coming: "🎬", event: "🎉", sessions: "📅", quiz: "🧠", bets: "🎯" };
+  const AUTO = ["coming", "event", "sessions", "quiz", "bets"];
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   const dur = (sec) => { sec = Math.round(sec); const m = Math.floor(sec / 60), s = sec % 60; return m ? `${m} min${s ? " " + String(s).padStart(2, "0") : ""}` : `${s} s`; };
 

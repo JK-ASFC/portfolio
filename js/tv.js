@@ -186,20 +186,27 @@
   }
 
   /* ---------------- 📺 Mode soirée : classement des pronos ou podium en grand ---------------- */
-  let liveAt = 0, liveCfg = null;
+  let liveAt = 0, liveCfg = null, lastLive = "";
   async function liveTick() {
     const el = $("#tvLive"); if (!el || !Store.remote) return;
     if (!$("#tvQuiz").hidden) { el.hidden = true; return; } // le quiz passe avant
-    if (Date.now() - liveAt > 30e3) { liveAt = Date.now(); try { liveCfg = await Store.tvLive(); } catch (e) { /* on garde l'ancien */ } }
+    if (Date.now() - liveAt > (el.hidden ? 30e3 : 8e3)) { liveAt = Date.now(); try { liveCfg = await Store.tvLive(); } catch (e) { /* on garde l'ancien */ } }
     const cfg = liveCfg || {};
-    if (!cfg.mode || !cfg.until || new Date(cfg.until) < new Date()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; } return; }
+    if (!cfg.mode || !cfg.until || new Date(cfg.until) < new Date()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; lastLive = ""; } return; }
     if (typeof setDim === "function") setDim(false);
     let html = "";
+    const lg = cfg.league || "lg", BS = window.LEONE_BETSCREEN, game = ["bets", "cast", "break", "trophies"].includes(cfg.mode);
     try {
-      if (cfg.mode === "bets") {
-        const d = await Store.betsPublic(cfg.league || "lg");
+      const set = game ? await Store.betsSettings() : {}, extra = (set.leagues || []).find((x) => x.id === lg);
+      const name = lg === "lg" ? "🐺 Loup Garou" : lg === "leone" ? "🎯 LEONE" : extra ? `${extra.emoji || "🎯"} ${extra.name}` : "🎯 " + lg;
+      // mur des personnages, entracte, trophées ; s'il n'y a encore rien à montrer : le classement
+      if (cfg.mode === "cast") html = BS.wall(set);
+      else if (cfg.mode === "break") html = BS.pause(await Store.betsTonight(lg), name);
+      else if (cfg.mode === "trophies") html = BS.trophies(await Store.betsTrophies(lg), name);
+      if (html) html = `<div class="tvq-main">${html}</div>`;
+      else if (game) {
+        const d = await Store.betsPublic(lg);
         const b = (d && d.board) || [];
-        const name = cfg.league === "lg" ? "🐺 Loup Garou" : cfg.league === "leone" ? "🎯 LEONE" : "🎯 " + (cfg.league || "");
         html = `<div class="tvq-main"><p class="tvq-kicker">🔴 EN DIRECT · Classement des pronos <span class="en">· Live prediction ranking</span></p><h1>${esc(name)}</h1>
           ${b.length ? `<ol class="tvl-board">${b.slice(0, 10).map((p) => `<li class="r${p.rank}"><span>${p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : p.rank === 3 ? "🥉" : p.rank}</span><strong>${esc(clip(p.pseudo, 22))}</strong><small>${p.good || 0} ✓</small><em>${p.points} pts</em></li>`).join("")}</ol>`
             : `<p class="tvq-big">${d && d.private ? "🔒 Partie privée" : "Pas encore de points… à vos pronos !"}</p>`}</div>`;
@@ -212,8 +219,10 @@
           <div class="tvl-steps">${order.map((p) => `<div class="tvl-step s${p.rank}"><b>${esc(p.avatar || "⭐")}</b><strong>${esc(clip(p.pseudo, 16))}</strong><span>${p.total} pts</span><i>${p.rank === 1 ? "🥇" : p.rank === 2 ? "🥈" : "🥉"}</i></div>`).join("") || `<p class="tvq-big">Bientôt…</p>`}</div></div>`;
       }
     } catch (e) { return; }
-    const qr = qrSvg(SITE + (cfg.mode === "bets" ? "#/paris/" + (cfg.league || "lg") : "#/jeux"), "Jeux");
-    el.innerHTML = html + `<aside class="tvq-side"><div class="tvq-qr">${qr}<p>Scanne pour jouer<br><small>Scan to play</small></p></div></aside>`;
+    const qr = qrSvg(SITE + (game ? "#/paris/" + lg : "#/jeux"), "Jeux");
+    html += `<aside class="tvq-side"><div class="tvq-qr">${qr}<p>Scanne pour jouer<br><small>Scan to play</small></p></div></aside>`;
+    if (html === lastLive) { el.hidden = false; return; } // rien de neuf : pas de clignotement des photos
+    lastLive = html; el.innerHTML = html; BS.bind(el);
     el.hidden = false;
   }
 

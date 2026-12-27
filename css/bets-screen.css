@@ -1,0 +1,47 @@
+/* Pronos sur grand écran (TV et cinéma), scène 1920×1080 : mur des personnages, entracte, trophées */
+.bs { display: flex; flex-direction: column; gap: 18px; min-width: 0; min-height: 0; height: 100%; color: #fff; text-align: left; }
+.bs-kicker { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: .06em; color: #ffd166; }
+.bs-title { margin: 0; font-size: 54px; line-height: 1.1; }
+.bs-title span { font-size: 30px; font-weight: 600; opacity: .65; }
+.bs-wall { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 14px; }
+.bs-p { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 0; padding: 10px; border-radius: 22px; background: rgba(255, 255, 255, .1); text-align: center; }
+.bs-face { position: relative; flex: none; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; overflow: hidden; background: #ffd166; color: #14123a; border: 4px solid #ffd166; font-size: 48px; }
+.bs-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bs-who { display: grid; gap: 2px; min-width: 0; max-width: 100%; }
+.bs-who strong { font-size: 30px; line-height: 1.1; }
+.bs-who em { font-style: normal; font-weight: 700; font-size: 21px; line-height: 1.15; color: #ffd166; }
+.bs-who em.is-unk { color: #fff; opacity: .5; font-weight: 500; }
+.bs-who small { font-size: 19px; line-height: 1.15; opacity: .9; }
+.bs-p.is-out { background: rgba(255, 255, 255, .04); }
+.bs-p.is-out .bs-face { filter: grayscale(1); opacity: .55; }
+.bs-p.is-out strong { text-decoration: line-through; opacity: .7; }
+.bs.is-dense .bs-face { width: 74px; height: 74px; font-size: 34px; }
+.bs.is-dense .bs-who strong { font-size: 25px; } .bs.is-dense .bs-who em, .bs.is-dense .bs-who small { font-size: 17px; }
+.bs-break { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.bs-break.is-solo { grid-template-columns: minmax(0, 1fr); }
+.bs-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.bs-board li { display: grid; grid-template-columns: 54px minmax(0, 1fr) 70px 70px 130px; align-items: center; gap: 12px; padding: 9px 20px; border-radius: 18px; background: rgba(255, 255, 255, .09); font-size: 34px; }
+.bs-board li.r1 { background: rgba(255, 209, 102, .3); }
+.bs-board span { font-weight: 800; color: #ffd166; } .bs-board strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-board em { font-style: normal; font-weight: 800; text-align: right; }
+.bs-board i { font-style: normal; font-size: 25px; font-weight: 800; } .bs-board i.is-up { color: #7ae582; } .bs-board i.is-down { color: #ff9b85; }
+.bs-board small { font-size: 25px; opacity: .85; text-align: right; }
+.bs-tiles { display: grid; gap: 16px; }
+.bs-tile, .bs-tro li { display: flex; align-items: center; gap: 22px; padding: 20px 24px; border-radius: 24px; background: rgba(255, 255, 255, .1); min-width: 0; }
+.bs-tile > b, .bs-tro b { flex: none; font-size: 62px; }
+.bs-tile > div, .bs-tro div { min-width: 0; }
+.bs-tile p, .bs-tro p { margin: 0; font-size: 24px; font-weight: 700; color: #ffd166; } .bs-tile p span, .bs-tro p span { opacity: .7; font-weight: 500; }
+.bs-tile strong, .bs-tro strong { display: block; font-size: 38px; line-height: 1.15; overflow-wrap: anywhere; }
+.bs-tile em { font-style: normal; font-size: 28px; font-weight: 700; }
+.bs-tro { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-content: start; }
+.bs-tro small { display: block; margin-top: 4px; font-size: 23px; line-height: 1.25; opacity: .9; }
+/* TV : fond plein et hauteur bornée, le mur se partage la place */
+.tv-live { background: #0c0a28; grid-template-rows: minmax(0, 1fr); }
+.tv-live .tvq-main { min-height: 0; }
+.tv-live .bs-face { width: 92px; height: 92px; font-size: 42px; }
+.tv-live .bs-p { gap: 5px; padding: 6px; }
+.tv-live .is-dense .bs-face { width: 64px; height: 64px; }
+/* cinéma : toute la scène, sans la colonne du QR code de la TV */
+.cs-bets { padding: 50px 70px; background: radial-gradient(1200px 700px at 50% 20%, rgba(90, 60, 200, .4), transparent 70%), #0c0a28; }
+.cs-bets .cs-corner { top: 40px; right: 60px; }
+.cs-bets .bs { height: 980px; }
