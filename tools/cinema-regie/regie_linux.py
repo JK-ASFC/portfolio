@@ -345,6 +345,8 @@ class Regie:
             raise RuntimeError("Adresse invalide (apostrophe) : %s" % url)
         # -f 0x10008000 = nouvelle tâche + on vide l'ancienne : l'appli ouvre bien CE lien même si elle était déjà ouverte
         self.party_at = now() if "cinema.html#paris/" in url else None
+        if self.party_at:
+            self.sleep_at = None   # ouverts depuis l'écran de fin : la veille prévue est annulée
         c = "am start -a android.intent.action.VIEW -f 0x10008000 -d '%s'" % url
         if pkg:
             c += " -p " + pkg
