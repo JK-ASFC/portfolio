@@ -5326,7 +5326,7 @@ begin
 
   -- 🎯 paris : ouverture, dernière heure, résultat
   select array_agg('bet_open:' || id), array_agg(title) into k, t from bets
-   where not cancelled and opens_at > v_since and opens_at <= now() and closes_at > now();
+   where not cancelled and answers is null and opens_at > v_since and opens_at <= now() and (closes_at is null or closes_at > now()); -- sans heure de fermeture : bloqué à la main
   v_n := v_n + push_queue('bets_open', 'games', k, t, '🎯 Nouveau pari ouvert', '{t}', '🎯 New bet open', '{t}',
     '🎯 {n} nouveaux paris ouverts', '🎯 {n} new bets open', '#/paris', '#/paris');
   select array_agg('bet_last:' || id), array_agg(title) into k, t from bets
