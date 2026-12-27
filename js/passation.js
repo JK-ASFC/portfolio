@@ -1,6 +1,6 @@
 /* LEONE — 🧭 Organiser → Passation (#/admin/passation) : un tutoriel de deux minutes pour la personne qui reprend le site,
    et le dossier de passation (page à imprimer, sans mot de passe) avec, pour le propriétaire, le fichier de données.
-   Pas d'onglet en plus : on y arrive depuis le tableau de bord et depuis l'onglet Équipe. */
+   Rangé dans Organiser → Le site ; l'onglet Équipe y mène aussi. */
 (function () {
   "use strict";
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");

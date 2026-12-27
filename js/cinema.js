@@ -378,7 +378,7 @@
         </section>
       </div>`;
     C().bindPosters(root);
-    bindAdmin(c, T, tabs, upcoming);
+    bindAdmin(c, T, tabs, upcoming, list);
   }
 
 
@@ -451,7 +451,7 @@
     </form>`;
   }
 
-  function bindAdmin(c, T, tabs, upcoming) {
+  function bindAdmin(c, T, tabs, upcoming, list) {
     const again = () => renderAdmin(c, tabs);
     c.$("#cnAdd").onclick = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(20, 30, 0, 0); editing = { startsAt: d.toISOString(), platform: "disney", preshowMin: 15, durationMin: 120, age: "tp" }; again(); };
     const root = c.$("#adminRoot");

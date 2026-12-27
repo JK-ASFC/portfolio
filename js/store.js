@@ -1639,6 +1639,14 @@
       await sb(`settings?key=eq.${key}`, { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
     },
 
+    /** Le réglage existe dans la base (sinon l'enregistrement ne ferait rien : supabase.sql à relancer) */
+    async hasSetting(key) { if (!REMOTE) return true; const r = await sb(`settings?select=key&key=eq.${key}`, {}, true).catch(() => []); return r.length > 0; },
+    /** 🛰️ Liens du hub : lus avec le compte de l'organisateur (cachés au public) ; null si la base n'est pas à jour */
+    async hubLinks() {
+      if (!REMOTE) return local.read("leone.set.hub_links", []);
+      const r = await sb("settings?select=data&key=eq.hub_links", {}, true); return r[0] ? (Array.isArray(r[0].data) ? r[0].data : []) : null;
+    },
+
     /* ----- Petites annonces (et 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans) ----- */
     async listClassifieds() {
       if (!REMOTE) {

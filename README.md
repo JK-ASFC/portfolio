@@ -4,6 +4,14 @@ Site statique (HTML/CSS/JS, sans build), en 20 langues, hébergé sur GitHub Pag
 Les résidents consultent les événements, répondent et indiquent ce qu'ils ramènent.
 Les organisateurs gèrent les événements depuis **Organiser**.
 
+### 🗂️ Organiser (`#/admin`, `js/orga.js`)
+Tout se modifie depuis cet espace. L'accueil montre ce qui attend, les prochains événements, l'état du hub et une recherche (« Que veux-tu modifier ? »). Les pages sont rangées en cinq rubriques : **Événements & infos**, **Résidence**, **Cinéma & hub**, **Jeux**, **Le site**. Le rangement est la liste `SECTIONS` : une ligne par page.
+- **Pages du site avec des réglages** (inventaire, musique, écran TV, concours, étages, escape game, chasse au trésor) : elles s'ouvrent réglages dépliés, avec un lien « ← Organiser ».
+- **Listes** (`#/admin/liste/…`) : salles, contacts, bonnes adresses, lieux, liens étudiants, démarches, ludothèque et liens du hub se modifient fiche par fiche. Rien n'est changé sur le site avant « Enregistrer ».
+- **🛰️ Hub** (`#/admin/hub`) : liens utiles, état (régie, projecteur, imprimante, Internet, musique) et commandes. Les adresses sont dans le réglage `hub_links`, lisible par les organisateurs seulement : ne les écris pas dans le code, le dépôt est public. N'y mets ni code ni mot de passe.
+- **Relancer `supabase.sql`** pour activer les liens du hub et la modification des démarches.
+- Restent dans le code : lexique, règles des jeux, recettes d'origine, texte des premiers pas, liens WhatsApp et WASHiN (`js/config.js`).
+
 ```
 index.html        accueil (liste des événements), page événement, espace organisateur
 css/style.css     style rétro-futuriste
@@ -502,7 +510,7 @@ Le site s'installe comme une application : la page **Résidence → Appli & noti
 
 Mise en service, une seule fois :
 1. Relancer `supabase.sql` dans Supabase → SQL Editor.
-2. Aller dans **Organiser → Tableau de bord → Notifications** et cliquer **Générer les clés**. La clé publique est enregistrée automatiquement.
+2. Aller dans **Organiser → Événements & infos → Notifications** et cliquer **Générer les clés**. La clé publique est enregistrée automatiquement.
 3. Dans Supabase → Edge Functions → Secrets, ajouter :
    - `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (les valeurs affichées à l'étape 2) ;
    - `VAPID_SUBJECT` = `mailto:` suivi de votre adresse.

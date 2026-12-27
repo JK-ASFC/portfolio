@@ -672,7 +672,8 @@ window.LEONE_COMM = (function () {
       </section>`;
   }
 
-  async function renderDashboard(c, tabs) {
+  /** Accueil d'Organiser (mode vide), « Statistiques » (stats) ou « Notifications » (notifs). */
+  async function renderDashboard(c, tabs, mode) {
     const root = c.$("#adminRoot");
     root.innerHTML = `${tabs}<p class="card-meta">…</p>`;
     // RGPD : effacement automatique des données arrivées au bout de leur durée de conservation (1 fois par jour)
@@ -680,12 +681,12 @@ window.LEONE_COMM = (function () {
       const last = Number(localStorage.getItem("leone.purgedAt") || 0);
       if (Date.now() - last > 864e5) { await Store.adminPurge(); localStorage.setItem("leone.purgedAt", String(Date.now())); }
     } catch (e) { console.warn("purge", e); }
-    const [events, stats, props, pot, inv, polls, photos, reports, ads, pushKey, subs] = await Promise.all([
+    const [events, stats, props, pot, inv, polls, photos, recipePhotos, pushKey, subs, drawings, visits] = await Promise.all([
       safe(Store.listEvents(), []), safe(Store.stats(), {}), safe(Store.listProposals(), []), safe(Store.getPot(), { entries: [], settings: {} }),
       safe(Store.getInventory(), { groups: [], items: [] }), safe(Store.adminListPolls(), []), safe(Store.adminListPhotos(), []),
-      Promise.resolve([]), safe(Store.listClassifieds(), []), safe(Store.getPushKey(), ""), safe(Store.pushCount(), 0)
+      safe(Store.adminRecipePhotos(), []), safe(Store.getPushKey(), ""), safe(Store.pushCount(), 0), safe(Store.drawings(true), []),
+      mode === "stats" ? safe(Store.adminVisits(30), { days: [], sections: [] }) : { days: [], sections: [] }
     ]);
-    const visits = await safe(Store.adminVisits(30), { days: [], sections: [] });
     const now = new Date();
     const endOf = (e) => (e.end ? new Date(e.end) : new Date(new Date(e.start).getTime() + 3 * 3600e3));
     const upcoming = events.filter((e) => endOf(e) >= now).sort((a, b) => new Date(a.start) - new Date(b.start));
@@ -696,10 +697,13 @@ window.LEONE_COMM = (function () {
     const month = now.toISOString().slice(0, 7);
     const outMonth = pot.entries.filter((e) => e.kind === "out" && (e.date || "").startsWith(month)).reduce((n, e) => n + e.cents, 0);
     const noTicket = pot.entries.filter((e) => e.kind === "out" && !e.receiptUrl).length;
+    const pending = [...photos, ...recipePhotos].filter((p) => p.status === "pending").length, fresh = props.filter((p) => p.status === "new").length;
     const todo = [
-      ["📸", c.t("dash.todoPhotos"), photos.filter((p) => p.status === "pending").length, "#/admin/photos"],
-      ["💡", c.t("dash.todoIdeas"), props.filter((p) => p.status === "new").length, "#/admin/proposals"],
-      ["🧾", c.t("dash.todoTickets"), noTicket, "#/admin/pot"]
+      ["📸", c.t("dash.todoPhotos"), pending, "#/admin/photos"],
+      ["💡", c.t("dash.todoIdeas"), fresh, "#/admin/proposals"],
+      ["🧾", c.t("dash.todoTickets"), noTicket, "#/admin/pot"],
+      ["🎨", c.lang() === "fr" || String(c.lang()).startsWith("gcf") ? "Dessins à valider" : "Drawings to review", drawings.filter((d) => d.status !== "ok").length, "#/ecran"],
+      ["📦", c.t("dash.outItems"), inv.items.filter((i) => i.qty === 0).length, "#/inventory"]
     ];
     // participation : derniers et prochains événements (une seule série → une seule couleur, valeurs écrites)
     const recent = events.slice().sort((a, b) => new Date(b.start) - new Date(a.start)).slice(0, 8).reverse();
@@ -709,32 +713,21 @@ window.LEONE_COMM = (function () {
     const outItems = inv.items.filter((i) => i.qty === 0);
     const openPolls = polls.filter((p) => !pollClosed(p) && p.published);
 
-    root.innerHTML = `${tabs}
+    if (!mode) return LEONE_ORGA.renderHome(c, tabs, { todo, n: { photos: pending, proposals: fresh }, next: upcoming.length ? `<ul class="dash-events">${upcoming.slice(0, 4).map((e) => {
+            const s = stats[e.id] || { headcount: 0, brought: {} };
+            const need = (e.items || []).reduce((n, it) => n + it.needed, 0);
+            const got = (e.items || []).reduce((n, it) => n + Math.min(it.needed, s.brought[it.id] || 0), 0);
+            return `<li><a href="#/admin/responses/${encodeURIComponent(e.id)}"><strong>${c.esc(e.emoji || "")} ${c.esc(c.loc(e, "title"))}</strong></a>
+              <span class="card-meta">${c.esc(fmtDay(c, e.start))} · ${c.esc(c.tp("participants", s.headcount))}${e.capacity ? ` / ${e.capacity}` : ""}${need ? ` · ${c.esc(c.t("dash.covered", { n: Math.round((got / need) * 100) }))}` : ""}</span></li>`;
+          }).join("")}</ul>` : `<p class="card-meta">${c.esc(c.t("events.noneUpcoming"))}</p>` });
+    root.innerHTML = mode === "stats" ? `${tabs}
       <div class="kpi-row">
         <div class="kpi"><span class="kpi-v">${upcoming.length}</span><span class="kpi-l">${c.esc(c.t("dash.kUpcoming"))}</span></div>
         <div class="kpi"><span class="kpi-v">${replies}</span><span class="kpi-l">${c.esc(c.t("dash.kReplies"))}</span></div>
         <div class="kpi"><span class="kpi-v">${c.esc(money(inn - out))}</span><span class="kpi-l">${c.esc(c.t("pot.balance"))}</span></div>
         <div class="kpi"><span class="kpi-v">${subs}</span><span class="kpi-l">${c.esc(c.t("dash.kSubs"))}</span></div>
       </div>
-      <p>${LEONE_PASSATION.link(c)}</p>
       <div class="dash-grid">
-        <section class="panel">
-          <h2>✅ ${c.esc(c.t("dash.todo"))}</h2>
-          <ul class="todo-list">${todo.map(([em, label, n, href]) => `<li><a href="${href}" class="${n ? "has-todo" : ""}"><span>${em} ${c.esc(label)}</span><strong>${n}</strong></a></li>`).join("")}</ul>
-          <p class="card-meta">${c.esc(c.t("dash.adsActive", { n: ads.length }))} · <a href="#/admin/ads">${c.esc(c.t("adm.view"))}</a></p>
-        </section>
-
-        <section class="panel">
-          <h2>📅 ${c.esc(c.t("dash.next"))}</h2>
-          ${upcoming.length ? `<ul class="dash-events">${upcoming.slice(0, 4).map((e) => {
-            const s = stats[e.id] || { headcount: 0, brought: {} };
-            const need = (e.items || []).reduce((n, it) => n + it.needed, 0);
-            const got = (e.items || []).reduce((n, it) => n + Math.min(it.needed, s.brought[it.id] || 0), 0);
-            return `<li><a href="#/admin/responses/${encodeURIComponent(e.id)}"><strong>${c.esc(e.emoji || "")} ${c.esc(c.loc(e, "title"))}</strong></a>
-              <span class="card-meta">${c.esc(fmtDay(c, e.start))} · ${c.esc(c.tp("participants", s.headcount))}${e.capacity ? ` / ${e.capacity}` : ""}${need ? ` · ${c.esc(c.t("dash.covered", { n: Math.round((got / need) * 100) }))}` : ""}</span></li>`;
-          }).join("")}</ul>` : `<p class="card-meta">${c.esc(c.t("events.noneUpcoming"))}</p>`}
-        </section>
-
         <section class="panel dash-wide">
           <h2>📊 ${c.esc(c.t("dash.participation"))}</h2>
           ${recent.length ? `<div class="hbar-chart" role="img" aria-label="${c.esc(c.t("dash.participation"))}">${recent.map((e) => {
@@ -783,34 +776,11 @@ window.LEONE_COMM = (function () {
         </section>
 
         ${visitsHTML(c, visits)}
-
-        <section class="panel dash-wide" id="pushPanel">
-          <h2>🔔 ${c.esc(c.t("apush.title"))}</h2>
-          ${pushKey ? `
-            <p class="card-meta">${c.esc(c.tp("apush.subs", subs))}</p>
-            <form class="form" id="pushForm" novalidate>
-              <div class="row">
-                <div class="field"><label for="pu_t">${c.esc(c.t("ainf.title"))}</label><input type="text" id="pu_t" name="title" maxlength="80" required></div>
-                <div class="field"><label for="pu_t_en">${c.esc(c.t("ainf.titleEn"))}</label><input type="text" id="pu_t_en" name="title_en" maxlength="80"></div>
-              </div>
-              <div class="row">
-                <div class="field"><label for="pu_b">${c.esc(c.t("ainf.body"))}</label><input type="text" id="pu_b" name="body" maxlength="240"></div>
-                <div class="field"><label for="pu_b_en">${c.esc(c.t("ainf.bodyEn"))}</label><input type="text" id="pu_b_en" name="body_en" maxlength="240"></div>
-              </div>
-              <div class="field"><label for="pu_url">${c.esc(c.t("apush.link"))}</label>
-                <select id="pu_url" name="url"><option value="#/">${c.esc(c.t("home.title"))}</option><option value="#/infos">${c.esc(c.t("nav.infos"))}</option><option value="#/polls">${c.esc(c.t("nav.polls"))}</option><option value="#/ads">${c.esc(c.t("nav.ads"))}</option>
-                  ${upcoming.map((e) => `<option value="#/event/${c.esc(e.id)}">${c.esc(e.emoji || "")} ${c.esc(c.loc(e, "title"))}</option>`).join("")}</select></div>
-              <div class="btn-row"><button class="btn btn-primary" type="submit">📣 ${c.esc(c.t("apush.send"))}</button></div>
-            </form>
-            <details class="fieldset"><summary>${c.esc(c.t("apush.keysT"))}</summary><p class="card-meta">${c.esc(c.t("apush.keysAgain"))}</p><button class="btn btn-sm" id="vapidGen">${c.esc(c.t("apush.gen"))}</button><div id="vapidOut"></div></details>`
-          : `
-            <p>${c.esc(c.t("apush.setup"))}</p>
-            <ol class="setup-steps"><li>${c.esc(c.t("apush.s1"))}</li><li>${c.esc(c.t("apush.s2"))}</li><li>${c.esc(c.t("apush.s3"))}</li><li>${c.esc(c.t("apush.s4"))}</li></ol>
-            <button class="btn btn-primary" id="vapidGen">🔑 ${c.esc(c.t("apush.gen"))}</button>
-            <div id="vapidOut"></div>`}
-        </section>
+      </div>` : `${tabs}
+      <div>
       </div>`;
 
+    if (mode === "stats") return;
     if (pushKey && window.LEONE_PUSHAUTO) {
       const pp = c.$("#pushPanel");
       if (pp) { pp.insertAdjacentHTML("afterend", await LEONE_PUSHAUTO.adminHTML(c)); LEONE_PUSHAUTO.bindAdmin(c); }
