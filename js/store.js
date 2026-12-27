@@ -1661,6 +1661,13 @@
       const r = await sb("settings?select=data&key=eq.hub_links", {}, true); return r[0] ? (Array.isArray(r[0].data) ? r[0].data : []) : null;
     },
 
+    /** 🔒 Liens privés du propriétaire : jamais gardés dans le navigateur ; null si la base n'est pas à jour */
+    async myLinks() {
+      if (!REMOTE) return local.read("leone.my_links", []);
+      try { return await rpc("my_links_get", {}, true); } catch (e) { if (e.code === "DB_OUTDATED") return null; throw e; }
+    },
+    async saveMyLinks(rows) { if (!REMOTE) { local.write("leone.my_links", rows); return; } await rpc("my_links_set", { p_data: rows }, true); },
+
     /* ----- Réglages du site (Organiser → Réglages du site) : remplacent ceux de js/config.js ----- */
     siteOk,
     async loadSite() { const d = await this.getSetting("site", null); if (d) { applySite(d); local.write(LS_SITE, d); } },

@@ -5555,6 +5555,30 @@ revoke all on function public.admin_restore(jsonb) from public, anon;
 grant execute on function public.admin_backup() to authenticated;
 grant execute on function public.admin_restore(jsonb) to authenticated;
 
+-- 🔒 Mes liens privés (Organiser, propriétaire seulement) : une liste par compte, que personne d'autre ne peut lire.
+-- Aucun accès direct à la table ; absente du journal des actions et des deux sauvegardes.
+create table if not exists public.my_links (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '[]'::jsonb
+);
+alter table public.my_links enable row level security;
+revoke all on public.my_links from anon, authenticated;
+create or replace function public.my_links_get() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  return coalesce((select data from my_links where user_id = auth.uid()), '[]'::jsonb);
+end $$;
+create or replace function public.my_links_set(p_data jsonb) returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'array' or length(p_data::text) > 40000 then raise exception 'INVALID'; end if;
+  insert into my_links (user_id, data) values (auth.uid(), p_data) on conflict (user_id) do update set data = excluded.data;
+end $$;
+revoke all on function public.my_links_get() from public, anon;
+revoke all on function public.my_links_set(jsonb) from public, anon;
+grant execute on function public.my_links_get() to authenticated;
+grant execute on function public.my_links_set(jsonb) to authenticated;
+
 -- =============================================================
 -- CINÉMA C1 : Mes films, rappel à 18 h le jour de la séance
 -- =============================================================

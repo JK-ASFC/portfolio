@@ -9,6 +9,7 @@ Tout se modifie depuis cet espace. L'accueil montre ce qui attend, les prochains
 - **Pages du site avec des réglages** (inventaire, musique, écran TV, concours, étages, escape game, chasse au trésor) : elles s'ouvrent réglages dépliés, avec un lien « ← Organiser ».
 - **Listes** (`#/admin/liste/…`) : salles, contacts, bonnes adresses, lieux, liens étudiants, démarches, ludothèque et liens du hub se modifient fiche par fiche. Rien n'est changé sur le site avant « Enregistrer ».
 - **🛰️ Hub** (`#/admin/hub`) : liens utiles, état (régie, projecteur, imprimante, Internet, musique) et commandes. Les adresses sont dans le réglage `hub_links`, lisible par les organisateurs seulement : ne les écris pas dans le code, le dépôt est public. N'y mets ni code ni mot de passe.
+- **🔒 Mes liens privés** (`#/admin/prive`) : une liste propre au compte propriétaire (table `my_links`), illisible pour les autres organisateurs et absente du journal et des sauvegardes. **Relancer `supabase.sql`** pour l'activer.
 - **🔧 Réglages du site** (`#/admin/reglages`) : WhatsApp, Instagram, laverie, contact et Secret Santa. Enregistrés dans le réglage `site`, ils remplacent les valeurs de départ de `js/config.js`. L'écran TV les prend à son prochain rechargement.
 - **Relancer `supabase.sql`** pour activer les liens du hub.
 - Restent dans le code : lexique, règles des jeux, recettes d'origine, texte des premiers pas.
