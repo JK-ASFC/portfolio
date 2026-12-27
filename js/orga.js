@@ -50,6 +50,7 @@
       ["santa", "🎅", ["Secret Santa", "Secret Santa"], "#/admin/santa", "noel tirage", { on: santaOn }]
     ]],
     ["site", "⚙️", ["Le site", "The site"], [
+      ["reglages", "🔧", ["Réglages du site", "Site settings"], "#/admin/reglages", "whatsapp instagram laverie washin contact mentions legales secret santa lien groupe"],
       ["team", "👥", ["Équipe & sauvegarde", "Team & backup"], "#/admin/team", "compte mot de passe acces journal restaurer", { on: owner }],
       ["stats", "📊", ["Statistiques", "Statistics"], "#/admin/stats", "visites participation chiffres"],
       ["passation", "🤝", ["Passation", "Handover"], "#/admin/passation", "tutoriel dossier transmettre"]
@@ -156,7 +157,7 @@
   /* ---------- éditeur de listes ---------- */
   let dirty = ""; // texte de la question posée si on quitte sans enregistrer
   window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
-  const HTTPS = /^https:\/\/[^\s<>"]+$/, HTTP = /^https?:\/\/[^\s<>"]+$/;
+  const HTTPS = /^https:\/\/[^\s<>"]+$/, HTTP = /^https?:\/\/[^\s<>"]+$/, SHARE = /^(\\\\|smb:\/\/)[^\s<>"]+$/; // SHARE : dossier partagé, à copier seulement
   const EMO = { t: ["Emoji", "Emoji"], max: 8, cls: "oa-emo" }, link = (max = 300) => ({ t: ["Lien (https)", "Link (https)"], type: "url", max });
   const NETS = [["", ["Partout", "Anywhere"]], ["wifi", ["Wi-Fi de la résidence", "Residence Wi-Fi"]], ["ts", ["Tailscale", "Tailscale"]]];
   const cityPart = (part, fields, min) => ({
@@ -177,7 +178,7 @@
     lieux: { ...cityPart("lieux", SPOT), title: ["🏙️ À voir à Saint-Ouen", "🏙️ Things to see"], blank: "📍" },
     plans: { ...cityPart("plans", SPOT), title: ["🎓 Liens utiles aux étudiants", "🎓 Useful student links"], blank: "🎓" },
     demarches: { tab: "demarches", see: "#/bienvenue", title: ["📑 Démarches en France", "📑 Paperwork in France"], hint: ["Affichées dans la page Bienvenue. Vérifie toujours sur la page officielle avant de changer un montant ou un délai.", "Shown on the Welcome page. Always check the official page before changing an amount or a deadline."], max: 30, blank: "📄", min: 1,
-      load: async () => { await LEONE_DEMARCHES.load(true); return LEONE_DEMARCHES.rows(); }, save: async (rows) => { await Store.saveSetting("demarches", rows); await LEONE_DEMARCHES.load(true); }, sql: true, key: "demarches",
+      load: async () => { await LEONE_DEMARCHES.load(true); return LEONE_DEMARCHES.rows(); }, save: async (rows) => { await Store.saveSetting("demarches", rows); await LEONE_DEMARCHES.load(true); },
       fields: [EMO, { t: ["Titre", "Title"], max: 80, need: true }, { t: ["Titre en anglais", "Title in English"], max: 80 }, { t: ["Pour qui", "For whom"], type: "select", opt: [["fr ue ext", ["Tout le monde", "Everyone"]], ["ue ext", ["Toutes les nationalités sauf française", "All but French nationals"]], ["ext", ["Hors Union européenne", "Outside the EU"]], ["ue", ["Union européenne", "European Union"]], ["fr", ["Nationalité française", "French nationals"]]] },
         { t: ["Quand (français)", "When (French)"], max: 80 }, { t: ["Quand (anglais)", "When (English)"], max: 80 }, { t: ["Étapes en français, une par ligne", "Steps in French, one per line"], type: "area", max: 2000, rows: 6 }, { t: ["Étapes en anglais, dans le même ordre", "Steps in English, same order"], type: "area", max: 2000, rows: 6 },
         { t: ["Texte du bouton", "Button text"], max: 40 }, { t: ["Texte du bouton en anglais", "Button text in English"], max: 40 }, { ...link(), t: ["Lien du bouton (https)", "Button link (https)"] }, { t: ["Sources, une par ligne : nom | lien https | AAAA-MM-JJ", "Sources, one per line: name | https link | YYYY-MM-DD"], type: "area", max: 1200 }, { t: ["Contrôlé le", "Checked on"], type: "date" }] },
@@ -185,7 +186,7 @@
       ...setting("ludo", () => []), fields: [EMO, { t: ["Nom du jeu", "Game name"], max: 60, need: true }, { t: ["Joueurs (ex. 2-6)", "Players (e.g. 2-6)"], max: 20 }, { t: ["Durée", "Length"], max: 20 }, { t: ["Où il est rangé", "Where it's kept"], max: 60 }] },
     hub: { tab: "hub", see: "#/admin/hub", title: ["🛰️ Liens du hub", "🛰️ Hub links"], hint: ["Visibles par les organisateurs seulement. N'écris ici ni mot de passe, ni code, ni clé.", "Only organisers can see these. Never write a password, code or key here."], max: 40, blank: "🔗", sql: true, key: "hub_links",
       load: async () => (await Store.hubLinks()) || [], save: (rows) => Store.saveSetting("hub_links", rows),
-      fields: [EMO, { t: ["Nom", "Name"], max: 60, need: true }, { t: ["Adresse (http ou https)", "Address (http or https)"], type: "url", http: true, need: true, max: 300 }, { t: ["À quoi ça sert", "What it's for"], max: 200 }, { t: ["Marche depuis", "Works from"], type: "select", opt: NETS }] }
+      fields: [EMO, { t: ["Nom", "Name"], max: 60, need: true }, { t: ["Adresse web ou dossier partagé", "Web address or shared folder"], type: "text", http: true, need: true, max: 300 }, { t: ["À quoi ça sert", "What it's for"], max: 200 }, { t: ["Marche depuis", "Works from"], type: "select", opt: NETS }] }
   };
   const CITY = ["adresses", "lieux", "plans"];
 
@@ -193,7 +194,7 @@
     const L = LISTS[id]; if (!L) { location.replace("#/admin"); return; }
     const root = c.$("#adminRoot"), e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b), k = fr ? 0 : 1;
     const tabs = await tabsFor(L.tab), ready = !L.sql || (await Store.hasSetting(L.key));
-    const textOf = (r) => L.fields.map((f, j) => (f.type === "url" || f.type === "num" || f.type === "date" || f.type === "select" ? "" : r[j])).join(" ");
+    const textOf = (r) => L.fields.map((f, j) => (f.type === "url" || f.http || f.type === "num" || f.type === "date" || f.type === "select" ? "" : r[j])).join(" ");
     let rows = (await L.load()).map((r) => L.fields.map((_, i) => String(r[i] == null || r[i] === 0 ? "" : r[i])).concat(r.slice(L.fields.length)));
     const seen = new Set(rows.map(textOf)); // l'alerte « donnée sensible » ne regarde que ce qui a changé
     const mark = (on) => { dirty = on ? t("Tes changements ne sont pas enregistrés. Quitter quand même ?", "Your changes aren't saved. Leave anyway?") : ""; const s = c.$("#oaSt"); if (s) s.textContent = on ? t("Pas encore enregistré", "Not saved yet") : ""; };
@@ -241,7 +242,7 @@
         for (let j = 0; j < L.fields.length; j++) {
           const f = L.fields[j]; let v = String(r[j] || "").trim().slice(0, f.max || 40);
           if (f.need && !v) return stop(i, j, `${f.t[k]} : ${t("à remplir.", "please fill in.")}`);
-          if (f.type === "url" && v && !(f.http ? HTTP : HTTPS).test(v)) return stop(i, j, f.http ? t("L'adresse doit commencer par http:// ou https://.", "The address must start with http:// or https://.") : t("Le lien doit commencer par https://.", "The link must start with https://."));
+          if ((f.type === "url" || f.http) && v && !(f.http ? HTTP.test(v) || SHARE.test(v) : HTTPS.test(v))) return stop(i, j, f.http ? t("L'adresse doit commencer par http://, https://, smb:// ou \\\\.", "The address must start with http://, https://, smb:// or \\\\.") : t("Le lien doit commencer par https://.", "The link must start with https://."));
           if (f.type === "num") { v = v ? Number(v.replace(",", ".")) : 0; if (!isFinite(v) || Math.abs(v) > 180) return stop(i, j, `${f.t[k]} : ${t("nombre attendu.", "a number is expected.")}`); }
           r[j] = v;
         }
@@ -256,15 +257,33 @@
 
   /* ---------- 🛰️ hub ---------- */
   const CMDS = [["leone etat", "Services, réseau et adresse", "Services, network and address"], ["leone verifier", "Teste le site, le projecteur et l'imprimante", "Tests the site, projector and printer"], ["leone journal regie", "Messages de la régie en direct", "Live messages from the control room"], ["leone sauvegarde", "Sauvegarde le site maintenant", "Backs up the site now"], ["leone mettre-a-jour", "Installe la dernière version (jamais pendant un film)", "Installs the latest version (never during a film)"]];
+  /** Une carte de lien : [emoji, nom, adresse, à quoi ça sert, réseau]. Un dossier partagé se copie, il ne s'ouvre pas depuis le navigateur. */
+  function linkCard(c, r) {
+    const e = c.esc, fr = isFr(c), k = fr ? 0 : 1, web = !SHARE.test(r[2]), net = (NETS.find((n) => n[0] && n[0] === r[4]) || [])[1];
+    const txt = `<span class="hub-ico" aria-hidden="true">${e(r[0])}</span><span class="hub-txt"><strong>${e(r[1])}${web ? " ↗" : ""}</strong>${r[3] ? `<small>${e(r[3])}</small>` : ""}<code>${e(r[2].replace(/^https?:\/\//, ""))}</code>${net ? `<small>📶 ${e(net[k])}</small>` : ""}</span>`;
+    return `<div class="oa-link">${web ? `<a href="${e(r[2])}" target="_blank" rel="noopener noreferrer">${txt}</a>` : `<div class="oa-share">${txt}</div>`}
+          <button type="button" class="btn btn-sm" data-cp="${e(r[2])}" aria-label="${e(fr ? "Copier le lien" : "Copy link")} : ${e(r[1])}">📋</button></div>`;
+  }
+  /** Adresses publiques du site et de ses services (rien de privé ici) */
+  function tools(c) {
+    const t = (a, b) => (isFr(c) ? a : b), at = (f) => new URL(f, location.href.split("#")[0]).href;
+    const db = ((window.LEONE_CONFIG || {}).supabaseUrl || "").match(/^https:\/\/([a-z0-9]+)\.supabase\.co/);
+    return [
+      ["📺", t("Écran TV", "TV screen"), at("tv.html"), t("Le carrousel de la salle commune", "The common room carousel")],
+      ["🍿", t("Écran du cinéma", "Cinema screen"), at("cinema.html"), t("L'avant-séance sur le projecteur", "The pre-show on the projector")],
+      ["🐙", "GitHub", "https://github.com/JK-ASFC/portfolio", t("Le code du site et les PR à fusionner", "The site's code and PRs to merge")],
+      ["🗄️", "Supabase", "https://supabase.com/dashboard" + (db ? `/project/${db[1]}` : ""), t("La base de données", "The database")],
+      ["🔑", "Tailscale", "https://login.tailscale.com/admin/machines", t("Les appareils connectés à distance", "Devices connected remotely")]
+    ];
+  }
   async function renderHub(c, tabs) {
     const root = c.$("#adminRoot"), e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b), k = fr ? 0 : 1;
     const rows = await safe(Store.hubLinks(), null);
-    const net = (x) => (NETS.find((n) => n[0] && n[0] === x) || [])[1];
     root.innerHTML = `${tabs}
       <section class="panel"><div class="admin-bar"><h2>🔗 ${e(t("Liens du hub", "Hub links"))}</h2><a class="btn btn-sm" href="#/admin/liste/hub">✏️ ${e(t("Modifier les liens", "Edit links"))}</a></div>
-        ${rows && rows.length ? `<div class="hub-grid oa-links">${rows.filter((r) => HTTP.test(r[2] || "")).map((r) => `<div class="oa-link"><a href="${e(r[2])}" target="_blank" rel="noopener noreferrer"><span class="hub-ico" aria-hidden="true">${e(r[0])}</span><span class="hub-txt"><strong>${e(r[1])} ↗</strong>${r[3] ? `<small>${e(r[3])}</small>` : ""}<code>${e(r[2].replace(/^https?:\/\//, ""))}</code>${net(r[4]) ? `<small>📶 ${e(net(r[4])[k])}</small>` : ""}</span></a>
-          <button type="button" class="btn btn-sm" data-cp="${e(r[2])}" aria-label="${e(t("Copier le lien", "Copy link"))} : ${e(r[1])}">📋</button></div>`).join("")}</div>`
+        ${rows && rows.length ? `<div class="hub-grid oa-links">${rows.filter((r) => HTTP.test(r[2] || "") || SHARE.test(r[2] || "")).map((r) => linkCard(c, r)).join("")}</div>`
         : `<p class="empty">${e(rows ? t("Aucun lien pour l'instant. Ajoute-les avec « Modifier les liens ».", "No links yet. Add them with “Edit links”.") : t("Pour activer les liens, il faut relancer supabase.sql dans Supabase.", "To turn links on, supabase.sql must be run again in Supabase."))}</p>`}</section>
+      <section class="panel"><h2>🌐 ${e(t("Le site et ses outils", "The site and its tools"))}</h2><div class="hub-grid oa-links">${tools(c).map((r) => linkCard(c, r)).join("")}</div></section>
       <section class="panel"><h2>🩺 ${e(t("État du hub", "Hub status"))}</h2><div id="oaHub"><p class="card-meta">…</p></div></section>
       <section class="panel"><h2>⌨️ ${e(t("Commandes utiles", "Useful commands"))}</h2><p class="card-meta">${e(t("À taper dans un terminal, une fois connecté au hub.", "Type these in a terminal once connected to the hub."))}</p>
         <ul class="vv-list">${CMDS.map((x) => `<li><span aria-hidden="true">›</span><div><code>${x[0]}</code><p>${e(x[k + 1])}</p></div><button type="button" class="btn btn-sm" data-cp="${x[0]}" aria-label="${e(t("Copier", "Copy"))} ${x[0]}">📋</button></li>`).join("")}</ul></section>`;
@@ -272,8 +291,34 @@
     const H = await health(c), b = c.$("#oaHub"); if (b) b.innerHTML = healthHTML(c, H);
   }
 
+  /* ---------- ⚙️ Réglages du site ---------- */
+  function renderSite(c, tabs) {
+    const e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b), cfg = window.LEONE_CONFIG, root = c.$("#adminRoot");
+    const F = [
+      ["whatsappUrl", t("💬 Groupe WhatsApp", "💬 WhatsApp group"), "https://chat.whatsapp.com/…"],
+      ["instagramGroupUrl", t("📷 Groupe Instagram", "📷 Instagram group"), "https://ig.me/j/…"],
+      ["laundryUrl", t("🧺 Laverie (WASHiN)", "🧺 Laundry (WASHiN)"), "https://washin.app/…"],
+      ["creatorInstagram", t("✍️ Instagram du créateur, en bas de page", "✍️ Creator's Instagram, in the footer"), t("pseudo sans @", "username without @")],
+      ["publisherName", t("⚖️ Éditeur du site (mentions légales)", "⚖️ Site publisher (legal notice)"), t("Vide = « Un résident »", "Empty = “A resident”")],
+      ["contactEmail", t("📧 Email de contact (confidentialité)", "📧 Contact email (privacy)"), t("Vide = contact par Instagram", "Empty = contact through Instagram")]
+    ];
+    root.innerHTML = `${tabs}<form class="panel form" id="orgSite" novalidate><h2>⚙️ ${e(t("Réglages du site", "Site settings"))}</h2>
+      <p class="card-meta">${e(t("Tout ce qui est écrit ici est visible par tous. Un champ vide cache le bouton correspondant.", "Everything here is visible to everyone. An empty field hides the matching button."))}</p>
+      ${F.map(([k, l, ph]) => `<div class="field"><label for="os_${k}">${e(l)}</label><input type="text" id="os_${k}" name="${k}" maxlength="300" placeholder="${e(ph)}" value="${e(cfg[k] || "")}"></div>`).join("")}
+      <label class="check"><input type="checkbox" name="secretSanta" ${cfg.secretSanta ? "checked" : ""}> <span>🎅 ${e(t("Activer le Secret Santa (novembre et décembre)", "Turn on Secret Santa (November and December)"))}</span></label>
+      <div class="btn-row"><button class="btn btn-primary" type="submit">${e(t("Enregistrer", "Save"))}</button></div></form>`;
+    const form = c.$("#orgSite");
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = Object.fromEntries(F.map(([k]) => [k, form[k].value.trim()])), bad = F.find(([k]) => !Store.siteOk(k, d[k]));
+      if (bad) { c.toast(t("À corriger : ", "Please fix: ") + bad[1]); form[bad[0]].focus(); return; }
+      d.secretSanta = form.secretSanta.checked;
+      const b = form.querySelector("[type=submit]"); b.disabled = true;
+      try { await Store.saveSite(d); c.toast(t("Enregistré ✓", "Saved ✓")); location.reload(); } catch (x) { c.toast(c.errMsg(x)); b.disabled = false; }
+    };
+  }
   watchNav();
   /** Lien « modifier » posé dans les pages publiques, pour les organisateurs. */
   const editLink = (c, id) => `<p class="btn-row"><a class="btn btn-sm" href="#/admin/liste/${id}">✏️ ${c.esc(isFr(c) ? "Modifier dans Organiser" : "Edit in Organiser")}</a></p>`;
-  window.LEONE_ORGA = { nav, renderHome, renderList, renderHub, fromOrga, arrive, editLink };
+  window.LEONE_ORGA = { nav, renderHome, renderList, renderHub, renderSite, fromOrga, arrive, editLink };
 })();

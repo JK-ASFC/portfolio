@@ -1244,7 +1244,7 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .oa-now .link { display: inline-block; margin-top: 10px; }
 .oa-links { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
 .oa-link { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border: 2px solid var(--line); border-radius: 16px; min-width: 0; }
-.oa-link a { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
+.oa-link a, .oa-share { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; }
 .oa-link code, .oa-link small { overflow-wrap: anywhere; }
 .oa-link code { display: block; font-size: .82rem; }
 .oa-link a:hover strong { text-decoration: underline; }

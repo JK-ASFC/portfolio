@@ -490,6 +490,7 @@
     if (sub === "printer") return LEONE_PRINTER.renderAdmin(ctx, await adminTabs("printer"));
     if (sub === "passation") return LEONE_PASSATION.renderAdmin(ctx, await adminTabs("passation"));
     if (sub === "hub") return LEONE_ORGA.renderHub(ctx, await adminTabs("hub"));
+    if (sub === "reglages") return LEONE_ORGA.renderSite(ctx, await adminTabs("reglages"));
     if (sub === "liste") return LEONE_ORGA.renderList(ctx, adminTabs, id);
     if (sub === "stats" || sub === "notifs") return LEONE_COMM.renderDashboard(ctx, await adminTabs(sub), sub);
     if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
@@ -1431,23 +1432,26 @@
     };
   }
 
-  // Groupe WhatsApp : seuls les liens d'invitation officiels sont acceptés
-  const wa = String((window.LEONE_CONFIG || {}).whatsappUrl || "");
-  if (/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(wa)) {
-    $$(".wa-link").forEach((a) => { a.href = wa; a.hidden = false; });
+  /** Liens des réseaux et crédit (Organiser → Réglages du site) : appliqués au chargement, puis si la base a changé. */
+  function siteLinks() {
+    // Groupe WhatsApp : seuls les liens d'invitation officiels sont acceptés
+    const wa = String((window.LEONE_CONFIG || {}).whatsappUrl || "");
+    if (/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(wa)) $$(".wa-link").forEach((a) => { a.href = wa; a.hidden = false; });
+    else $$(".wa-link").forEach((a) => { a.hidden = true; });
+    // Groupe Instagram : uniquement des liens Instagram officiels (invitation ig.me ou instagram.com)
+    const ig = String((window.LEONE_CONFIG || {}).instagramGroupUrl || "");
+    if (/^https:\/\/(ig\.me|(www\.)?instagram\.com)\/[A-Za-z0-9_./?=-]+$/.test(ig)) $$(".ig-link").forEach((a) => { a.href = ig; a.hidden = false; });
+    else $$(".ig-link").forEach((a) => { a.hidden = true; });
+    // Créateur du site
+    const creator = String((window.LEONE_CONFIG || {}).creatorInstagram || "").replace(/^@/, "");
+    if (/^[A-Za-z0-9_.]{1,30}$/.test(creator)) {
+      $("#creditLink").href = "https://www.instagram.com/" + creator + "/";
+      $("#creditName").textContent = "@" + creator;
+      $("#creditLine").hidden = false;
+    } else $("#creditLine").hidden = true;
   }
-  // Groupe Instagram : uniquement des liens Instagram officiels (invitation ig.me ou instagram.com)
-  const ig = String((window.LEONE_CONFIG || {}).instagramGroupUrl || "");
-  if (/^https:\/\/(ig\.me|(www\.)?instagram\.com)\/[A-Za-z0-9_./?=-]+$/.test(ig)) {
-    $$(".ig-link").forEach((a) => { a.href = ig; a.hidden = false; });
-  }
-  // Créateur du site
-  const creator = String((window.LEONE_CONFIG || {}).creatorInstagram || "").replace(/^@/, "");
-  if (/^[A-Za-z0-9_.]{1,30}$/.test(creator)) {
-    $("#creditLink").href = "https://www.instagram.com/" + creator + "/";
-    $("#creditName").textContent = "@" + creator;
-    $("#creditLine").hidden = false;
-  }
+  siteLinks();
+  Store.loadSite().then(siteLinks);
 
   /* ---------------- Online status badge ---------------- */
   let onlineBadge = null;
