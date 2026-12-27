@@ -516,10 +516,10 @@ Mise en service, une seule fois :
    - `VAPID_SUBJECT` = `mailto:` suivi de votre adresse.
 4. Toujours dans Edge Functions, créer la fonction **`notify`** et y coller `supabase/functions/notify/index.ts`, puis la déployer.
 
-Ensuite, le **Tableau de bord** permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
+Ensuite, la même page permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
 
 ### ⚡ Notifications automatiques
-Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
+Dans **Organiser → Événements & infos → Notifications → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
 - 📅 nouvel événement publié · ⏰ événement qui commence dans 1 h · 🎅 tirage du Secret Santa ;
 - 📢 info / message important (à sa date de début) · 📖 fiche du mode d'emploi ajoutée ou modifiée ;
 - 🎬 film programmé · 🍿 séance dans 15 min · 🗳️ vote de film ouvert / terminé ;
@@ -537,7 +537,7 @@ Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** so
 
 ## Tableau de bord organisateur
 
-**Organiser** ouvre un tableau de bord qui regroupe :
+**Organiser → Le site → Statistiques** regroupe (ce qui attend et les prochains événements sont sur l'accueil d'Organiser) :
 - les chiffres clés : événements à venir, réponses, solde du pot, abonnés aux notifications ;
 - une liste « À traiter » : photos à valider, nouvelles idées, dépenses sans ticket ;
 - les prochains événements, avec la part des besoins couverts ;
@@ -571,7 +571,7 @@ Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre 
 - **Restauration** : remet ce qui manque, sans rien écraser ni dupliquer (confirmation en tapant RESTAURER).
 
 ### 🧭 Passation (`#/admin/passation`, `js/passation.js`)
-Lien depuis le tableau de bord et l'onglet Équipe, sans onglet en plus.
+Rangé dans Organiser → Le site, avec un lien dans l'onglet Équipe.
 - **Tutoriel de deux minutes** : 8 étapes pour la personne qui reprend le site, chacune avec un lien vers la bonne page.
 - **Dossier de passation** : une page HTML à imprimer (ce qu'il faut transmettre, accès par rôle, à venir, cagnotte, inventaire, contacts, mode d'emploi). Toute ligne qui parle d'un mot de passe, d'un code ou d'une clé est retirée ; relire quand même avant l'envoi.
 - **Données du site** (propriétaire) : la sauvegarde complète avec le même filtre, sans le code des ligues. Elle se recharge dans l'onglet Équipe.
