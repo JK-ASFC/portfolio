@@ -69,6 +69,7 @@
       rolesT: "Rôle(s)", outOn: "{f} · {r}",
       err: { BET_RECOVERY: "Ce code personnel est incorrect.", BET_DEVICE: "Cet appareil a déjà un profil.", BET_PSEUDO: "Ce pseudo est déjà pris : choisis-en un autre.", BET_JOIN: "Rejoins d'abord la partie.", BET_CODE: "Code de partie incorrect.", CLOSED: "Trop tard : les pronostics sont bloqués.", NOT_STARTED: "Ce pronostic n'est pas encore ouvert." },
       // organisateur
+      aTabs: { questions: "🎬 Questions", create: "➕ Créer", cast: "🐺 Candidats", setup: "⚙️ Réglages" }, aFind: "🔍 Chercher une question ou un candidat", aFindNone: "Aucune question ne correspond.", aNoRound: "Sans épisode", aMore: "⋯ Plus",
       aNewLg: "＋ Nouvelle ligue", aLgHelp: "Une ligue de pronos pour une autre émission ou un événement : Koh-Lanta, Star Academy, matchs de foot, Eurovision… Elle a son propre classement et compte dans le classement de l'année.",
       aLgEmoji: "Emoji", aLgName: "Nom", aLgNamePh: "ex. Koh-Lanta", aLgLead: "Phrase d'accroche (facultatif)", aLgCreate: "Créer la ligue", aLgCreated: "Ligue créée ✓",
       aLgDel: "🗑️ Retirer cette ligue du site", aLgDelConfirm: "Retirer cette ligue ? Les paris restent enregistrés mais ne sont plus affichés.", aLgDeleted: "Ligue retirée",
@@ -188,6 +189,7 @@
       statRoles: "roles found", statEarly: "early calls", bestT: "💡 My best calls", bestLine: "only {p}% got it", noBest: "Your strokes of genius will show here.",
       rolesT: "Role(s)", outOn: "{f} · {r}",
       err: { BET_RECOVERY: "Incorrect personal code.", BET_DEVICE: "This device already has a profile.", BET_PSEUDO: "This nickname is taken: pick another one.", BET_JOIN: "Join the game first.", BET_CODE: "Wrong game code.", CLOSED: "Too late: predictions are locked.", NOT_STARTED: "This prediction isn't open yet." },
+      aTabs: { questions: "🎬 Questions", create: "➕ Create", cast: "🐺 Contestants", setup: "⚙️ Settings" }, aFind: "🔍 Find a question or a contestant", aFindNone: "No matching question.", aNoRound: "No episode", aMore: "⋯ More",
       aNewLg: "＋ New league", aLgHelp: "A predictions league for another show or event: Survivor, Star Academy, football matches, Eurovision… It has its own leaderboard and counts in the yearly ranking.",
       aLgEmoji: "Emoji", aLgName: "Name", aLgNamePh: "e.g. Survivor", aLgLead: "Tagline (optional)", aLgCreate: "Create the league", aLgCreated: "League created ✓",
       aLgDel: "🗑️ Remove this league from the site", aLgDelConfirm: "Remove this league? Bets stay saved but are no longer shown.", aLgDeleted: "League removed",
@@ -542,7 +544,8 @@
   }
 
   /* ================= Organiser ================= */
-  let editing = null;
+  let editing = null, adminTab = "questions", adminFind = "";
+  const ADMIN_TABS = ["questions", "create", "cast", "setup"];
   async function renderAdmin(c, tabs) {
     const L = T(c), root = c.$("#adminRoot");
     if (!Store.remote) { root.innerHTML = `${tabs}<p class="notice">${c.esc(L.online)}</p>`; return; }
@@ -570,6 +573,16 @@
     if (!leagueIds().includes(league)) setLeague("lg");
     const tpls = L.tpl[league] || L.tpl.leone;
     const isExtra = extraLeagues.some((x) => x.id === league);
+    if (e) adminTab = "create"; else if (adminTab === "cast" && league !== "lg") adminTab = "questions";
+    // questions d'une même manche ensemble ; les fiches personnages, nombreuses, dans un bloc replié
+    const byRound = (l, mode) => {
+      const rows = (x) => x.map((b) => adminRow(c, L, b, counts[b.id], mode)).join("");
+      const main = l.filter((b) => !isFiche(b)), fiches = l.filter(isFiche).sort((x, y) => x.topic.localeCompare(y.topic));
+      return [...roundsOf(main).sort((x, y) => SEASON.includes(x) - SEASON.includes(y) || natural(y, x)), ""].map((r) => {
+        const x = main.filter((b) => (b.round || "") === r); if (!x.length) return "";
+        return `<div class="bt-group"><h4>${c.esc(r || L.aNoRound)}</h4>${r ? `<button class="btn btn-sm" ${mode === "open" ? "data-lockround" : "data-openround"}="${c.esc(r)}">${c.esc(fill(mode === "open" ? L.aLockRound : L.aOpenRound, { r }))}</button>` : ""}</div>${rows(x)}`;
+      }).join("") + (fiches.length ? section(c, "a-fiches-" + mode, L.fiches, fiches.length, rows(fiches), false) : "");
+    };
     const link = code ? `${location.origin}${location.pathname}#/paris/rejoindre/${code}` : "";
     const tplPick = (filter, name) => tpls.filter(filter).map((t) => `<label class="check"><input type="checkbox" data-${name}="${t.k}" ${["wolf", "vote", "eaten", "camp", "winner", "last"].includes(t.k) ? "checked" : ""}><span>${c.esc(t.label)} · ${c.esc(ptsTxt(L, t.points))}</span></label>`).join("");
     root.innerHTML = `${tabs}
@@ -584,40 +597,39 @@
           <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.aLgCreate)}</button></div></form>
         ${isExtra ? `<p class="card-meta bt-lgdel"><button type="button" class="linkish" id="btDelLg">${c.esc(L.aLgDel)}</button></p>` : ""}
 
+        <nav class="bt-views bt-atabs" role="tablist">${ADMIN_TABS.filter((k) => k !== "cast" || league === "lg").map((k) => `<button type="button" role="tab" class="bt-view ${adminTab === k ? "is-on" : ""}" aria-selected="${adminTab === k}" data-atab="${k}">${c.esc(L.aTabs[k])}${k === "questions" && groups.closed.length ? ` <span class="bt-count">${groups.closed.length}</span>` : ""}</button>`).join("")}</nav>
+        <div data-apane="questions" ${adminTab === "questions" ? "" : "hidden"}>
         <section class="panel bt-live-panel"><h2>${c.esc(L.aLiveT)}</h2><p class="card-meta">${c.esc(L.aLiveHelp)}</p>
+          ${list.length > 8 ? `<input type="search" id="btFind" value="${c.esc(adminFind)}" placeholder="${c.esc(L.aFind)}" aria-label="${c.esc(L.aFind)}">
+          <p class="card-meta" id="btFindNone" hidden>${c.esc(L.aFindNone)}</p>` : ""}
           ${groups.closed.length ? `<h3>${c.esc(L.aToJudge)} <span class="bt-count">${groups.closed.length}</span></h3><p class="card-meta">${c.esc(L.aJudgeHelp)}</p>${groups.closed.map((b) => adminRow(c, L, b, counts[b.id], "judge")).join("")}` : ""}
-          <h3>${c.esc(L.aOpenL)}</h3>
-          ${roundsOf(groups.open).length ? `<div class="btn-row">${roundsOf(groups.open).map((r) => `<button class="btn btn-sm btn-primary" data-lockround="${c.esc(r)}">${c.esc(fill(L.aLockRound, { r }))}</button>`).join("")}</div>` : ""}
-          ${groups.open.length ? groups.open.map((b) => adminRow(c, L, b, counts[b.id], "open")).join("") : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
-          <h3>${c.esc(L.aSched)}</h3>
-          ${roundsOf(groups.upcoming).length ? `<div class="btn-row">${roundsOf(groups.upcoming).map((r) => `<button class="btn btn-sm" data-openround="${c.esc(r)}">${c.esc(fill(L.aOpenRound, { r }))}</button>`).join("")}</div>` : ""}
-          ${groups.upcoming.length ? groups.upcoming.map((b) => adminRow(c, L, b, counts[b.id], "upcoming")).join("") : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
-          <details><summary><h3 class="bt-inline">${c.esc(L.aDone)} (${groups.done.length})</h3></summary>
-            ${groups.done.length ? `<div class="btn-row"><button class="btn btn-danger btn-sm" type="button" id="btDelDone">${c.esc(fill(L.aDelDone, { n: groups.done.length }))}</button></div><p class="card-meta">${c.esc(L.aDelDoneHelp)}</p>` : ""}
-            ${groups.done.map((b) => adminRow(c, L, b, counts[b.id], "done")).join("")}</details>
-          ${list.length ? `<div class="bt-reset"><h3>${c.esc(L.aZeroT)}</h3><p class="card-meta">${c.esc(league === "lg" ? L.aZeroHelpLg : L.aZeroHelp)}</p>
-            ${groups.done.length ? `<label class="check"><input type="checkbox" id="btZeroDone" checked><span>${c.esc(fill(L.aZeroDel, { n: groups.done.length }))}</span></label>` : ""}
-            <button class="btn btn-danger btn-sm" type="button" id="btZero">${c.esc(L.aZero)}</button></div>` : ""}
+          <h3>${c.esc(L.aOpenL)}${groups.open.length ? ` <span class="bt-count">${groups.open.length}</span>` : ""}</h3>
+          ${byRound(groups.open, "open") || `<p class="card-meta">${c.esc(L.aNone)}</p>`}
+          ${groups.upcoming.length ? `<h3>${c.esc(L.aSched)} <span class="bt-count">${groups.upcoming.length}</span></h3>${byRound(groups.upcoming, "upcoming")}` : ""}
+          ${groups.done.length ? section(c, "a-done", L.aDone, groups.done.length, `<div class="btn-row"><button class="btn btn-danger btn-sm" type="button" id="btDelDone">${c.esc(fill(L.aDelDone, { n: groups.done.length }))}</button></div><p class="card-meta">${c.esc(L.aDelDoneHelp)}</p>${groups.done.map((b) => adminRow(c, L, b, counts[b.id], "done")).join("")}`, false) : ""}
         </section>
-
         <section class="panel"><details class="bt-orderbox" id="btOrderBox"><summary><h2 class="bt-inline">${c.esc(L.aOrderT)}</h2></summary>
           <p class="card-meta">${c.esc(L.aOrderHelp)}</p>
           ${ordList.length ? `<ol class="bt-order" id="btOrder">${ordList.map((b) => orderRow(c, L, b, st(b))).join("")}</ol>
           <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btSaveOrder">${c.esc(L.aOrderSave)}</button><button class="btn btn-sm" type="button" id="btAutoOrder">${c.esc(L.aOrderAuto)}</button></div>` : `<p class="card-meta">${c.esc(L.aNone)}</p>`}
         </details></section>
-
-        <section class="panel bt-backup"><details id="btBackupBox"><summary><h2 class="bt-inline">${c.esc(L.aBkT)}</h2></summary>
-          <p class="card-meta">${c.esc(L.aBkHelp)}</p>
-          <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btToModels">${c.esc(L.aBkAll)}</button></div>
-          <h3>${c.esc(fill(L.aBkModels, { n: models.length }))}</h3>
-          ${models.length ? `<ul class="bt-models" id="btModels">${models.map((m) => `<li><label class="check"><input type="checkbox" data-mi="${m.i}"><span><strong>${m.bonus ? "⭐ " : ""}${c.esc(m.title)}</strong>${m.round ? ` <span class="bt-round">${c.esc(m.round)}</span>` : ""} <small class="card-meta">${c.esc(ptsTxt(L, m.points))} · ${c.esc(m.options.slice(0, 4).join(", "))}${m.options.length > 4 ? "…" : ""}</small></span></label></li>`).join("")}</ul>
-            <div class="btn-row"><button class="btn btn-sm" type="button" id="btMAll">${c.esc(L.aBkTick)}</button><button class="btn btn-sm btn-primary" type="button" id="btMPut">${c.esc(L.aBkPut)}</button><button class="btn btn-sm btn-danger" type="button" id="btMDel">${c.esc(L.aBkDel)}</button></div>`
-          : `<p class="card-meta">${c.esc(L.aBkNone)}</p>`}
-          <h3>${c.esc(L.aBkFileT)}</h3><p class="card-meta">${c.esc(L.aBkFileHelp)}</p>
-          <div class="btn-row"><button class="btn btn-sm" type="button" id="btExport">${c.esc(L.aBkExport)}</button>
-            <label class="btn btn-sm">${c.esc(L.aBkImport)}<input type="file" accept="application/json,.json" id="btImport" hidden></label></div>
-        </details></section>
-
+        </div>
+        <div data-apane="create" ${adminTab === "create" ? "" : "hidden"}>
+        <section class="panel" id="btFormBox"><h2>${c.esc(e && e.id ? L.aEditT : L.aNewT)}</h2>
+          <p class="bt-tpls"><span class="card-meta">${c.esc(L.aTpl)} :</span> ${tpls.map((t) => `<button type="button" class="chip" data-tpl="${t.k}">${c.esc(t.label)}</button>`).join("")}</p>
+          <form class="form" id="btForm" novalidate>
+            <div class="row-3"><div class="field"><label for="bf_round">${c.esc(L.aRound)}</label><input type="text" id="bf_round" maxlength="60" value="${c.esc(e ? e.round : "")}" placeholder="${c.esc(L.aRoundPh)}"></div>
+              <div class="field"><label for="bf_cat">${c.esc(L.aCat)}</label><select id="bf_cat">${catKeys().map((k) => `<option value="${k}" ${(e ? e.cat || "" : league === "lg" ? "role" : "") === k ? "selected" : ""}>${c.esc(catName(L, k))}</option>`).join("")}</select></div>
+              <div class="field"><label for="bf_points">${c.esc(L.aPoints)}</label><input type="number" id="bf_points" min="1" max="50" value="${e ? e.points : league === "lg" ? 10 : 1}"></div></div>
+            <div class="field"><label for="bf_title">${c.esc(L.aTitle)}</label><input type="text" id="bf_title" maxlength="140" value="${c.esc(e ? e.title : "")}"></div>
+            <div class="field"><label for="bf_detail">${c.esc(L.aDetail)}</label><input type="text" id="bf_detail" maxlength="400" value="${c.esc(e ? e.detail : "")}"></div>
+            <div class="field"><label for="bf_opts">${c.esc(L.aOptions)}</label><textarea id="bf_opts" rows="5">${c.esc(e ? (e.options || []).join("\n") : "")}</textarea>
+              ${league === "lg" ? `<button type="button" class="btn btn-sm" id="bfCast">${c.esc(L.aFillCast)}</button>` : ""}</div>
+            <label class="check"><input type="checkbox" id="bf_bonus" ${e && e.bonus ? "checked" : ""}><span>${c.esc(L.aBonus)}</span></label>
+            <div class="row"><div class="field"><label for="bf_opens">${c.esc(L.aOpens)}</label><input type="datetime-local" id="bf_opens" value="${toLocalInput(e && e.opens_at ? e.opens_at : new Date())}"></div>
+              <div class="field"><label for="bf_closes">${c.esc(L.aCloses)}</label><input type="datetime-local" id="bf_closes" value="${e && e.closes_at ? toLocalInput(e.closes_at) : ""}"><small>${c.esc(L.aClosesHelp)}</small></div></div>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.aSave)}</button>${e ? `<button class="btn" type="button" id="bfCancel">${c.esc(L.aCancelEdit)}</button>` : ""}</div>
+          </form></section>
         ${league === "lg" ? `<section class="panel"><h2>${c.esc(L.aEpT)}</h2><p class="card-meta">${c.esc(L.aEpHelp)}</p>
           <form class="form" id="btEp" novalidate>
             <div class="row"><div class="field"><label for="ep_name">${c.esc(L.aEpName)}</label><input type="text" id="ep_name" maxlength="60" placeholder="${c.esc(L.aRoundPh)}"></div>
@@ -628,9 +640,10 @@
 
         <section class="panel"><h2>${c.esc(L.aSeasonT)}</h2><p class="card-meta">${c.esc(L.aSeasonHelp)}</p>
           <div class="bt-tplpick" id="btSeasonPick">${tplPick((t) => t.season, "setpl")}</div>
-          <div class="btn-row"><button class="btn" type="button" id="btSeason">${c.esc(L.aSeasonGo)}</button></div></section>
-
-        <section class="panel"><h2>${c.esc(L.aCastT)}</h2><p class="card-meta">${c.esc(L.aCastHelp)}</p>
+          <div class="btn-row"><button class="btn" type="button" id="btSeason">${c.esc(L.aSeasonGo)}</button></div></section>` : ""}
+        </div>
+        <div data-apane="cast" ${adminTab === "cast" ? "" : "hidden"}>
+        ${league === "lg" ? `<section class="panel"><h2>${c.esc(L.aCastT)}</h2><p class="card-meta">${c.esc(L.aCastHelp)}</p>
           <div class="field"><label for="bt_season">${c.esc(L.aSeason)}</label><input type="text" id="bt_season" maxlength="60" value="${c.esc(set.season || "")}" placeholder="${c.esc(L.aSeasonPh)}"></div>
           <p class="card-meta">${c.esc(L.aCastActHelp)}</p>
           <div class="bt-cast" id="btCast">${cast.map((p, i) => castRow(c, L, p, i)).join("")}</div>
@@ -649,31 +662,8 @@
           <h3>${c.esc(L.fiches)}</h3><p class="card-meta">${c.esc(L.aFichesHelp)}</p>
           <div class="btn-row"><button class="btn" type="button" id="btFiches">${c.esc(L.aFichesGo)}</button></div>
         </section>` : ""}
-
-        <section class="panel"><h2>${c.esc(L.aCatT)}</h2><p class="card-meta">${c.esc(L.aCatHelp)}</p>
-          <div class="bt-cats" id="btCats">${customCats.map((x) => catRow(c, L, x)).join("")}</div>
-          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddCat">${c.esc(L.aAddCat)}</button></div>
-          ${league === "lg" ? `<div class="row"><div class="field"><label for="bt_roles">${c.esc(L.aRoles)}</label><textarea id="bt_roles" rows="8">${c.esc(rolesOf(set).join("\n"))}</textarea></div>
-            <div class="field"><label for="bt_fates">${c.esc(L.aFates)}</label><textarea id="bt_fates" rows="8">${c.esc(fatesOf(set).join("\n"))}</textarea></div></div>` : ""}
-          <div class="btn-row"><button class="btn btn-sm btn-primary" type="button" id="btSaveCats">${c.esc(L.aSaveCats)}</button></div>
-        </section>
-
-        <section class="panel" id="btFormBox"><h2>${c.esc(e && e.id ? L.aEditT : L.aNewT)}</h2>
-          <p class="bt-tpls"><span class="card-meta">${c.esc(L.aTpl)} :</span> ${tpls.map((t) => `<button type="button" class="chip" data-tpl="${t.k}">${c.esc(t.label)}</button>`).join("")}</p>
-          <form class="form" id="btForm" novalidate>
-            <div class="row-3"><div class="field"><label for="bf_round">${c.esc(L.aRound)}</label><input type="text" id="bf_round" maxlength="60" value="${c.esc(e ? e.round : "")}" placeholder="${c.esc(L.aRoundPh)}"></div>
-              <div class="field"><label for="bf_cat">${c.esc(L.aCat)}</label><select id="bf_cat">${catKeys().map((k) => `<option value="${k}" ${(e ? e.cat || "" : league === "lg" ? "role" : "") === k ? "selected" : ""}>${c.esc(catName(L, k))}</option>`).join("")}</select></div>
-              <div class="field"><label for="bf_points">${c.esc(L.aPoints)}</label><input type="number" id="bf_points" min="1" max="50" value="${e ? e.points : league === "lg" ? 10 : 1}"></div></div>
-            <div class="field"><label for="bf_title">${c.esc(L.aTitle)}</label><input type="text" id="bf_title" maxlength="140" value="${c.esc(e ? e.title : "")}"></div>
-            <div class="field"><label for="bf_detail">${c.esc(L.aDetail)}</label><input type="text" id="bf_detail" maxlength="400" value="${c.esc(e ? e.detail : "")}"></div>
-            <div class="field"><label for="bf_opts">${c.esc(L.aOptions)}</label><textarea id="bf_opts" rows="5">${c.esc(e ? (e.options || []).join("\n") : "")}</textarea>
-              ${league === "lg" ? `<button type="button" class="btn btn-sm" id="bfCast">${c.esc(L.aFillCast)}</button>` : ""}</div>
-            <label class="check"><input type="checkbox" id="bf_bonus" ${e && e.bonus ? "checked" : ""}><span>${c.esc(L.aBonus)}</span></label>
-            <div class="row"><div class="field"><label for="bf_opens">${c.esc(L.aOpens)}</label><input type="datetime-local" id="bf_opens" value="${toLocalInput(e && e.opens_at ? e.opens_at : new Date())}"></div>
-              <div class="field"><label for="bf_closes">${c.esc(L.aCloses)}</label><input type="datetime-local" id="bf_closes" value="${e && e.closes_at ? toLocalInput(e.closes_at) : ""}"><small>${c.esc(L.aClosesHelp)}</small></div></div>
-            <div class="btn-row"><button class="btn btn-primary" type="submit">${c.esc(L.aSave)}</button>${e ? `<button class="btn" type="button" id="bfCancel">${c.esc(L.aCancelEdit)}</button>` : ""}</div>
-          </form></section>
-
+        </div>
+        <div data-apane="setup" ${adminTab === "setup" ? "" : "hidden"}>
         ${league === "lg" && Store.adminRole === "admin" ? `<section class="panel"><h2>${c.esc(L.adminRecovery)}</h2>
           <p class="card-meta">${c.esc(L.adminRecoveryHelp)}</p>
           <form id="btAdminRecover"><label for="btAdminPseudo">${c.esc(L.pseudo)}</label>
@@ -689,6 +679,30 @@
         <section class="panel"><h2>${c.esc(L.views.board)}</h2>
           ${(pub.board || []).length ? `<table class="bt-board"><tbody>${pub.board.map((r) => `<tr><td>${r.rank}</td><td>${c.esc(r.pseudo)}</td><td><strong>${r.points}</strong></td><td>${r.good}/${r.played}</td><td>${r.bonus ? "+" + r.bonus : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="card-meta">${c.esc(L.noBoard)}</p>`}
         </section>
+        <section class="panel"><h2>${c.esc(L.aCatT)}</h2><p class="card-meta">${c.esc(L.aCatHelp)}</p>
+          <div class="bt-cats" id="btCats">${customCats.map((x) => catRow(c, L, x)).join("")}</div>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btAddCat">${c.esc(L.aAddCat)}</button></div>
+          ${league === "lg" ? `<div class="row"><div class="field"><label for="bt_roles">${c.esc(L.aRoles)}</label><textarea id="bt_roles" rows="8">${c.esc(rolesOf(set).join("\n"))}</textarea></div>
+            <div class="field"><label for="bt_fates">${c.esc(L.aFates)}</label><textarea id="bt_fates" rows="8">${c.esc(fatesOf(set).join("\n"))}</textarea></div></div>` : ""}
+          <div class="btn-row"><button class="btn btn-sm btn-primary" type="button" id="btSaveCats">${c.esc(L.aSaveCats)}</button></div>
+        </section>
+        <section class="panel bt-backup"><details id="btBackupBox"><summary><h2 class="bt-inline">${c.esc(L.aBkT)}</h2></summary>
+          <p class="card-meta">${c.esc(L.aBkHelp)}</p>
+          <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" id="btToModels">${c.esc(L.aBkAll)}</button></div>
+          <h3>${c.esc(fill(L.aBkModels, { n: models.length }))}</h3>
+          ${models.length ? `<ul class="bt-models" id="btModels">${models.map((m) => `<li><label class="check"><input type="checkbox" data-mi="${m.i}"><span><strong>${m.bonus ? "⭐ " : ""}${c.esc(m.title)}</strong>${m.round ? ` <span class="bt-round">${c.esc(m.round)}</span>` : ""} <small class="card-meta">${c.esc(ptsTxt(L, m.points))} · ${c.esc(m.options.slice(0, 4).join(", "))}${m.options.length > 4 ? "…" : ""}</small></span></label></li>`).join("")}</ul>
+            <div class="btn-row"><button class="btn btn-sm" type="button" id="btMAll">${c.esc(L.aBkTick)}</button><button class="btn btn-sm btn-primary" type="button" id="btMPut">${c.esc(L.aBkPut)}</button><button class="btn btn-sm btn-danger" type="button" id="btMDel">${c.esc(L.aBkDel)}</button></div>`
+          : `<p class="card-meta">${c.esc(L.aBkNone)}</p>`}
+          <h3>${c.esc(L.aBkFileT)}</h3><p class="card-meta">${c.esc(L.aBkFileHelp)}</p>
+          <div class="btn-row"><button class="btn btn-sm" type="button" id="btExport">${c.esc(L.aBkExport)}</button>
+            <label class="btn btn-sm">${c.esc(L.aBkImport)}<input type="file" accept="application/json,.json" id="btImport" hidden></label></div>
+        </details></section>
+        <section class="panel">
+          ${list.length ? `<div class="bt-reset"><h3>${c.esc(L.aZeroT)}</h3><p class="card-meta">${c.esc(league === "lg" ? L.aZeroHelpLg : L.aZeroHelp)}</p>
+            ${groups.done.length ? `<label class="check"><input type="checkbox" id="btZeroDone" checked><span>${c.esc(fill(L.aZeroDel, { n: groups.done.length }))}</span></label>` : ""}
+            <button class="btn btn-danger btn-sm" type="button" id="btZero">${c.esc(L.aZero)}</button></div>` : ""}
+        </section>
+        </div>
       </div>`;
     bindAdmin(c, L, tabs, list, set, tpls, groups, st);
   }
@@ -721,21 +735,34 @@
   function adminRow(c, L, b, cnt, mode) {
     const by = (cnt && cnt.by) || {}, total = (cnt && cnt.total) || 0;
     const ans = b.answers || [];
+    // réponses choisies par au moins un joueur (ou justes), les plus votées d'abord
+    const votes = b.options.map((o, i) => i).filter((i) => by[i] || ans.includes(i)).sort((x, y) => (by[y] || 0) - (by[x] || 0));
     const when = mode === "upcoming" ? fmtDT(c, b.opens_at) : b.closes_at ? `${fmtDT(c, b.opens_at)} → ${fmtDT(c, b.closes_at)}` : `${fmtDT(c, b.opens_at)} → ${L.aManual}`;
     return `<div class="bt-arow ${b.cancelled ? "is-dim" : ""}" data-bid="${c.esc(b.id)}">
       <div class="bt-arow-h"><div><strong>${b.bonus ? "⭐ " : ""}${c.esc(b.title)}</strong>${b.round ? ` <span class="bt-round">${c.esc(b.round)}</span>` : ""}${b.cat && catChip(L, b.cat) ? ` <span class="bt-catchip">${c.esc(catChip(L, b.cat))}</span>` : ""} <span class="bt-pts">${c.esc(ptsTxt(L, b.points))}</span>
         <div class="card-meta">${c.esc(when)} · ${c.esc(fill(L.aBets, { n: total }))}${ans.length ? ` · ${c.esc(fill(L.aAnswer, { x: ans.map((i) => b.options[i]).join(", ") }))}` : ""}${b.cancelled ? ` · ${c.esc(L.cancelled)}` : ""}</div></div>
         <div class="admin-actions">${mode === "open" ? `<button class="btn btn-sm btn-primary" data-block>${c.esc(L.aLock)}</button>` : ""}${mode === "upcoming" ? `<button class="btn btn-sm btn-primary" data-bopen>${c.esc(L.aOpenNow)}</button>` : ""}
-          <button class="btn btn-sm" data-bedit>${c.esc(L.aEdit)}</button><button class="btn btn-sm" data-bdup>${c.esc(L.aDup)}</button><button class="btn btn-sm" data-bmodel title="${c.esc(L.aBkOneHelp)}">${c.esc(L.aBkOne)}</button>
+          <button class="btn btn-sm" data-bedit>${c.esc(L.aEdit)}</button>
+          <details class="bt-more"><summary class="btn btn-sm">${c.esc(L.aMore)}</summary><div class="btn-row"><button class="btn btn-sm" data-bdup>${c.esc(L.aDup)}</button><button class="btn btn-sm" data-bmodel title="${c.esc(L.aBkOneHelp)}">${c.esc(L.aBkOne)}</button>
           ${mode === "done" && ans.length ? `<button class="btn btn-sm" data-breopen>${c.esc(L.aReopen)}</button>` : ""}
-          <button class="btn btn-sm" data-bcancel="${b.cancelled ? "0" : "1"}">${c.esc(b.cancelled ? L.aRestore : L.aCancelBet)}</button><button class="btn btn-sm btn-danger" data-bdel>${c.esc(L.aDel)}</button></div></div>
+          <button class="btn btn-sm" data-bcancel="${b.cancelled ? "0" : "1"}">${c.esc(b.cancelled ? L.aRestore : L.aCancelBet)}</button><button class="btn btn-sm btn-danger" data-bdel>${c.esc(L.aDel)}</button></div></details></div></div>
       ${mode === "judge" ? `<div class="bt-judge">${b.options.map((o, i) => `<label class="check"><input type="checkbox" data-ans="${i}"><span>${c.esc(o)} <small>(${by[i] || 0})</small></span></label>`).join("")}
-        <button class="btn btn-sm btn-primary" data-bjudge>${c.esc(L.aValidate)}</button></div>` : `<div class="bt-mini">${b.options.map((o, i) => `<span class="${ans.includes(i) ? "is-right" : ""}">${c.esc(o)} · ${by[i] || 0}</span>`).join("")}</div>`}
+        <button class="btn btn-sm btn-primary" data-bjudge>${c.esc(L.aValidate)}</button></div>` : votes.length ? `<div class="bt-mini">${votes.map((i) => `<span class="${ans.includes(i) ? "is-right" : ""}">${c.esc(b.options[i])} · ${by[i] || 0}</span>`).join("")}</div>` : ""}
     </div>`;
   }
   function bindAdmin(c, L, tabs, list, set, tpls, groups, st) {
     const root = c.$("#adminRoot");
     const again = () => renderAdmin(c, tabs);
+    const toForm = () => again().then(() => c.$("#btFormBox").scrollIntoView({ behavior: "smooth" }));
+    root.querySelectorAll(".bt-sec").forEach((dt) => dt.addEventListener("toggle", () => { if (adminFind) return; const f = foldGet(); f[dt.dataset.sec] = dt.open; store("leone.betsFold", JSON.stringify(f)); }));
+    const find1 = c.$("#btFind");
+    const applyFind = () => {
+      const q = norm(adminFind), rows = [...root.querySelectorAll(".bt-live-panel .bt-arow")];
+      rows.forEach((x) => { x.hidden = !!q && !norm(x.querySelector(".bt-arow-h > div").textContent).includes(q); });
+      root.querySelectorAll(".bt-live-panel .bt-sec").forEach((dt) => { dt.open = q ? !!dt.querySelector(".bt-arow:not([hidden])") : !!foldGet()[dt.dataset.sec]; });
+      c.$("#btFindNone").hidden = !q || rows.some((x) => !x.hidden);
+    };
+    if (find1) { find1.oninput = () => { adminFind = find1.value; applyFind(); }; if (adminFind) applyFind(); } else adminFind = "";
     const recovery = c.$("#btAdminRecover");
     if (recovery) {
       const output = recovery.querySelector("output");
@@ -870,7 +897,14 @@
     root.onclick = async (ev) => {
       const t = ev.target;
       const lg = t.closest("[data-aleague]");
-      if (lg) { setLeague(lg.dataset.aleague); editing = null; return again(); }
+      if (lg) { setLeague(lg.dataset.aleague); editing = null; adminFind = ""; return again(); }
+      const at = t.closest("[data-atab]");
+      if (at) {
+        adminTab = at.dataset.atab;
+        root.querySelectorAll("[data-atab]").forEach((x) => { x.classList.toggle("is-on", x === at); x.setAttribute("aria-selected", x === at); });
+        root.querySelectorAll("[data-apane]").forEach((x) => { x.hidden = x.dataset.apane !== adminTab; });
+        return;
+      }
       if (t.closest("#btNewLg")) { const f = c.$("#btLgForm"); f.hidden = !f.hidden; if (!f.hidden) c.$("#lg_name").focus(); return; }
       if (t.closest("#btDelLg")) {
         if (!confirm(L.aLgDelConfirm)) return;
@@ -886,7 +920,7 @@
         c.$("#bf_title").focus(); return;
       }
       if (t.closest("#bfCast")) { c.$("#bf_opts").value = alive().join("\n"); return; }
-      if (t.closest("#bfCancel")) { editing = null; return again(); }
+      if (t.closest("#bfCancel")) { editing = null; adminTab = "questions"; return again(); }
       if (t.closest("#btAddP")) { c.$("#btCast").insertAdjacentHTML("beforeend", castRow(c, L, { name: "", out: false })); c.$("#btCast .bt-castrow:last-child .bt-cname").focus(); return; }
       if (t.closest("[data-cdel]")) { t.closest(".bt-castrow").remove(); return; }
       const mv = t.closest("[data-mv], [data-cmv]");
@@ -1019,7 +1053,7 @@
           const chosen = [...document.querySelectorAll("[data-setpl]:checked")].map((x) => tpls.find((k) => k.k === x.dataset.setpl));
           if (!chosen.length || (chosen.some((x) => x.cast) && alive().length < 2)) { c.toast(L.aEpNeed); return; }
           for (const x of chosen) await make(x, L.aSeasonRound, new Date().toISOString());
-          c.toast(fill(L.aEpDone, { n: chosen.length })); return again();
+          c.toast(fill(L.aEpDone, { n: chosen.length })); adminTab = "questions"; return again();
         }
         const lr = t.closest("[data-lockround]");
         if (lr) { if (!confirm(L.aLockConfirm)) return; await Store.betsLock(groups.open.filter((b) => b.round === lr.dataset.lockround).map((b) => b.id)); c.toast(L.aLocked); return again(); }
@@ -1027,8 +1061,8 @@
         if (or) { await Store.betsOpenNow(groups.upcoming.filter((b) => b.round === or.dataset.openround).map((b) => b.id)); c.toast(L.aOpened); return again(); }
         if (t.closest("[data-block]")) { await Store.betsLock([find(t).id]); c.toast(L.aLocked); return again(); }
         if (t.closest("[data-bopen]")) { await Store.betsOpenNow([find(t).id]); c.toast(L.aOpened); return again(); }
-        if (t.closest("[data-bedit]")) { editing = { ...find(t) }; again(); setTimeout(() => c.$("#btFormBox").scrollIntoView({ behavior: "smooth" }), 50); return; }
-        if (t.closest("[data-bdup]")) { const b = find(t); editing = { ...b, id: null, answers: null, opens_at: null, closes_at: null }; again(); setTimeout(() => c.$("#btFormBox").scrollIntoView({ behavior: "smooth" }), 50); return; }
+        if (t.closest("[data-bedit]")) { editing = { ...find(t) }; return toForm(); }
+        if (t.closest("[data-bdup]")) { const b = find(t); editing = { ...b, id: null, answers: null, opens_at: null, closes_at: null }; return toForm(); }
         if (t.closest("[data-bmodel]")) { const n = await addModels([find(t)]); c.toast(n ? L.aBkSaved1 : L.aBkAlready); return again(); }
         if (t.closest("[data-bdel]")) {
           if (!confirm(L.aDelConfirm)) return;
@@ -1073,8 +1107,11 @@
       const o = c.$("#bf_opens").value, z = c.$("#bf_closes").value;
       const b = { id: editing && editing.id, league, cat: c.$("#bf_cat").value, topic: editing ? editing.topic || "" : c.$("#bf_opts").dataset.topic || "", round: c.$("#bf_round").value.trim(), title: c.$("#bf_title").value.trim(), detail: c.$("#bf_detail").value.trim(), options: opts,
         points: c.$("#bf_points").value, bonus: c.$("#bf_bonus").checked, opensAt: o ? new Date(o).toISOString() : new Date().toISOString(), closesAt: z ? new Date(z).toISOString() : null };
+      // copie d'une fiche renommée pour un autre personnage : sans ça, 🎭 Révéler toucherait la mauvaise question
+      const who = /^who:([^:]+):/.exec(b.topic);
+      if (who && !norm(b.title).includes(who[1])) b.topic = "";
       if (b.title.length < 3 || opts.length < 2 || (b.closesAt && new Date(b.closesAt) <= new Date(b.opensAt))) { c.toast(L.aNeed); return; }
-      try { await Store.betsSave(b); editing = null; c.toast(L.aSaved); again(); } catch (err) { c.toast(errTxt(c, err)); }
+      try { await Store.betsSave(b); editing = null; adminTab = "questions"; c.toast(L.aSaved); again(); } catch (err) { c.toast(errTxt(c, err)); }
     };
     const ep = c.$("#btEp");
     if (ep) ep.onsubmit = async (ev) => {
@@ -1085,7 +1122,7 @@
       try {
         const opensAt = at ? new Date(at).toISOString() : new Date().toISOString();
         for (const x of chosen) await make(x, name, opensAt);
-        c.toast(fill(L.aEpDone, { n: chosen.length })); again();
+        c.toast(fill(L.aEpDone, { n: chosen.length })); adminTab = "questions"; again();
       } catch (err) { c.toast(errTxt(c, err)); }
     };
     const cf = c.$("#btCode");

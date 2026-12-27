@@ -1394,6 +1394,16 @@ img.bt-avatar.is-photo { object-fit: cover; padding: 0; background: var(--line);
 .bt-mini span { padding: 2px 8px; border-radius: 999px; background: var(--cream-2); }
 .bt-mini span.is-right { background: var(--teal); color: #fff; }
 .bt-inline { display: inline; }
+.bt-atabs { margin-bottom: 14px; z-index: 5; }
+#btFind { width: 100%; margin: 10px 0 18px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 12px; font: inherit; background: var(--paper); color: var(--ink); }
+.bt-group { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; padding: 6px 12px; border-radius: 12px; background: var(--cream-2); }
+.bt-group h4 { margin: 0; }
+.bt-live-panel .bt-sec .bt-h { font-size: 1.1rem; margin: 18px 0 6px; }
+.bt-arow-h > div:first-child { flex: 1 1 260px; min-width: 0; }
+.bt-arow .admin-actions { align-items: flex-start; }
+.bt-more > summary { list-style: none; }
+.bt-more > summary::-webkit-details-marker { display: none; }
+.bt-more[open] { flex-basis: 100%; }
 @media (max-width: 560px) { .bt-opts { grid-template-columns: 1fr 1fr; } .bt-board td:last-child, .bt-board th:last-child { display: none; } }
 
 /* ---------- Cinéma : planning façon CGR (jours → films → horaires + version) ---------- */
