@@ -77,12 +77,5 @@
     };
   }
   // réglage des organisateurs : emoji | nom | adresse | prix | contrôlé le (AAAA-MM-JJ) | lien source | lat, lon
-  const toLine = (r) => [r[0], r[1], r[3], r[4], r[7], r[8], r[9] ? `${r[9]}, ${r[10]}` : ""].join(" | ");
-  function fromLine(l) {
-    const x = l.split("|").map((s) => s.trim()); if (!x[1]) return null;
-    const g = (x[6] || "").split(",").map(Number), geo = g.length === 2 && g.every(isFinite) && Math.abs(g[0]) <= 85 && Math.abs(g[1]) <= 180;
-    const base = ADR.find((r) => r[1] === x[1]); // l'anglais et la date de la source ne sont gardés que si le texte n'a pas bougé
-    return [x[0] || "📍", x[1].slice(0, 60), base ? base[2] : "", (x[2] || "").slice(0, 120), (x[3] || "").slice(0, 240), base && base[4] === x[3] ? base[5] : "", base && base[4] === x[3] && base[7] === x[4] ? base[6] : "", isDay(x[4]) ? x[4] : "", ok(x[5]) ? x[5].slice(0, 300) : "", geo ? g[0] : 0, geo ? g[1] : 0];
-  }
-  window.LEONE_QUARTIER = { html, bind, toLine, fromLine, ADR };
+  window.LEONE_QUARTIER = { html, bind, ADR };
 })();

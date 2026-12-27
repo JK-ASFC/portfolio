@@ -513,7 +513,8 @@ create table if not exists public.settings (
 alter table public.settings enable row level security;
 drop policy if exists "settings read"  on public.settings;
 drop policy if exists "settings admin" on public.settings;
-create policy "settings read"  on public.settings for select using (true);
+-- « hub_links » (adresses du hub) : organisateurs seulement, grâce à la règle « settings admin »
+create policy "settings read"  on public.settings for select using (key <> 'hub_links');
 create policy "settings admin" on public.settings for all using (public.is_admin()) with check (public.is_admin());
 insert into public.settings (key, data)
 values ('pot', '{"url": "https://revolut.me/kvin7qt5u", "goal": 0, "description": "", "description_en": ""}'::jsonb)
@@ -1144,6 +1145,8 @@ insert into public.settings (key, data) values ('hunt', 'null'::jsonb) on confli
 insert into public.settings (key, data) values ('ludo', '[]'::jsonb), ('steps_goal', '500000'::jsonb) on conflict (key) do nothing;
 -- 🏙️ Saint-Ouen & études : lieux et liens utiles (null = valeurs par défaut du site, voir js/ville.js)
 insert into public.settings (key, data) values ('ville', 'null'::jsonb) on conflict (key) do nothing;
+-- 🗂️ Organiser (js/orga.js) : liens du hub (cachés au public) et démarches de la page Bienvenue (null = liste d'origine)
+insert into public.settings (key, data) values ('hub_links', '[]'::jsonb), ('demarches', 'null'::jsonb) on conflict (key) do nothing;
 -- 🏃 coupe des étages et escape game grandeur nature (js/terrain.js)
 insert into public.settings (key, data) values ('etages', 'null'::jsonb), ('escape', 'null'::jsonb) on conflict (key) do nothing;
 

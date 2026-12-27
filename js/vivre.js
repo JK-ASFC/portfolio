@@ -48,8 +48,6 @@
       uTitle: "🆘 Urgences", uLead: "En cas de danger, appelle d'abord les secours. Ces numéros sont gratuits, 24 h/24, même sans crédit.",
       uCall: "Appeler", uResidence: "📞 Contacts de la résidence", uProblem: "🛠️ Un problème dans le logement (fuite, chauffage, serrure…) : passe par le support Colonies.",
       uReport: "Signaler un problème", uReflex: "✅ Les bons réflexes",
-      admT: "⚙️ Organisateurs : modifier cette liste", admHint: "Une ligne par élément : emoji | nom | détail en français | détail en anglais", admSave: "Enregistrer", admSaved: "Enregistré ✓",
-      admHintC: "Une ligne par contact : emoji | nom | numéro ou lien | note (facultatif). Jamais de numéro d'appartement.",
       chooseMin: "Durée"
     },
     en: {
@@ -94,8 +92,6 @@
       uTitle: "🆘 Emergencies", uLead: "If there's danger, call the emergency services first. These numbers are free, 24/7, even with no credit.",
       uCall: "Call", uResidence: "📞 Residence contacts", uProblem: "🛠️ A problem in your flat (leak, heating, lock…): go through Colonies support.",
       uReport: "Report a problem", uReflex: "✅ What to do",
-      admT: "⚙️ Organisers: edit this list", admHint: "One line per item: emoji | name | detail in French | detail in English", admSave: "Save", admSaved: "Saved ✓",
-      admHintC: "One line per contact: emoji | name | number or link | note (optional). Never a flat number.",
       chooseMin: "Duration"
     }
   };
@@ -141,7 +137,6 @@
   const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
   const cfg = () => window.LEONE_CONFIG || {};
-  const parseLines = (txt) => String(txt || "").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((r) => r[1]);
 
   /* ---------- minuteur de lessive (garde la fin même si on recharge) ---------- */
   let washTick = 0;
@@ -199,13 +194,6 @@
       }).join("")}</ol></div>${window.LEONE_DEMARCHES ? LEONE_DEMARCHES.html(c) : ""}`);
   }
 
-  function adminBox(c, key, rows, hint) {
-    const t = T(c);
-    return `<details class="panel vv-adm"><summary>${c.esc(t.admT)}</summary><p class="card-meta">${c.esc(hint)}</p>
-      <textarea id="vvAdmTxt" rows="8">${c.esc(rows.map((r) => r.join(" | ")).join("\n"))}</textarea>
-      <div class="btn-row"><button type="button" class="btn btn-primary" data-admsave="${key}">${c.esc(t.admSave)}</button></div></details>`;
-  }
-
   async function plan(c, admin) {
     const t = T(c), fr = isFr(c);
     const rows = (await Store.getSetting("places", null)) || DEF_PLACES;
@@ -213,7 +201,7 @@
     return head(c, `<div class="panel"><h2>${t.pTitle}</h2><p>${c.esc(t.pLead)}</p>
       ${shown.length ? `<ul class="vv-list">${shown.map((r) => `<li><span aria-hidden="true">${c.esc(r[0])}</span><div><strong>${c.esc(r[1])}</strong><p>${c.esc((fr ? r[2] : r[3]) || r[2] || r[3])}</p></div></li>`).join("")}</ul>`
         : `<div class="empty">${c.esc(t.pNone)}</div>`}</div>
-      ${admin ? adminBox(c, "places", rows, t.admHint) : ""}`);
+      ${admin ? LEONE_ORGA.editLink(c, "places") : ""}`);
   }
 
   async function urgences(c, admin) {
@@ -230,7 +218,7 @@
       }).join("")}</ul></div>` : ""}
       <div class="panel"><p>${c.esc(t.uProblem)}</p><a class="btn" href="#/report">🛠️ ${c.esc(t.uReport)}</a></div>
       <div class="panel"><h2>${t.uReflex}</h2><ul class="vv-list">${REFLEX[fr ? "fr" : "en"].map(([e, h, p]) => `<li><span aria-hidden="true">${e}</span><div><strong>${c.esc(h)}</strong><p>${c.esc(p)}</p></div></li>`).join("")}</ul></div>
-      ${admin ? adminBox(c, "contacts", contacts, t.admHintC) : ""}`);
+      ${admin ? LEONE_ORGA.editLink(c, "contacts") : ""}`);
   }
 
   async function salles(c) {
@@ -275,13 +263,13 @@
     c.$("#vvTitle").textContent = sub && t.t[sub] ? t.t[sub] : c.t("nav.residence");
     c.$("#vvLead").textContent = sub ? "" : t.lead;
     const admin = ["plan", "urgences"].includes(sub) ? await Store.isAdmin().catch(() => false) : false;
-    root.innerHTML = sub === "laverie" ? laverie(c) : sub === "bienvenue" ? bienvenue(c) : sub === "plan" ? await plan(c, admin)
+    root.innerHTML = sub === "laverie" ? laverie(c) : sub === "bienvenue" ? (window.LEONE_DEMARCHES && await LEONE_DEMARCHES.load(), bienvenue(c)) : sub === "plan" ? await plan(c, admin)
       : sub === "urgences" ? await urgences(c, admin) : sub === "salles" ? await salles(c) : sub === "wifi" ? await wifi(c)
       : sub === "musique" ? await musique(c) : home(c);
     if (sub === "laverie" && washState()) startWashWatch(c);
     root.onclick = async (e) => {
       if (sub === "bienvenue" && window.LEONE_DEMARCHES && LEONE_DEMARCHES.click(c, e)) return;
-      const wb = e.target.closest("[data-wash]"), sv = e.target.closest("[data-admsave]"), re = e.target.closest("[data-rend]"), mu = e.target.closest("[data-music]");
+      const wb = e.target.closest("[data-wash]"), re = e.target.closest("[data-rend]"), mu = e.target.closest("[data-music]");
       if (re) { try { await Store.removeRoomBusy(re.dataset.rend); } catch (er) { c.toast(c.errMsg(er)); } return render(c, sub); }
       if (mu) { try { await Store.musicSend(mu.dataset.music); c.toast(t.mSent); setTimeout(() => render(c, sub), 4000); } catch (er) { c.toast(c.errMsg(er)); } return; }
       if (wb) {
@@ -291,11 +279,6 @@
           try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (er) { /* ignore */ }
         }
         return render(c, "laverie");
-      }
-      if (sv) {
-        const rows = parseLines(c.$("#vvAdmTxt").value).slice(0, 40).map((r) => [r[0] || "📍", r[1].slice(0, 60), (r[2] || "").slice(0, 200), (r[3] || "").slice(0, 200)]);
-        if (!c.sensitiveOk(rows.map((r) => r.join(" ")).join("\n"))) return;
-        try { await Store.saveSetting(sv.dataset.admsave, rows); c.toast(t.admSaved); render(c, sub); } catch (err) { c.toast(c.errMsg(err)); }
       }
     };
     const rf = c.$("#vvRoom");
@@ -316,5 +299,5 @@
   }
   // le minuteur continue de surveiller même si on change de page
   function boot(c) { if (washState()) startWashWatch(c); }
-  window.LEONE_VIVRE = { render, boot };
+  window.LEONE_VIVRE = { render, boot, DEF_PLACES };
 })();

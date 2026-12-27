@@ -1,6 +1,6 @@
 /* LEONE — 🏙️ Saint-Ouen & études : sessions de révision, sorties à Saint-Ouen-sur-Seine et alentour, bons plans étudiants.
-   Les listes viennent des annonces (types study, outing, deal) ; les lieux et liens utiles sont modifiables par les organisateurs
-   (réglage « ville » : une ligne = emoji | nom | détail | lien https, rubrique au choix). */
+   Les listes viennent des annonces (types study, outing, deal) ; les lieux et liens utiles se modifient dans Organiser → Résidence → Saint-Ouen
+   (réglage « ville », éditeur dans js/orga.js). */
 (function () {
   "use strict";
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
@@ -31,8 +31,7 @@
       deT: "💸 Bons plans des résidents", deNone: "Pas encore de bon plan partagé.", deAdd: "＋ Partager un bon plan",
       joT: "💼 Jobs, stages et enquêtes", joNone: "Pas d'offre en ce moment.", joAdd: "＋ Proposer ou chercher un job", suAdd: "＋ Trouver des participants",
       liT: "📍 À voir à Saint-Ouen", plT: "🎓 Liens utiles pour les étudiants", open: "Ouvrir", come: "{n} participant(s)",
-      adm: "⚙️ Organisateurs : modifier ces listes", admHint: "Une ligne par lieu ou lien : emoji | nom | détail | lien https (facultatif). Trois rubriques séparées par une ligne --- : à voir, liens utiles, puis bonnes adresses (emoji | nom | adresse | prix | contrôlé le AAAA-MM-JJ | lien source | latitude, longitude).",
-      save: "Enregistrer", ok: "Enregistré ✓", see: "Tout voir"
+      see: "Tout voir"
     },
     en: {
       title: "Saint-Ouen & studies", lead: "Study together, go out in Saint-Ouen and nearby, and student deals.",
@@ -41,8 +40,7 @@
       deT: "💸 Residents' good deals", deNone: "No good deal shared yet.", deAdd: "＋ Share a good deal",
       joT: "💼 Jobs, internships and surveys", joNone: "No offers right now.", joAdd: "＋ Offer or find a job", suAdd: "＋ Find participants",
       liT: "📍 Things to see in Saint-Ouen", plT: "🎓 Useful links for students", open: "Open", come: "{n} going",
-      adm: "⚙️ Organisers: edit these lists", admHint: "One line per place or link: emoji | name | detail | https link (optional). Three sections separated by a --- line: things to see, useful links, then good places (emoji | name | address | price | checked on YYYY-MM-DD | source link | latitude, longitude).",
-      save: "Save", ok: "Saved ✓", see: "See all"
+      see: "See all"
     }
   };
   const T = (c) => TX[isFr(c) ? "fr" : "en"];
@@ -70,21 +68,8 @@
       <div class="panel"><h2>${e(t.deT)}</h2>${adList(by("deal"), t.deNone)}<div class="btn-row"><a class="btn btn-sm" href="#/ads/deal">${e(t.deAdd)}</a></div>
         <h2 style="margin-top:20px">${e(t.joT)}</h2>${adList(by("job"), t.joNone)}${adList(by("survey"), "")}<div class="btn-row"><a class="btn btn-sm" href="#/ads/job">${e(t.joAdd)}</a><a class="btn btn-sm" href="#/ads/survey">${e(t.suAdd)}</a></div>
         <h2 style="margin-top:20px">${e(t.plT)}</h2>${links(data.plans || [])}</div>
-      ${admin ? `<details class="panel vv-adm"><summary>${e(t.adm)}</summary><p class="card-meta">${e(t.admHint)}</p>
-        <textarea id="viTxt" rows="16">${e([...(data.lieux || []).map((r) => r.join(" | ")), "---", ...(data.plans || []).map((r) => r.join(" | ")), "---", ...(adr || LEONE_QUARTIER.ADR).map(LEONE_QUARTIER.toLine)].join("\n"))}</textarea>
-        <button type="button" class="btn btn-primary" id="viSave">${e(t.save)}</button></details>` : ""}`;
+      ${admin ? LEONE_ORGA.editLink(c, "adresses") : ""}`;
     LEONE_QUARTIER.bind(c, adr);
-    const sv = c.$("#viSave");
-    if (sv) sv.onclick = async () => {
-      const parts = c.$("#viTxt").value.split(/\n-{3,}\n/);
-      const rows = (txt) => String(txt || "").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((r) => r[1]).slice(0, 40)
-        .map((r) => [r[0] || "📍", r[1].slice(0, 60), (r[2] || "").slice(0, 200), /^https:\/\/[^\s<>"]+$/.test(r[3] || "") ? r[3].slice(0, 300) : ""]);
-      const val = { lieux: rows(parts[0]), plans: rows(parts[1]) };
-      if (parts[2] != null) val.adresses = parts[2].split("\n").map(LEONE_QUARTIER.fromLine).filter(Boolean).slice(0, 40);
-      else if (adr) val.adresses = adr; // rubrique effacée par mégarde : on garde les adresses
-      if (!c.sensitiveOk(c.$("#viTxt").value)) return;
-      try { await Store.saveSetting("ville", val); c.toast(t.ok); render(c); } catch (err) { c.toast(c.errMsg(err)); }
-    };
   }
-  window.LEONE_VILLE = { render };
+  window.LEONE_VILLE = { render, DEF };
 })();

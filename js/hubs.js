@@ -146,7 +146,8 @@
     if (!show) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.className = "crumb hub-back"; head.prepend(p); }
     const [href, key] = BOX_VIEWS.includes(view) || location.hash === "#/ligue/ludo" ? ["#/boite", "nav.toybox"] : ROOT[tab];
-    p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>${view === "admin" ? "" : ` <button type="button" class="btn btn-sm pg-qr" data-pageqr aria-label="${isFr(c) ? "QR code de cette page" : "QR code for this page"}" title="QR">🔳 QR</button>`}`;
+    const org = view !== "admin" && window.LEONE_ORGA && LEONE_ORGA.fromOrga(); // ouverte depuis Organiser : le retour y mène
+    p.innerHTML = `<a href="${org ? "#/admin" : href}"><span aria-hidden="true">←</span> ${c.esc(c.t(org ? "nav.admin" : key))}</a>${view === "admin" ? "" : ` <button type="button" class="btn btn-sm pg-qr" data-pageqr aria-label="${isFr(c) ? "QR code de cette page" : "QR code for this page"}" title="QR">🔳 QR</button>`}`;
   }
   /** Toutes les pages, pour la recherche : { title, sub, href, words } */
   function pages(c) {

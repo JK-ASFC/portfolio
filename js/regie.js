@@ -14,7 +14,7 @@
   const T = {
     fr: {
       title: "Régie du cinéma", on: "Régie connectée", off: "Régie arrêtée", never: "jamais connectée", ago: "il y a {x}",
-      offHelp: "Les boutons ne fonctionnent que lorsque la régie tourne. Sur le PC : double-clique sur lancer-regie.bat et tape 3 (Démarrer la régie automatique). Laisse la fenêtre ouverte.",
+      offHelp: "Les boutons ne fonctionnent que lorsque la régie tourne. Vérifie que le hub (le portable de la résidence) est allumé et relié au réseau, puis tape « leone etat » dessus. Si tu utilises la régie Windows : double-clique sur lancer-regie.bat et tape 3. Jamais les deux en même temps.",
       oldHelp: "Ta régie est une ancienne version : retélécharge regie.ps1 (Installation, en bas) pour avoir l'état en direct, le volume et le journal.",
       proj: "Projecteur", projOn: "allumé", projOff: "en veille", projNo: "éteint ? → 💡 Allumer", muted: "muet", app: "À l'écran", vol: "Volume", next: "Prochaine séance", testAt: "film du test à {x}",
       show: "Séance", preshow: "🎞️ Avant-séance", test: "⚡ Test 90 s", film: "🎬 Lancer le film", nextPart: "⏭ Partie / épisode suivant", partNow: "Partie en cours", playing: "Lecture", sleepAt: "Veille automatique à {x}", endBtn: "🎉 Écran de fin + veille", shotT: "Ce qu'affiche le projecteur", shotBtn: "📸 Prendre une capture", shotWait: "Capture en cours…", shotNone: "Pas encore de capture.", shotDrm: "Netflix, Disney+ et Prime bloquent les captures pendant la lecture d'un film : l'image peut être noire.", shotOld: "Pas de réponse : la régie est-elle à jour et en marche ?", lobby: "🖥️ Écran « Prochaine séance »", none: "Aucune séance à venir.",
@@ -31,7 +31,7 @@
     },
     en: {
       title: "Cinema control room", on: "Controller connected", off: "Controller stopped", never: "never connected", ago: "{x} ago",
-      offHelp: "The buttons only work while the controller is running. On the PC: double-click lancer-regie.bat and type 3 (start the automatic controller). Keep the window open.",
+      offHelp: "The buttons only work while the controller is running. Check that the hub (the residence laptop) is on and connected, then type “leone etat” on it. If you use the Windows controller: double-click lancer-regie.bat and type 3. Never both at once.",
       oldHelp: "Your controller is an old version: download regie.ps1 again (Set-up, below) to get live status, volume and the log.",
       proj: "Projector", projOn: "on", projOff: "asleep", projNo: "off? → 💡 Wake", muted: "muted", app: "On screen", vol: "Volume", next: "Next screening", testAt: "test film at {x}",
       show: "Screening", preshow: "🎞️ Pre-show", test: "⚡ 90 s test", film: "🎬 Start the film", nextPart: "⏭ Next part / episode", partNow: "Now playing", playing: "Playback", sleepAt: "Auto sleep at {x}", endBtn: "🎉 End screen + sleep", shotT: "What the projector shows", shotBtn: "📸 Take a screenshot", shotWait: "Taking screenshot…", shotNone: "No screenshot yet.", shotDrm: "Netflix, Disney+ and Prime block screenshots during playback: the image may be black.", shotOld: "No answer: is the controller up to date and running?", lobby: "🖥️ “Next screening” screen", none: "No upcoming screening.",

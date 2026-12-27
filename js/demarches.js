@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   const SEEN = "2026-12-25", SP = "https://www.service-public.gouv.fr/particuliers/vosdroits/";
-  const D = [
+  const DEF = [
     { id: "sejour", i: "🛂", q: "ext", n: ["Valider ton visa, puis renouveler ton titre de séjour", "Validate your visa, then renew your residence permit"], when: ["Dans les 3 mois après ton arrivée", "Within 3 months of arriving"],
       s: [["Valide ton visa long séjour (VLS-TS) en ligne dans les 3 mois. La taxe est de 100 €.", "Validate your long-stay visa (VLS-TS) online within 3 months. The tax is €100."],
         ["Garde la confirmation : elle prouve que tu es en règle.", "Keep the confirmation: it proves your stay is legal."],
@@ -44,6 +44,18 @@
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (x) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { /* ignore */ } };
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
+  const ok = (u) => /^https:\/\/[^\s<>"]+$/.test(u || ""), isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || "") && !isNaN(new Date(`${d}T12:00`));
+  /* Modifiable dans Organiser → Résidence → Démarches (réglage « demarches », éditeur dans js/orga.js).
+     Une ligne = [emoji, titre, EN, pour qui, quand, EN, étapes, EN, bouton, EN, lien, sources, contrôlé le, identifiant] */
+  const toRow = (x) => [x.i, x.n[0], x.n[1], x.q, x.when[0], x.when[1], x.s.map((s) => s[0]).join("\n"), x.s.map((s) => s[1]).join("\n"), ...(x.go || ["", "", ""]), x.src.map((s) => s.filter(Boolean).join(" | ")).join("\n"), x.seen || SEEN, x.id];
+  function fromRow(r) {
+    const L = (v) => String(v || "").split("\n").map((l) => l.trim()).filter(Boolean), en = L(r[7]);
+    let h = 7; for (const ch of String(r[1])) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return { id: /^[a-z0-9]{2,20}$/.test(r[13] || "") ? r[13] : "x" + h.toString(36), i: r[0] || "📄", q: r[3] || "fr ue ext", n: [r[1], r[2] || r[1]], when: [r[4] || "", r[5] || r[4] || ""], s: L(r[6]).map((x, i) => [x, en[i] || x]),
+      src: L(r[11]).map((l) => l.split("|").map((x) => x.trim())).filter((x) => ok(x[1])).map((x) => [x[0], x[1], isDay(x[2]) ? x[2] : ""]), go: ok(r[10]) ? [r[8] || r[1], r[9] || r[8] || r[1], r[10]] : null, seen: isDay(r[12]) ? r[12] : "" };
+  }
+  let D = DEF, loaded = false;
+  async function load(force) { if (loaded && !force) return; const s = await Store.getSetting("demarches", null).catch(() => null); D = Array.isArray(s) && s.length ? s.filter((r) => Array.isArray(r) && r[1]).map(fromRow) : DEF; loaded = true; }
   function html(c) {
     const e = c.esc, fr = isFr(c), k = fr ? 0 : 1, t = (a, b) => (fr ? a : b), who = get(WHO, ""), done = get(KEY, []);
     const day = (d) => new Date(`${d}T12:00`).toLocaleDateString(c.locale(), { day: "numeric", month: "short", year: "numeric" });
@@ -52,9 +64,9 @@
     return `<div class="panel" id="demBox"><h2>📑 ${e(t("Tes démarches en France", "Your paperwork in France"))}</h2>
       <p class="card-meta">${e(t("L'essentiel, dans l'ordre. Ton choix et tes coches restent sur ton téléphone. En cas de doute, la page officielle a toujours raison.", "The essentials, in order. Your choice and ticks stay on your phone. If in doubt, the official page is always right."))}</p>
       <div class="filters">${W.map((w) => `<button type="button" class="chip ${w[0] === who ? "is-active" : ""}" aria-pressed="${w[0] === who}" data-demwho="${w[0]}">${e(w[1])}</button>`).join("")}</div>
-      ${L.map((x) => `<details class="q-walk" data-dem="${x.id}"><summary>${done.includes(x.id) ? "✅" : x.i} ${e(x.n[k])}</summary><p><b>⏱️ ${e(x.when[k])}</b></p><ol>${x.s.map((s) => `<li>${e(s[k])}</li>`).join("")}</ol>
-        <div class="btn-row">${x.go ? `<a class="btn btn-primary btn-sm" href="${x.go[2]}" target="_blank" rel="noopener noreferrer">${e(x.go[k])} ↗</a>` : ""}<button type="button" class="btn btn-sm" data-demok="${x.id}">${e(done.includes(x.id) ? t("À refaire", "Not done yet") : t("C'est fait", "Done"))}</button></div>
-        <p class="q-src card-meta">${x.src.map((s) => `<a href="${s[1]}" target="_blank" rel="noopener noreferrer">${e(s[0])} ↗</a>${s[2] ? ` (${e(t("page du", "page dated"))} ${e(day(s[2]))})` : ""}`).join(" · ")} · ${e(t("contrôlé le", "checked on"))} ${e(day(SEEN))}</p></details>`).join("")}
+      ${L.map((x) => `<details class="q-walk" data-dem="${x.id}"><summary>${done.includes(x.id) ? "✅" : e(x.i)} ${e(x.n[k])}</summary>${x.when[k] ? `<p><b>⏱️ ${e(x.when[k])}</b></p>` : ""}<ol>${x.s.map((s) => `<li>${e(s[k])}</li>`).join("")}</ol>
+        <div class="btn-row">${x.go ? `<a class="btn btn-primary btn-sm" href="${e(x.go[2])}" target="_blank" rel="noopener noreferrer">${e(x.go[k])} ↗</a>` : ""}<button type="button" class="btn btn-sm" data-demok="${x.id}">${e(done.includes(x.id) ? t("À refaire", "Not done yet") : t("C'est fait", "Done"))}</button></div>
+        <p class="q-src card-meta">${x.src.map((s) => `<a href="${e(s[1])}" target="_blank" rel="noopener noreferrer">${e(s[0])} ↗</a>${s[2] ? ` (${e(t("page du", "page dated"))} ${e(day(s[2]))})` : ""}`).concat(x.seen === "" ? [] : `${e(t("contrôlé le", "checked on"))} ${e(day(x.seen || SEEN))}`).join(" · ")}</p></details>`).join("")}
       <p><a href="#/langues/lexique">📖 ${e(t("Un mot que tu ne connais pas ? Le lexique de la résidence", "A word you don't know? The residence word list"))}</a></p></div>`;
   }
   // appelé par le clic de la page Bienvenue ; renvoie vrai si le clic était pour ce guide
@@ -67,5 +79,5 @@
     const f = c.$(w ? `[data-demwho="${w.dataset.demwho}"]` : `[data-dem="${d.dataset.demok}"] summary`); if (f) f.focus();
     return true;
   }
-  window.LEONE_DEMARCHES = { html, click };
+  window.LEONE_DEMARCHES = { html, click, load, rows: () => D.map(toRow) };
 })();

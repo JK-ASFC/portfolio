@@ -4,6 +4,15 @@ Site statique (HTML/CSS/JS, sans build), en 20 langues, hébergé sur GitHub Pag
 Les résidents consultent les événements, répondent et indiquent ce qu'ils ramènent.
 Les organisateurs gèrent les événements depuis **Organiser**.
 
+### 🗂️ Organiser (`#/admin`, `js/orga.js`)
+Tout se modifie depuis cet espace. L'accueil montre ce qui attend, les prochains événements, l'état du hub et une recherche (« Que veux-tu modifier ? »). Les pages sont rangées en cinq rubriques : **Événements & infos**, **Résidence**, **Cinéma & hub**, **Jeux**, **Le site**. Le rangement est la liste `SECTIONS` : une ligne par page.
+- **Pages du site avec des réglages** (inventaire, musique, écran TV, concours, étages, escape game, chasse au trésor) : elles s'ouvrent réglages dépliés, avec un lien « ← Organiser ».
+- **Listes** (`#/admin/liste/…`) : salles, contacts, bonnes adresses, lieux, liens étudiants, démarches, ludothèque et liens du hub se modifient fiche par fiche. Rien n'est changé sur le site avant « Enregistrer ».
+- **🛰️ Hub** (`#/admin/hub`) : liens utiles, état (régie, projecteur, imprimante, Internet, musique) et commandes. Les adresses sont dans le réglage `hub_links`, lisible par les organisateurs seulement : ne les écris pas dans le code, le dépôt est public. N'y mets ni code ni mot de passe.
+- **🔧 Réglages du site** (`#/admin/reglages`) : WhatsApp, Instagram, laverie, contact et Secret Santa. Enregistrés dans le réglage `site`, ils remplacent les valeurs de départ de `js/config.js`. L'écran TV les prend à son prochain rechargement.
+- **Relancer `supabase.sql`** pour activer les liens du hub.
+- Restent dans le code : lexique, règles des jeux, recettes d'origine, texte des premiers pas.
+
 ```
 index.html        accueil (liste des événements), page événement, espace organisateur
 css/style.css     style rétro-futuriste
@@ -502,16 +511,16 @@ Le site s'installe comme une application : la page **Résidence → Appli & noti
 
 Mise en service, une seule fois :
 1. Relancer `supabase.sql` dans Supabase → SQL Editor.
-2. Aller dans **Organiser → Tableau de bord → Notifications** et cliquer **Générer les clés**. La clé publique est enregistrée automatiquement.
+2. Aller dans **Organiser → Événements & infos → Notifications** et cliquer **Générer les clés**. La clé publique est enregistrée automatiquement.
 3. Dans Supabase → Edge Functions → Secrets, ajouter :
    - `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (les valeurs affichées à l'étape 2) ;
    - `VAPID_SUBJECT` = `mailto:` suivi de votre adresse.
 4. Toujours dans Edge Functions, créer la fonction **`notify`** et y coller `supabase/functions/notify/index.ts`, puis la déployer.
 
-Ensuite, le **Tableau de bord** permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
+Ensuite, la même page permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
 
 ### ⚡ Notifications automatiques
-Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
+Dans **Organiser → Événements & infos → Notifications → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
 - 📅 nouvel événement publié · ⏰ événement qui commence dans 1 h · 🎅 tirage du Secret Santa ;
 - 📢 info / message important (à sa date de début) · 📖 fiche du mode d'emploi ajoutée ou modifiée ;
 - 🎬 film programmé · 🍿 séance dans 15 min · 🗳️ vote de film ouvert / terminé ;
@@ -529,7 +538,7 @@ Envoi : chaque minute par la base si les extensions **pg_cron** et **pg_net** so
 
 ## Tableau de bord organisateur
 
-**Organiser** ouvre un tableau de bord qui regroupe :
+**Organiser → Le site → Statistiques** regroupe (ce qui attend et les prochains événements sont sur l'accueil d'Organiser) :
 - les chiffres clés : événements à venir, réponses, solde du pot, abonnés aux notifications ;
 - une liste « À traiter » : photos à valider, nouvelles idées, dépenses sans ticket ;
 - les prochains événements, avec la part des besoins couverts ;
@@ -563,7 +572,7 @@ Dans **Nouvel événement**, « Partir d'un modèle » pré-remplit tout (titre 
 - **Restauration** : remet ce qui manque, sans rien écraser ni dupliquer (confirmation en tapant RESTAURER).
 
 ### 🧭 Passation (`#/admin/passation`, `js/passation.js`)
-Lien depuis le tableau de bord et l'onglet Équipe, sans onglet en plus.
+Rangé dans Organiser → Le site, avec un lien dans l'onglet Équipe.
 - **Tutoriel de deux minutes** : 8 étapes pour la personne qui reprend le site, chacune avec un lien vers la bonne page.
 - **Dossier de passation** : une page HTML à imprimer (ce qu'il faut transmettre, accès par rôle, à venir, cagnotte, inventaire, contacts, mode d'emploi). Toute ligne qui parle d'un mot de passe, d'un code ou d'une clé est retirée ; relire quand même avant l'envoi.
 - **Données du site** (propriétaire) : la sauvegarde complète avec le même filtre, sans le code des ligues. Elle se recharge dans l'onglet Équipe.

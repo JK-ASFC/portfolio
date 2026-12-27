@@ -236,6 +236,19 @@
     responses() { return this.read(LS_RESP, []); }
   };
 
+  // réglages du site modifiables dans Organiser : [forme acceptée] ; vide = bouton masqué
+  const LS_SITE = "leone.site";
+  const SITE = {
+    whatsappUrl: /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/, instagramGroupUrl: /^https:\/\/(ig\.me|(www\.)?instagram\.com)\/[A-Za-z0-9_./?=-]+$/,
+    laundryUrl: /^https:\/\/[^\s<>"]+$/, creatorInstagram: /^@?[A-Za-z0-9_.]{1,30}$/, publisherName: /^[^<>]{1,80}$/, contactEmail: /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i
+  };
+  const siteOk = (k, v) => v === "" || (typeof v === "string" && v.length <= 300 && SITE[k].test(v));
+  function applySite(d) {
+    Object.keys(SITE).forEach((k) => { if (siteOk(k, d[k])) cfg[k] = d[k]; });
+    if (typeof d.secretSanta === "boolean") cfg.secretSanta = d.secretSanta;
+  }
+  applySite(local.read(LS_SITE, null) || {}); // dernière version connue, tout de suite ; loadSite() la rafraîchit
+
   function localStats(ev, all) {
     const rs = all.filter((r) => r.eventId === ev.id);
     const brought = {};
@@ -1636,7 +1649,24 @@
     async saveSetting(key, data) {
       if (!/^[a-z_]{2,30}$/.test(key)) throw fail("INVALID");
       if (!REMOTE) { local.write("leone.set." + key, data); return; }
-      await sb(`settings?key=eq.${key}`, { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+      const r = await sb(`settings?key=eq.${key}`, { method: "PATCH", body: JSON.stringify({ data, updated_at: new Date().toISOString() }) }, true);
+      if (Array.isArray(r) && !r.length) await sb("settings", { method: "POST", body: JSON.stringify({ key, data }) }, true); // premier enregistrement de ce réglage
+    },
+
+    /** Le réglage existe dans la base (sinon l'enregistrement ne ferait rien : supabase.sql à relancer) */
+    async hasSetting(key) { if (!REMOTE) return true; const r = await sb(`settings?select=key&key=eq.${key}`, {}, true).catch(() => []); return r.length > 0; },
+    /** 🛰️ Liens du hub : lus avec le compte de l'organisateur (cachés au public) ; null si la base n'est pas à jour */
+    async hubLinks() {
+      if (!REMOTE) return local.read("leone.set.hub_links", []);
+      const r = await sb("settings?select=data&key=eq.hub_links", {}, true); return r[0] ? (Array.isArray(r[0].data) ? r[0].data : []) : null;
+    },
+
+    /* ----- Réglages du site (Organiser → Réglages du site) : remplacent ceux de js/config.js ----- */
+    siteOk,
+    async loadSite() { const d = await this.getSetting("site", null); if (d) { applySite(d); local.write(LS_SITE, d); } },
+    async saveSite(d) {
+      if (Object.keys(SITE).some((k) => !siteOk(k, d[k]))) throw fail("INVALID");
+      await this.saveSetting("site", d); applySite(d); local.write(LS_SITE, d);
     },
 
     /* ----- Petites annonces (et 🙌 talents, 💛 mercis, 🥕 anti-gaspi, 📚 révisions, 🎟️ sorties, 💸 bons plans) ----- */
