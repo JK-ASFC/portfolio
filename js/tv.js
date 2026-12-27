@@ -49,6 +49,7 @@
   const $ = (s, el) => (el || document).querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cfg = window.LEONE_CONFIG || {};
+  Store.loadSite(); // réglages du site : pris en compte au prochain rechargement de l'écran
   const SITE = new URL("./", location.href).href; // https://…/portfolio/
   const SITE_LABEL = SITE.replace(/^https?:\/\//, "").replace(/\/$/, "");
   // mêmes règles que le site : seuls les liens d'invitation officiels sont acceptés

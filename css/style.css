@@ -1220,12 +1220,20 @@ a.support-card:hover { transform: translate(-2px, -2px); }
 .cn-upload { cursor: pointer; align-self: start; }
 .cine-guide { margin: -8px 0 18px; font-weight: 600; }
 
-.admin-tabs-grouped { display: grid; grid-template-columns: 2.2fr 1fr 1fr; gap: 10px; align-items: start; }
-.admin-tabgroup { border: 2px solid var(--line); border-radius: 16px; padding: 8px 10px 10px; background: var(--paper); }
-.admin-tabgroup-t { display: block; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 2px 6px; }
-.admin-tabgroup-c { display: flex; flex-wrap: wrap; gap: 6px; }
-.admin-tabgroup .chip { padding: 5px 11px; font-size: .88rem; }
-@media (max-width: 860px) { .admin-tabs-grouped { grid-template-columns: 1fr; } }
+.org-nav { margin-bottom: 22px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
+.org-secs, .org-pages { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.org-secs { border-bottom: 2px solid var(--line); }
+.org-nav .chip { text-decoration: none; }
+.org-pages .chip { padding: 5px 11px; font-size: .88rem; }
+.org-out { margin-left: auto; }
+.org-n { display: inline-block; min-width: 1.5em; padding: 0 .4em; border-radius: 99px; background: var(--orange); color: #14123a; font-size: .8em; font-weight: 800; text-align: center; }
+.org-links code { font-family: var(--f-mono); font-size: .85rem; overflow-wrap: anywhere; }
+.org-links li > div { min-width: 0; }
+.dash-grid + .hub-group { margin-top: 26px; }
+@media (max-width: 700px) { /* téléphone : chaque ligne du menu glisse sur le côté */
+  .org-secs, .org-pages { flex-wrap: nowrap; overflow-x: auto; }
+  .org-nav .chip, .org-out { flex: none; }
+}
 
 /* ---- Paris & pronos ---- */
 .bt-me { display: grid; gap: 8px; padding: 14px 16px; margin-bottom: 14px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--cream); box-shadow: var(--shadow-sm); }

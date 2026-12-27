@@ -15,6 +15,17 @@ tv.html           écran TV de la salle commune (carrousel d'infos) : js/tv.js, 
 supabase.sql      schéma, sécurité (RLS + fonctions) et événement d'exemple
 ```
 
+## 🗂️ L'onglet Organiser
+
+Tout se modifie depuis **Organiser**, rangé en rubriques (`js/organiser.js`, liste `SECTIONS` : une page = une ligne) :
+Accueil (à traiter, chiffres), Événements, Résidence, Argent & matériel, Jeux, Cinéma & son, Hub & réglages.
+Certaines pages (salles, contacts, Saint-Ouen, ludothèque, étages, escape game, chasse au trésor, musique…) s'ouvrent à leur place
+habituelle, avec leur bloc « organisateurs » déplié et un retour « ← Organiser ».
+
+- **🔗 Hub & liens utiles** : adresses et commandes de la passerelle. L'adresse du hub vient de Organiser → Imprimante.
+- **⚙️ Réglages du site** : WhatsApp, Instagram, laverie, contact, Secret Santa. Enregistrés dans `settings` (clé `site`, créée au premier
+  enregistrement) ; ils remplacent les valeurs de `js/config.js`, qui restent les valeurs de départ.
+
 ## 🧭 Navigation : 4 onglets
 
 Barre du bas (téléphone) ou du haut (ordinateur), sans menu caché. Chaque page a **une seule place** (`js/hubs.js`) et un lien « ← » vers son onglet.
@@ -502,16 +513,16 @@ Le site s'installe comme une application : la page **Résidence → Appli & noti
 
 Mise en service, une seule fois :
 1. Relancer `supabase.sql` dans Supabase → SQL Editor.
-2. Aller dans **Organiser → Tableau de bord → Notifications** et cliquer **Générer les clés**. La clé publique est enregistrée automatiquement.
+2. Aller dans **Organiser → Hub & réglages → Notifications** et cliquer **Générer les clés**. La clé publique est enregistrée automatiquement.
 3. Dans Supabase → Edge Functions → Secrets, ajouter :
    - `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (les valeurs affichées à l'étape 2) ;
    - `VAPID_SUBJECT` = `mailto:` suivi de votre adresse.
 4. Toujours dans Edge Functions, créer la fonction **`notify`** et y coller `supabase/functions/notify/index.ts`, puis la déployer.
 
-Ensuite, le **Tableau de bord** permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
+Ensuite, la page **Notifications** permet d'envoyer une notification (titre, texte, page à ouvrir) à tous les abonnés.
 
 ### ⚡ Notifications automatiques
-Dans **Organiser → Tableau de bord → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
+Dans **Organiser → Hub & réglages → Notifications → ⚡ Notifications automatiques**, coche « Activer » puis **Enregistrer**. Les abonnés sont prévenus tout seuls :
 - 📅 nouvel événement publié · ⏰ événement qui commence dans 1 h · 🎅 tirage du Secret Santa ;
 - 📢 info / message important (à sa date de début) · 📖 fiche du mode d'emploi ajoutée ou modifiée ;
 - 🎬 film programmé · 🍿 séance dans 15 min · 🗳️ vote de film ouvert / terminé ;

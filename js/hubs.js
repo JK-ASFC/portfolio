@@ -139,13 +139,13 @@
   const residenceHTML = (c) => gridHTML(c, HOME_LIFE, "is-icons");
 
   /** Lien de retour vers l'onglet, en haut de chaque page rangée dans un onglet. */
-  function back(c, view, inside) {
+  function back(c, view, inside, fromAdmin) {
     const head = c.$(`.view[data-view="${view}"] .page-head`), tab = TAB_OF[view]; if (!head) return;
     let p = head.querySelector(".hub-back");
     const show = tab && (view !== tab || inside) && !head.querySelector(".crumb:not(.hub-back)");
     if (!show) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("p"); p.className = "crumb hub-back"; head.prepend(p); }
-    const [href, key] = BOX_VIEWS.includes(view) || location.hash === "#/ligue/ludo" ? ["#/boite", "nav.toybox"] : ROOT[tab];
+    const [href, key] = fromAdmin && view !== "admin" ? ["#/admin", "nav.admin"] : BOX_VIEWS.includes(view) || location.hash === "#/ligue/ludo" ? ["#/boite", "nav.toybox"] : ROOT[tab];
     p.innerHTML = `<a href="${href}"><span aria-hidden="true">←</span> ${c.esc(c.t(key))}</a>${view === "admin" ? "" : ` <button type="button" class="btn btn-sm pg-qr" data-pageqr aria-label="${isFr(c) ? "QR code de cette page" : "QR code for this page"}" title="QR">🔳 QR</button>`}`;
   }
   /** Toutes les pages, pour la recherche : { title, sub, href, words } */

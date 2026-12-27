@@ -672,7 +672,8 @@ window.LEONE_COMM = (function () {
       </section>`;
   }
 
-  async function renderDashboard(c, tabs) {
+  /** view : vide = vue d'ensemble, "stats" = chiffres, "notifs" = notifications */
+  async function renderDashboard(c, tabs, view) {
     const root = c.$("#adminRoot");
     root.innerHTML = `${tabs}<p class="card-meta">…</p>`;
     // RGPD : effacement automatique des données arrivées au bout de leur durée de conservation (1 fois par jour)
@@ -709,14 +710,13 @@ window.LEONE_COMM = (function () {
     const outItems = inv.items.filter((i) => i.qty === 0);
     const openPolls = polls.filter((p) => !pollClosed(p) && p.published);
 
-    root.innerHTML = `${tabs}
+    const overview = () => `
       <div class="kpi-row">
         <div class="kpi"><span class="kpi-v">${upcoming.length}</span><span class="kpi-l">${c.esc(c.t("dash.kUpcoming"))}</span></div>
         <div class="kpi"><span class="kpi-v">${replies}</span><span class="kpi-l">${c.esc(c.t("dash.kReplies"))}</span></div>
         <div class="kpi"><span class="kpi-v">${c.esc(money(inn - out))}</span><span class="kpi-l">${c.esc(c.t("pot.balance"))}</span></div>
         <div class="kpi"><span class="kpi-v">${subs}</span><span class="kpi-l">${c.esc(c.t("dash.kSubs"))}</span></div>
       </div>
-      <p>${LEONE_PASSATION.link(c)}</p>
       <div class="dash-grid">
         <section class="panel">
           <h2>✅ ${c.esc(c.t("dash.todo"))}</h2>
@@ -734,7 +734,10 @@ window.LEONE_COMM = (function () {
               <span class="card-meta">${c.esc(fmtDay(c, e.start))} · ${c.esc(c.tp("participants", s.headcount))}${e.capacity ? ` / ${e.capacity}` : ""}${need ? ` · ${c.esc(c.t("dash.covered", { n: Math.round((got / need) * 100) }))}` : ""}</span></li>`;
           }).join("")}</ul>` : `<p class="card-meta">${c.esc(c.t("events.noneUpcoming"))}</p>`}
         </section>
-
+      </div>
+      ${LEONE_ORG.map(c)}`;
+    const figures = () => `
+      <div class="dash-grid">
         <section class="panel dash-wide">
           <h2>📊 ${c.esc(c.t("dash.participation"))}</h2>
           ${recent.length ? `<div class="hbar-chart" role="img" aria-label="${c.esc(c.t("dash.participation"))}">${recent.map((e) => {
@@ -783,7 +786,9 @@ window.LEONE_COMM = (function () {
         </section>
 
         ${visitsHTML(c, visits)}
-
+      </div>`;
+    const notifs = () => `
+      <div class="dash-grid">
         <section class="panel dash-wide" id="pushPanel">
           <h2>🔔 ${c.esc(c.t("apush.title"))}</h2>
           ${pushKey ? `
@@ -810,6 +815,7 @@ window.LEONE_COMM = (function () {
             <div id="vapidOut"></div>`}
         </section>
       </div>`;
+    root.innerHTML = tabs + (view === "stats" ? figures() : view === "notifs" ? notifs() : overview());
 
     if (pushKey && window.LEONE_PUSHAUTO) {
       const pp = c.$("#pushPanel");

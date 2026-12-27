@@ -64,7 +64,7 @@
   const isFr = (c) => c.lang() === "fr" || String(c.lang()).startsWith("gcf");
   const T = (c) => (isFr(c) ? TX.fr : TX.en);
 
-  /* ---------- Organiser → Tableau de bord ---------- */
+  /* ---------- Organiser → Notifications ---------- */
   async function adminHTML(c) {
     const L = T(c), fr = isFr(c);
     const st = await Store.pushAutoGet().catch(() => ({ on: false, kinds: {} }));

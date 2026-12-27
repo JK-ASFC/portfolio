@@ -488,7 +488,10 @@
     if (sub === "regie") return LEONE_REGIE.renderAdmin(ctx, await adminTabs("regie"));
     if (sub === "place") return LEONE_LIFE.renderAdmin(ctx, await adminTabs("place"));
     if (sub === "printer") return LEONE_PRINTER.renderAdmin(ctx, await adminTabs("printer"));
-    if (sub === "passation") return LEONE_PASSATION.renderAdmin(ctx, await adminTabs("dashboard"));
+    if (sub === "passation") return LEONE_PASSATION.renderAdmin(ctx, await adminTabs("passation"));
+    if (sub === "hub") return LEONE_ORG.renderHub(ctx, await adminTabs("hub"));
+    if (sub === "reglages") return LEONE_ORG.renderSite(ctx, await adminTabs("reglages"));
+    if (sub === "stats" || sub === "notifs") return LEONE_COMM.renderDashboard(ctx, await adminTabs(sub), sub);
     if (sub === "team") return LEONE_TEAM.renderAdmin(ctx, await adminTabs("team"));
     if (!sub) return LEONE_COMM.renderDashboard(ctx, await adminTabs("dashboard"));
 
@@ -500,7 +503,6 @@
         <h2>${esc(t("adm.my"))}</h2>
         <div class="admin-actions">
           ${Store.remote ? "" : `<button class="btn btn-sm" id="resetDemo">${esc(t("adm.reset"))}</button>`}
-          <button class="btn btn-sm" id="logout">${esc(t("adm.logout"))}</button>
           <a class="btn btn-primary btn-sm" href="#/admin/new">${esc(t("adm.new"))}</a>
         </div>
       </div>
@@ -521,7 +523,6 @@
         }).join("") : `<div class="empty">${esc(t("adm.none"))}</div>`}
       </div>`;
 
-    $("#logout").onclick = async () => { await Store.logout(); renderAdminLock(); };
     const rd = $("#resetDemo");
     if (rd) rd.onclick = () => { if (confirm(t("adm.resetConfirm"))) { Store.resetDemo(); try { localStorage.removeItem(ANS_KEY); } catch (e) { /* ignore */ } renderAdmin(); toast(t("adm.resetDone")); } };
     $("#adminRoot").onclick = async (e) => {
@@ -1100,35 +1101,11 @@
       count(Store.listProposals(), (p) => p.status === "new"),
       Promise.all([count(Store.adminListPhotos(), (p) => p.status === "pending"), count(Store.adminRecipePhotos(), (p) => p.status === "pending")]).then(([a, b]) => a + b)
     ]);
-    const badge = (x) => (x ? ` (${x})` : "");
-    const tab = (key, href, label) =>
-      `<a class="chip ${active === key ? "is-active" : ""}" href="${href}" ${active === key ? 'aria-current="page"' : ""}>${esc(label)}</a>`;
-    const FRL = lang === "fr" || String(lang).startsWith("gcf");
-    const group = (title, items) => `<div class="admin-tabgroup"><span class="admin-tabgroup-t">${esc(title)}</span><div class="admin-tabgroup-c">${items}</div></div>`;
-    return `<nav class="admin-tabs admin-tabs-grouped" aria-label="${esc(t("nav.admin"))}">
-      ${group(FRL ? "🏠 Résidence" : "🏠 Residence", `
-        ${tab("dashboard", "#/admin", t("adm.tabDashboard"))}
-        ${tab("events", "#/admin/events", t("adm.tabEvents"))}
-        ${tab("proposals", "#/admin/proposals", t("adm.tabProposals") + badge(n))}
-        ${tab("photos", "#/admin/photos", t("adm.tabPhotos") + badge(nPhotos))}
-        ${tab("polls", "#/admin/polls", t("adm.tabPolls"))}
-        ${tab("ads", "#/admin/ads", t("adm.tabAds"))}
-        ${tab("infos", "#/admin/infos", t("adm.tabInfos"))}
-        ${tab("guide", "#/admin/guide", t("adm.tabGuide"))}
-        ${tab("place", "#/admin/place", FRL ? "🌤️ Météo & transports" : "🌤️ Weather & transport")}
-        ${tab("printer", "#/admin/printer", FRL ? "🖨️ Imprimante" : "🖨️ Printer")}
-        ${tab("inventory", "#/inventory", t("adm.tabInventory"))}
-        ${tab("pot", "#/admin/pot", t("adm.tabPot"))}`)}
-      ${group(FRL ? "🎮 Jeux" : "🎮 Games", `
-        ${tab("bets", "#/admin/paris", FRL ? "🎯 Paris & pronos" : "🎯 Bets")}
-        ${tab("quiz", "#/admin/quiz", "🧠 Quiz")}
-        ${tab("tournois", "#/admin/tournois", FRL ? "🥊 Tournois" : "🥊 Tournaments")}
-        ${SANTA_ON() ? tab("santa", "#/admin/santa", "🎅 Secret Santa") : ""}`)}
-      ${group(FRL ? "🎬 Cinéma" : "🎬 Cinema", `
-        ${tab("cinema", "#/admin/cinema", "🍿 " + (FRL ? "Séances & avant-séance" : "Screenings & pre-show"))}
-        ${tab("regie", "#/admin/regie", FRL ? "🛰️ Régie" : "🛰️ Control room")}`)}
-      ${Store.isOwner ? group(FRL ? "🔐 Accès" : "🔐 Access", tab("team", "#/admin/team", FRL ? "👥 Équipe" : "👥 Team")) : ""}
-    </nav>
+    setTimeout(() => {
+      $$(".org-nav .is-active").forEach((a) => { a.parentElement.scrollLeft = a.offsetLeft - a.parentElement.offsetLeft - 20; });
+      const b = $("#logout"); if (b) b.onclick = async () => { await Store.logout(); renderAdminLock(); };
+    }, 0);
+    return `${LEONE_ORG.nav(ctx, active, { proposals: n, photos: nPhotos })}
     <p class="notice admin-public">🔓 ${esc(t("adm.publicWarn"))}</p>`;
   }
 
@@ -1320,8 +1297,10 @@
   if (window.LEONE_APPX) LEONE_APPX.offlineBar(ctx); // 📴 bandeau hors ligne
 
   /* ---------------- Routeur ---------------- */
+  let curHash = "", fromAdmin = false; // page ouverte depuis Organiser : retour vers Organiser et bloc de modification déplié
   async function route(keepScroll) {
     const h = location.hash;
+    if (h !== curHash) { fromAdmin = curHash.startsWith("#/admin"); curHash = h; }
     if (h && !h.startsWith("#/")) return; // ancre interne (ex : #main)
     let parts;
     try { parts = h.replace(/^#\/?/, "").split("/").map(decodeURIComponent); } catch (e) { parts = []; }
@@ -1371,7 +1350,7 @@
       a.classList.toggle("is-active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
-    LEONE_HUBS.back(ctx, v, Boolean(v === "vivre" && parts[1]));
+    LEONE_HUBS.back(ctx, v, Boolean(v === "vivre" && parts[1]), fromAdmin);
     if (["games", "ligue", "concours", "terrain"].includes(v)) LEONE_HUBS.compete(ctx, v, parts[1]);
     if (keepScroll !== true) window.scrollTo(0, 0);
     if (v !== "home") clearInterval(countdownTimer);
@@ -1424,6 +1403,11 @@
       if (box && err.code === "DB_OUTDATED") box.innerHTML = `<div class="empty">⚙️ ${esc(errMsg(err))}</div>`;
       else toast(errMsg(err));
     }
+    if (fromAdmin && v !== "admin") {
+      const boxes = $$(`.view[data-view="${v}"] .vv-adm`);
+      boxes.forEach((d) => { if (d.tagName === "DETAILS") d.open = true; });
+      if (boxes[0]) boxes[0].scrollIntoView({ block: "start" });
+    }
     if (openIdea) setIdeaForm(true, true);
     if (v === "event" && id === "oui") quickYes();
     const h1 = v === "event" ? $("#eventDetail h1") : null;
@@ -1458,23 +1442,26 @@
     };
   }
 
-  // Groupe WhatsApp : seuls les liens d'invitation officiels sont acceptés
-  const wa = String((window.LEONE_CONFIG || {}).whatsappUrl || "");
-  if (/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(wa)) {
-    $$(".wa-link").forEach((a) => { a.href = wa; a.hidden = false; });
+  /** Liens des réseaux et crédit (Organiser → Réglages du site) : appliqués au chargement, puis si la base a changé. */
+  function siteLinks() {
+    // Groupe WhatsApp : seuls les liens d'invitation officiels sont acceptés
+    const wa = String((window.LEONE_CONFIG || {}).whatsappUrl || "");
+    if (/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(wa)) $$(".wa-link").forEach((a) => { a.href = wa; a.hidden = false; });
+    else $$(".wa-link").forEach((a) => { a.hidden = true; });
+    // Groupe Instagram : uniquement des liens Instagram officiels (invitation ig.me ou instagram.com)
+    const ig = String((window.LEONE_CONFIG || {}).instagramGroupUrl || "");
+    if (/^https:\/\/(ig\.me|(www\.)?instagram\.com)\/[A-Za-z0-9_./?=-]+$/.test(ig)) $$(".ig-link").forEach((a) => { a.href = ig; a.hidden = false; });
+    else $$(".ig-link").forEach((a) => { a.hidden = true; });
+    // Créateur du site
+    const creator = String((window.LEONE_CONFIG || {}).creatorInstagram || "").replace(/^@/, "");
+    if (/^[A-Za-z0-9_.]{1,30}$/.test(creator)) {
+      $("#creditLink").href = "https://www.instagram.com/" + creator + "/";
+      $("#creditName").textContent = "@" + creator;
+      $("#creditLine").hidden = false;
+    } else $("#creditLine").hidden = true;
   }
-  // Groupe Instagram : uniquement des liens Instagram officiels (invitation ig.me ou instagram.com)
-  const ig = String((window.LEONE_CONFIG || {}).instagramGroupUrl || "");
-  if (/^https:\/\/(ig\.me|(www\.)?instagram\.com)\/[A-Za-z0-9_./?=-]+$/.test(ig)) {
-    $$(".ig-link").forEach((a) => { a.href = ig; a.hidden = false; });
-  }
-  // Créateur du site
-  const creator = String((window.LEONE_CONFIG || {}).creatorInstagram || "").replace(/^@/, "");
-  if (/^[A-Za-z0-9_.]{1,30}$/.test(creator)) {
-    $("#creditLink").href = "https://www.instagram.com/" + creator + "/";
-    $("#creditName").textContent = "@" + creator;
-    $("#creditLine").hidden = false;
-  }
+  siteLinks();
+  Store.loadSite().then(siteLinks);
 
   /* ---------------- Online status badge ---------------- */
   let onlineBadge = null;
