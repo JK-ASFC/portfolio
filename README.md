@@ -586,6 +586,8 @@ Rangé dans Organiser → Le site, avec un lien dans l'onglet Équipe.
 
 ### ⚡ Vitesse
 Polices préchargées et servies depuis la copie locale de l'appli, connexion à la base ouverte dès le début, affiches TMDB à la taille de l'écran (w342 sur téléphone), images chargées seulement quand elles apparaissent.
+- Dans `index.html`, tous les scripts de fin de page portent `defer` : à garder pour chaque nouveau script. La règle de sécurité (CSP) écrite dans la page empêche Chrome de les précharger ; sans `defer`, il les télécharge un par un et l'ouverture prend plus de 10 secondes.
+- L'adresse de la base est aussi dans `index.html` (`preconnect`) : la changer en même temps que `supabaseUrl` dans `js/config.js`.
 
 ## Écran TV (salle commune)
 
