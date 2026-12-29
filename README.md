@@ -144,6 +144,8 @@ Menu **Jeux → 🎲 Boîte à Jeux** (`#/boite`) : tous les jeux d'ambiance de 
 
 ### 📱 Jouer en ligne (`#/salon`, `js/salon.js`)
 
+**🔳 Inviter par QR code** : `LEONE_INVITE` (`js/outils.js`) montre en grand le QR d'une partie précise. Présent dans tous les salons, L'Imposteur (`#/imposteur/CODE`), Loup Garou : cartes & voix (`#/loup-garou/CODE`), la Soirée et le quiz ; le bingo a le sien (`boite/bingo.html#carte`). Burger Quiz, l'appli Loup Garou et le buzzer affichent le leur dans leur propre écran : ne pas en ajouter un deuxième ici. Un nouveau jeu en ligne utilise `LEONE_INVITE.img(lien, nom, code)` ou `.btn(…)`.
+
 Chacun son téléphone, un code à 4 lettres ou un QR. Un seul moteur (`js/salon.js`, fonctions `room_*` de `supabase.sql`) gère les salons ; chaque jeu s'ajoute avec `LEONE_SALON.add(...)`.
 
 - `js/salon-party.js` : dessin téléphone (façon Gartic Phone), petit bac, deux vérités un mensonge, devine le voisin, Je n'ai jamais (378 phrases en 9 thèmes dans `js/jamais-data.js`, aussi jouable à un seul téléphone : `boite/jamais.html`), Arc-en-ciel.

@@ -44,7 +44,7 @@
       narrHuman: "Avec narrateur", narrHumanH: "Je suis le narrateur : je ne joue pas et je vois toutes les cartes.",
       yourName: "Ton prénom", create: "Créer la partie", joinT: "Rejoindre une partie", code: "Code de la partie", join: "Rejoindre",
       online: "Le mode « chacun son téléphone » demande la base partagée du site. Utilise « Un seul téléphone ».",
-      roomCode: "Code de la partie", share: "Les joueurs ouvrent cette page (Jeux → Boîte à Jeux → Loup Garou) et entrent ce code.",
+      roomCode: "Code de la partie", share: "Les joueurs scannent le QR code, ou entrent ce code dans Jeux → Boîte à Jeux → Loup Garou.", newGame2: "Créer plutôt une nouvelle partie",
       players: "Joueurs", nobody: "Personne pour l'instant…", leave: "Quitter la partie", remove: "Retirer", waiting: "En attente de la distribution des cartes…",
       comp: "Cartes en jeu", total: "{a} cartes pour {b} joueurs", deal: "Distribuer les cartes", dealHint: "Il faut exactement une carte par joueur (4 joueurs minimum) et au moins un loup-garou.",
       suggest: "Composition conseillée", tap: "Toucher pour voir ta carte", hide: "Cacher ma carte", yourCard: "Ta carte",
@@ -68,7 +68,7 @@
       narrHuman: "With a narrator", narrHumanH: "I'm the narrator: I don't play and I see every card.",
       yourName: "Your first name", create: "Create the game", joinT: "Join a game", code: "Game code", join: "Join",
       online: "“Everyone on their phone” needs the site's shared database. Use “One shared phone”.",
-      roomCode: "Game code", share: "Players open this page (Games → Game box → Werewolf) and enter this code.",
+      roomCode: "Game code", share: "Players scan the QR code, or enter this code in Games → Game box → Werewolf.", newGame2: "Create a new game instead",
       players: "Players", nobody: "Nobody yet…", leave: "Leave the game", remove: "Remove", waiting: "Waiting for the cards to be dealt…",
       comp: "Cards in play", total: "{a} cards for {b} players", deal: "Deal the cards", dealHint: "You need exactly one card per player (at least 4 players) and at least one werewolf.",
       suggest: "Suggested set-up", tap: "Tap to see your card", hide: "Hide my card", yourCard: "Your card",
@@ -181,11 +181,12 @@
     const root = c.$("#wwRoot");
     c.$("#wwTitle").textContent = tx.title;
     c.$("#wwLead").textContent = tx.lead;
-    if (sub && /^[A-Za-z]{4}$/.test(sub)) { st.prefill = sub.toUpperCase(); }
-    if (st.screen === "local" && st.local) return renderLocal();
+    st.prefill = sub && /^[A-Za-z]{4}$/.test(sub) ? sub.toUpperCase() : "";
+    if (st.screen === "local" && st.local && !st.prefill) return renderLocal();
     const saved = lsGet(LS_ROOM);
-    if (saved && Store.remote) { st.screen = "room"; st.room = saved; return renderRoom(true); }
-    st.screen = "menu";
+    if (saved && Store.remote && (!st.prefill || st.prefill === saved)) { // un QR scanné passe avant une ancienne partie
+      st.screen = "room"; st.room = saved; return renderRoom(true); }
+    stopPoll(); st.screen = "menu";
     root.innerHTML = menuHTML();
     bindMenu();
   }
@@ -195,11 +196,11 @@
       <span><strong>${esc(label)}</strong><small>${esc(hint)}</small></span></label>`;
   }
   function menuHTML() {
-    const remote = Store.remote;
+    const remote = Store.remote, invited = remote && st.prefill;
     if (!remote) mode.dist = "local";
     return `
       <div class="ww-grid">
-        <form class="panel form" id="wwCreate" novalidate autocomplete="off">
+        <form class="panel form" id="wwCreate" novalidate autocomplete="off" ${invited ? "hidden" : ""}>
           <h2>🃏 ${esc(tx.createT)}</h2>
           <fieldset class="ww-set"><legend>${esc(tx.dist)}</legend>
             ${radio("dist", "room", mode.dist, tx.distRoom, remote ? tx.distRoomH : tx.online)}
@@ -215,6 +216,7 @@
           <div class="field"><label for="ww_code">${esc(tx.code)}</label><input type="text" id="ww_code" class="ww-code-in" maxlength="4" autocapitalize="characters" spellcheck="false" value="${esc(st.prefill || "")}"></div>
           <div class="field"><label for="ww_jname">${esc(tx.yourName)}</label><input type="text" id="ww_jname" maxlength="30" autocomplete="given-name"></div>
           <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(tx.join)}</button></div>
+          ${invited ? `<p><button type="button" class="linklike" id="wwNew">${esc(tx.newGame2)}</button></p>` : ""}
         </form>
       </div>
       <details class="panel ww-rules"><summary>📜 ${esc(tx.rulesT)}</summary><p>${esc(tx.rules)}</p>
@@ -222,8 +224,10 @@
   }
 
   function bindMenu() {
-    const f = c.$("#wwCreate");
-    f.onchange = () => {
+    const f = c.$("#wwCreate"), nw = c.$("#wwNew");
+    if (nw) nw.onclick = () => { location.hash = "#/loup-garou"; };
+    f.onchange = (e) => {
+      if (e.target.type !== "radio") return; // sinon le prénom écrit s'efface quand on touche « Créer »
       mode = { dist: f.dist.value, narr: f.narr.value };
       if (mode.dist === "room" && !Store.remote) { mode.dist = "local"; c.toast(tx.online); }
       c.$("#wwRoot").innerHTML = menuHTML(); bindMenu();
@@ -254,13 +258,14 @@
 
   /* ---------------- Partie en ligne ---------------- */
   function enterRoom(code) {
-    lsSet(LS_ROOM, code);
+    lsSet(LS_ROOM, code); st.prefill = "";
     st.screen = "room"; st.room = code; st.last = ""; st.revealed = false; st.tableShown = false; st.comp = null; st.compTouched = false;
     renderRoom(true);
   }
   function exitRoom() {
     stopPoll(); Voice.stop();
     lsSet(LS_ROOM, ""); st.screen = "menu"; st.room = ""; st.data = null;
+    if (/^#\/loup-garou\/[A-Z]{4}/i.test(location.hash)) history.replaceState(null, "", "#/loup-garou");
     c.$("#wwRoot").innerHTML = menuHTML(); bindMenu();
   }
   function stopPoll() { clearInterval(st.timer); st.timer = 0; }
@@ -285,10 +290,11 @@
     const n = d.players.length;
     if (!st.compTouched || !st.comp) st.comp = suggest(n);
     const dealt = d.status === "dealt";
+    if (/^#\/loup-garou(\/|$)/.test(location.hash) && location.hash !== `#/loup-garou/${d.code}`) history.replaceState(null, "", `#/loup-garou/${d.code}`); // le QR de la page mène à cette partie
     const root = c.$("#wwRoot");
     root.innerHTML = `
       <div class="ww-room">
-        <div class="panel ww-codecard"><span>${esc(tx.roomCode)}</span><strong>${esc(d.code)}</strong><small>${esc(tx.share)}</small></div>
+        <div class="panel ww-codecard"><span>${esc(tx.roomCode)}</span><strong>${esc(d.code)}</strong>${dealt ? "" : `${LEONE_INVITE.img(`#/loup-garou/${d.code}`, `🃏 ${tx.title}`, d.code)}<small>${esc(tx.share)}</small>`}</div>
         ${dealt && d.me && d.me.role ? cardHTML(d.me.role) : ""}
         ${dealt && d.host && d.mode === "auto" ? voiceHTML(false) : ""}
         ${dealt && d.host && d.mode === "narrator" ? narratorHTML(d.table || []) : ""}

@@ -14,7 +14,7 @@
       createT: "Créer une partie", how: "Comment jouer ?", howRoom: "Chacun son téléphone", howRoomH: "Les joueurs rejoignent avec un code. Le mot est tiré par le serveur : même l'hôte ne le connaît pas.",
       howLocal: "Un seul téléphone", howLocalH: "On se passe le téléphone pour découvrir son mot.", online: "Le jeu en ligne demande la base partagée du site : utilise « Un seul téléphone ».",
       yourName: "Ton prénom", create: "Créer la partie", joinT: "Rejoindre une partie", code: "Code de la partie", join: "Rejoindre", start: "Commencer",
-      roomCode: "Code de la partie", share: "Les autres ouvrent Boîte à Jeux → L'Imposteur et entrent ce code.", copyLink: "🔗 Copier le lien", copied: "Lien copié ✓",
+      roomCode: "Code de la partie", share: "Les autres scannent le QR code, ou entrent ce code dans Boîte à Jeux → L'Imposteur.", newGame2: "Créer plutôt une nouvelle partie", copyLink: "🔗 Copier le lien", copied: "Lien copié ✓",
       players: "Joueurs", leave: "Quitter", remove: "Retirer", waiting: "L'hôte prépare la partie…", closeConfirm: "Fermer la partie pour tout le monde ?",
       settings: "Réglages de la manche", mode: "Variante", imps: "Imposteurs", whites: "Mr White", cat: "Thème", random: "🎲 Au hasard",
       hint: "L'imposteur connaît le thème (plus facile)", chaos: "🌀 Chaos : nombre d'imposteurs secret (peut-être aucun !)",
@@ -65,7 +65,7 @@
       createT: "Create a game", how: "How do you play?", howRoom: "Everyone on their phone", howRoomH: "Players join with a code. The server picks the word: even the host doesn't know it.",
       howLocal: "One phone", howLocalH: "Pass the phone around to see your word.", online: "Online play needs the site's shared database: use “One phone”.",
       yourName: "Your first name", create: "Create the game", joinT: "Join a game", code: "Game code", join: "Join", start: "Start",
-      roomCode: "Game code", share: "Others open Game box → The Impostor and enter this code.", copyLink: "🔗 Copy link", copied: "Link copied ✓",
+      roomCode: "Game code", share: "Others scan the QR code, or enter this code in Game box → The Impostor.", newGame2: "Create a new game instead", copyLink: "🔗 Copy link", copied: "Link copied ✓",
       players: "Players", leave: "Leave", remove: "Remove", waiting: "The host is setting up the game…", closeConfirm: "Close the game for everyone?",
       settings: "Round settings", mode: "Variant", imps: "Impostors", whites: "Mr White", cat: "Theme", random: "🎲 Random",
       hint: "The impostor knows the theme (easier)", chaos: "🌀 Chaos: secret number of impostors (maybe none!)",
@@ -136,8 +136,8 @@
     tx = TX[L];
     c.$("#impTitle").textContent = tx.title;
     c.$("#impLead").textContent = tx.lead;
-    if (sub && /^[A-Za-z]{4}$/.test(sub)) st.prefill = sub.toUpperCase();
-    if (st.screen === "local" && st.local) return renderLocal();
+    st.prefill = sub && /^[A-Za-z]{4}$/.test(sub) ? sub.toUpperCase() : "";
+    if (st.screen === "local" && st.local && !st.prefill) return renderLocal();
     const saved = lsGet(LS_ROOM, "");
     if (saved && Store.remote && !st.prefill) { st.screen = "room"; st.room = saved; return renderRoom(true); }
     if (saved && st.prefill && saved === st.prefill && Store.remote) { st.screen = "room"; st.room = saved; return renderRoom(true); }
@@ -158,10 +158,10 @@
     stopPoll(); st.screen = "menu";
     const remote = Store.remote;
     if (!remote) st.how = "local";
-    const name = lsGet(LS_ME, "");
+    const name = lsGet(LS_ME, ""), invited = remote && st.prefill; // arrivé par un QR ou un lien : seulement « Rejoindre »
     root().innerHTML = `
       <div class="ww-grid">
-        <form class="panel form" id="impCreate" novalidate autocomplete="off">
+        <form class="panel form" id="impCreate" novalidate autocomplete="off" ${invited ? "hidden" : ""}>
           <h2>🕵️ ${esc(tx.createT)}</h2>
           <fieldset class="ww-set"><legend>${esc(tx.how)}</legend>
             ${opt("how", "room", st.how, tx.howRoom, remote ? tx.howRoomH : tx.online)}
@@ -174,8 +174,10 @@
           <div class="field"><label for="imp_code">${esc(tx.code)}</label><input type="text" id="imp_code" class="ww-code-in" maxlength="4" autocapitalize="characters" spellcheck="false" value="${esc(st.prefill || "")}"></div>
           <div class="field"><label for="imp_jname">${esc(tx.yourName)}</label><input type="text" id="imp_jname" maxlength="30" autocomplete="given-name" value="${esc(name)}"></div>
           <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(tx.join)}</button></div>
+          ${invited ? `<p><button type="button" class="linklike" id="impNew">${esc(tx.newGame2)}</button></p>` : ""}
         </form>
       </div>${rulesHTML()}`;
+    const nw = c.$("#impNew"); if (nw) nw.onclick = () => { location.hash = "#/imposteur"; };
     const f = c.$("#impCreate");
     f.onchange = (e) => { if (e.target.name === "how") { st.how = f.how.value; if (st.how === "room" && !remote) { st.how = "local"; c.toast(tx.online); } showMenu(); } };
     f.onsubmit = async (e) => {
@@ -233,9 +235,10 @@
     st.skew = new Date(d.now).getTime() - Date.now();
     if (!d.me) { c.toast(tx.err.IMP_NOT_FOUND); return exitRoom(); }
     const lobby = d.status === "lobby";
+    if (/^#\/imposteur(\/|$)/.test(location.hash) && location.hash !== `#/imposteur/${d.code}`) history.replaceState(null, "", `#/imposteur/${d.code}`); // le QR de la page mène à cette partie
     root().innerHTML = `
       <div class="ww-room imp-room">
-        ${lobby ? `<div class="panel ww-codecard"><span>${esc(tx.roomCode)}</span><strong>${esc(d.code)}</strong><small>${esc(tx.share)}</small>
+        ${lobby ? `<div class="panel ww-codecard"><span>${esc(tx.roomCode)}</span><strong>${esc(d.code)}</strong>${LEONE_INVITE.img(`#/imposteur/${d.code}`, `🕵️ ${tx.title}`, d.code)}<small>${esc(tx.share)}</small>
           <div class="btn-row imp-center"><button class="btn btn-sm" id="impCopy" type="button">${esc(tx.copyLink)}</button></div></div>`
           : `<div class="imp-codebar"><span>${esc(tx.roomCode)} <strong>${esc(d.code)}</strong></span><button class="btn btn-sm" id="impCopy" type="button">${esc(tx.copyLink)}</button></div>`}
         ${lobby ? lobbyHTML(d) : gameHTML(d)}

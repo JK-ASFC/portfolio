@@ -2382,6 +2382,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .sl-you, .sl-say.is-you { color: #c2410c; } html[data-theme="dark"] .sl-you, html[data-theme="dark"] .sl-say.is-you { color: var(--sun); }
 @media (prefers-color-scheme: dark) { html[data-theme="auto"] .sl-you, html[data-theme="auto"] .sl-say.is-you { color: var(--sun); } }
 .sl-lobby { display: flex; gap: 20px; justify-content: space-between; align-items: center; flex-wrap: wrap; } .sl-code strong { display: block; font-family: var(--f-display, inherit); font-size: clamp(2.4rem, 12vw, 3.6rem); letter-spacing: .12em; line-height: 1.1; margin-bottom: 10px; }
+button.sl-qr { border: 0; background: none; padding: 0; color: inherit; font: inherit; cursor: zoom-in; text-align: center; } button.sl-qr small { display: block; margin-top: 4px; } .ww-codecard .sl-qr { display: block; margin: 10px auto; }
 .sl-qr svg { width: 130px; height: 130px; display: block; border: 2px solid var(--ink); border-radius: 12px; background: #fff; }
 .sl-players { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; } .sl-players li { border: 2px solid var(--ink); border-radius: 99px; padding: 6px 14px; font-weight: 700; }
 .sl-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .sl-top .card-meta { margin-left: auto; }
@@ -2465,6 +2466,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .pq::backdrop { background: rgba(12, 10, 40, .6); }
 .pq h2 { margin: 0 0 10px; overflow-wrap: anywhere; }
 .pq svg { width: 100%; max-width: 260px; height: auto; }
+.pq-big { max-width: 560px; } .pq-big svg { max-width: min(100%, 58vh); } .pq-code { display: block; font-family: var(--f-mono); font-size: 2.2rem; letter-spacing: .25em; text-indent: .25em; }
 .pq .btn-row { justify-content: center; }
 .linklike { background: none; border: 0; padding: 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .mic.is-on { background: var(--pink); animation: micp 1s infinite alternate; }
