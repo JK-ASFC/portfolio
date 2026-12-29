@@ -35,6 +35,7 @@
       ["regie", "🎬", ["Régie", "Control room"], "#/admin/regie", "projecteur telecommande volume allumer"],
       ["hub", "🛰️", ["Hub : liens et état", "Hub: links and status"], "#/admin/hub", "passerelle jellyfin console scan adresse blind test karaoke media"],
       ["printer", "🖨️", ["Imprimante", "Printer"], "#/admin/printer", "scanner encre cle hub"],
+      ["playlist", "🎶", ["Playlist de soirée", "Party playlist"], "playlist.html", "spotify youtube karaoke projecteur chanson", { out: true }],
       ["music", "🎵", ["Musique", "Music"], "#/vivre/musique", "salle commune son volume", { out: true }],
       ["ecran", "📺", ["Écran TV", "TV screen"], "#/ecran", "dessin valider tele", { out: true }]
     ]],

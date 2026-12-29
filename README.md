@@ -440,6 +440,12 @@ Onglet **🏡 Résidence** (`#/vivre`) : des tuiles vers tout ce qui facilite la
 
 - **🚪 Salles occupées** (`#/vivre/salles`) : on signale qu'on utilise la salle commune, la salle ciné, la cuisine ou la salle d'étude (30 min à 6 h, pseudo et motif facultatifs) ; visible aussi sur la TV.
 - **📶 Wi-Fi & Internet** (`#/vivre/wifi`) : la passerelle vérifie toutes les 5 minutes la box, l'accès à Internet, les DNS, le temps de réponse et le signal Wi-Fi.
+- **🎶 Playlist** (`playlist.html`, `js/playlist.js`, lien depuis Résidence → Musique et Organiser) : page publique, sans compte, à partager sur WhatsApp (aperçu : `img/playlist-partage.jpg`). Deux listes : musique pour la soirée et karaoké.
+  - Un titre (propositions de l'annuaire iTunes), un lien YouTube, un lien Spotify (titre et artiste lus par la base) ou un fichier audio (15 Mo, stockage `playlist`). Limites : 30 morceaux par appareil et par liste, 400 par liste, 150 fichiers.
+  - Un titre sans lien est retrouvé sur YouTube par la régie Linux (`tools/cinema-regie/playlist_hub.py`, avec `yt-dlp`). Sans elle, il reste « recherche en cours » ; les liens YouTube et les fichiers marchent toujours.
+  - Organisateur connecté : durée totale, retirer, « passer ensuite », changer la vidéo, fermer les ajouts, pause, suivant, lancer sur le projecteur.
+  - Grand écran : `playlist-ecran.html#clé` (la clé change à chaque lancement). Une personne après l'autre ; vidéo illisible : autre version, puis morceau suivant ; liste finie : elle recommence. Pas de mise en veille tant qu'il tourne (`playlist_on`).
+  - **Relancer la partie « 🎶 PLAYLIST » de `supabase.sql`** pour l'activer. Essais : `python3 tools/cinema-regie/test_playlist.py`.
 - **🎵 Musique de la salle commune** (`#/vivre/musique`) : ce que joue la passerelle (dossier `/var/lib/leone/musique`, lecteur mpv) ; lecture, pause, morceau suivant/précédent, volume, aléatoire pour les organisateurs connectés.
 
 Il faut relancer `supabase.sql` (nouveaux types d'annonces, lien, réglages `places`, `contacts` et `hunt`, discussion des événements, playlist, ligue et défi de pas, réglages `ludo` et `steps_goal`, recettes des résidents, minuteurs de cuisine, passerelle : réseau, encre, salles, musique, sauvegarde, réglage `ville`).

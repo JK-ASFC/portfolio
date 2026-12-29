@@ -251,7 +251,10 @@
     const t = T(c), e = c.esc, [m, admin] = await Promise.all([Store.musicState().catch(() => null), Store.isAdmin().catch(() => false)]);
     const live = m && Date.now() - new Date(m.seenAt) < 2 * 6e4;
     const btn = (cmd, lbl) => `<button type="button" class="btn" data-music="${cmd}">${lbl}</button>`;
-    return head(c, `<div class="panel"><h2>${t.mTitle}</h2><p class="card-meta">${e(t.mLead)}</p>
+    const fr = c.lang() === "fr" || String(c.lang()).startsWith("gcf");
+    return head(c, `<div class="panel"><h2>🎶 Playlist</h2><p>${fr ? "Ajoute les musiques que tu veux entendre à la soirée ou chanter au karaoké : un titre, un lien YouTube ou Spotify, ou ton fichier." : "Add the music you want to hear at the party or sing at karaoke: a title, a YouTube or Spotify link, or your own file."}</p>
+      <div class="btn-row"><a class="btn btn-primary" href="playlist.html">🎉 ${fr ? "Musique pour la soirée" : "Party music"}</a><a class="btn" href="playlist.html#karaoke">🎤 ${fr ? "Playlist karaoké" : "Karaoke playlist"}</a></div></div>
+      <div class="panel"><h2>${t.mTitle}</h2><p class="card-meta">${e(t.mLead)}</p>
       ${live ? `<p class="vv-big">${e(m.playing ? t.mPlaying : m.title ? t.mPaused : t.mStopped)}</p>${m.title ? `<p><strong>🎶 ${e(m.title)}</strong></p>` : ""}
         <p class="card-meta">${m.tracks ? e(t.mTracks.replace("{x}", m.tracks)) : ""}${m.volume != null ? ` · ${e(t.mVol.replace("{x}", m.volume))}` : ""}</p>` : `<div class="empty">${e(t.mNone)}</div>`}
       ${admin ? `<div class="btn-row">${btn("prev", "⏮")}${btn("play", "▶️")}${btn("pause", "⏸")}${btn("next", "⏭")}${btn("vol_down", "🔉")}${btn("vol_up", "🔊")}${btn("shuffle", "🔀")}${btn("stop", "⏹")}</div>`

@@ -111,7 +111,7 @@
       ["🆘", ["Urgences", "Emergencies"], "#/urgences", "Numéros et réflexes", "Numbers and what to do", "pompier samu police incendie"],
       ["📍", ["Où est quoi ?", "Where is what?"], "#/vivre/plan", "Salles et locaux", "Rooms and spaces", "plan salle local velo poubelle"],
       ["📶", ["Wi-Fi", "Wi-Fi"], "#/vivre/wifi", "Est-ce que ça marche ?", "Is it working?", "internet reseau panne"],
-      ["🎵", ["Musique", "Music"], "#/vivre/musique", "Dans la salle commune", "In the common room", "son playlist"],
+      ["🎵", ["Musique & playlist", "Music & playlist"], "#/vivre/musique", "Ajouter tes morceaux, salle commune", "Add your songs, common room", "son playlist spotify youtube karaoke soiree chanson ajouter"],
       ["📺", ["Écran TV", "TV screen"], "#/ecran", "Télécommande et dessins", "Remote and drawings", "telecommande tele dessin ecran"],
       ["🏘️", ["Village olympique", "Olympic Village"], "#/histoire", "L'histoire du quartier", "Local history", "histoire jo jeux olympiques quartier saint-ouen"],
       ["📦", "nav.inventory", "#/inventory", "Le matériel commun", "Shared equipment", "materiel objet"]

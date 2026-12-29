@@ -1328,6 +1328,7 @@
     if (["laverie", "laundry", "bienvenue", "welcome", "urgences", "emergency", "plan"].includes(name)) {
       parts[1] = { laundry: "laverie", welcome: "bienvenue", emergency: "urgences" }[name] || name; parts[0] = "vivre";
     }
+    if (name === "playlist") { location.replace("playlist.html"); return; }
     if (name === "imprimante" || name === "print") parts[0] = "printer";
     if (name === "soiree" || name === "soirée" || name === "blind-test" || name === "blindtest" || name === "karaoke" || name === "party") parts[0] = "soiree";
     if (name === "telecommande" || name === "remote") { parts[2] = parts[1]; parts[1] = "remote"; parts[0] = "cinema"; }

@@ -7879,3 +7879,301 @@ begin
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;
 end $$;
+
+-- =============================================================
+-- 🎶 PLAYLIST (playlist.html, playlist-ecran.html) : chacun dépose ses musiques, sans compte.
+-- Deux listes : « soiree » et « karaoke ». Trois sortes de morceaux : lien YouTube (vérifié tout de suite), fichier audio,
+-- ou titre à retrouver sur YouTube (state = 'todo') : la régie de la passerelle le cherche (tools/cinema-regie/playlist_hub.py).
+-- Un lien Spotify donne le titre et l'artiste, puis suit le même chemin. Les organisateurs peuvent tout retirer.
+-- =============================================================
+create table if not exists public.playlist_items (
+  id          uuid primary key default gen_random_uuid(),
+  list        text not null check (list in ('soiree', 'karaoke')),
+  kind        text not null check (kind in ('yt', 'file')),
+  state       text not null default 'ok' check (state in ('ok', 'todo', 'ko')),
+  title       text not null check (length(title) between 1 and 140),
+  artist      text not null default '' check (length(artist) <= 80),
+  yt          text check (yt ~ '^[A-Za-z0-9_-]{11}$'),
+  alts        text[] not null default '{}',      -- autres vidéos possibles, si la première refuse d'être lue
+  path        text,
+  dur         int check (dur between 1 and 7200),
+  img         text not null default '',
+  by_name     text not null default '' check (length(by_name) <= 24),
+  device_hash text not null,
+  ip_hash     text,
+  created_at  timestamptz not null default now(),
+  top_at      timestamptz,                       -- « passer ensuite »
+  plays       int not null default 0,
+  played_at   timestamptz,
+  fails       int not null default 0
+);
+create unique index if not exists playlist_items_yt on public.playlist_items (list, yt) where yt is not null;
+create index if not exists playlist_items_dev on public.playlist_items (device_hash, created_at);
+create table if not exists public.playlist_ctl (
+  id         boolean primary key default true check (id),
+  open       boolean not null default true,
+  mode       text not null default 'soiree' check (mode in ('soiree', 'karaoke')),
+  paused     boolean not null default false,
+  skip       int not null default 0,
+  key_hash   text,                                -- clé de l'écran en cours (une seule diffusion à la fois)
+  now_id     uuid,
+  screen_at  timestamptz,
+  hub_at     timestamptz
+);
+insert into public.playlist_ctl (id) values (true) on conflict (id) do nothing;
+create table if not exists public.playlist_hits (device_hash text not null, ip_hash text, at timestamptz not null default now());
+create index if not exists playlist_hits_at on public.playlist_hits (at);
+alter table public.playlist_items enable row level security;
+alter table public.playlist_ctl enable row level security;
+alter table public.playlist_hits enable row level security;
+revoke all on public.playlist_items, public.playlist_ctl, public.playlist_hits from anon, authenticated;
+
+-- fichiers audio : 15 Mo chacun, 150 fichiers et 600 Mo en tout
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('playlist', 'playlist', true, 15728640, array['audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/wav', 'audio/flac'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+create or replace function public.playlist_upload_allowed(p_name text) returns boolean
+language sql stable security definer set search_path = public, storage as $$
+  select coalesce(p_name, '') ~ '^[0-9a-f-]{36}\.(mp3|m4a|aac|ogg|opus|wav|flac)$'
+     and (select open from playlist_ctl)
+     and (select count(*) < 150 and coalesce(sum((metadata->>'size')::bigint), 0) < 629145600
+            and count(*) filter (where created_at > now() - interval '1 hour') < 60
+          from storage.objects where bucket_id = 'playlist');
+$$;
+drop policy if exists "playlist insert" on storage.objects;
+drop policy if exists "playlist admin select" on storage.objects;
+drop policy if exists "playlist admin delete" on storage.objects;
+create policy "playlist insert" on storage.objects for insert to anon, authenticated
+  with check (bucket_id = 'playlist' and public.playlist_upload_allowed(name));
+create policy "playlist admin select" on storage.objects for select to authenticated using (bucket_id = 'playlist' and public.is_admin());
+create policy "playlist admin delete" on storage.objects for delete to authenticated using (bucket_id = 'playlist' and public.is_admin());
+
+create or replace function public.playlist_clean(p text, n int) returns text
+language sql immutable as $$
+  select trim(left(trim(regexp_replace(regexp_replace(coalesce(p, ''), '[[:cntrl:]]', ' ', 'g'), '[[:space:]]+', ' ', 'g')), n));
+$$;
+
+-- Ordre de passage : « passer ensuite », puis les morceaux jamais joués, un par personne à tour de rôle.
+-- Quand tout est passé, la liste de la soirée recommence ; le karaoké, lui, s'arrête.
+create or replace function public.playlist_queue(p_list text) returns table (id uuid, pos bigint)
+language sql stable security definer set search_path = public as $$
+  select q.id, row_number() over (order by (q.top_at is null), q.top_at, q.plays, case when q.plays = 0 then q.tour end, q.played_at nulls first, q.created_at)
+  from (select i.*, row_number() over (partition by i.device_hash order by i.created_at) tour
+        from playlist_items i where i.list = p_list and i.state = 'ok') q
+  where p_list = 'soiree' or q.plays = 0 or q.top_at is not null;
+$$;
+
+create or replace function public.playlist_get(p_device text default null) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('open', c.open, 'mode', c.mode, 'paused', c.paused, 'admin', public.is_admin(),
+    'screen', coalesce(c.screen_at > now() - interval '30 seconds', false),
+    'hub', coalesce(c.hub_at > now() - interval '3 minutes', false),
+    'now', case when c.screen_at > now() - interval '30 seconds' then c.now_id end,
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'list', i.list, 'kind', i.kind, 'state', i.state, 'title', i.title, 'artist', i.artist,
+        'yt', i.yt, 'dur', i.dur, 'img', i.img, 'by', i.by_name, 'played', i.plays > 0, 'pos', q.pos,
+        'mine', coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and i.device_hash = public.leone_hash(p_device)) order by i.created_at desc)
+      from playlist_items i
+      left join (select * from public.playlist_queue('soiree') union all select * from public.playlist_queue('karaoke')) q on q.id = i.id), '[]'::jsonb))
+  from playlist_ctl c;
+$$;
+
+-- vérifications communes : '' si tout va bien, sinon le code d'erreur. Chaque essai compte (même raté).
+create or replace function public.playlist_check(p_device text, p_list text) returns text
+language plpgsql security definer set search_path = public as $$
+declare dev text; ip text := public.leone_client_ip_hash();
+begin
+  if coalesce(p_device, '') !~ '^[0-9a-f]{32,128}$' or coalesce(p_list, '') not in ('soiree', 'karaoke') then return 'INVALID'; end if;
+  if not (select open from playlist_ctl) and not public.is_admin() then return 'CLOSED'; end if;
+  dev := public.leone_hash(p_device);
+  delete from playlist_hits where at < now() - interval '1 hour';
+  if (select count(*) from playlist_hits where device_hash = dev and at > now() - interval '10 minutes') >= 40
+     or (ip is not null and (select count(*) from playlist_hits where ip_hash = ip) >= 300)
+     or (select count(*) from playlist_hits) >= 900 then return 'RATE_LIMIT'; end if;
+  insert into playlist_hits (device_hash, ip_hash) values (dev, ip);
+  if (select count(*) from playlist_items where device_hash = dev and list = p_list) >= 30 then return 'MINE_FULL'; end if;
+  if (select count(*) from playlist_items where list = p_list) >= 400 then return 'FULL'; end if;
+  return '';
+end $$;
+
+-- p_text : lien YouTube, lien Spotify ou titre. p_song : morceau choisi dans les propositions { title, artist, dur, img }.
+create or replace function public.playlist_add(p_device text, p_list text, p_name text, p_text text, p_song jsonb default null) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare u text := public.playlist_clean(p_text, 500); err text; m text[]; r record; j jsonb; v playlist_items;
+begin
+  err := public.playlist_check(p_device, p_list);
+  if err <> '' then return jsonb_build_object('error', err); end if;
+  v.list := p_list; v.kind := 'yt'; v.artist := ''; v.img := '';
+  if jsonb_typeof(p_song) = 'object' then
+    v.title := public.playlist_clean(p_song->>'title', 140); v.artist := public.playlist_clean(p_song->>'artist', 80);
+    v.dur := case when p_song->>'dur' ~ '^[0-9]{1,4}$' and (p_song->>'dur')::int between 1 and 7200 then (p_song->>'dur')::int end;
+    v.img := case when length(p_song->>'img') <= 400 and p_song->>'img' ~ '^https://[a-z0-9.-]+\.mzstatic\.com/[^\s"''<>]+$' then p_song->>'img' else '' end;
+  elsif u ~* '^(https?://|www\.|youtu\.be/|(m\.|music\.)?youtube\.com/|open\.spotify\.com/|spotify:)' then
+    m := regexp_match(u, '^(?:https?://)?(?:(?:www\.|m\.|music\.)?youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#\s]*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])', 'i');
+    begin perform http_set_curlopt('CURLOPT_TIMEOUT_MS', '2000'); exception when others then null; end;
+    if m is not null then
+      v.yt := m[1];
+      begin
+        select * into r from http_get('https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D' || v.yt);
+      exception when others then perform http_reset_curlopt(); return jsonb_build_object('error', 'RETRY'); end;
+      perform http_reset_curlopt();
+      if r.status in (400, 401, 403, 404) then return jsonb_build_object('error', 'YT_BLOCKED'); end if;
+      if r.status <> 200 then return jsonb_build_object('error', 'RETRY'); end if;
+      begin j := r.content::jsonb; exception when others then return jsonb_build_object('error', 'RETRY'); end;
+      v.title := coalesce(nullif(public.playlist_clean(j->>'title', 140), ''), 'YouTube'); v.artist := public.playlist_clean(j->>'author_name', 80);
+    else
+      m := regexp_match(u, '^(?:https?://open\.spotify\.com/(?:intl-[a-z-]{2,5}/)?(?:embed/)?track/|spotify:track:)([A-Za-z0-9]{22})(?![A-Za-z0-9])', 'i');
+      if m is null then
+        perform http_reset_curlopt();
+        return jsonb_build_object('error', case when u ~* 'spotify' then 'SPOTIFY_TRACK' when u ~* 'youtu' then 'YT_LINK' else 'LINK' end);
+      end if;
+      begin
+        select * into r from http_get('https://open.spotify.com/embed/track/' || m[1]);
+        j := (regexp_match(r.content, '<script id="__NEXT_DATA__"[^>]*>(.*?)</script>'))[1]::jsonb #> '{props,pageProps,state,data,entity}';
+      exception when others then j := null; end;
+      perform http_reset_curlopt();
+      if nullif(j->>'name', '') is null then return jsonb_build_object('error', 'SPOTIFY'); end if;
+      v.title := public.playlist_clean(j->>'name', 140);
+      select public.playlist_clean(string_agg(a->>'name', ', '), 80) into v.artist from jsonb_array_elements(case when jsonb_typeof(j->'artists') = 'array' then j->'artists' else '[]'::jsonb end) a;
+      v.dur := case when j->>'duration' ~ '^[0-9]{4,7}$' then least(7200, (j->>'duration')::int / 1000) end;
+    end if;
+  else
+    v.title := public.playlist_clean(u, 140);
+  end if;
+  if length(coalesce(v.title, '')) < 2 then return jsonb_build_object('error', 'INVALID'); end if;
+  if exists (select 1 from playlist_items i where i.list = p_list and ((v.yt is not null and i.yt = v.yt)
+       or (v.yt is null and lower(i.title) = lower(v.title) and lower(i.artist) = lower(coalesce(v.artist, ''))))) then
+    return jsonb_build_object('error', 'DUPLICATE');
+  end if;
+  insert into playlist_items (list, kind, state, title, artist, yt, dur, img, by_name, device_hash, ip_hash)
+    values (v.list, 'yt', case when v.yt is null then 'todo' else 'ok' end, v.title, coalesce(v.artist, ''), v.yt, v.dur, v.img,
+            public.playlist_clean(p_name, 24), public.leone_hash(p_device), public.leone_client_ip_hash())
+    on conflict do nothing returning * into v;
+  if v.id is null then return jsonb_build_object('error', 'DUPLICATE'); end if;
+  return jsonb_build_object('id', v.id, 'title', v.title, 'artist', v.artist, 'state', v.state);
+end $$;
+
+-- fichier déjà envoyé dans le stockage : on le rattache à la liste
+create or replace function public.playlist_add_file(p_device text, p_list text, p_name text, p_title text, p_dur int, p_path text) returns jsonb
+language plpgsql security definer set search_path = public, storage as $$
+declare err text; t text := public.playlist_clean(p_title, 140); rid uuid;
+begin
+  err := public.playlist_check(p_device, p_list);
+  if err <> '' then return jsonb_build_object('error', err); end if;
+  if length(t) < 1 or coalesce(p_path, '') !~ '^[0-9a-f-]{36}\.(mp3|m4a|aac|ogg|opus|wav|flac)$'
+     or exists (select 1 from playlist_items where path = p_path)
+     or not exists (select 1 from storage.objects where bucket_id = 'playlist' and name = p_path) then return jsonb_build_object('error', 'INVALID'); end if;
+  insert into playlist_items (list, kind, title, path, dur, by_name, device_hash, ip_hash)
+    values (p_list, 'file', t, p_path, case when p_dur between 1 and 7200 then p_dur end, public.playlist_clean(p_name, 24), public.leone_hash(p_device), public.leone_client_ip_hash())
+    returning id into rid;
+  return jsonb_build_object('id', rid, 'title', t, 'state', 'ok');
+end $$;
+
+create or replace function public.playlist_remove(p_device text, p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from playlist_items where id = p_id
+    and (public.is_admin() or (coalesce(p_device, '') ~ '^[0-9a-f]{32,128}$' and device_hash = public.leone_hash(p_device)));
+  return found;
+end $$;
+
+-- Organisateurs : ouvrir ou fermer les dépôts, choisir la liste, pause, suivant, « passer ensuite », corriger, lancer l'écran
+create or replace function public.playlist_admin(p_op text, p_id uuid default null, p_val text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if not public.is_admin() then raise exception 'AUTH'; end if;
+  case p_op
+    when 'open' then update playlist_ctl set open = true where id;
+    when 'close' then update playlist_ctl set open = false where id;
+    when 'soiree', 'karaoke' then update playlist_ctl set mode = p_op, skip = skip + 1, paused = false where id;
+    when 'pause' then update playlist_ctl set paused = true where id;
+    when 'resume' then update playlist_ctl set paused = false where id;
+    when 'next' then update playlist_ctl set skip = skip + 1, paused = false where id;
+    when 'top' then update playlist_items set top_at = clock_timestamp() where id = p_id and state = 'ok';
+    when 'retry' then update playlist_items set state = 'todo', fails = 0 where id = p_id and kind = 'yt' and yt is null;
+    when 'restart' then update playlist_items set plays = 0, played_at = null, top_at = null, fails = 0,
+                          state = case when state = 'ko' and (yt is not null or path is not null) then 'ok' else state end where true;
+    when 'fix' then
+      if coalesce(p_val, '') !~ '^[A-Za-z0-9_-]{11}$' then raise exception 'INVALID'; end if;
+      if exists (select 1 from playlist_items a join playlist_items b on a.list = b.list where a.id = p_id and b.yt = p_val and b.id <> p_id) then return jsonb_build_object('error', 'DUPLICATE'); end if;
+      update playlist_items set yt = p_val, alts = '{}', state = 'ok', fails = 0 where id = p_id and kind = 'yt';
+    when 'screen' then
+      k := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+      update playlist_ctl set key_hash = public.leone_hash('playlist:' || k), paused = false, now_id = null, screen_at = null where id;
+      return jsonb_build_object('key', k);
+    when 'orphans' then
+      return coalesce((select jsonb_agg(o.name) from storage.objects o where o.bucket_id = 'playlist' and o.created_at < now() - interval '1 hour'
+                         and not exists (select 1 from playlist_items i where i.path = o.name)), '[]'::jsonb);
+    else raise exception 'INVALID';
+  end case;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- L'écran (projecteur) : dit ce qu'il joue, ce qui est fini ou illisible, et reçoit la suite
+create or replace function public.playlist_screen(p_key text, p_now uuid default null, p_end uuid default null, p_fail boolean default false, p_dur int default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c playlist_ctl; m text;
+begin
+  select * into c from playlist_ctl where id for update;
+  if coalesce(p_key, '') !~ '^[0-9a-f]{64}$' or c.key_hash is distinct from public.leone_hash('playlist:' || p_key) then return jsonb_build_object('error', 'KEY'); end if;
+  if p_end is not null then
+    update playlist_items set plays = plays + 1, played_at = now(), top_at = null, fails = case when p_fail then fails + 1 else 0 end,
+      state = case when p_fail and fails >= 1 then 'ko' else state end where id = p_end;
+  end if;
+  if p_now is not null and p_dur between 1 and 7200 then update playlist_items set dur = p_dur where id = p_now and dur is distinct from p_dur; end if;
+  m := c.mode;
+  if m = 'karaoke' and p_now is null and not exists (select 1 from public.playlist_queue('karaoke')) then m := 'soiree'; end if; -- plus de chanson : la musique reprend
+  update playlist_ctl set screen_at = now(), now_id = p_now, mode = m where id;
+  return jsonb_build_object('mode', m, 'paused', c.paused, 'skip', c.skip, 'gone', p_now is not null and not exists (select 1 from playlist_items where id = p_now),
+    'queue', coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'kind', i.kind, 'title', i.title, 'artist', i.artist, 'yt', i.yt, 'alts', i.alts,
+        'path', i.path, 'img', i.img, 'by', i.by_name) order by q.pos)
+      from (select * from public.playlist_queue(m) where id is distinct from p_now order by pos limit 6) q join playlist_items i on i.id = q.id), '[]'::jsonb));
+end $$;
+
+-- La régie : la playlist passe-t-elle sur le projecteur ? (pas de mise en veille pendant la soirée)
+create or replace function public.playlist_on() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select screen_at > now() - interval '2 minutes' from playlist_ctl), false);
+$$;
+
+-- La passerelle : reçoit les titres à retrouver, rend les vidéos trouvées
+create or replace function public.playlist_hub(p_key text, p_res jsonb default '[]'::jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare d jsonb; i playlist_items; a text[];
+begin
+  if not public.soiree_hub_ok(p_key) then raise exception 'AUTH'; end if;
+  for d in select * from jsonb_array_elements(case when jsonb_typeof(p_res) = 'array' then p_res else '[]'::jsonb end) limit 20 loop
+    select * into i from playlist_items where id::text = d->>'id' and state = 'todo';
+    continue when not found;
+    if coalesce(d->>'yt', '') ~ '^[A-Za-z0-9_-]{11}$' then
+      if exists (select 1 from playlist_items x where x.list = i.list and x.yt = d->>'yt') then
+        delete from playlist_items where id = i.id; -- la même vidéo est déjà dans la liste
+        continue;
+      end if;
+      select coalesce(array_agg(x), '{}') into a from (select x from jsonb_array_elements_text(case when jsonb_typeof(d->'alts') = 'array' then d->'alts' else '[]'::jsonb end) x
+        where x ~ '^[A-Za-z0-9_-]{11}$' limit 3) s;
+      update playlist_items set yt = d->>'yt', alts = a, state = 'ok', fails = 0,
+        dur = case when d->>'dur' ~ '^[0-9]{1,4}$' and (d->>'dur')::int between 1 and 7200 then (d->>'dur')::int else dur end where id = i.id;
+    else
+      update playlist_items set state = 'ko' where id = i.id;
+    end if;
+  end loop;
+  update playlist_ctl set hub_at = now() where id;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', id, 'list', list, 'title', title, 'artist', artist, 'dur', dur))
+    from (select * from playlist_items where state = 'todo' order by created_at limit 5) t), '[]'::jsonb);
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array['playlist_get(text)', 'playlist_add(text, text, text, text, jsonb)', 'playlist_add_file(text, text, text, text, int, text)', 'playlist_remove(text, uuid)',
+    'playlist_screen(text, uuid, uuid, boolean, int)', 'playlist_on()', 'playlist_hub(text, jsonb)', 'playlist_upload_allowed(text)'] loop
+    execute format('revoke all on function public.%s from public', f);
+    execute format('grant execute on function public.%s to anon, authenticated', f);
+  end loop;
+  foreach f in array array['playlist_queue(text)', 'playlist_check(text, text)', 'playlist_clean(text, int)'] loop
+    execute format('revoke all on function public.%s from public, anon, authenticated', f);
+  end loop;
+  revoke all on function public.playlist_admin(text, uuid, text) from public, anon;
+  grant execute on function public.playlist_admin(text, uuid, text) to authenticated;
+end $$;
