@@ -7,7 +7,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const YT = "https://www.youtube-nocookie.com";
-  const T = Object.assign({ poll: 3000, start: 12000, stall: 90000, card: 10000, slow: 15000, max: 720000, fade: 8000, lead: 10000 }, window.LEONE_PLAYLIST_TEST || {}); // durées en ms (raccourcies dans les essais)
+  const T = Object.assign({ poll: 3000, start: 12000, stall: 90000, card: 10000, slow: 15000, max: 720000, fade: 4000, lead: 8000 }, window.LEONE_PLAYLIST_TEST || {}); // durées en ms (raccourcies dans les essais)
   const key = (location.hash.match(/^#([0-9a-f]{64})$/) || [])[1] || "";
   const qr = (() => { try { return LEONE_QR.svg(new URL("playlist.html", location.href).href, { dark: "#000", light: "#fff" }); } catch (e) { return ""; } })();
 
@@ -26,7 +26,7 @@
     off(); phase = "load"; loadedAt = movedAt = Date.now();
     layer = document.createElement("div"); layer.className = "layer"; $("#stage").prepend(layer); // sous le morceau qui s'efface
     if (cur.kind === "file") {
-      layer.innerHTML = `<div class="disc"><i></i><div><h1>${esc(cur.title)}</h1><p>${esc(cur.by ? "Proposé par " + cur.by : cur.artist)}</p></div></div>`;
+      layer.innerHTML = `<div class="disc"><i style="background:${tint(cur.title)}">♪</i><div><h1>${esc(cur.title)}</h1><p>${esc(cur.by ? "Proposé par " + cur.by : cur.artist)}</p></div></div>`;
       const a = au = new Audio(Store.playlistFileUrl(cur.path)), mine = (fn) => () => { if (au === a) fn(); };
       if (old) a.volume = 0;
       a.onplaying = mine(playing); a.onended = mine(() => finish(false)); a.onerror = mine(broken);
@@ -165,12 +165,22 @@
     going = false;
     timer = setTimeout(poll, again || (ends.length && online) ? 100 : T.poll); again = false;
   }
+  // Couleurs du « Boom Player » de JK : la teinte vient du titre
+  const hash = (t) => { let h = 0; for (const c of String(t || "x")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const tint = (t) => { const h = hash(t) % 360; return `linear-gradient(135deg,hsl(${h},70%,45%),hsl(${(h + 45) % 360},70%,28%))`; };
+  const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  setInterval(() => { // avancement de ce qu'on entend
+    const w = old && old.t === null ? old : { pos, dur }, on = w.dur > 0 && w.pos >= 0 && (w === old || phase === "play");
+    $("#fill").style.width = on ? Math.min(100, w.pos / w.dur * 100) + "%" : "0"; $("#time").textContent = on ? `${mmss(w.pos)} / ${mmss(w.dur)}` : "";
+  }, 500);
   let lastBar = "";
   function bar() {
     const wait = old && old.t === null, c = wait ? old.it : cur; // tant qu'on entend l'ancien, c'est lui qui est affiché
     const n = wait && cur ? cur : queue.find((q) => (!cur || q.id !== cur.id) && !ends.some((e) => e.id === q.id)), s = (i) => esc([i.artist, i.by && "proposé par " + i.by].filter(Boolean).join(" · "));
-    const h = `<div class="now"><p class="k">${mode === "karaoke" ? "🎤 KARAOKÉ" : "🎶 EN CE MOMENT"}${paused ? " · PAUSE" : ""}</p><p class="t">${c ? esc(c.title) : "La playlist attend vos musiques"}</p><p class="s">${c ? s(c) : ""}</p></div>
-      ${n ? `<div class="next"><p class="k">ENSUITE</p><p class="t">${esc(n.title)}</p><p class="s">${s(n)}</p></div>` : ""}<div class="qr"><span>Ajoute<br>ta musique</span>${qr}</div>`;
+    const cover = (i) => `<i class="cover" style="background:${tint(i.title)}">${/^https:\/\/([a-z0-9.-]+\.mzstatic\.com|i\.ytimg\.com)\//.test(i.img || "") ? `<img src="${esc(i.img)}" alt="">` : ""}</i>`;
+    const h = `<div class="now">${c ? cover(c) : ""}<div><p class="k">${mode === "karaoke" ? "🎤 Karaoké" : "En cours"}${paused ? " · Pause" : ""}</p><p class="t">${c ? esc(c.title) : "La playlist attend vos musiques"}</p><p class="s">${c ? s(c) : ""}</p></div></div>
+      ${n ? `<div class="next">${cover(n)}<div><p class="k">À suivre</p><p class="t">${esc(n.title)}</p><p class="s">${s(n)}</p></div></div>` : ""}<div class="qr"><span>Ajoute<br>ta musique</span>${qr}</div>`;
+    const hue = hash(c ? c.title : "LEONE") % 360; document.documentElement.style.setProperty("--h1", hue); document.documentElement.style.setProperty("--h2", (hue + 45) % 360);
     if (h !== lastBar) { lastBar = h; $("#bar").innerHTML = h; }
   }
   try { if (navigator.wakeLock) { const w = () => navigator.wakeLock.request("screen").catch(() => {}); w(); document.addEventListener("visibilitychange", () => { if (!document.hidden) w(); }); } } catch (e) { /* sans effet */ }
