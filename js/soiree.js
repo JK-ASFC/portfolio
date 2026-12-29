@@ -110,7 +110,7 @@
       if (m && m.err && m.err !== lastErr) { ctx.toast(m.err); }
       lastErr = m && m.err || "";
       if (!m) { paintJoin(); paintDepot(); return; }
-      const head = `<div class="sr-me"><span>${esc(fmt(L.you, { x: m.name }))}</span><strong class="sr-score">${esc(fmt(L.score, { x: m.score }))}</strong></div>`;
+      const head = `<div class="sr-me"><span>${esc(fmt(L.you, { x: m.name }))}</span><strong class="sr-score">${esc(fmt(L.score, { x: m.score }))}</strong>${LEONE_INVITE.btn("#/soiree", `🎉 ${L.joinT}`, "")}</div>`;
       let body;
       if (st.mode === "blindtest" && st.bt) body = paintBt(st.bt, m);
       else if (st.mode === "quiz" && st.quiz) body = paintQuiz(st.quiz, m);
@@ -140,7 +140,7 @@
       let saved = ""; try { saved = localStorage.getItem(LS_NAME) || ""; } catch (e) { /* ignore */ }
       game.innerHTML = `<form class="panel sr-join" id="srJoin"><h2>🎮 ${esc(L.joinT)}</h2>
         <label>${esc(L.name)}<input type="text" name="n" maxlength="20" autocomplete="given-name" required value="${esc(saved)}"></label>
-        <button class="btn btn-primary">${esc(L.join)}</button></form>${boardHTML(5)}`;
+        <div class="btn-row"><button type="submit" class="btn btn-primary">${esc(L.join)}</button>${LEONE_INVITE.btn("#/soiree", `🎉 ${L.joinT}`, "")}</div></form>${boardHTML(5)}`;
       $("#srJoin").addEventListener("submit", async (e) => {
         e.preventDefault();
         const n = e.target.n.value.trim().slice(0, 20);

@@ -241,7 +241,7 @@
     const teamHTML = teams.length ? (z.my_team ? `<p class="gm-team">👥 ${c.esc(fill(L.teamMine, { t: z.my_team }))}</p>`
       : `<div class="gm-teampick"><p>${c.esc(L.teamPick)}</p><div class="filters">${teams.map((t) => `<button type="button" class="chip ${myTeam === t ? "is-active" : ""}" data-qteam="${c.esc(t)}">${c.esc(t)}</button>`).join("")}</div></div>`) : "";
     const tb = (z.team_board || []).length ? `<h3>${c.esc(L.teamBoard)}</h3><ol class="gm-qboard">${z.team_board.map((t, i) => `<li class="${t.team === team ? "is-me" : ""}"><span>${i + 1}</span><strong>${c.esc(t.team)}</strong><em>${t.avg}</em></li>`).join("")}</ol>` : "";
-    if (z.phase === "lobby") main = `<div class="gm-qwait">⏳ ${c.esc(L.qLobby)}</div>`;
+    if (z.phase === "lobby") main = `<div class="gm-qwait">⏳ ${c.esc(L.qLobby)}<p>${LEONE_INVITE.btn("#/jeux/quiz", `🧠 ${z.title}`, "")}</p></div>`;
     else if (z.phase === "done") main = `<div class="gm-qwait">${c.esc(L.qDone)}</div>`;
     else {
       const q = z.question, key = `${z.id}:${z.current}`, mine = z.mine || null, sent = mine || quizSent[key];

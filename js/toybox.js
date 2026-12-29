@@ -6,13 +6,13 @@
   const TX = {
     fr: {
       title: "Boîte à Jeux", lead: "Tous les jeux de la résidence, au même endroit.",
-      online: "🔥 Entre voisins, chacun son téléphone", phone: "📱 Mini-jeux sur un seul téléphone", phoneLead: "Posez un téléphone au milieu, ou passez-le de main en main.",
+      online: "🔥 Entre voisins, chacun son téléphone", onlineLead: "Crée la partie : un QR code s'affiche. Tes amis le scannent et arrivent directement dedans.", phone: "📱 Mini-jeux sur un seul téléphone", phoneLead: "Posez un téléphone au milieu, ou passez-le de main en main.",
       solo: "🧩 Tout seul ou autour de la table", play: "Jouer", open: "Ouvrir ↗", isNew: "Nouveau", search: "Chercher un jeu…", none: "Aucun jeu ne correspond.",
       filters: { all: "Tous", online: "🔥 En ligne", phone: "📱 Un téléphone", solo: "🧩 Seul ou à table", party: "🎉 Ambiance", words: "💬 Mots", teams: "👥 Équipes", quick: "⚡ Rapides" }
     },
     en: {
       title: "Game box", lead: "All the residence's games, in one place.",
-      online: "🔥 With neighbours, everyone on their phone", phone: "📱 Mini-games on one phone", phoneLead: "Put a phone in the middle, or pass it around. (Most mini-games are in French.)",
+      online: "🔥 With neighbours, everyone on their phone", onlineLead: "Create the game and a QR code appears. Your friends scan it and land right in it.", phone: "📱 Mini-games on one phone", phoneLead: "Put a phone in the middle, or pass it around. (Most mini-games are in French.)",
       solo: "🧩 On your own or around the table", play: "Play", open: "Open ↗", isNew: "New", search: "Find a game…", none: "No game matches.",
       filters: { all: "All", online: "🔥 Online", phone: "📱 One phone", solo: "🧩 Solo or table", party: "🎉 Party", words: "💬 Words", teams: "👥 Teams", quick: "⚡ Quick" }
     }
@@ -97,7 +97,7 @@
     const html = SECTIONS.map(([k, list]) => {
       const hit = list.filter((g) => (filter === "all" || filter === k || g[8].split(" ").includes(filter)) && words.every((w) => norm(g.slice(1, 5).join(" ")).includes(w)));
       if (!hit.length) return "";
-      return `<h2 class="tb-h">${esc(tx[k])}</h2>${k === "phone" && !words.length ? `<p class="card-meta">${esc(tx.phoneLead)}</p>` : ""}<div class="tb-grid ${k === "online" ? "is-big" : ""}" data-tbs="${k}">${hit.map((g) => tile(g, k !== "phone", k === "online")).join("")}</div>`;
+      return `<h2 class="tb-h">${esc(tx[k])}</h2>${tx[k + "Lead"] && !words.length ? `<p class="card-meta">${esc(tx[k + "Lead"])}</p>` : ""}<div class="tb-grid ${k === "online" ? "is-big" : ""}" data-tbs="${k}">${hit.map((g) => tile(g, k !== "phone", k === "online")).join("")}</div>`;
     }).join("");
     c.$("#tbList").innerHTML = html || `<div class="empty">${esc(tx.none)}</div>`;
   }

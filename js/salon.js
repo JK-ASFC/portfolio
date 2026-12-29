@@ -28,7 +28,7 @@
       root.innerHTML = `<form class="panel form" id="slNew"><h2>${G0.emoji} ${e(G0.name[fr ? 0 : 1])}</h2><p>${e(G0.desc[fr ? 0 : 1])}</p>
         <p class="card-meta">👥 ${G0.min === G0.max ? G0.min : `${G0.min}-${G0.max}`} · 📱 ${e(t("chacun son téléphone", "everyone on their phone"))}${G0.slow ? ` · ⏳ ${e(t("en direct ou chacun quand il peut", "live, or whenever each of you can"))}` : ""}</p>
         ${G0.how ? `<details><summary>${e(t("Comment jouer ?", "How to play?"))}</summary><ol class="sl-how">${G0.how[fr ? 0 : 1].map((x) => `<li>${e(x)}</li>`).join("")}</ol></details>` : ""}
-        ${nameField}<div class="btn-row"><button class="btn btn-primary" type="submit">${e(t("Créer la partie", "Create the game"))}</button><a class="btn" href="#/salon">${e(t("Autres jeux", "Other games"))}</a></div></form>`;
+        ${nameField}<div class="btn-row"><button class="btn btn-primary" type="submit">${e(t("Créer la partie", "Create the game"))}</button><a class="btn" href="#/salon">${e(t("Autres jeux", "Other games"))}</a></div><p class="card-meta">🔳 ${e(t("Le QR code pour faire entrer tes amis s'affiche juste après.", "The QR code to let your friends in appears right after."))}</p></form>`;
       c.$("#slNew").onsubmit = async (ev) => {
         ev.preventDefault(); const n = c.$("#slName").value.trim(); if (!n) return c.$("#slName").focus();
         if (!c.sensitiveOk(n)) return; lsName(n);
@@ -87,10 +87,9 @@
   }
   function lobbyHTML(c, d, g) {
     const fr = isFr(c), e = c.esc, t = (a, b) => (fr ? a : b), n = d.players.length, ok = n >= g.min;
-    const qr = (() => { try { return LEONE_QR.svg(link(d.code), { dark: "#14123a", light: "#fff" }); } catch (x) { return ""; } })();
     if (d.seat == null) return `<form class="panel form" id="slIn"><h2>${g.emoji} ${e(g.name[fr ? 0 : 1])}</h2><p>${e(g.desc[fr ? 0 : 1])}</p><p class="card-meta">👥 ${d.players.map((p) => e(p.name)).join(", ")}</p>
       <div class="field"><label for="slName">${e(t("Ton pseudo", "Your nickname"))}</label><input type="text" id="slName" maxlength="24" value="${e(lsName())}"></div><button class="btn btn-primary" type="submit">${e(t("Rejoindre", "Join"))}</button></form>`;
-    return `<div class="panel sl-lobby"><div class="sl-code"><p class="card-meta">${e(t("Code du salon", "Room code"))}</p><strong>${e(d.code)}</strong><div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-sl="share">📤 ${e(t("Inviter", "Invite"))}</button></div></div><div class="sl-qr">${qr}</div></div>
+    return `<div class="panel sl-lobby"><div class="sl-code"><p class="card-meta">${e(t("Code du salon", "Room code"))}</p><strong>${e(d.code)}</strong><div class="btn-row"><button type="button" class="btn btn-sm btn-primary" data-sl="share">📤 ${e(t("Inviter", "Invite"))}</button></div></div>${LEONE_INVITE.img(`#/salon/${d.code}`, `${g.emoji} ${g.name[fr ? 0 : 1]}`, d.code)}</div>
       <div class="panel"><h2>👥 ${n} / ${d.max}</h2><ul class="sl-players">${d.players.map((p) => `<li>${p.host ? "👑 " : ""}${e(p.name)}${p.seat === d.seat ? ` <small>(${e(t("toi", "you"))})</small>` : ""}${d.host && p.seat !== d.seat ? ` <button type="button" class="k-x" data-kick="${p.seat}" aria-label="${e(t("Retirer", "Remove"))} ${e(p.name)}">✕</button>` : ""}</li>`).join("")}</ul>
       ${d.host ? `${g.options ? `<div id="slOpt">${g.options(wrap(c, d))}</div>` : ""}<div class="btn-row"><button type="button" class="btn btn-primary" data-sl="start" ${ok ? "" : "disabled"}>▶️ ${e(t("Commencer", "Start"))}</button></div>${ok ? "" : `<p class="card-meta">${e(t(`Il faut au moins ${g.min} joueurs.`, `You need at least ${g.min} players.`))}</p>`}` : `<p>⏳ ${e(t("L'hôte va lancer la partie…", "The host will start the game…"))}</p>`}
       ${g.how ? `<details><summary>${e(t("Comment jouer ?", "How to play?"))}</summary><ol class="sl-how">${g.how[fr ? 0 : 1].map((x) => `<li>${e(x)}</li>`).join("")}</ol></details>` : ""}</div>`;
@@ -115,7 +114,7 @@
     if (!g) { root.innerHTML = `<div class="empty">${e(t("Recharge la page : ce jeu est plus récent que ta version du site.", "Reload the page: this game is newer than your version of the site."))}</div>`; return; }
     const inGame = d.status !== "lobby", G = wrap(c, d);
     if (R.screen && g.screen) return drawScreen(c, d, g, G, root);
-    if (inGame && d.seat == null) { root.innerHTML = `<div class="empty">${e(ERR.ROOM_STARTED[fr ? 0 : 1])}</div><p><a class="btn" href="#/salon">← ${e(t("Salons", "Rooms"))}</a></p>`; return; }
+    if (inGame && d.seat == null) { root.innerHTML = `<div class="empty">${g.emoji} ${e(ERR.ROOM_STARTED[fr ? 0 : 1])} ${e(t("Garde cette page ouverte : tu pourras entrer si l'hôte relance une partie.", "Keep this page open: you can join if the host starts another game."))}</div><p><a class="btn" href="#/salon">← ${e(t("Salons", "Rooms"))}</a></p>`; return; }
     const key = `${c.lang()}|${d.status}|${inGame && g.key ? g.key(G) : d.seat == null ? "entrer" : d.ver}`;
     if (R.key === key && c.$("#slBody")) { R.G = G; if (g.update) g.update(G); return; } // même écran : on ne touche pas à ce que le joueur écrit
     R.key = key; R.G = G;
