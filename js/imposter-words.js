@@ -1,6 +1,7 @@
 /* LEONE — L'Imposteur : banque de mots (FR / EN).
    Chaque paire = [mot des civils, mot proche (Undercover)] en français puis en anglais.
    Les questions : [question des civils, question de l'imposteur] (réponses compatibles, pour bluffer).
+   Thèmes « fun » : tirés plus souvent au hasard. Thème « adult » et adultQuestions : seulement si l'hôte le demande.
    La même banque est copiée dans supabase.sql (table imp_words) par tools/imposter-sql.js
    pour les parties en ligne : le serveur tire le mot, personne ne le voit à l'avance. */
 (function () {
@@ -15,7 +16,7 @@
         ["Croissant", "Pain au chocolat", "Croissant", "Brioche"], ["Spaghetti", "Lasagnes", "Spaghetti", "Lasagna"], ["Glace", "Sorbet", "Ice cream", "Sorbet"],
         ["Frites", "Chips", "Fries", "Crisps"], ["Couscous", "Tajine", "Couscous", "Tagine"], ["Kebab", "Shawarma", "Kebab", "Shawarma"],
         ["Pop-corn", "Chips", "Popcorn", "Nachos"], ["Chocolat chaud", "Café", "Hot chocolate", "Coffee"], ["Baguette", "Pain de mie", "Baguette", "Sliced bread"],
-        ["Ramen", "Pho", "Ramen", "Pho"], ["Omelette", "Œuf au plat", "Omelette", "Fried egg"], ["Paella", "Risotto", "Paella", "Risotto"],
+        ["Omelette", "Œuf au plat", "Omelette", "Fried egg"], ["Paella", "Risotto", "Paella", "Risotto"],
         ["Nutella", "Confiture", "Nutella", "Jam"], ["Barbe à papa", "Chamallow", "Cotton candy", "Marshmallow"], ["Fromage", "Yaourt", "Cheese", "Yogurt"],
         ["Banane", "Mangue", "Banana", "Mango"], ["Fraise", "Framboise", "Strawberry", "Raspberry"], ["Citron", "Orange", "Lemon", "Orange"]
       ]),
@@ -25,9 +26,9 @@
         ["Prison", "Commissariat", "Prison", "Police station"], ["Château", "Palais", "Castle", "Palace"], ["Zoo", "Ferme", "Zoo", "Farm"],
         ["Stade", "Gymnase", "Stadium", "Gym"], ["Boulangerie", "Pâtisserie", "Bakery", "Cake shop"], ["Fête foraine", "Parc d'attractions", "Funfair", "Theme park"],
         ["Désert", "Savane", "Desert", "Savanna"], ["Volcan", "Montagne", "Volcano", "Mountain"], ["Igloo", "Chalet", "Igloo", "Chalet"],
-        ["Station de ski", "Patinoire", "Ski resort", "Ice rink"], ["Musée", "Galerie d'art", "Museum", "Art gallery"], ["Camping", "Auberge de jeunesse", "Campsite", "Hostel"],
+        ["Station de ski", "Patinoire", "Ski resort", "Ice rink"], ["Camping", "Auberge de jeunesse", "Campsite", "Hostel"],
         ["Discothèque", "Bar", "Nightclub", "Bar"], ["Laverie", "Pressing", "Laundromat", "Dry cleaner"], ["Bureau", "Salle de classe", "Office", "Classroom"],
-        ["Église", "Cathédrale", "Church", "Cathedral"], ["Île", "Presqu'île", "Island", "Peninsula"], ["Restaurant", "Cantine", "Restaurant", "Canteen"]
+        ["Église", "Cathédrale", "Church", "Cathedral"], ["Restaurant", "Cantine", "Restaurant", "Canteen"]
       ]),
       C("objects", "🎒", "Objets", "Objects", [
         ["Parapluie", "Imperméable", "Umbrella", "Raincoat"], ["Brosse à dents", "Dentifrice", "Toothbrush", "Toothpaste"], ["Télécommande", "Manette", "Remote control", "Game controller"],
@@ -42,8 +43,8 @@
       C("animals", "🐾", "Animaux", "Animals", [
         ["Chat", "Lion", "Cat", "Lion"], ["Chien", "Loup", "Dog", "Wolf"], ["Dauphin", "Requin", "Dolphin", "Shark"], ["Aigle", "Faucon", "Eagle", "Falcon"],
         ["Grenouille", "Crapaud", "Frog", "Toad"], ["Abeille", "Guêpe", "Bee", "Wasp"], ["Cheval", "Âne", "Horse", "Donkey"], ["Tortue", "Escargot", "Turtle", "Snail"],
-        ["Lapin", "Hamster", "Rabbit", "Hamster"], ["Pingouin", "Manchot", "Penguin", "Puffin"], ["Crocodile", "Alligator", "Crocodile", "Alligator"], ["Papillon", "Libellule", "Butterfly", "Dragonfly"],
-        ["Singe", "Gorille", "Monkey", "Gorilla"], ["Vache", "Chèvre", "Cow", "Goat"], ["Hibou", "Chouette", "Owl", "Bat"], ["Éléphant", "Rhinocéros", "Elephant", "Rhino"],
+        ["Lapin", "Hamster", "Rabbit", "Hamster"], ["Papillon", "Libellule", "Butterfly", "Dragonfly"],
+        ["Singe", "Gorille", "Monkey", "Gorilla"], ["Vache", "Chèvre", "Cow", "Goat"], ["Éléphant", "Rhinocéros", "Elephant", "Rhino"],
         ["Girafe", "Zèbre", "Giraffe", "Zebra"], ["Serpent", "Lézard", "Snake", "Lizard"], ["Poule", "Canard", "Chicken", "Duck"], ["Ours", "Panda", "Bear", "Panda"]
       ]),
       C("jobs", "💼", "Métiers", "Jobs", [
@@ -59,7 +60,7 @@
         ["Natation", "Plongée", "Swimming", "Diving"], ["Ski", "Snowboard", "Skiing", "Snowboarding"], ["Boxe", "Judo", "Boxing", "Judo"],
         ["Yoga", "Pilates", "Yoga", "Pilates"], ["Vélo", "Course à pied", "Cycling", "Running"], ["Échecs", "Dames", "Chess", "Checkers"],
         ["Bowling", "Billard", "Bowling", "Pool"], ["Karaoké", "Blind-test", "Karaoke", "Music quiz"], ["Surf", "Skate", "Surfing", "Skateboarding"],
-        ["Escalade", "Randonnée", "Climbing", "Hiking"], ["Danse", "Zumba", "Dancing", "Zumba"], ["Pétanque", "Mölkky", "Pétanque", "Mölkky"],
+        ["Escalade", "Randonnée", "Climbing", "Hiking"], ["Danse", "Zumba", "Dancing", "Zumba"],
         ["Jeux vidéo", "Jeux de société", "Video games", "Board games"], ["Golf", "Mini-golf", "Golf", "Mini golf"], ["Ping-pong", "Baby-foot", "Table tennis", "Table football"]
       ]),
       C("residence", "🏠", "La résidence", "Residence life", [
@@ -72,13 +73,13 @@
       C("movies", "🎬", "Films & séries", "Films & series", [
         ["Titanic", "Avatar", "Titanic", "Avatar"], ["Harry Potter", "Le Seigneur des anneaux", "Harry Potter", "The Lord of the Rings"], ["Star Wars", "Star Trek", "Star Wars", "Star Trek"],
         ["Le Roi Lion", "Le Livre de la jungle", "The Lion King", "The Jungle Book"], ["La Reine des neiges", "Raiponce", "Frozen", "Tangled"], ["Batman", "Spider-Man", "Batman", "Spider-Man"],
-        ["Friends", "How I Met Your Mother", "Friends", "How I Met Your Mother"], ["Stranger Things", "Mercredi", "Stranger Things", "Wednesday"], ["Squid Game", "Alice in Borderland", "Squid Game", "Alice in Borderland"],
+        ["Friends", "How I Met Your Mother", "Friends", "How I Met Your Mother"], ["Stranger Things", "Mercredi", "Stranger Things", "Wednesday"],
         ["La Casa de Papel", "Lupin", "Money Heist", "Lupin"], ["Shrek", "L'Âge de glace", "Shrek", "Ice Age"], ["Les Simpson", "Les Griffin", "The Simpsons", "Family Guy"],
         ["Toy Story", "Cars", "Toy Story", "Cars"], ["Jurassic Park", "King Kong", "Jurassic Park", "King Kong"], ["Pirates des Caraïbes", "Indiana Jones", "Pirates of the Caribbean", "Indiana Jones"],
-        ["Game of Thrones", "The Witcher", "Game of Thrones", "The Witcher"], ["Le Loup-Garou (émission)", "Koh-Lanta", "Werewolf (TV show)", "Survivor"], ["Barbie", "Oppenheimer", "Barbie", "Oppenheimer"]
+        ["Le Loup-Garou (émission)", "Koh-Lanta", "Werewolf (TV show)", "Survivor"], ["Barbie", "Oppenheimer", "Barbie", "Oppenheimer"]
       ]),
       C("christmas", "🎄", "Noël & fêtes", "Christmas & holidays", [
-        ["Père Noël", "Lutin", "Santa Claus", "Elf"], ["Sapin", "Houx", "Christmas tree", "Holly"], ["Bûche", "Galette des rois", "Yule log", "King cake"],
+        ["Père Noël", "Lutin", "Santa Claus", "Elf"], ["Bûche", "Galette des rois", "Yule log", "King cake"],
         ["Cadeau", "Chaussette", "Present", "Stocking"], ["Renne", "Traîneau", "Reindeer", "Sleigh"], ["Bonhomme de neige", "Igloo", "Snowman", "Igloo"],
         ["Réveillon", "Nouvel an", "Christmas Eve", "New Year's Eve"], ["Champagne", "Vin chaud", "Champagne", "Mulled wine"], ["Guirlande", "Boule de Noël", "Tinsel", "Bauble"],
         ["Halloween", "Carnaval", "Halloween", "Carnival"], ["Feu d'artifice", "Pétard", "Fireworks", "Firecracker"], ["Pâques", "Chasse aux œufs", "Easter", "Egg hunt"]
@@ -88,7 +89,7 @@
         ["McDonald's", "Burger King", "McDonald's", "Burger King"], ["Coca-Cola", "Pepsi", "Coca-Cola", "Pepsi"], ["Nike", "Adidas", "Nike", "Adidas"],
         ["Apple", "Samsung", "Apple", "Samsung"], ["Google", "Wikipédia", "Google", "Wikipedia"], ["Spotify", "Deezer", "Spotify", "Apple Music"],
         ["Uber", "Taxi", "Uber", "Taxi"], ["Amazon", "Vinted", "Amazon", "eBay"], ["Lego", "Playmobil", "Lego", "Playmobil"],
-        ["PlayStation", "Xbox", "PlayStation", "Xbox"], ["IKEA", "Leroy Merlin", "IKEA", "B&Q"], ["Starbucks", "Costa", "Starbucks", "Costa"]
+        ["PlayStation", "Xbox", "PlayStation", "Xbox"], ["IKEA", "Leroy Merlin", "IKEA", "B&Q"],
       ])
     ],
     // Variante « Questions » : l'imposteur reçoit une question différente mais qui appelle le même type de réponse
@@ -129,8 +130,6 @@ Lait|Crème|Milk|Cream
 Beurre|Margarine|Butter|Margarine
 Riz|Semoule|Rice|Couscous
 Purée|Gratin dauphinois|Mashed potato|Potato gratin
-Pomme de terre|Patate douce|Potato|Sweet potato
-Carotte|Navet|Carrot|Turnip
 Tomate|Poivron|Tomato|Pepper
 Concombre|Courgette|Cucumber|Courgette
 Oignon|Ail|Onion|Garlic
@@ -157,7 +156,6 @@ Crevette|Homard|Prawn|Lobster
 Moules|Huîtres|Mussels|Oysters
 Soupe|Velouté|Soup|Broth
 Ketchup|Mayonnaise|Ketchup|Mayonnaise
-Moutarde|Harissa|Mustard|Hot sauce
 Sel|Poivre|Salt|Pepper
 Sucre|Miel|Sugar|Honey
 Vinaigre|Huile d'olive|Vinegar|Olive oil
@@ -170,54 +168,38 @@ Mousse au chocolat|Crème brûlée|Chocolate mousse|Crème brûlée
 Bonbon|Chewing-gum|Sweet|Chewing gum
 Sucette|Caramel|Lollipop|Caramel
 Céréales|Muesli|Cereal|Granola
-Biscotte|Cracker|Crispbread|Cracker
 Nems|Rouleaux de printemps|Fried spring rolls|Fresh spring rolls
-Gyoza|Raviolis|Gyoza|Ravioli
 Curry|Chili con carne|Curry|Chilli con carne
 Falafel|Houmous|Falafel|Hummus
-Mafé|Yassa|Peanut stew|Lemon chicken stew
 Bubble tea|Milkshake|Bubble tea|Milkshake
-Tapas|Antipasti|Tapas|Antipasti
 Choucroute|Cassoulet|Sauerkraut|Bean stew`,
     places: `
-Pharmacie|Parapharmacie|Chemist|Beauty shop
 Parc|Jardin botanique|Park|Botanical garden
 Forêt|Jungle|Forest|Jungle
-Lac|Étang|Lake|Pond
 Rivière|Canal|River|Canal
 Océan|Mer|Ocean|Sea
-Falaise|Canyon|Cliff|Canyon
 Grotte|Tunnel|Cave|Tunnel
-Pont|Passerelle|Bridge|Footbridge
 Phare|Tour de contrôle|Lighthouse|Control tower
-Port|Marina|Harbour|Marina
 Métro|Tramway|Underground|Tram
 Arrêt de bus|Station de taxis|Bus stop|Taxi rank
 Autoroute|Périphérique|Motorway|Ring road
 Station-service|Garage|Petrol station|Garage
 Banque|Bureau de poste|Bank|Post office
-Mairie|Préfecture|Town hall|Government office
-Tribunal|Assemblée nationale|Courthouse|Parliament
 École|Collège|Primary school|Secondary school
 Université|Lycée|University|Sixth form
 Crèche|École maternelle|Nursery|Preschool
 Cour de récré|Aire de jeux|Schoolyard|Playground
-Cimetière|Crypte|Cemetery|Crypt
 Maison hantée|Manoir|Haunted house|Manor
 Hôtel|Airbnb|Hotel|Airbnb
 Spa|Hammam|Spa|Sauna
-Salon de coiffure|Institut de beauté|Hair salon|Beauty salon
 Salle de concert|Opéra|Concert hall|Opera house
 Casino|Salle d'arcade|Casino|Arcade
 Karting|Circuit automobile|Go-kart track|Racetrack
 Bowling|Laser game|Bowling alley|Laser tag arena
 Cirque|Zoo|Circus|Zoo
 Aquarium|Parc aquatique|Aquarium|Water park
-Observatoire|Planétarium|Observatory|Planetarium
-Base spatiale|Aérodrome|Space centre|Airfield
 Lune|Mars|Moon|Mars
 Usine|Entrepôt|Factory|Warehouse
-Chantier|Carrière|Building site|Quarry
 Cuisine|Salle à manger|Kitchen|Dining room
 Salon|Chambre|Living room|Bedroom
 Salle de bain|Toilettes|Bathroom|Toilet
@@ -227,9 +209,7 @@ Toit|Cheminée|Roof|Chimney
 Couloir|Hall d'entrée|Corridor|Lobby
 Studio|Loft|Studio flat|Loft
 Gratte-ciel|Tour Eiffel|Skyscraper|Eiffel Tower
-Village|Hameau|Village|Hamlet
 Banlieue|Centre-ville|Suburb|City centre
-Vignoble|Verger|Vineyard|Orchard
 Café|Salon de thé|Café|Tea room
 Fast-food|Food truck|Fast-food place|Food truck
 Boucherie|Poissonnerie|Butcher's|Fishmonger's
@@ -248,14 +228,10 @@ Casserole|Poêle|Saucepan|Frying pan
 Four|Micro-ondes|Oven|Microwave
 Grille-pain|Appareil à raclette|Toaster|Sandwich maker
 Bouilloire|Cafetière|Kettle|Coffee machine
-Mixeur|Batteur|Blender|Whisk
 Tire-bouchon|Décapsuleur|Corkscrew|Bottle opener
-Éponge|Serpillière|Sponge|Mop
 Lave-vaisselle|Lave-linge|Dishwasher|Washing machine
-Fer à repasser|Défroisseur|Iron|Steamer
 Cintre|Porte-manteau|Hanger|Coat rack
 Lit|Hamac|Bed|Hammock
-Matelas|Futon|Mattress|Futon
 Table|Bureau|Table|Desk
 Chaise|Tabouret|Chair|Stool
 Armoire|Commode|Wardrobe|Chest of drawers
@@ -265,16 +241,12 @@ Rideau|Store|Curtain|Blind
 Vase|Pot de fleurs|Vase|Flower pot
 Tableau|Affiche|Painting|Poster
 Cadre photo|Album photo|Picture frame|Photo album
-Horloge|Sablier|Clock|Hourglass
 Calendrier|Agenda|Calendar|Diary
 Livre|Magazine|Book|Magazine
 Bande dessinée|Manga|Comic book|Manga
-Journal|Prospectus|Newspaper|Flyer
 Cahier|Bloc-notes|Exercise book|Notepad
 Gomme|Correcteur|Rubber|Correction fluid
-Règle|Équerre|Ruler|Set square
 Colle|Scotch|Glue|Sticky tape
-Agrafeuse|Trombone|Stapler|Paper clip
 Marteau|Tournevis|Hammer|Screwdriver
 Perceuse|Scie|Drill|Saw
 Clou|Vis|Nail|Screw
@@ -282,13 +254,11 @@ Clou|Vis|Nail|Screw
 Corde|Chaîne|Rope|Chain
 Lampe de poche|Lampe frontale|Torch|Headlamp
 Briquet|Allumette|Lighter|Match
-Jumelles|Longue-vue|Binoculars|Telescope
 Boussole|GPS|Compass|GPS
 Ordinateur portable|Ordinateur fixe|Laptop|Desktop computer
 Clavier|Souris|Keyboard|Mouse
 Webcam|Appareil photo|Webcam|Camera
 Micro|Enceinte|Microphone|Speaker
-Radio|Tourne-disque|Radio|Record player
 Drone|Cerf-volant|Drone|Kite
 Portefeuille|Porte-monnaie|Wallet|Purse
 Carte bancaire|Billet de banque|Bank card|Banknote
@@ -307,72 +277,46 @@ Puzzle|Rubik's Cube|Jigsaw|Rubik's Cube
 Dé|Jeton|Dice|Token`,
     animals: `
 Souris|Rat|Mouse|Rat
-Écureuil|Suricate|Squirrel|Meerkat
-Renard|Coyote|Fox|Coyote
 Tigre|Léopard|Tiger|Leopard
-Guépard|Jaguar|Cheetah|Jaguar
-Hyène|Chacal|Hyena|Jackal
-Hippopotame|Morse|Hippo|Walrus
-Phoque|Otarie|Seal|Sea lion
 Baleine|Orque|Whale|Killer whale
 Pieuvre|Méduse|Octopus|Jellyfish
-Crabe|Langouste|Crab|Crayfish
 Hippocampe|Étoile de mer|Seahorse|Starfish
 Poisson rouge|Poisson-clown|Goldfish|Clownfish
-Raie|Anguille|Ray|Eel
 Mouton|Lama|Sheep|Llama
 Cochon|Sanglier|Pig|Wild boar
-Chameau|Dromadaire|Camel|Dromedary
 Cerf|Élan|Deer|Moose
 Bison|Taureau|Bison|Bull
-Antilope|Gazelle|Antelope|Gazelle
 Kangourou|Koala|Kangaroo|Koala
-Paresseux|Fourmilier|Sloth|Anteater
 Hérisson|Porc-épic|Hedgehog|Porcupine
 Taupe|Marmotte|Mole|Groundhog
 Loutre|Castor|Otter|Beaver
 Blaireau|Raton laveur|Badger|Raccoon
-Putois|Furet|Skunk|Ferret
 Chauve-souris|Corbeau|Vampire bat|Raven
 Pigeon|Mouette|Pigeon|Seagull
-Moineau|Mésange|Sparrow|Robin
 Perroquet|Toucan|Parrot|Toucan
 Flamant rose|Autruche|Flamingo|Ostrich
 Paon|Dinde|Peacock|Turkey
 Cygne|Oie|Swan|Goose
-Vautour|Condor|Vulture|Condor
-Pélican|Cigogne|Pelican|Stork
 Mouche|Moustique|Fly|Mosquito
-Fourmi|Termite|Ant|Termite
 Araignée|Scorpion|Spider|Scorpion
 Coccinelle|Scarabée|Ladybird|Beetle
-Sauterelle|Criquet|Grasshopper|Cricket
 Mille-pattes|Chenille|Centipede|Caterpillar
 Ver de terre|Limace|Earthworm|Slug
-Luciole|Papillon de nuit|Firefly|Moth
-Caméléon|Iguane|Chameleon|Iguana
-Cobra|Python|Cobra|Python
 Tyrannosaure|Diplodocus|T. rex|Diplodocus
 Mammouth|Tigre à dents de sabre|Mammoth|Sabre-toothed tiger
 Licorne|Pégase|Unicorn|Pegasus
 Dragon|Phénix|Dragon|Phoenix`,
     jobs: `
-Chirurgien|Anesthésiste|Surgeon|Anaesthetist
-Kiné|Ostéopathe|Physiotherapist|Osteopath
 Psychologue|Coach de vie|Psychologist|Life coach
-Pharmacien|Chimiste|Pharmacist|Chemist
 Ambulancier|Secouriste|Paramedic|First-aider
 Détective|Espion|Detective|Spy
 Militaire|Gendarme|Soldier|Military policeman
 Garde du corps|Videur|Bodyguard|Bouncer
 Gardien de prison|Agent de sécurité|Prison guard|Security guard
-Notaire|Huissier|Notary|Bailiff
-Banquier|Comptable|Banker|Accountant
 Agent immobilier|Vendeur de voitures|Estate agent|Car salesman
 Caissier|Vendeur|Cashier|Shop assistant
 Fleuriste|Jardinier|Florist|Gardener
 Boucher|Poissonnier|Butcher|Fishmonger
-Barman|Sommelier|Bartender|Sommelier
 Pizzaïolo|Crêpier|Pizza maker|Pancake maker
 Chauffeur de taxi|Chauffeur de bus|Taxi driver|Bus driver
 Conducteur de train|Contrôleur|Train driver|Ticket inspector
@@ -380,62 +324,36 @@ Routier|Déménageur|Lorry driver|Removal man
 Capitaine de bateau|Pirate|Ship's captain|Pirate
 Pêcheur|Chasseur|Fisherman|Hunter
 Agriculteur|Vigneron|Farmer|Winemaker
-Bûcheron|Menuisier|Lumberjack|Carpenter
 Mécanicien|Garagiste|Mechanic|Garage owner
-Peintre en bâtiment|Carreleur|House painter|Tiler
 Éboueur|Balayeur|Dustman|Street sweeper
-Ingénieur|Technicien|Engineer|Technician
 Développeur|Hacker|Developer|Hacker
-Graphiste|Illustrateur|Graphic designer|Illustrator
 Photographe|Caméraman|Photographer|Cameraman
-Réalisateur|Producteur|Film director|Producer
 Cascadeur|Acrobate|Stuntman|Acrobat
 Clown|Mime|Clown|Mime
 Magicien|Hypnotiseur|Magician|Hypnotist
 Humoriste|Animateur télé|Comedian|TV host
 DJ|Rappeur|DJ|Rapper
-Danseur|Chorégraphe|Dancer|Choreographer
 Musicien|Chef d'orchestre|Musician|Conductor
 Peintre|Sculpteur|Painter|Sculptor
 Mannequin|Styliste|Model|Fashion designer
-Couturier|Cordonnier|Tailor|Cobbler
 Maquilleur|Tatoueur|Make-up artist|Tattoo artist
-Bijoutier|Horloger|Jeweller|Watchmaker
-Bibliothécaire|Libraire|Librarian|Bookseller
-Traducteur|Interprète|Translator|Interpreter
 Scientifique|Inventeur|Scientist|Inventor
-Archéologue|Historien|Archaeologist|Historian
-Météorologue|Astronome|Weather forecaster|Astronomer
 Maître-nageur|Moniteur de ski|Lifeguard|Ski instructor
 Entraîneur|Prof de sport|Coach|PE teacher
 Président|Ministre|President|Minister
-Maire|Député|Mayor|Member of Parliament
 Prêtre|Moine|Priest|Monk
 Concierge|Femme de ménage|Caretaker|Cleaner
 Baby-sitter|Animateur de colo|Babysitter|Camp counsellor
 Stagiaire|Apprenti|Intern|Apprentice
-Patron|Secrétaire|Boss|Secretary
-Diseuse de bonne aventure|Astrologue|Fortune teller|Astrologer`,
+Patron|Secrétaire|Boss|Secretary`,
     sports: `
 Volley|Beach-volley|Volleyball|Beach volleyball
-Baseball|Cricket|Baseball|Cricket
-Hockey sur glace|Curling|Ice hockey|Curling
-Football américain|Football gaélique|American football|Gaelic football
-Karaté|Taekwondo|Karate|Taekwondo
 Lutte|Sumo|Wrestling|Sumo
 Escrime|Tir à l'arc|Fencing|Archery
-Fléchettes|Tir à la carabine|Darts|Rifle shooting
 Marathon|Sprint|Marathon|Sprint
-Saut en hauteur|Saut à la perche|High jump|Pole vault
-Lancer de javelot|Lancer de disque|Javelin|Discus
 Gymnastique|Trampoline|Gymnastics|Trampolining
 Patinage artistique|Danse classique|Figure skating|Ballet
 Roller|Trottinette freestyle|Rollerblading|Freestyle scooter
-Équitation|Polo|Horse riding|Polo
-Voile|Planche à voile|Sailing|Windsurfing
-Canoë-kayak|Aviron|Kayaking|Rowing
-Water-polo|Natation synchronisée|Water polo|Synchronised swimming
-Kitesurf|Ski nautique|Kitesurfing|Water skiing
 Parachute|Parapente|Skydiving|Paragliding
 Saut à l'élastique|Accrobranche|Bungee jumping|Treetop adventure
 Ski de fond|Raquettes|Cross-country skiing|Snowshoeing
@@ -444,8 +362,6 @@ Formule 1|Rallye|Formula 1|Rally
 Moto|Karting|Motorcycling|Go-karting
 VTT|BMX|Mountain biking|BMX
 Musculation|CrossFit|Weightlifting|CrossFit
-Squash|Padel|Squash|Padel
-Triathlon|Tour de France|Triathlon|Tour de France
 Pêche|Chasse|Fishing|Hunting
 Jardinage|Bricolage|Gardening|DIY
 Cuisine|Pâtisserie|Cooking|Baking
@@ -469,10 +385,8 @@ Marelle|Corde à sauter|Hopscotch|Skipping
 Paintball|Airsoft|Paintball|Airsoft
 Méditation|Sieste|Meditation|Napping
 Shopping|Lèche-vitrines|Shopping|Window shopping
-Collection de timbres|Collection de pièces|Stamp collecting|Coin collecting
 Voyage|Road trip|Travelling|Road trip`,
     residence: `
-Cuisine commune|Réfectoire|Shared kitchen|Canteen
 Studio|Chambre|Studio flat|Bedroom
 Digicode|Interphone|Door code|Intercom
 Clé perdue|Porte claquée|Lost key|Locked out
@@ -483,11 +397,7 @@ Alarme incendie|Sonnette|Fire alarm|Doorbell
 Extincteur|Détecteur de fumée|Fire extinguisher|Smoke detector
 Panne d'ascenseur|Coupure d'électricité|Broken lift|Power cut
 Fuite d'eau|Lavabo bouché|Water leak|Blocked sink
-Chauffage|Radiateur d'appoint|Heating|Portable heater
 Eau chaude|Eau froide|Hot water|Cold water
-Loyer|Caution|Rent|Deposit
-Bail|État des lieux|Lease|Inventory check
-APL|Bourse|Housing benefit|Student grant
 Déménagement|Emménagement|Moving out|Moving in
 Voisin bruyant|Voisin fêtard|Noisy neighbour|Party-loving neighbour
 Musique trop forte|Perceuse du dimanche|Loud music|Sunday drilling
@@ -527,25 +437,19 @@ Le Parrain|Scarface|The Godfather|Scarface
 Matrix|Inception|The Matrix|Inception
 Terminator|RoboCop|Terminator|RoboCop
 Alien|Predator|Alien|Predator
-E.T.|Rencontres du troisième type|E.T.|Close Encounters of the Third Kind
 Retour vers le futur|SOS Fantômes|Back to the Future|Ghostbusters
 Forrest Gump|Seul au monde|Forrest Gump|Cast Away
-Gladiator|Troie|Gladiator|Troy
-300|Spartacus|300|Spartacus
 Rocky|Creed|Rocky|Creed
 Fast and Furious|Taxi (film)|Fast & Furious|Need for Speed
 Mission impossible|James Bond|Mission: Impossible|James Bond
-John Wick|Jason Bourne|John Wick|Jason Bourne
 Avengers|Justice League|Avengers|Justice League
 Iron Man|Captain America|Iron Man|Captain America
 Superman|Wonder Woman|Superman|Wonder Woman
 Deadpool|Wolverine|Deadpool|Wolverine
 Black Panther|Thor|Black Panther|Thor
 Le Joker|Harley Quinn|Joker|Harley Quinn
-Hunger Games|Divergente|The Hunger Games|Divergent
 Twilight|Vampire Diaries|Twilight|The Vampire Diaries
 Dune|Interstellar|Dune|Interstellar
-Godzilla|Pacific Rim|Godzilla|Pacific Rim
 Les Dents de la mer|Piranha|Jaws|Piranha
 Ça|Chucky|It|Chucky
 Scream|Halloween (film)|Scream|Halloween (film)
@@ -554,11 +458,9 @@ Saw|Destination finale|Saw|Final Destination
 Maman, j'ai raté l'avion|Le Grinch|Home Alone|The Grinch
 Charlie et la chocolaterie|Alice au pays des merveilles|Charlie and the Chocolate Factory|Alice in Wonderland
 La La Land|Grease|La La Land|Grease
-Dirty Dancing|Footloose|Dirty Dancing|Footloose
 Intouchables|Bienvenue chez les Ch'tis|The Intouchables|Welcome to the Sticks
 Le Dîner de cons|Le Père Noël est une ordure|The Dinner Game|Santa Claus Is a Stinker
 Les Visiteurs|Astérix : Mission Cléopâtre|The Visitors|Asterix: Mission Cleopatra
-OSS 117|Le Grand Blond|OSS 117|Johnny English
 Amélie Poulain|Ratatouille|Amélie|Ratatouille
 Le Monde de Nemo|La Petite Sirène|Finding Nemo|The Little Mermaid
 Monstres et Cie|Vice-versa|Monsters, Inc.|Inside Out
@@ -572,25 +474,17 @@ Madagascar|Kung Fu Panda|Madagascar|Kung Fu Panda
 Moi, moche et méchant|Les Minions|Despicable Me|Minions
 Le Voyage de Chihiro|Mon voisin Totoro|Spirited Away|My Neighbour Totoro
 Naruto|One Piece|Naruto|One Piece
-Dragon Ball|Saint Seiya|Dragon Ball|Saint Seiya
 Pokémon|Digimon|Pokémon|Digimon
 L'Attaque des titans|Demon Slayer|Attack on Titan|Demon Slayer
-Death Note|Hunter x Hunter|Death Note|Hunter x Hunter
 Bob l'éponge|Les Totally Spies|SpongeBob|Totally Spies
 Tom et Jerry|Titi et Grosminet|Tom and Jerry|Tweety and Sylvester
 Scooby-Doo|La Famille Addams|Scooby-Doo|The Addams Family
-Breaking Bad|Narcos|Breaking Bad|Narcos
-Peaky Blinders|Les Soprano|Peaky Blinders|The Sopranos
 The Walking Dead|The Last of Us|The Walking Dead|The Last of Us
 Grey's Anatomy|Dr House|Grey's Anatomy|House
-Sherlock|Columbo|Sherlock|Columbo
-Les Experts|Esprits criminels|CSI|Criminal Minds
 The Office|Brooklyn Nine-Nine|The Office|Brooklyn Nine-Nine
 The Big Bang Theory|Malcolm|The Big Bang Theory|Malcolm in the Middle
 Kaamelott|Vikings|Kaamelott|Vikings
 Gossip Girl|Emily in Paris|Gossip Girl|Emily in Paris
-La Chronique des Bridgerton|The Crown|Bridgerton|The Crown
-Black Mirror|Westworld|Black Mirror|Westworld
 Top Chef|Le Meilleur Pâtissier|Top Chef|Bake Off
 The Voice|Star Academy|The Voice|Pop Idol
 Les Marseillais|Secret Story|Love Island|Big Brother`,
@@ -599,7 +493,6 @@ Mère Noël|Grand-mère|Mrs Claus|Grandma
 Cheminée|Feu de bois|Fireplace|Log fire
 Pain d'épices|Biscuit de Noël|Gingerbread|Christmas biscuit
 Foie gras|Saumon fumé|Foie gras|Smoked salmon
-Dinde de Noël|Chapon|Christmas turkey|Roast goose
 Marrons chauds|Pommes d'amour|Roasted chestnuts|Toffee apples
 Papillote|Chocolats de Noël|Christmas cracker|Christmas chocolates
 Marché de Noël|Vide-grenier|Christmas market|Car boot sale
@@ -633,31 +526,22 @@ Bougies d'anniversaire|Cierge magique|Birthday candles|Sparkler
 Fête surprise|Enterrement de vie de célibataire|Surprise party|Hen or stag night
 Baptême|Baby shower|Christening|Baby shower
 Fête des mères|Fête des pères|Mother's Day|Father's Day
-14 Juillet|8 Mai|Bastille Day|VE Day
 Fête de la musique|Festival|World Music Day|Festival
 Chandeleur|Mardi gras|Pancake Day|Mardi Gras
 Poisson d'avril|Vendredi 13|April Fool's Day|Friday the 13th
-1er Mai|Saint-Patrick|May Day|St Patrick's Day
 Aïd|Ramadan|Eid|Ramadan
-Hanoucca|Nouvel an chinois|Hanukkah|Chinese New Year
-Diwali|Fête des lumières|Diwali|Festival of Lights
-Thanksgiving|Noël|Thanksgiving|Christmas
 Rentrée|Grandes vacances|Back to school|Summer holidays
 Remise de diplôme|Bal de promo|Graduation|Prom
 Pendaison de crémaillère|Pot de départ|Housewarming|Leaving do`,
     brands: `
 Snapchat|BeReal|Snapchat|BeReal
 Facebook|LinkedIn|Facebook|LinkedIn
-X (Twitter)|Threads|X (Twitter)|Threads
 YouTube|Twitch|YouTube|Twitch
 Discord|Telegram|Discord|Telegram
 Zoom|Skype|Zoom|Skype
 Gmail|Outlook|Gmail|Outlook
 Google Maps|Waze|Google Maps|Waze
-Pinterest|Tumblr|Pinterest|Tumblr
 Tinder|Bumble|Tinder|Bumble
-Duolingo|Babbel|Duolingo|Babbel
-Shazam|SoundCloud|Shazam|SoundCloud
 Prime Video|Canal+|Prime Video|Sky
 Leboncoin|eBay|Gumtree|Craigslist
 Shein|Temu|Shein|Temu
@@ -674,7 +558,6 @@ Sephora|L'Oréal|Sephora|L'Oréal
 KFC|Popeyes|KFC|Popeyes
 Subway|Domino's|Subway|Domino's
 Uber Eats|Deliveroo|Uber Eats|Deliveroo
-Nespresso|Senseo|Nespresso|Dolce Gusto
 Red Bull|Monster|Red Bull|Monster
 Fanta|Orangina|Fanta|Sprite
 Oasis|Capri-Sun|Ribena|Capri-Sun
@@ -697,18 +580,14 @@ Tesla|Ferrari|Tesla|Ferrari
 Renault|Peugeot|Ford|Vauxhall
 BMW|Mercedes|BMW|Mercedes
 Porsche|Lamborghini|Porsche|Lamborghini
-Vélib'|Lime|Santander bikes|Lime
 SNCF|RATP|National Rail|Transport for London
 Air France|Ryanair|British Airways|Ryanair
 Booking|Airbnb|Booking.com|Airbnb
 BlaBlaCar|FlixBus|BlaBlaCar|FlixBus
 Nintendo Switch|Game Boy|Nintendo Switch|Game Boy
-Sony|Philips|Sony|Philips
-Microsoft|IBM|Microsoft|IBM
 ChatGPT|Siri|ChatGPT|Siri
 AirPods|JBL|AirPods|JBL
 GoPro|Polaroid|GoPro|Polaroid
-Dyson|Rowenta|Dyson|Hoover
 Bic|Post-it|Bic|Post-it
 Barbie|Polly Pocket|Barbie|Polly Pocket
 PayPal|Lydia|PayPal|Revolut`
@@ -720,41 +599,21 @@ France|Belgique|France|Belgium
 Espagne|Portugal|Spain|Portugal
 Italie|Grèce|Italy|Greece
 Allemagne|Autriche|Germany|Austria
-Suisse|Luxembourg|Switzerland|Luxembourg
 Pays-Bas|Danemark|Netherlands|Denmark
 Suède|Norvège|Sweden|Norway
-Finlande|Islande|Finland|Iceland
 Angleterre|Écosse|England|Scotland
 Irlande|Pays de Galles|Ireland|Wales
-Pologne|Ukraine|Poland|Ukraine
-Roumanie|Bulgarie|Romania|Bulgaria
-Croatie|Monténégro|Croatia|Montenegro
-Turquie|Liban|Turkey|Lebanon
-Russie|Kazakhstan|Russia|Kazakhstan
 États-Unis|Canada|United States|Canada
 Mexique|Colombie|Mexico|Colombia
 Brésil|Argentine|Brazil|Argentina
-Pérou|Chili|Peru|Chile
 Cuba|Jamaïque|Cuba|Jamaica
-Haïti|République dominicaine|Haiti|Dominican Republic
 Maroc|Algérie|Morocco|Algeria
 Tunisie|Égypte|Tunisia|Egypt
 Sénégal|Côte d'Ivoire|Senegal|Ivory Coast
-Mali|Burkina Faso|Mali|Burkina Faso
-Cameroun|Gabon|Cameroon|Gabon
-Congo|Angola|Congo|Angola
-Nigeria|Ghana|Nigeria|Ghana
-Kenya|Tanzanie|Kenya|Tanzania
-Éthiopie|Somalie|Ethiopia|Somalia
-Afrique du Sud|Namibie|South Africa|Namibia
-Madagascar|Comores|Madagascar|Comoros
 Chine|Japon|China|Japan
 Corée du Sud|Corée du Nord|South Korea|North Korea
 Thaïlande|Vietnam|Thailand|Vietnam
 Inde|Pakistan|India|Pakistan
-Sri Lanka|Bangladesh|Sri Lanka|Bangladesh
-Indonésie|Philippines|Indonesia|Philippines
-Arabie saoudite|Émirats arabes unis|Saudi Arabia|United Arab Emirates
 Australie|Nouvelle-Zélande|Australia|New Zealand
 Paris|Londres|Paris|London
 Marseille|Nice|Marseille|Nice
@@ -774,7 +633,6 @@ Tokyo|Séoul|Tokyo|Seoul
 Dubaï|Doha|Dubai|Doha
 Marrakech|Casablanca|Marrakesh|Casablanca
 Rio de Janeiro|Buenos Aires|Rio de Janeiro|Buenos Aires
-Corse|Sardaigne|Corsica|Sardinia
 Guadeloupe|Martinique|Guadeloupe|Martinique
 La Réunion|Île Maurice|Réunion Island|Mauritius
 Bali|Hawaï|Bali|Hawaii`)),
@@ -786,11 +644,8 @@ Pelé|Diego Maradona|Pelé|Diego Maradona
 LeBron James|Michael Jordan|LeBron James|Michael Jordan
 Tony Parker|Victor Wembanyama|Tony Parker|Victor Wembanyama
 Rafael Nadal|Roger Federer|Rafael Nadal|Roger Federer
-Serena Williams|Naomi Osaka|Serena Williams|Naomi Osaka
 Teddy Riner|Léon Marchand|Teddy Riner|Léon Marchand
-Usain Bolt|Carl Lewis|Usain Bolt|Carl Lewis
 Mohamed Ali|Mike Tyson|Muhammad Ali|Mike Tyson
-Lewis Hamilton|Max Verstappen|Lewis Hamilton|Max Verstappen
 Beyoncé|Rihanna|Beyoncé|Rihanna
 Taylor Swift|Ariana Grande|Taylor Swift|Ariana Grande
 Lady Gaga|Katy Perry|Lady Gaga|Katy Perry
@@ -821,25 +676,17 @@ Steve Jobs|Bill Gates|Steve Jobs|Bill Gates
 Elon Musk|Jeff Bezos|Elon Musk|Jeff Bezos
 Napoléon|Louis XIV|Napoleon|Louis XIV
 Jeanne d'Arc|Cléopâtre|Joan of Arc|Cleopatra
-Jules César|Alexandre le Grand|Julius Caesar|Alexander the Great
 Léonard de Vinci|Michel-Ange|Leonardo da Vinci|Michelangelo
 Picasso|Van Gogh|Picasso|Van Gogh
-Mozart|Beethoven|Mozart|Beethoven
-Albert Einstein|Isaac Newton|Albert Einstein|Isaac Newton
-Marie Curie|Louis Pasteur|Marie Curie|Louis Pasteur
 Victor Hugo|Molière|Victor Hugo|Shakespeare
 Nelson Mandela|Martin Luther King|Nelson Mandela|Martin Luther King
 Gandhi|Mère Teresa|Gandhi|Mother Teresa
 Charles de Gaulle|Winston Churchill|Charles de Gaulle|Winston Churchill
-Christophe Colomb|Marco Polo|Christopher Columbus|Marco Polo
 Neil Armstrong|Thomas Pesquet|Neil Armstrong|Buzz Aldrin
 Mario|Sonic|Mario|Sonic
 Pikachu|Kirby|Pikachu|Kirby
 Lara Croft|Indiana Jones|Lara Croft|Indiana Jones
 Mickey|Donald|Mickey Mouse|Donald Duck
-Astérix|Obélix|Asterix|Obelix
-Tintin|Spirou|Tintin|Lucky Luke
-Sherlock Holmes|Hercule Poirot|Sherlock Holmes|Hercule Poirot
 Arsène Lupin|Robin des Bois|Arsène Lupin|Robin Hood
 Zorro|D'Artagnan|Zorro|D'Artagnan
 Dracula|Frankenstein|Dracula|Frankenstein
@@ -850,59 +697,32 @@ Zeus|Poséidon|Zeus|Poseidon
 Thanos|Hulk|Thanos|Hulk`)),
     C("nature", "🌦️", "Nature & météo", "Nature & weather", P(`
 Pluie|Grêle|Rain|Hail
-Neige|Givre|Snow|Frost
 Orage|Tempête|Thunderstorm|Storm
 Éclair|Tonnerre|Lightning|Thunder
 Tornade|Ouragan|Tornado|Hurricane
 Brouillard|Nuage|Fog|Cloud
-Vent|Courant d'air|Wind|Draught
 Canicule|Sécheresse|Heatwave|Drought
 Arc-en-ciel|Aurore boréale|Rainbow|Northern lights
 Soleil|Lune|Sun|Moon
 Étoile|Planète|Star|Planet
-Étoile filante|Comète|Shooting star|Comet
 Lever du soleil|Coucher du soleil|Sunrise|Sunset
-Nuit|Crépuscule|Night|Dusk
 Printemps|Été|Spring|Summer
 Automne|Hiver|Autumn|Winter
 Rose|Tulipe|Rose|Tulip
 Tournesol|Marguerite|Sunflower|Daisy
-Lavande|Violette|Lavender|Violet
-Coquelicot|Pissenlit|Poppy|Dandelion
-Cactus|Plante grasse|Cactus|Succulent
 Trèfle|Herbe|Clover|Grass
-Lierre|Mousse|Ivy|Moss
-Chêne|Érable|Oak|Maple
 Palmier|Cocotier|Palm tree|Coconut tree
-Sapin|Cèdre|Fir tree|Cedar
-Bambou|Roseau|Bamboo|Reed
 Feuille|Pétale|Leaf|Petal
-Racine|Branche|Root|Branch
-Graine|Noyau|Seed|Fruit stone
 Fruit|Légume|Fruit|Vegetable
-Sable|Gravier|Sand|Gravel
-Boue|Argile|Mud|Clay
 Caillou|Rocher|Pebble|Rock
 Cristal|Diamant|Crystal|Diamond
 Or|Argent|Gold|Silver
-Fer|Cuivre|Iron|Copper
 Lave|Feu|Lava|Fire
 Fumée|Vapeur|Smoke|Steam
-Glace|Neige fondue|Ice|Slush
-Iceberg|Glacier|Iceberg|Glacier
 Vague|Marée|Wave|Tide
 Tsunami|Inondation|Tsunami|Flood
 Tremblement de terre|Avalanche|Earthquake|Avalanche
-Cascade|Geyser|Waterfall|Geyser
-Source|Puits|Spring water|Well
-Marais|Mangrove|Swamp|Mangrove
-Prairie|Champ|Meadow|Field
-Colline|Dune|Hill|Dune
-Sommet|Vallée|Summit|Valley
-Corail|Algue|Coral|Seaweed
 Coquillage|Perle|Seashell|Pearl
-Nid|Terrier|Nest|Burrow
-Plume|Écaille|Feather|Scale
 Toile d'araignée|Ruche|Spider's web|Beehive
 Fossile|Dinosaure|Fossil|Dinosaur`)),
     C("clothes", "👕", "Vêtements & mode", "Clothes & fashion", P(`
@@ -920,19 +740,15 @@ Jogging|Survêtement|Joggers|Tracksuit
 Short|Bermuda|Shorts|Cargo shorts
 Pyjama|Peignoir|Pyjamas|Dressing gown
 Maillot de bain|Combinaison de plongée|Swimsuit|Wetsuit
-Bikini|Paréo|Bikini|Sarong
 Culotte|Caleçon|Knickers|Boxer shorts
-Soutien-gorge|Brassière de sport|Bra|Sports bra
 Chaussettes|Chaussons|Socks|Slippers
 Baskets|Chaussures de foot|Trainers|Football boots
 Bottes|Bottes de pluie|Boots|Wellies
 Talons aiguilles|Ballerines|Stilettos|Ballet flats
 Sandales|Tongs|Sandals|Flip-flops
-Mocassins|Derbies|Loafers|Brogues
 Bonnet|Cagoule|Beanie|Balaclava
 Casquette|Bob|Cap|Bucket hat
 Chapeau de paille|Sombrero|Straw hat|Sombrero
-Béret|Chapeau melon|Beret|Bowler hat
 Écharpe|Foulard|Scarf|Headscarf
 Gants|Moufles|Gloves|Mittens
 Cravate|Nœud papillon|Tie|Bow tie
@@ -945,44 +761,26 @@ Lunettes de soleil|Masque de ski|Sunglasses|Ski goggles
 Tatouage|Henné|Tattoo|Henna
 Maquillage|Masque de beauté|Make-up|Face mask
 Mascara|Eye-liner|Mascara|Eyeliner
-Fond de teint|Poudre|Foundation|Powder
 Perruque|Extensions|Wig|Hair extensions
-Queue de cheval|Chignon|Ponytail|Bun
 Tresses|Dreadlocks|Braids|Dreadlocks
-Frange|Mèche|Fringe|Highlights
 Barbe|Moustache|Beard|Moustache
 Crâne rasé|Calvitie|Shaved head|Baldness
 Bouton|Fermeture éclair|Button|Zip
 Poche|Capuche|Pocket|Hood
-Laine|Coton|Wool|Cotton
-Cuir|Daim|Leather|Suede
-Soie|Velours|Silk|Velvet
-Rayures|Carreaux|Stripes|Checks
-Pois|Imprimé léopard|Polka dots|Leopard print
 Uniforme|Déguisement|Uniform|Costume
-Kimono|Toge|Kimono|Toga
-Armure|Gilet pare-balles|Armour|Bulletproof vest
-Tablier|Blouse|Apron|Lab coat
-Couronne|Diadème|Crown|Tiara`)),
+Armure|Gilet pare-balles|Armour|Bulletproof vest`)),
     C("school", "🎓", "École & quotidien", "School & everyday life", P(`
 Mathématiques|Physique|Maths|Physics
 Histoire|Géographie|History|Geography
 Français|Philosophie|French|Philosophy
 Anglais|Espagnol|English|Spanish
 Musique|Arts plastiques|Music|Art
-Chimie|Biologie|Chemistry|Biology
-Dictée|Rédaction|Dictation|Essay
 Devoirs|Révisions|Homework|Revision
 Contrôle surprise|Oral|Surprise test|Oral exam
 Bac|Brevet|A levels|GCSEs
 Examen|Concours|Exam|Competition
-Diplôme|Bulletin de notes|Diploma|School report
-Exposé|Réunion|Presentation|Meeting
 Tableau noir|Tableau blanc|Blackboard|Whiteboard
 Cartable|Trousse|School bag|Pencil case
-Surligneur|Feutre|Highlighter|Felt-tip pen
-Calculatrice|Boulier|Calculator|Abacus
-Dictionnaire|Encyclopédie|Dictionary|Encyclopaedia
 Récréation|Pause café|Break time|Coffee break
 Délégué|Premier de la classe|Class rep|Top of the class
 Heure de colle|Punition|Detention|Punishment
@@ -991,14 +789,10 @@ Stage|Job d'été|Internship|Summer job
 CV|Lettre de motivation|CV|Cover letter
 Entretien d'embauche|Premier rendez-vous|Job interview|First date
 Salaire|Pourboire|Salary|Tip
-Impôts|Facture|Taxes|Bill
 Grève|Manifestation|Strike|Protest
 Télétravail|Visioconférence|Working from home|Video call
 Embouteillage|Accident|Traffic jam|Accident
 Permis de conduire|Code de la route|Driving licence|Highway code
-Amende|Procès-verbal|Fine|Parking ticket
-Bus|Car|Bus|Coach
-Train|TGV|Train|High-speed train
 Avion|Hélicoptère|Plane|Helicopter
 Bateau|Sous-marin|Boat|Submarine
 Voiture|Camion|Car|Lorry
@@ -1092,4 +886,234 @@ Note ta danse sur 10|Note ton anglais sur 10|Rate your dancing out of 10|Rate yo
 Quel vêtement portes-tu le plus ?|Quel vêtement n'as-tu jamais osé porter ?|What do you wear most often?|What have you never dared to wear?
 À quelle époque aimerais-tu vivre ?|Quelle époque te semble la pire ?|Which era would you like to live in?|Which era seems the worst to you?
 Quel est ton souvenir de vacances préféré ?|Quel est ton pire souvenir de voyage ?|What's your favourite holiday memory?|What's your worst travel memory?`));
+
+  /* ----- Mots rigolos : faciles à faire deviner, tirés plus souvent que les autres avec « Au hasard » (fun).
+     Les mots -18 (adult) ne sortent que si l'hôte coche la case ou choisit ce thème. ----- */
+  const F = (id, emoji, fr, en, t, extra) => Object.assign(C(id, emoji, fr, en, P(t)), extra);
+  const FUN = [
+    F("body", "💩", "Corps & petits bruits", "Body & funny noises", `
+Prout|Rot|Fart|Burp
+Caca|Pipi|Poo|Pee
+Crotte de nez|Morve|Bogey|Snot
+Papier toilette|Lingette|Toilet paper|Wet wipe
+Ronflement|Bave|Snoring|Drool
+Mauvaise haleine|Pieds qui puent|Bad breath|Smelly feet
+Hoquet|Éternuement|Hiccups|Sneeze
+Fesses|Ventre|Bum|Belly
+Raie des fesses|Nombril|Bum crack|Belly button
+Double menton|Bouée|Double chin|Love handles
+Poil au nez|Poil aux oreilles|Nose hair|Ear hair
+Monosourcil|Moustache|Monobrow|Moustache
+Aisselle|Orteil|Armpit|Toe
+Diarrhée|Vomi|Diarrhoea|Vomit
+Constipation|Indigestion|Constipation|Indigestion
+Couche|Pot de bébé|Nappy|Potty
+Toilettes bouchées|Toilettes sèches|Blocked toilet|Compost toilet
+Brosse à WC|Ventouse|Toilet brush|Plunger
+Bouton sur le nez|Verrue|Spot on the nose|Wart
+Coup de soleil|Bronzage|Sunburn|Suntan
+Chatouilles|Guili-guili|Tickles|Raspberry on the belly
+Dentier|Appareil dentaire|False teeth|Braces
+Poux|Puces|Lice|Fleas
+Transpiration|Auréole|Sweat|Sweat patch
+Grimace|Clin d'œil|Funny face|Wink
+Gros mot|Insulte|Swear word|Insult
+Cérumen|Pellicules|Earwax|Dandruff
+Suppositoire|Thermomètre|Suppository|Thermometer
+Coussin péteur|Boule puante|Whoopee cushion|Stink bomb
+Fuite urinaire|Envie pressante|Little leak|Desperate for the loo
+Chauve|Perruque|Bald|Wig
+Coupe au bol|Coupe mulet|Bowl cut|Mullet`),
+    F("shame", "🙈", "Moments gênants", "Awkward moments", `
+Braguette ouverte|Pantalon craqué|Open fly|Split trousers
+Râteau|Rupture par SMS|Getting rejected|Breakup by text
+Message au mauvais groupe|Appel involontaire|Text to the wrong chat|Pocket call
+Ex|Crush|Ex|Crush
+Belle-mère|Ex jaloux|Mother-in-law|Jealous ex
+Glisser sur une banane|Rater une marche|Slipping on a banana|Missing a step
+Persil entre les dents|Rouge à lèvres sur les dents|Spinach in your teeth|Lipstick on your teeth
+Étiquette qui dépasse|T-shirt à l'envers|Label sticking out|Inside-out T-shirt
+Chaussette trouée|Collant filé|Holey sock|Laddered tights
+Porte vitrée|Poteau|Glass door|Lamppost
+Selfie raté|Photo d'identité|Failed selfie|Passport photo
+Oublier un prénom|Se tromper de prénom|Forgetting a name|Saying the wrong name
+Rire à un enterrement|Pleurer à un mariage|Laughing at a funeral|Crying at a wedding
+S'endormir au cinéma|S'endormir en cours|Falling asleep at the cinema|Falling asleep in class
+Tomber de sa chaise|Tomber du lit|Falling off your chair|Falling out of bed
+Parler tout seul|Chanter sous la douche|Talking to yourself|Singing in the shower
+Fausse excuse|Mensonge|Fake excuse|Lie
+Premier baiser|Premier rendez-vous|First kiss|First date
+Lapin (rendez-vous raté)|Retard|Being stood up|Being late
+Danse de tonton|Karaoké faux|Dad dancing|Out-of-tune karaoke
+Historique internet|Galerie photo|Browser history|Photo gallery
+Stalker son ex|Espionner ses voisins|Stalking your ex|Spying on the neighbours
+Vieux pseudo|Vieille photo de profil|Old username|Old profile picture
+Toilettes sans papier|Toilettes sans verrou|Toilet without paper|Toilet without a lock
+Faire semblant de travailler|Faire semblant de dormir|Pretending to work|Pretending to sleep
+Radin|Pique-assiette|Cheapskate|Freeloader
+Carte refusée|Portefeuille oublié|Card declined|Forgotten wallet
+Cadeau pourri|Cadeau recyclé|Rubbish present|Regifted present
+Tatouage raté|Coupe de cheveux ratée|Bad tattoo|Bad haircut
+Faute de frappe|Correcteur automatique|Typo|Autocorrect
+Dragueur lourd|Pot de colle|Sleazy flirt|Clingy person
+Câlin gênant|Bise ratée|Awkward hug|Missed cheek kiss`),
+    F("party", "🥳", "Soirée & gueule de bois", "Party & hangover", `
+Gueule de bois|Trou noir|Hangover|Blackout
+Shot|Cocktail|Shot|Cocktail
+Tequila|Vodka|Tequila|Vodka
+Bière tiède|Vin en brique|Warm beer|Boxed wine
+Bière-pong|Jeu à boire|Beer pong|Drinking game
+Chenille|Macarena|Conga line|Macarena
+Kebab de 4 h du matin|Pizza froide|4 a.m. kebab|Cold pizza
+Videur|Barman|Bouncer|Bartender
+Boîte de nuit|Boum|Nightclub|School disco
+Boule disco|Machine à fumée|Disco ball|Smoke machine
+Dernier métro|Uber hors de prix|Last train|Overpriced Uber
+Voisin en colère|Police|Angry neighbour|Police
+Ami bourré|Ami qui pleure|Drunk friend|Crying friend
+Texto bourré|Vocal de 5 minutes|Drunk text|Five-minute voice note
+Dormir sur le canapé|Dormir par terre|Sleeping on the sofa|Sleeping on the floor
+Doliprane|Grand verre d'eau|Paracetamol|Big glass of water
+Soirée pyjama|Soirée déguisée|Pyjama party|Fancy dress party
+Enterrement de vie de garçon|Mariage|Stag do|Wedding
+Témoin de mariage|DJ de mariage|Best man|Wedding DJ
+Slow|Rock|Slow dance|Jive
+Twerk|Danse du ventre|Twerking|Belly dancing
+Chips molles|Cacahuètes du bar|Stale crisps|Bar peanuts
+Glaçon|Paille|Ice cube|Straw
+Limbo|Chaises musicales|Limbo|Musical chairs
+Action ou vérité|Je n'ai jamais|Truth or dare|Never have I ever
+Tournée générale|Addition|Round of drinks|Bill
+Bob (qui conduit)|Taxi|Designated driver|Taxi
+Playlist pourrie|Enceinte trop forte|Awful playlist|Speaker too loud
+Toilettes du bar|Toilettes de chantier|Bar toilets|Portable toilets
+Gobelet|Canette|Plastic cup|Can
+Ami relou|Tonton bourré|Annoying friend|Drunk uncle
+Danser sur la table|Dormir sur la table|Dancing on the table|Sleeping on the table`),
+    F("silly", "🤪", "N'importe quoi", "Pure nonsense", `
+Slip|Couche-culotte|Underpants|Nappy pants
+Claquettes-chaussettes|Crocs|Socks and sliders|Crocs
+Banane (sac)|Sac plastique|Bumbag|Plastic bag
+Nain de jardin|Flamant en plastique|Garden gnome|Plastic flamingo
+Canard en plastique|Bouée licorne|Rubber duck|Unicorn float
+Poulet en plastique|Fausse moustache|Rubber chicken|Fake moustache
+Tapette à mouches|Raquette électrique|Fly swatter|Electric swatter
+Concombre|Cornichon|Cucumber|Gherkin
+Pizza ananas|Pizza Nutella|Pineapple pizza|Nutella pizza
+Camembert|Roquefort|Camembert|Blue cheese
+Escargots à l'ail|Cuisses de grenouille|Garlic snails|Frogs' legs
+Zombie|Vampire|Zombie|Vampire
+Extraterrestre|Fantôme|Alien|Ghost
+Sirène|Licorne|Mermaid|Unicorn
+Petite souris|Père Noël|Tooth fairy|Father Christmas
+Pigeon|Rat|Pigeon|Rat
+Cafard|Moustique|Cockroach|Mosquito
+Chat obèse|Chihuahua|Fat cat|Chihuahua
+Mamie|Papi|Grandma|Grandpa
+Mamie gangster|Papi motard|Gangster grandma|Biker grandpa
+Bébé qui hurle|Chien qui aboie|Screaming baby|Barking dog
+Trampoline|Château gonflable|Trampoline|Bouncy castle
+Toboggan|Balançoire|Slide|Swing
+Autotamponneuses|Grand huit|Bumper cars|Roller coaster
+Trottinette|Déambulateur|Scooter|Walking frame
+Caddie|Brouette|Shopping trolley|Wheelbarrow
+Tractopelle|Tondeuse|Digger|Lawnmower
+Karaté|Danse classique|Karate|Ballet
+Bagarre de polochons|Bataille d'eau|Pillow fight|Water fight
+Tarte à la crème|Peau de banane|Custard pie|Banana skin
+Télé-réalité|Télé-achat|Reality TV|Teleshopping
+Horoscope|Voyante|Horoscope|Fortune teller
+Slip de bain|Short de bain|Swimming trunks|Board shorts
+Bob Ricard|Casquette à hélice|Bucket hat|Propeller cap
+Nudiste|Exhibitionniste|Nudist|Streaker
+Superman|Homme en collants|Superman|Man in tights
+Perroquet|Belle-mère bavarde|Parrot|Chatty mother-in-law
+Aspirateur|Trompette|Vacuum cleaner|Trumpet`)
+  ].map((k) => Object.assign(k, { fun: true }));
+  const ADULT = F("adult", "🔞", "Coquin (-18)", "Naughty (18+)", `
+Préservatif|Pilule|Condom|The pill
+String|Boxer|Thong|Boxers
+Porte-jarretelles|Bas résille|Suspenders|Fishnets
+Strip-tease|Pole dance|Striptease|Pole dancing
+Menottes|Fouet|Handcuffs|Whip
+Sextoy|Menottes en fourrure|Sex toy|Fluffy handcuffs
+Vibromasseur|Brosse à dents électrique|Vibrator|Electric toothbrush
+Lubrifiant|Huile de massage|Lube|Massage oil
+Kamasutra|Yoga|Kama Sutra|Yoga
+Levrette|Missionnaire|Doggy style|Missionary
+Coup d'un soir|Sexfriend|One-night stand|Friend with benefits
+Plan à trois|Échangisme|Threesome|Swinging
+Sexto|Nude|Sext|Nude
+Film porno|Film romantique|Porn film|Romantic film
+Orgasme|Fou rire|Orgasm|Giggling fit
+Simuler|Mentir|Faking it|Lying
+Gémissement|Cri|Moan|Scream
+Préliminaires|Apéro|Foreplay|Starters
+Éjaculation|Bouchon de champagne|Ejaculation|Champagne cork
+Érection|Tour Eiffel|Erection|Eiffel Tower
+Viagra|Café|Viagra|Coffee
+Suçon|Bleu|Love bite|Bruise
+Fessée|Claque|Spanking|Slap
+Sex-shop|Magasin de jouets|Sex shop|Toy shop
+Love hotel|Camping|Love hotel|Campsite
+Soutien-gorge|Nuisette|Bra|Nightie
+Amant dans le placard|Voisin indiscret|Lover in the wardrobe|Nosy neighbour
+Infidélité|Couple libre|Cheating|Open relationship
+Strip-poker|Action ou vérité|Strip poker|Truth or dare
+Bain de minuit|Plage nudiste|Skinny dipping|Nudist beach
+Jacuzzi à deux|Douche à deux|Hot tub for two|Shower for two
+Sexe dans la voiture|Sexe à la plage|Car sex|Beach sex
+Lit qui grince|Voisins bruyants|Creaky bed|Noisy neighbours
+Panne sexuelle|Panne de voiture|Bedroom breakdown|Car breakdown
+Test de grossesse|Test de dépistage|Pregnancy test|STI test
+Gynécologue|Dentiste|Gynaecologist|Dentist
+Seins|Fesses|Boobs|Bum
+Zizi|Zézette|Willy|Fanny
+Testicules|Noisettes|Testicles|Nuts
+Épilation du maillot|Épilation du torse|Bikini wax|Chest wax
+Tinder|Speed dating|Tinder|Speed dating
+Infirmière sexy|Pompier sexy|Sexy nurse|Sexy firefighter
+Chippendale|Danseuse de cabaret|Male stripper|Cabaret dancer
+Talons aiguilles|Cuissardes|Stilettos|Thigh-high boots
+Chantilly|Chocolat fondu|Whipped cream|Melted chocolate
+Bandeau sur les yeux|Cravate|Blindfold|Tie
+Jeu de rôle|Déguisement|Role play|Costume
+Walk of shame|Gueule de bois|Walk of shame|Hangover
+Abstinence|Régime|Abstinence|Diet
+Première fois|Premier baiser|First time|First kiss`, { adult: true });
+  W.cats = [...FUN, ...W.cats, ADULT];
+
+  W.questions.push(...P(`
+Combien de minutes passes-tu aux toilettes ?|Combien de minutes dure ta douche ?|How many minutes do you spend on the toilet?|How many minutes does your shower last?
+Quelle est ton excuse préférée pour ne pas sortir ?|Quelle est ton excuse préférée quand tu es en retard ?|What's your favourite excuse for not going out?|What's your favourite excuse when you're late?
+Que cries-tu quand tu te cognes l'orteil ?|Que cries-tu devant un match ?|What do you shout when you stub your toe?|What do you shout when watching a match?
+Combien de jours peux-tu porter le même jean ?|Combien de jours tiendrais-tu sans te laver ?|How many days can you wear the same jeans?|How many days would you last without washing?
+Que ferais-tu avec un clone de toi ?|Que ferais-tu avec un majordome ?|What would you do with a clone of yourself?|What would you do with a butler?
+Quel serait ton nom de catcheur ?|Quel serait ton nom de DJ ?|What would your wrestler name be?|What would your DJ name be?
+Que manges-tu en cachette ?|Que manges-tu à 4 h du matin ?|What do you eat in secret?|What do you eat at 4 a.m.?
+Quel animal ronfle comme toi ?|Quel animal danse comme toi ?|Which animal snores like you?|Which animal dances like you?
+Qui dans le groupe pète et accuse le chien ?|Qui dans le groupe finit la soirée sur la table ?|Who in the group farts and blames the dog?|Who in the group ends the night on the table?
+Qui dans le groupe tiendrait le moins longtemps en prison ?|Qui dans le groupe se ferait virer de Koh-Lanta en premier ?|Who in the group would last the least time in prison?|Who in the group would be voted off Survivor first?
+Note ton odeur après le sport sur 10|Note ton niveau de drague sur 10|Rate your smell after sport out of 10|Rate your flirting skills out of 10
+Que dirait ton chat s'il parlait ?|Que dirait ton lit s'il parlait ?|What would your cat say if it could talk?|What would your bed say if it could talk?
+Quel objet lancerais-tu sur ton voisin ?|Quel objet offrirais-tu à ton ex ?|What would you throw at your neighbour?|What would you give your ex?
+Quel est ton pire achat après minuit ?|Quel est ton pire cadeau reçu ?|What's your worst after-midnight purchase?|What's the worst present you've received?
+Que fais-tu quand personne ne te regarde ?|Que fais-tu dans un ascenseur vide ?|What do you do when nobody's watching?|What do you do in an empty lift?
+Quel mot décrit ta tête au réveil ?|Quel mot décrit ta tête en soirée ?|Which word describes your face when you wake up?|Which word describes your face at a party?
+Combien de verres avant de danser ?|Combien de verres avant d'appeler ton ex ?|How many drinks before you dance?|How many drinks before you call your ex?
+Quelle chanson as-tu honte d'aimer ?|Quelle chanson mets-tu pour faire partir les invités ?|Which song are you ashamed to love?|Which song do you play to make guests leave?`));
+  // questions -18 : mêmes règles que les mots -18
+  W.adultQuestions = P(`
+Où as-tu fait l'amour de plus insolite ?|Où as-tu dormi de plus insolite ?|Where's the strangest place you've had sex?|Where's the strangest place you've slept?
+Combien de temps durent tes préliminaires ?|Combien de temps mets-tu à te préparer pour sortir ?|How long does your foreplay last?|How long do you take to get ready to go out?
+Quelle partie du corps regardes-tu en premier ?|Quelle partie de ton corps préfères-tu ?|Which body part do you look at first?|Which part of your body do you like best?
+Quelle tenue te fait craquer chez l'autre ?|Quelle tenue portes-tu pour dormir ?|Which outfit on someone else drives you wild?|What do you wear to sleep?
+Note ton dernier coup d'un soir sur 10|Note ton dernier restaurant sur 10|Rate your last one-night stand out of 10|Rate your last restaurant out of 10
+Que dis-tu juste après l'amour ?|Que dis-tu en sortant de table ?|What do you say right after sex?|What do you say when you leave the table?
+Quel accessoire mettrais-tu dans la chambre ?|Quel accessoire emporterais-tu en vacances ?|Which accessory would you bring to the bedroom?|Which accessory would you take on holiday?
+Quel métier te fait fantasmer ?|Quel métier te fait peur ?|Which job is your fantasy?|Which job scares you?
+Quelle musique mets-tu pour une nuit torride ?|Quelle musique mets-tu pour faire le ménage ?|What music do you play for a steamy night?|What music do you play when cleaning?
+Combien de rendez-vous avant de passer au lit ?|Combien de rendez-vous avant de présenter tes parents ?|How many dates before going to bed together?|How many dates before meeting the parents?
+Qui dans le groupe a le tiroir le plus coquin ?|Qui dans le groupe a le frigo le plus vide ?|Who in the group has the naughtiest drawer?|Who in the group has the emptiest fridge?
+Quel surnom donnes-tu au lit ?|Quel surnom te donnait ta mère ?|Which nickname do you use in bed?|Which nickname did your mum give you?`);
 })();

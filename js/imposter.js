@@ -16,7 +16,7 @@
       yourName: "Ton prénom", create: "Créer la partie", joinT: "Rejoindre une partie", code: "Code de la partie", join: "Rejoindre", start: "Commencer",
       roomCode: "Code de la partie", share: "Les autres scannent le QR code, ou entrent ce code dans Boîte à Jeux → L'Imposteur.", newGame2: "Créer plutôt une nouvelle partie", copyLink: "🔗 Copier le lien", copied: "Lien copié ✓",
       players: "Joueurs", leave: "Quitter", remove: "Retirer", waiting: "L'hôte prépare la partie…", closeConfirm: "Fermer la partie pour tout le monde ?",
-      settings: "Réglages de la manche", mode: "Variante", imps: "Imposteurs", whites: "Mr White", cat: "Thème", random: "🎲 Au hasard",
+      settings: "Réglages de la manche", mode: "Variante", imps: "Imposteurs", whites: "Mr White", cat: "Thème", random: "🎲 Au hasard (surtout des mots rigolos)", adult: "🔞 Glisser un truc coquin de temps en temps (-18, entre adultes)",
       hint: "L'imposteur connaît le thème (plus facile)", chaos: "🌀 Chaos : nombre d'imposteurs secret (peut-être aucun !)",
       clueMode: "Indices", clueWritten: "✍️ Écrits sur les téléphones", clueOral: "🗣️ À voix haute", timer: "Chrono du débat", noTimer: "Sans chrono",
       reveal: "Dévoiler le rôle de la personne éliminée", needPlayers: "Il faut au moins 3 joueurs, et plus de civils que d'imposteurs.",
@@ -67,7 +67,7 @@
       yourName: "Your first name", create: "Create the game", joinT: "Join a game", code: "Game code", join: "Join", start: "Start",
       roomCode: "Game code", share: "Others scan the QR code, or enter this code in Game box → The Impostor.", newGame2: "Create a new game instead", copyLink: "🔗 Copy link", copied: "Link copied ✓",
       players: "Players", leave: "Leave", remove: "Remove", waiting: "The host is setting up the game…", closeConfirm: "Close the game for everyone?",
-      settings: "Round settings", mode: "Variant", imps: "Impostors", whites: "Mr White", cat: "Theme", random: "🎲 Random",
+      settings: "Round settings", mode: "Variant", imps: "Impostors", whites: "Mr White", cat: "Theme", random: "🎲 Random (mostly funny words)", adult: "🔞 Slip in something naughty now and then (18+, adults only)",
       hint: "The impostor knows the theme (easier)", chaos: "🌀 Chaos: secret number of impostors (maybe none!)",
       clueMode: "Clues", clueWritten: "✍️ Typed on phones", clueOral: "🗣️ Out loud", timer: "Debate timer", noTimer: "No timer",
       reveal: "Reveal the role of the eliminated player", needPlayers: "You need at least 3 players, and more civilians than impostors.",
@@ -113,7 +113,7 @@
   };
 
   const LS_ROOM = "leone.imp.room", LS_SET = "leone.imp.settings", LS_NAMES = "leone.imp.names", LS_ME = "leone.imp.name";
-  const DEF = { mode: "classic", imps: 1, whites: 1, hint: true, chaos: false, cat: "random", clueMode: "written", timer: 0, reveal: true };
+  const DEF = { mode: "classic", imps: 1, whites: 1, hint: true, chaos: false, cat: "random", adult: false, clueMode: "written", timer: 0, reveal: true };
   let c, L = "fr", tx = TX.fr;
   const st = { screen: "menu", room: "", data: null, last: "", timer: 0, tick: 0, shown: false, how: "room", prefill: "", skew: 0, local: null, chrono: 0 };
 
@@ -273,6 +273,7 @@
       </div>
       ${s.mode !== "questions" ? `<div class="field"><label for="imp_cat">${esc(tx.cat)}</label><select id="imp_cat" name="cat">
         <option value="random">${esc(tx.random)}</option>${cats.map((k) => `<option value="${esc(k.id)}" ${s.cat === k.id ? "selected" : ""}>${esc(catName(k))}</option>`).join("")}</select></div>` : ""}
+      ${s.mode === "questions" || s.cat === "random" ? `<label class="check"><input type="checkbox" name="adult" ${s.adult ? "checked" : ""}> ${esc(tx.adult)}</label>` : ""}
       ${s.mode === "classic" ? `<label class="check"><input type="checkbox" name="hint" ${s.hint ? "checked" : ""}> ${esc(tx.hint)}</label>` : ""}
       <label class="check"><input type="checkbox" name="chaos" ${s.chaos ? "checked" : ""}> ${esc(tx.chaos)}</label>
       <label class="check"><input type="checkbox" name="reveal" ${s.reveal ? "checked" : ""}> ${esc(tx.reveal)}</label>
@@ -436,11 +437,11 @@
         s.mode = (sf.querySelector("[name=mode]:checked") || {}).value || s.mode;
         const cat = sf.querySelector("[name=cat]"); if (cat) s.cat = cat.value;
         const cm = sf.querySelector("[name=clueMode]:checked"); if (cm) s.clueMode = cm.value;
-        ["hint", "chaos", "reveal"].forEach((k) => { const el = sf.querySelector(`[name=${k}]`); if (el) s[k] = el.checked; });
+        ["hint", "chaos", "reveal", "adult"].forEach((k) => { const el = sf.querySelector(`[name=${k}]`); if (el) s[k] = el.checked; });
         const tm = sf.querySelector("[name=timer]"); if (tm) s.timer = +tm.value;
         lsSet(LS_SET, s); return s;
       };
-      sf.onchange = (e) => { save(); if (e.target.name === "mode") renderRoom(true); };
+      sf.onchange = (e) => { save(); if (e.target.name === "mode" || e.target.name === "cat") renderRoom(true); };
       sf.querySelectorAll("[data-step]").forEach((b) => b.onclick = () => {
         const s = save(), k = b.dataset.step, max = k === "imps" ? 4 : 2, min = k === "imps" ? 1 : 0;
         s[k] = Math.max(min, Math.min(max, (+s[k] || 0) + +b.dataset.d)); lsSet(LS_SET, s); renderRoom(true);
@@ -473,12 +474,19 @@
     let l = list.filter((x) => !seen.includes(id(x))); if (!l.length) { l = list; const all = list.map(id); seen = seen.filter((x) => !all.includes(x)); }
     const x = pick(l); seen.push(id(x)); try { localStorage.setItem(LS, JSON.stringify(seen)); } catch (e) { /* ignore */ } return x;
   }
+  /** Thème au hasard : surtout des mots rigolos ; du -18 seulement si la case est cochée. Mêmes chances que imp_start (supabase.sql). */
+  const ADULT_RATE = 0.2, FUN_RATE = 0.65;
+  function randomCat(cats, adult) {
+    if (adult && Math.random() < ADULT_RATE) return cats.find((k) => k.adult);
+    const fun = Math.random() < FUN_RATE;
+    return pick(cats.filter((k) => !k.adult && Boolean(k.fun) === fun));
+  }
   function localDeal(names, s) {
     const words = W();
     let a, b, cat = null;
-    if (s.mode === "questions") { const q = fresh(words.questions); a = L === "en" ? q[2] : q[0]; b = L === "en" ? q[3] : q[1]; }
+    if (s.mode === "questions") { const q = fresh(s.adult && Math.random() < ADULT_RATE ? words.adultQuestions : words.questions); a = L === "en" ? q[2] : q[0]; b = L === "en" ? q[3] : q[1]; }
     else {
-      const k = s.cat === "random" ? pick(words.cats) : words.cats.find((x) => x.id === s.cat) || pick(words.cats);
+      const k = words.cats.find((x) => x.id === s.cat) || randomCat(words.cats, s.adult);
       const p = fresh(k.pairs); const pa = L === "en" ? [p[2], p[3]] : [p[0], p[1]];
       [a, b] = Math.random() < 0.5 ? pa : [pa[1], pa[0]]; cat = k;
     }
@@ -515,11 +523,11 @@
         const x = settings();
         x.mode = (sf.querySelector("[name=mode]:checked") || {}).value || x.mode;
         const cat = sf.querySelector("[name=cat]"); if (cat) x.cat = cat.value;
-        ["hint", "chaos", "reveal"].forEach((k) => { const el = sf.querySelector(`[name=${k}]`); if (el) x[k] = el.checked; });
+        ["hint", "chaos", "reveal", "adult"].forEach((k) => { const el = sf.querySelector(`[name=${k}]`); if (el) x[k] = el.checked; });
         const tm = sf.querySelector("[name=timer]"); if (tm) x.timer = +tm.value;
         lsSet(LS_SET, x); lsSet(LS_NAMES, c.$("#imp_names").value.split(/[\n,;]+/).map((v) => v.trim()).filter(Boolean).slice(0, 20)); return x;
       };
-      sf.onchange = (e) => { save(); if (e.target.name === "mode") renderLocal(); };
+      sf.onchange = (e) => { save(); if (e.target.name === "mode" || e.target.name === "cat") renderLocal(); };
       sf.querySelectorAll("[data-step]").forEach((b) => b.onclick = () => {
         const x = save(), k = b.dataset.step, max = k === "imps" ? 4 : 2, min = k === "imps" ? 1 : 0;
         x[k] = Math.max(min, Math.min(max, (+x[k] || 0) + +b.dataset.d)); lsSet(LS_SET, x); renderLocal();
