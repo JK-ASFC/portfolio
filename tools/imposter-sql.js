@@ -10,13 +10,14 @@ const W = ctx.window.LEONE_IMP_WORDS;
 const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 const rows = [];
 for (const c of W.cats) for (const p of c.pairs) rows.push(`(${[c.id, c.emoji, c.fr, c.en, ...p].map(q).join(", ")})`);
-const qs = W.questions.map((p) => `(${p.map(q).join(", ")})`);
+const ql = (list, adult) => list.map((p) => `(${p.map(q).join(", ")}, ${adult})`);
+const qs = [...ql(W.questions, false), ...ql(W.adultQuestions, true)];
 const block = `-- imp_words:début (généré par tools/imposter-sql.js : ne pas modifier à la main)
 delete from public.imp_words;
 insert into public.imp_words (cat, emoji, cat_fr, cat_en, fr_a, fr_b, en_a, en_b) values
 ${rows.join(",\n")};
 delete from public.imp_questions;
-insert into public.imp_questions (fr_a, fr_b, en_a, en_b) values
+insert into public.imp_questions (fr_a, fr_b, en_a, en_b, adult) values
 ${qs.join(",\n")};
 -- imp_words:fin`;
 const f = path.join(root, "supabase.sql");
