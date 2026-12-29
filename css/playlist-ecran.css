@@ -1,0 +1,27 @@
+/* LEONE — 🎶 playlist-ecran.html : la playlist sur le projecteur. Tout est en vw/vh : le navigateur du projecteur n'a que 960 px de large. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #07061a; color: #f6eedc; font-family: "Space Grotesk", system-ui, sans-serif; cursor: none; }
+[hidden] { display: none !important; }
+#stage { position: fixed; inset: 0 0 15vh; background: #000; }
+#stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+.disc { height: 100%; display: flex; align-items: center; justify-content: center; gap: 5vw; padding: 0 6vw; background: radial-gradient(circle at 30% 40%, #3a2a8a, #14123a 55%, #07061a); }
+.disc i { flex: none; width: 40vh; height: 40vh; border-radius: 50%; border: .6vh solid #ffc93c; background: repeating-radial-gradient(circle, #14123a 0 1.2vh, #221f5c 1.2vh 1.5vh); position: relative; animation: tourne 6s linear infinite; }
+.disc i::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: linear-gradient(#ffc93c, #ff5a1f); }
+.disc h1 { font: 400 7vh/1.15 "Audiowide", sans-serif; margin: 0; overflow-wrap: anywhere; }
+.disc p { font-size: 4vh; margin: 2vh 0 0; }
+@keyframes tourne { to { transform: rotate(1turn); } }
+#card { position: fixed; inset: 0 0 15vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2.5vh; padding: 0 6vw; background: radial-gradient(circle at 50% 40%, #7b2a6a, #14123a 60%, #07061a); }
+#card h1 { font: 400 9vh/1.15 "Audiowide", sans-serif; color: #ffc93c; margin: 0; overflow-wrap: anywhere; }
+#card p { font-size: 5vh; margin: 0; }
+#bar { position: fixed; inset: auto 0 0; height: 15vh; display: flex; align-items: center; gap: 2vw; padding: 0 2vw; background: #14123a; border-top: .5vh solid #ffc93c; }
+.now, .next { min-width: 0; }
+.now { flex: 1.6; } .next { flex: 1; opacity: .85; }
+.k { font-size: 2vh; letter-spacing: .08em; color: #ffc93c; margin: 0; }
+.t { font-size: 3.7vh; font-weight: 700; margin: .3vh 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next .t { font-size: 2.8vh; }
+.s { font-size: 2.3vh; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qr { flex: none; display: flex; align-items: center; gap: 1vw; font-size: 2.3vh; font-weight: 700; line-height: 1.25; }
+.qr svg { width: 12.5vh; height: 12.5vh; background: #fff; border-radius: 1vh; display: block; }
+#start { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7, 6, 26, .75); cursor: auto; z-index: 5; }
+#startBtn { font: 700 5vh "Space Grotesk", sans-serif; padding: 3vh 5vw; border-radius: 3vh; border: .6vh solid #f6eedc; background: #ff5a1f; color: #14123a; cursor: pointer; }
+#startBtn:focus-visible { outline: .8vh solid #ffc93c; }

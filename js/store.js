@@ -393,6 +393,8 @@
       throw err;
     }
   }
+  const plRes = (r) => { if (r && r.error) throw fail(r.error); return r; };
+  const uuid4 = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
   const rpc = (fn, args, asUser) => sb(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) }, asUser);
   const rowToEvent = (r) => ({ ...r.data, id: r.id });
   const rowToResp = (r) => ({
@@ -1316,6 +1318,39 @@
     async soireeEtat(ver) { if (!REMOTE) return { online: false }; return rpc("soiree_etat", { p_ver: ver == null ? -1 : ver }); },
     async soireeKara() { if (!REMOTE) return { items: [] }; return rpc("soiree_kara", {}); },
     async soireeSend(op, arg) { if (!REMOTE) throw fail("HORS_LIGNE"); return rpc("soiree_envoyer", { p_dev: device(), p_op: op, p_arg: arg || {} }); },
+    /* ---------- 🎶 Playlist (playlist.html) : ouverte à tous, rangée par la base ---------- */
+    async playlist() { return rpc("playlist_get", { p_device: device() }, Boolean(readSession())); },
+    async playlistAdd(list, name, text, song) { return plRes(await rpc("playlist_add", { p_device: device(), p_list: list, p_name: name || "", p_text: text || "", p_song: song || null }, Boolean(readSession()))); },
+    async playlistRemove(id) { return rpc("playlist_remove", { p_device: device(), p_id: id }, Boolean(readSession())); },
+    async playlistAdmin(op, id, val) { return plRes(await rpc("playlist_admin", { p_op: op, p_id: id || null, p_val: val || "" }, true)); },
+    async playlistScreen(a) { return rpc("playlist_screen", { p_key: a.key, p_now: a.now || null, p_end: a.end || null, p_fail: Boolean(a.fail), p_dur: a.dur || null }); },
+    playlistFileUrl(path) { return /^[0-9a-f-]{36}\.[a-z0-9]{3,4}$/.test(path || "") ? `${BASE}/storage/v1/object/public/playlist/${path}` : ""; },
+    /** Envoie un fichier audio (15 Mo au plus), puis l'ajoute à la liste. onPct(0 à 100) suit l'envoi. */
+    async playlistFile(list, name, file, title, dur, onPct) {
+      const MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac" };
+      const ext = (String(file && file.name).match(/\.([a-z0-9]+)$/i) || [])[1];
+      const type = ext && MIME[ext.toLowerCase()];
+      if (!type) throw fail("AUDIO_TYPE");
+      if (file.size > 15 * 1024 * 1024) throw fail("AUDIO_BIG");
+      const path = `${uuid4()}.${ext.toLowerCase()}`;
+      await new Promise((ok, ko) => {
+        const x = new XMLHttpRequest();
+        x.open("POST", `${BASE}/storage/v1/object/playlist/${path}`);
+        x.setRequestHeader("apikey", cfg.supabaseAnonKey); x.setRequestHeader("Authorization", `Bearer ${cfg.supabaseAnonKey}`); x.setRequestHeader("Content-Type", type);
+        x.upload.onprogress = (e) => { if (e.lengthComputable && onPct) onPct(Math.round(100 * e.loaded / e.total)); };
+        x.onload = () => (x.status < 300 ? ok() : ko(fail(x.status === 413 ? "AUDIO_BIG" : "FULL")));
+        x.onerror = () => ko(fail("NETWORK"));
+        x.send(file);
+      });
+      return plRes(await rpc("playlist_add_file", { p_device: device(), p_list: list, p_name: name || "", p_title: title, p_dur: dur || null, p_path: path }));
+    },
+    /** Fichiers qui ne sont plus dans la liste : effacés du stockage quand un organisateur ouvre la page. */
+    async playlistClean() {
+      const names = await rpc("playlist_admin", { p_op: "orphans", p_id: null, p_val: "" }, true), tk = await token();
+      if (!tk || !Array.isArray(names) || !names.length) return;
+      await fetch(`${BASE}/storage/v1/object/playlist`, { method: "DELETE", headers: { apikey: cfg.supabaseAnonKey, Authorization: `Bearer ${tk}`, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: names }) });
+    },
+
     async soireePid() {
       const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(device()));
       return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 16);

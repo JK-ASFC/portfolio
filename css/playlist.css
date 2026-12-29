@@ -1,0 +1,38 @@
+/* LEONE — 🎶 playlist.html : page publique où chacun dépose ses musiques */
+.pl-main { width: min(calc(100% - 28px), 720px); margin: 0 auto; padding: 92px 0 90px; }
+.pl h1 { margin: 0 0 4px; font-size: clamp(1.7rem, 7vw, 2.6rem); }
+.pl-lead { margin: 0 0 18px; }
+.pl-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.pl-tab { font: 700 1rem/1.25 var(--f-body); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 16px; padding: 12px 10px; cursor: pointer; }
+.pl-tab small { display: block; font-weight: 500; color: inherit; opacity: .75; }
+.pl-tab[aria-selected="true"] { background: var(--sun); color: #14123a; box-shadow: var(--shadow-sm); }
+.pl-form { display: grid; gap: 14px; }
+.pl-form label { font-weight: 700; display: grid; gap: 6px; }
+.pl-form input[type="text"] { font-size: 1.05rem; min-width: 0; }
+.pl-go { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pl-sug, .pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pl-sug:empty { display: none; }
+.pl-sug button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; font: 500 1rem/1.25 var(--f-body); color: var(--ink); background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; padding: 7px 10px; cursor: pointer; min-height: 56px; }
+.pl-sug button:hover, .pl-sug button:focus-visible { background: var(--sun); color: #14123a; }
+.pl-sug button[disabled] { opacity: .5; }
+.pl-cov { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; background: var(--ink); color: var(--sun); display: grid; place-items: center; font-size: 1.3rem; }
+.pl-tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pl-tx strong { display: block; }
+.pl-tx small { color: var(--muted); font-size: .88rem; }
+.pl-sug button:hover small, .pl-sug button:focus-visible small { color: inherit; }
+.pl-plus { flex: none; font-weight: 700; }
+.pl-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 26px 0 10px; }
+.pl-h h2 { margin: 0; font-size: 1.25rem; }
+.pl-list li { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 7px 10px; }
+.pl-list li.is-now { background: var(--sun); color: #14123a; }
+.pl-list li.is-now small { color: inherit; }
+.pl-acts { flex: none; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 45%; }
+.pl-acts button { min-width: 42px; min-height: 42px; border: 2px solid var(--ink); border-radius: 12px; background: var(--cream); color: var(--ink); font: 700 1rem var(--f-body); cursor: pointer; }
+.pl-warn { color: #b3261e; font-weight: 700; }
+[data-theme="dark"] .pl-warn { color: #ff9d94; }
+.pl-file progress { width: 100%; }
+.pl-adm { margin-top: 26px; }
+.pl-adm h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.pl-share { margin-top: 26px; text-align: center; }
+.pl-hid { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+@media (max-width: 420px) { .pl-adm .btn { flex: 1 1 44%; } }

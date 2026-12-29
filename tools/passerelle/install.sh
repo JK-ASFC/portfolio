@@ -152,6 +152,7 @@ install -d -o root -g root -m 0755 "$PREFIX" "$PREFIX/regie" "$PREFIX/bin"
 install -d -o root -g leone -m 0750 "$PREFIX/hub"
 
 install -o root -g root -m 0755 "$SRC/tools/cinema-regie/regie_linux.py" "$PREFIX/regie/regie_linux.py"
+install -o root -g root -m 0755 "$SRC/tools/cinema-regie/playlist_hub.py" "$PREFIX/regie/playlist_hub.py"
 install -o root -g root -m 0644 "$SRC/tools/cinema-regie/regie.config.example.json" "$PREFIX/regie/regie.config.example.json"
 install -o root -g root -m 0755 "$SRC/printer/hub/leone_printer_hub.py" "$PREFIX/hub/leone_printer_hub.py"
 install -o root -g root -m 0644 "$SRC/printer/hub/config.example.json" "$PREFIX/hub/config.example.json"

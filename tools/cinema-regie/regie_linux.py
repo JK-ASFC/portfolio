@@ -51,6 +51,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+try:
+    import playlist_hub   # recherche YouTube de la playlist du site ; la régie marche aussi sans ce fichier
+except ImportError:
+    playlist_hub = None
 
 # ---------------------------------------------------------------- journal
 _COLORS = {"Gray": "", "White": "\033[1m", "Green": "\033[32m", "Yellow": "\033[33m", "Red": "\033[31m",
@@ -347,6 +351,8 @@ class Regie:
         self.party_at = now() if "cinema.html#paris/" in url else None
         if self.party_at:
             self.sleep_at = None   # ouverts depuis l'écran de fin : la veille prévue est annulée
+        if "playlist-ecran.html" in url:
+            self.sleep_at = None   # la soirée commence : la veille prévue après un film est annulée
         c = "am start -a android.intent.action.VIEW -f 0x10008000 -d '%s'" % url
         if pkg:
             c += " -p " + pkg
@@ -845,6 +851,9 @@ class Regie:
         if self.soiree_active():   # blind test, quiz ou karaoké affiché par la passerelle (service leone-soiree)
             self.idle_since = None
             return
+        if app == self.browser and self.playlist_on():   # playlist du site en cours sur le projecteur
+            self.idle_since = None
+            return
         if not self.idle_since:
             self.idle_since = t
             return
@@ -859,6 +868,22 @@ class Regie:
             self.lobby_auto = True
             self.show_lobby()
             log("🖥️  Projecteur sur le menu depuis %d min : écran d'accueil LEONE" % mins, "Cyan")
+
+    pl_asked = pl_seen = 0.0
+
+    def playlist_on(self):
+        """L'écran de la playlist donne-t-il des nouvelles au site ? Demandé une fois par minute ; sans réponse, on garde la dernière 10 min."""
+        t = time.time()
+        if t - self.pl_asked >= 60:
+            self.pl_asked = t
+            try:
+                if self.api_rpc("playlist_on", {}):
+                    self.pl_seen = t
+                else:
+                    self.pl_seen = 0.0
+            except Exception:
+                pass
+        return t - self.pl_seen < 600
 
     def soiree_active(self):
         """Une soirée (blind test, quiz, karaoké) est-elle affichée sur le projecteur ? (service local, port 8085)"""
@@ -1447,6 +1472,11 @@ class Regie:
     def loop(self):
         log("Régie en marche (Ctrl+C pour arrêter).", "Green")
         log("La télécommande du site (Organiser > Régie) répond en 2 à 3 secondes.", "Green")
+        if playlist_hub and self.regie_key and shutil.which("yt-dlp"):
+            playlist_hub.demarrer(self.api_rpc, self.regie_key, log)
+            log("Playlist : les titres ajoutés sur le site sont cherchés sur YouTube.", "Green")
+        else:
+            log("Playlist : recherche YouTube arrêtée (playlist_hub.py ou yt-dlp absent).", "Yellow")
         last_sched = last_info = last_remind = 0.0
         remind_off = False
         sessions, nxt, dev, done_list = [], None, {"adb": False}, []
