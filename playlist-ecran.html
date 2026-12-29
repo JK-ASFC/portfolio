@@ -9,14 +9,13 @@
   <title>LEONE · Playlist (écran)</title>
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23ffd23f'/><stop offset='1' stop-color='%23ff4f1f'/></linearGradient></defs><circle cx='32' cy='32' r='30' fill='url(%23g)'/><rect x='0' y='36' width='64' height='4' fill='%2314123a'/><rect x='0' y='46' width='64' height='5' fill='%2314123a'/></svg>">
-  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/playlist-ecran.css">
 </head>
 <body>
   <!-- Grand écran de la playlist, lancé depuis playlist.html (organisateur connecté). La clé après # change à chaque lancement. -->
   <div id="stage"></div>
   <div id="card" hidden></div>
-  <footer id="bar"></footer>
+  <footer><div id="line"><div id="fill"></div></div><span id="time"></span><div id="bar"></div></footer>
   <div id="start" hidden><button type="button" id="startBtn">▶ Lancer la musique</button></div>
   <script src="js/config.js" defer></script>
   <script src="js/store.js" defer></script>
