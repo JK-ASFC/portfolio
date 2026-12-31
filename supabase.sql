@@ -7991,7 +7991,7 @@ begin
      or (select count(*) from playlist_hits) >= 900 then return 'RATE_LIMIT'; end if;
   insert into playlist_hits (device_hash, ip_hash) values (dev, ip);
   if (select count(*) from playlist_items where device_hash = dev and list = p_list) >= 30 then return 'MINE_FULL'; end if;
-  if (select count(*) from playlist_items where list = p_list) >= 400 then return 'FULL'; end if;
+  if (select count(*) from playlist_items where list = p_list) >= 500 then return 'FULL'; end if;
   return '';
 end $$;
 
@@ -8079,7 +8079,7 @@ end $$;
 -- Organisateurs : ouvrir ou fermer les dépôts, choisir la liste, pause, suivant, « passer ensuite », corriger, lancer l'écran
 create or replace function public.playlist_admin(p_op text, p_id uuid default null, p_val text default '') returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare k text;
+declare k text; t timestamptz;
 begin
   if not public.is_admin() then raise exception 'AUTH'; end if;
   case p_op
@@ -8091,6 +8091,12 @@ begin
     when 'next' then update playlist_ctl set skip = skip + 1, paused = false where id;
     when 'top' then update playlist_items set top_at = clock_timestamp() where id = p_id and state = 'ok';
     when 'retry' then update playlist_items set state = 'todo', fails = 0 where id = p_id and kind = 'yt' and yt is null;
+    when 'mood' then -- aller à une ambiance de la playlist préparée : ce qui la précède passera après, ce qui a vraiment été joué ne revient pas
+      select min(created_at) into t from playlist_items where list = 'soiree' and device_hash = 'nouvel-an' and by_name = 'Ambiance ' || p_val;
+      if t is null then raise exception 'INVALID'; end if;
+      update playlist_items set plays = case when created_at < t then 1 else 0 end
+        where list = 'soiree' and device_hash = 'nouvel-an' and plays <= 1 and played_at is null;
+      update playlist_ctl set mode = 'soiree', skip = skip + 1, paused = false where id;
     when 'restart' then update playlist_items set plays = 0, played_at = null, top_at = null, fails = 0,
                           state = case when state = 'ko' and (yt is not null or path is not null) then 'ok' else state end where true;
     when 'fix' then
