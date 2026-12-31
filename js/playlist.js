@@ -56,6 +56,7 @@
     document.documentElement.lang = lang;
     $("#plLang").textContent = L.other;
     $("#main").innerHTML = `<h1>${L.h1}</h1><p class="pl-lead">${L.lead}</p>
+      <section class="panel pl-adm" id="plAdm" hidden></section>
       <div class="pl-tabs" role="tablist">${["soiree", "karaoke"].map((k) => `<button type="button" class="pl-tab" role="tab" data-tab="${k}">${L[k]}<small></small></button>`).join("")}</div>
       <p class="panel" id="plNote" hidden></p>
       <form class="panel pl-form" id="plForm" autocomplete="off">
@@ -67,8 +68,7 @@
         <p class="card-meta">${L.fileHint}</p><div class="pl-file" id="plUp"></div>
       </form>
       <div class="pl-h"><h2>${L.list}</h2><span class="card-meta" id="plCount"></span></div><ul class="pl-list" id="plList"></ul>
-      <p class="pl-share"><button type="button" class="btn btn-wa" id="plShare">📤 ${L.share}</button></p>
-      <section class="panel pl-adm" id="plAdm" hidden></section>`;
+      <p class="pl-share"><button type="button" class="btn btn-wa" id="plShare">📤 ${L.share}</button></p>`;
     const f = $("#plForm");
     f.onsubmit = (e) => { e.preventDefault(); add(f.q.value); };
     f.q.oninput = () => suggest(f.q.value);
