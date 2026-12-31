@@ -31,7 +31,7 @@
 .pl-warn { color: #b3261e; font-weight: 700; }
 [data-theme="dark"] .pl-warn { color: #ff9d94; }
 .pl-file progress { width: 100%; }
-.pl-adm { margin-top: 26px; }
+.pl-adm { margin: 0 0 22px; }
 .pl-adm h2 { margin: 0 0 6px; font-size: 1.25rem; }
 .pl-share { margin-top: 26px; text-align: center; }
 .pl-hid { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
