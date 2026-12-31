@@ -21,6 +21,7 @@
       kara: "Karaoké", kNow: "🎤 En ce moment : {t} — chanté par {b}", kQueue: "File d'attente", kEmpty: "Personne dans la file : choisis une chanson !",
       kSearch: "Chercher une chanson ou un artiste", kAdd: "Ajouter", kRemove: "Retirer", kNoSongs: "Aucune chanson dans le dossier Karaoké pour l'instant.",
       kMore: "{x} chansons : affine ta recherche.", kAdded: "Ajoutée à la file 🎤",
+      kYt: "Ou depuis YouTube : un titre ou un lien", kYtPh: "Titre et artiste, ou https://youtu.be/…", kYtSent: "Recherche sur YouTube : la chanson arrive dans la file.",
       dT: "📤 Envoyer des vidéos, photos ou musiques", dLead: "Pour le projecteur et la médiathèque de la résidence. Un admin vérifie chaque fichier avant qu'il soit visible.",
       dFiles: "Fichiers (1 Go maximum chacun)", dFrom: "Ton prénom", dNote: "Un mot pour l'admin (facultatif)", dNotePh: "ex. soirée du 31, à mettre dans Photos",
       dFolder: "Pour le dossier", dAuto: "Choisir pour moi", dSend: "Envoyer", dKeep: "Garde cette page ouverte jusqu'à la fin de l'envoi.",
@@ -46,6 +47,7 @@
       kara: "Karaoke", kNow: "🎤 Now: {t} — sung by {b}", kQueue: "Queue", kEmpty: "Nobody in the queue: pick a song!",
       kSearch: "Search a song or an artist", kAdd: "Add", kRemove: "Remove", kNoSongs: "No song in the Karaoke folder yet.",
       kMore: "{x} songs: refine your search.", kAdded: "Added to the queue 🎤",
+      kYt: "Or from YouTube: a title or a link", kYtPh: "Title and artist, or https://youtu.be/…", kYtSent: "Searching YouTube: the song will join the queue.",
       dT: "📤 Send videos, photos or music", dLead: "For the projector and the residence media library. An admin checks every file before it becomes visible.",
       dFiles: "Files (1 GB max each)", dFrom: "Your first name", dNote: "A note for the admin (optional)", dNotePh: "e.g. New Year's party, for Photos",
       dFolder: "For the folder", dAuto: "Choose for me", dSend: "Send", dKeep: "Keep this page open until the upload ends.",
@@ -195,7 +197,13 @@
       if (!$("#srKara", game)) {
         game.innerHTML = `<div id="srHead"></div><div class="panel sr-card" id="srKara"><p class="kicker">🎤 ${esc(L.kara)}</p><div id="srKNow"></div>
           <h3>${esc(L.kQueue)}</h3><ol class="sr-queue" id="srKQ"></ol>
-          <label class="sr-search">${esc(L.kSearch)}<input type="text" id="srKS" autocomplete="off" enterkeyhint="search"></label><ul class="sr-songs" id="srKL"></ul></div>`;
+          <label class="sr-search">${esc(L.kSearch)}<input type="text" id="srKS" autocomplete="off" enterkeyhint="search"></label><ul class="sr-songs" id="srKL"></ul>
+          <form id="srYt"><label class="sr-search">▶ ${esc(L.kYt)}<input type="text" name="q" maxlength="200" autocomplete="off" required placeholder="${esc(L.kYtPh)}"></label><button class="btn btn-primary">＋ ${esc(L.kAdd)}</button></form></div>`;
+        $("#srYt", game).addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const f = e.target, q = f.q.value.trim();
+          if (q && await send("kara_ajout", { yt: q }, f.querySelector("button"), L.kYtSent)) f.reset();
+        });
         $("#srKS", game).addEventListener("input", songs);
         $("#srKL", game).addEventListener("click", (e) => { const b = e.target.closest("[data-add]"); if (b) send("kara_ajout", { id: b.dataset.add }, b, L.kAdded); });
         $("#srKQ", game).addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); if (b) send("kara_retirer", { id: b.dataset.rm }, b); });
@@ -221,8 +229,8 @@
 
     async function send(op, arg, btn, okMsg) {
       if (btn) btn.disabled = true;
-      try { await Store.soireeSend(op, arg); if (okMsg) ctx.toast(okMsg); clearTimeout(timer); timer = setTimeout(tick, 700); }
-      catch (e) { ctx.toast(errText(e)); }
+      try { await Store.soireeSend(op, arg); if (okMsg) ctx.toast(okMsg); clearTimeout(timer); timer = setTimeout(tick, 700); return true; }
+      catch (e) { ctx.toast(errText(e)); return false; }
       finally { if (btn) setTimeout(() => { btn.disabled = false; }, 1200); }
     }
 
