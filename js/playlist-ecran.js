@@ -131,7 +131,7 @@
     else if (paused || phase === "ask" || phase === "ready" || (phase === "load" && old && !duo)) { loadedAt = movedAt = t; }
     else if (phase === "load" && t - loadedAt > T.start) { if (unlocked) broken(); else ask(); }
     else if (phase === "play" && t - movedAt > T.stall) broken();
-    else if (phase === "play" && mode === "soiree" && t - playedAt > T.max) leave(T.fade, true); // jamais plus de 12 min sur un morceau
+    else if (phase === "play" && mode === "soiree" && t - playedAt > (prepared(cur) ? 4 * T.max : T.max)) leave(T.fade, true); // jamais plus de 12 min sur un morceau (48 pour un mix de la playlist préparée)
     else if (phase === "play" && !old && mode === "soiree" && T.fade && dur * 1000 > 3 * T.fade && pos > 0 && (dur - pos) * 1000 < T.fade + T.lead && queue.length) leave(T.fade);
   }, 500);
   function next() {
@@ -173,10 +173,11 @@
     const w = old && old.t === null ? old : { pos, dur }, on = w.dur > 0 && w.pos >= 0 && (w === old || phase === "play");
     $("#fill").style.width = on ? Math.min(100, w.pos / w.dur * 100) + "%" : "0"; $("#time").textContent = on ? `${mmss(w.pos)} / ${mmss(w.dur)}` : "";
   }, 500);
+  const prepared = (i) => /^Ambiance /.test(i.by || "");
   let lastBar = "";
   function bar() {
     const wait = old && old.t === null, c = wait ? old.it : cur; // tant qu'on entend l'ancien, c'est lui qui est affiché
-    const n = wait && cur ? cur : queue.find((q) => (!cur || q.id !== cur.id) && !ends.some((e) => e.id === q.id)), s = (i) => esc([i.artist, i.by && "proposé par " + i.by].filter(Boolean).join(" · "));
+    const n = wait && cur ? cur : queue.find((q) => (!cur || q.id !== cur.id) && !ends.some((e) => e.id === q.id)), s = (i) => esc([i.artist, prepared(i) ? i.by : i.by && "proposé par " + i.by].filter(Boolean).join(" · "));
     const cover = (i) => `<i class="cover" style="background:${tint(i.title)}">${/^https:\/\/([a-z0-9.-]+\.mzstatic\.com|i\.ytimg\.com)\//.test(i.img || "") ? `<img src="${esc(i.img)}" alt="">` : ""}</i>`;
     const h = `<div class="now">${c ? cover(c) : ""}<div><p class="k">${mode === "karaoke" ? "🎤 Karaoké" : "En cours"}${paused ? " · Pause" : ""}</p><p class="t">${c ? esc(c.title) : "La playlist attend vos musiques"}</p><p class="s">${c ? s(c) : ""}</p></div></div>
       ${n ? `<div class="next">${cover(n)}<div><p class="k">À suivre</p><p class="t">${esc(n.title)}</p><p class="s">${s(n)}</p></div></div>` : ""}<div class="qr"><span>Ajoute<br>ta musique</span>${qr}</div>`;

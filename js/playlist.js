@@ -78,8 +78,11 @@
     $("#plShare").onclick = share;
     last = ""; paint();
   }
+  /** En cours, puis les titres encore cherchés, puis l'ordre de passage donné par la base ; karaoké déjà chanté à la fin. */
+  const rank = (i) => (st.now === i.id ? -1 : i.state !== "ok" ? 0 : i.pos || 1e6);
+  const MOODS = [["tranquille", "🌙 Tranquille"], ["enjaillée", "🎉 Enjaillée"], ["danse", "🔥 Danse à fond"]]; // playlist préparée (op « mood » de playlist_admin)
   function paint() {
-    const items = (st && st.items) || [], cur = items.filter((i) => i.list === list);
+    const items = (st && st.items) || [], cur = items.filter((i) => i.list === list).sort((a, b) => rank(a) - rank(b)); // dans l'ordre de passage
     document.querySelectorAll("[data-tab]").forEach((b) => { b.setAttribute("aria-selected", String(b.dataset.tab === list)); $("small", b).textContent = st ? L.n(items.filter((i) => i.list === b.dataset.tab).length) : ""; });
     $("#plWhat").textContent = list === "karaoke" ? L.whatK : L.what;
     const shut = Boolean(down || (st && !st.open && !st.admin)), note = down || (st && !st.open ? L.closed : "");
@@ -93,7 +96,7 @@
   }
   function row(i) {
     const img = i.img || (i.yt ? `https://i.ytimg.com/vi/${i.yt}/default.jpg` : ""), now = st.now === i.id;
-    const sub = [i.artist, i.kind === "file" ? L.fileTag : "", i.mine ? L.mine : i.by ? L.by(i.by) : "", now ? L.now : i.played ? L.played : ""].filter(Boolean).map(esc).join(" · ");
+    const sub = [i.artist, i.kind === "file" ? L.fileTag : "", i.mine ? L.mine : /^Ambiance /.test(i.by) ? i.by : i.by ? L.by(i.by) : "", now ? L.now : i.played ? L.played : ""].filter(Boolean).map(esc).join(" · ");
     const b = (a, t, lbl) => `<button type="button" data-act="${a}" data-id="${esc(i.id)}" aria-label="${esc(lbl)} : ${esc(i.title)}" title="${esc(lbl)}">${t}</button>`;
     return `<li class="${now ? "is-now" : ""}">${img ? `<img class="pl-cov" src="${esc(img)}" alt="" loading="lazy">` : `<span class="pl-cov" aria-hidden="true">🎵</span>`}
       <span class="pl-tx"><strong>${esc(i.title)}</strong><small>${sub}</small>${i.state === "todo" ? `<small>${sub ? "<br>" : ""}${L.todo}</small>` : i.state === "ko" ? `<small class="pl-warn"><br>${L.ko}</small>` : ""}</span>
@@ -175,9 +178,10 @@
       <div class="btn-row">${b("cast", "▶ Lancer sur le projecteur", "btn-primary")}${b("here", "🖥️ Ouvrir sur cet appareil")}</div>
       <div class="btn-row">${st.paused ? b("resume", "▶ Reprendre") : b("pause", "⏸ Pause")}${b("next", "⏭ Suivant")}${b("voldown", "🔉")}${b("volup", "🔊")}
         ${st.mode === "karaoke" ? b("soiree", "🎉 Passer à la soirée") : b("karaoke", "🎤 Passer au karaoké")}</div>
+      ${items.some((i) => /^Ambiance /.test(i.by)) ? `<div class="btn-row">${MOODS.map(([v, t]) => `<button type="button" class="btn" data-adm="mood" data-val="${v}">${t}</button>`).join("")}</div>` : ""}
       <div class="btn-row">${st.open ? b("close", "🔒 Fermer les ajouts") : b("open", "🔓 Rouvrir les ajouts")}${b("restart", "↺ Tout remettre à jouer")}</div>`;
   }
-  async function admin(op) {
+  async function admin(op, val) {
     if (op === "restart" && !confirm("Remettre tous les morceaux des deux listes à jouer ?")) return;
     if (op === "cast" && !confirm("Ouvrir la playlist sur le projecteur ? Elle remplace ce qui est affiché.")) return;
     const win = op === "here" ? window.open("about:blank", "_blank") : null; // ouvert tout de suite, sinon le navigateur le bloque
@@ -187,7 +191,7 @@
         const r = await Store.playlistAdmin("screen"), url = new URL("playlist-ecran.html", location.href).href + "#" + r.key;
         if (op === "cast") { await Store.cinemaCommand("openurl", url); toast("Envoyé au projecteur 📽️"); }
         else if (win) win.location = url; else location.href = url;
-      } else await Store.playlistAdmin(op);
+      } else await Store.playlistAdmin(op, null, val);
       setTimeout(load, 600);
     } catch (e) { if (win) win.close(); toast(code(e) === "AUTH" ? "Reconnecte-toi dans Organiser." : errText(e)); }
   }
@@ -223,7 +227,7 @@
     if (t.dataset.tab) { list = t.dataset.tab; history.replaceState(null, "", list === "karaoke" ? "#karaoke" : location.pathname); paint(); }
     else if (t.dataset.sug) { const s = sug[Number(t.dataset.sug)]; add($("#plForm").q.value, s || null); }
     else if (t.dataset.act) act(t.dataset.act, t.dataset.id);
-    else admin(t.dataset.adm);
+    else admin(t.dataset.adm, t.dataset.val);
   });
   document.addEventListener("error", (e) => { if (e.target.matches && e.target.matches("img.pl-cov")) e.target.style.visibility = "hidden"; }, true);
   $("#plLang").onclick = () => { lang = lang === "fr" ? "en" : "fr"; ls("leone.pl.lang", lang); L = TX[lang]; frame(); };
