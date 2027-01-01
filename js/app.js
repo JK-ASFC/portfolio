@@ -475,6 +475,7 @@
     if (sub === "responses") return renderResponses(id);
     if (sub === "proposals") return renderAdminProposals();
     if (sub === "pot") return renderAdminPot();
+    if (sub === "planning") return LEONE_PLANNING.render(ctx, await adminTabs("planning"), id);
     if (sub === "infos") return LEONE_EXT.renderAdminInfos(ctx, await adminTabs("infos"));
     if (sub === "guide") return LEONE_EXT.renderAdminGuide(ctx, await adminTabs("guide"), id);
     if (sub === "photos") return LEONE_COMM.renderAdminPhotos(ctx, await adminTabs("photos"));
@@ -505,6 +506,7 @@
         <h2>${esc(t("adm.my"))}</h2>
         <div class="admin-actions">
           ${Store.remote ? "" : `<button class="btn btn-sm" id="resetDemo">${esc(t("adm.reset"))}</button>`}
+          <a class="btn btn-sm" href="#/admin/planning">🗓️ Planning</a>
           <a class="btn btn-primary btn-sm" href="#/admin/new">${esc(t("adm.new"))}</a>
         </div>
       </div>
@@ -731,7 +733,7 @@
         options_en: splitOpts($("[name=q_opts_en]", r).value)
       })).filter((q) => q.label);
       const data = {
-        ...(isNew ? {} : ev),
+        ...(isNew ? (ev.proposalId ? { proposalId: ev.proposalId } : {}) : ev),
         title: form.title.value.trim(), title_en: form.title_en.value.trim(),
         emoji: form.emoji.value.trim() || "✨",
         category: form.category.value.trim(), category_en: form.category_en.value.trim(),
@@ -754,6 +756,7 @@
         const saved = await Store.saveEvent(data);
         toast(t(isNew ? "ed.published" : "ed.savedMsg"));
         if (isNew && window.LEONE_EVPLUS) await LEONE_EVPLUS.afterSave(ctx, form, saved);
+        if (isNew && saved.proposalId) await Store.setProposalStatus(saved.proposalId, "accepted").catch(() => {}); // idée posée depuis le planning
         location.hash = `#/event/${encodeURIComponent(saved.id)}`;
       } catch (err) {
         console.error(err); toast(err.code === "AUTH" ? errMsg(err) : t("ed.error"));
@@ -1134,7 +1137,8 @@
             ${p.status !== "rejected" ? `<form class="ap-reply" data-preply="${esc(p.id)}"><label>💬 ${esc(t("ap.reply"))}<textarea name="reply" maxlength="400" rows="2" placeholder="${esc(t("ap.replyPh"))}">${esc(p.reply || "")}</textarea></label>
               <button class="btn btn-sm" type="submit">${esc(t("ap.replySave"))}</button></form>` : ""}
             <div class="admin-actions">
-              ${p.status !== "accepted" ? `<button class="btn btn-sm btn-primary" data-pcreate="${esc(p.id)}">${esc(t("ap.create"))}</button>` : ""}
+              ${p.status === "new" ? `<a class="btn btn-sm btn-primary" href="#/admin/planning/${encodeURIComponent(p.id)}">🗓️ ${esc(lang === "fr" || String(lang).startsWith("gcf") ? "Choisir une date" : "Pick a date")}</a>` : ""}
+              ${p.status !== "accepted" ? `<button class="btn btn-sm" data-pcreate="${esc(p.id)}">${esc(t("ap.create"))}</button>` : ""}
               ${p.status === "new" ? `<button class="btn btn-sm" data-pstatus="rejected" data-pid="${esc(p.id)}">${esc(t("ap.reject"))}</button>`
                                    : `<button class="btn btn-sm" data-pstatus="new" data-pid="${esc(p.id)}">${esc(t("ap.reopen"))}</button>`}
               <button class="btn btn-sm btn-danger" data-pdel="${esc(p.id)}">${esc(t("ap.del"))}</button>
@@ -1289,7 +1293,8 @@
     if (!SENSITIVE.some((re) => re.test(all))) return true;
     return confirm(t("warn.sensitive"));
   }
-  const ctx = { t, tp, esc, loc, toast, locale, $, $$, errMsg, observeReveals, lang: () => lang, sensitiveOk };
+  const ctx = { t, tp, esc, loc, toast, locale, $, $$, errMsg, observeReveals, lang: () => lang, sensitiveOk,
+    templates: () => ALL_TPL(), openEditor: (d) => { pendingDraft = d; location.hash = "#/admin/new"; } }; // pour js/planning.js
   if (window.LEONE_VIVRE) LEONE_VIVRE.boot(ctx); // minuteur de lessive en cours
   if (window.LEONE_APPX) LEONE_APPX.offlineBar(ctx); // 📴 bandeau hors ligne
 

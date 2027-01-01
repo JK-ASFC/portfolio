@@ -137,12 +137,12 @@
   }
   async function afterSave(c, form, saved) {
     const mode = form.repeat ? form.repeat.value : "";
-    if (!mode) return 0;
+    if (!mode) return [];
     const n = Math.max(2, Math.min(12, parseInt(form.repeatN.value, 10) || 2));
-    const base = { ...saved }; delete base.id; delete base.createdAt;
-    for (let k = 1; k < n; k++) await Store.saveEvent({ ...base, start: shift(saved.start, mode, k), end: shift(saved.end, mode, k) });
+    const ids = [], base = { ...saved }; delete base.id; delete base.createdAt;
+    for (let k = 1; k < n; k++) ids.push((await Store.saveEvent({ ...base, start: shift(saved.start, mode, k), end: shift(saved.end, mode, k) })).id);
     c.toast(T(c).rpDone.replace("{n}", n));
-    return n;
+    return ids; // les dates ajoutées, pour pouvoir tout annuler depuis le planning
   }
 
   /* ---------- 📄 page de l'événement : playlist + discussion ---------- */
