@@ -6,6 +6,7 @@
   const TX = {
     fr: {
       yt: "Bande-annonce YouTube", text: "Annonce", media: "Photo / vidéo",
+      films: "Films bientôt au cinéma", filmsD: "Automatique : bandes-annonces récentes des films qui vont sortir en France. La liste se met à jour seule et remplit le temps libre.", fills: "s'adapte",
       coming: "Bandes-annonces des prochaines séances", comingD: "Automatique : la bande-annonce de chaque séance à venir.",
       event: "Prochain événement LEONE", eventD: "Automatique : titre, date et QR code du prochain événement.",
       sessions: "Prochaines séances", sessionsD: "Automatique : les 3 prochaines séances avec QR code.",
@@ -22,6 +23,7 @@
     },
     en: {
       yt: "YouTube trailer", text: "Announcement", media: "Photo / video",
+      films: "Films coming to cinemas", filmsD: "Automatic: recent trailers of films about to open in France. The list updates itself and fills the free time.", fills: "adapts",
       coming: "Trailers of upcoming screenings", comingD: "Automatic: the trailer of each upcoming screening.",
       event: "Next LEONE event", eventD: "Automatic: title, date and QR code of the next event.",
       sessions: "Upcoming screenings", sessionsD: "Automatic: the next 3 screenings with a QR code.",
@@ -38,8 +40,8 @@
     }
   };
   const L = (c) => { const l = String(c.lang ? c.lang() : "fr"); return l === "fr" || l.startsWith("gcf") ? TX.fr : TX.en; };
-  const ICON = { yt: "🎞️", text: "📝", media: "🖼️", coming: "🎬", event: "🎉", sessions: "📅", quiz: "🧠", bets: "🎯" };
-  const AUTO = ["coming", "event", "sessions", "quiz", "bets"];
+  const ICON = { yt: "🎞️", text: "📝", media: "🖼️", films: "🍿", coming: "🎬", event: "🎉", sessions: "📅", quiz: "🧠", bets: "🎯" };
+  const AUTO = ["films", "coming", "event", "sessions", "quiz", "bets"];
   const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]);
   const dur = (sec) => { sec = Math.round(sec); const m = Math.floor(sec / 60), s = sec % 60; return m ? `${m} min${s ? " " + String(s).padStart(2, "0") : ""}` : `${s} s`; };
 
@@ -103,7 +105,7 @@
         r.querySelector(".pg-n").textContent = i + 1;
         const k = r.dataset.k, x = { k, type: r.dataset.type, dur: Number(r.dataset.dur) || 0 };
         const s = C().itemSec(x, opts.nComing || 0); sum += s;
-        r.querySelector(".pg-d").textContent = k === "yt" || (k === "media" && x.type === "video" && !x.dur) ? "≈ " + T.full : "≈ " + dur(s);
+        r.querySelector(".pg-d").textContent = k === "films" ? T.fills : k === "yt" || (k === "media" && x.type === "video" && !x.dur) ? "≈ " + T.full : "≈ " + dur(s);
       });
       el.querySelector(".pg-empty").hidden = rows.length > 0;
       const min = Number(opts.minutes ? opts.minutes() : 15) || 0;
@@ -113,7 +115,7 @@
       const tot = el.querySelector(".pg-total");
       tot.className = "pg-total" + (left < 0 ? " is-over" : "");
       tot.textContent = `⏱️ ${fill(T.total, { d: dur(sum) })} · ${fill(T.window, { m: min })}. ` +
-        (left < 0 ? T.over : left >= 20 ? fill(opts.loop && opts.loop() && rows.length ? T.loopLeft : T.waitLeft, { d: dur(left) }) : "");
+        (left < 0 ? T.over : left >= 20 && !rows.some((r) => r.dataset.k === "films") ? fill(opts.loop && opts.loop() && rows.length ? T.loopLeft : T.waitLeft, { d: dur(left) }) : "");
     };
     const add = (x) => { list.insertAdjacentHTML("beforeend", row(c, T, x)); refresh(); const f = list.lastElementChild.querySelector("input"); if (f) f.focus(); };
     el.addEventListener("click", (ev) => {

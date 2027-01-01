@@ -106,5 +106,5 @@
     }
     return out;
   }
-  window.LEONE_TMDB = { search, details, season, setKey, key, poster, availableOn, alternatives };
+  window.LEONE_TMDB = { api, search, details, season, setKey, key, poster, availableOn, alternatives };
 })();
