@@ -255,13 +255,19 @@
     const nextEvent = events.filter((e) => new Date(e.start).getTime() > Date.now()).sort((a, b) => new Date(a.start) - new Date(b.start))[0];
     // programme : celui de la séance, sinon le programme par défaut ; les lignes automatiques sont développées ici
     const program = Array.isArray(s.preshow) ? C.cleanProgram(s.preshow) : C.programOf(set);
-    const queue = [];
+    let queue = [];
     // 🎯 pronos : la séance a sa ligue (ex. « Loups garous ») → QR code et personnages ; à l'entracte, le classement d'abord
     const BS = window.LEONE_BETSCREEN, lg = BS.leagueOf(s.title, bset);
     if (lg && !program.some((x) => x.k === "bets")) program.unshift({ k: "bets" });
     const tonight = lg && inter ? await Store.betsTonight(lg.id).catch(() => null) : null;
+    stage.innerHTML = `<div class="cs-pre cs-intro">${logo(true)}</div>`; // le logo, le temps de charger la liste
+    // 🍿 films bientôt au cinéma : liste automatique (vide si TMDB ne répond pas et qu'aucune copie n'existe : la séance continue sans)
+    const films = program.some((x) => x.k === "films") ? LEONE_TRAILERS.forSession(await LEONE_TRAILERS.load().catch(() => []), s, start)
+      .map((f) => { const d = new Date(f.date + "T12:00:00"), o = { day: "numeric", month: "long" }; return { yt: f.yt, title: f.title, kicker: `Au cinéma le ${d.toLocaleDateString("fr-FR", o)} · In cinemas ${d.toLocaleDateString("en-GB", o)}` }; }) : [];
+    if (inter) films.push(...films.splice(0, (partIndex * 4) % (films.length || 1))); // entracte : pas les mêmes qu'au début
     program.forEach((x) => {
-      if (x.k === "yt") queue.push({ yt: x.yt, title: x.title, kicker: "Bande-annonce · Trailer" });
+      if (x.k === "films") queue.push({ films: true });
+      else if (x.k === "yt") queue.push({ yt: x.yt, title: x.title, kicker: "Bande-annonce · Trailer" });
       else if (x.k === "text") queue.push({ ad: { emoji: x.emoji || "📣", title: x.title, text: x.text } });
       else if (x.k === "media") queue.push({ media: x });
       else if (x.k === "coming") others.filter((o) => o.trailer).forEach((o) => queue.push({ yt: o.trailer, title: o.title, kicker: `Prochainement · Coming soon — ${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)}` }));
@@ -278,6 +284,12 @@
       else if (x.k === "sessions" && others.length) queue.push({ ad: { emoji: "🎬", title: "Prochaines séances", text: others.slice(0, 3).map((o) => `${dayFr(o.startsAt)[0]} ${hhmm(o.startsAt)} · ${o.title}`).join("\n"), en: "Upcoming screenings", qr: SITE + "#/cinema" } });
     });
     const loop = set.loop !== false;
+    // nombre de bandes-annonces : ce qui tient à côté des autres lignes (au moins 2) ; les suivantes servent s'il reste du temps
+    const itemSec = (q) => (q.films ? 0 : q.yt ? C.YT_EST : q.media ? C.itemSec(q.media) : q.quiz ? 13 : q.bets ? 15 : 10);
+    const room = (start - Date.now()) / 1000 - 50 - queue.reduce((a, q) => a + itemSec(q), 0);
+    const nFilms = Math.max(2, Math.floor(room / C.YT_EST));
+    queue = queue.flatMap((q) => (q.films ? films.splice(0, nFilms) : [q]));
+    const broken = new Set(); // vidéos supprimées ou refusées hors de YouTube : pas de deuxième essai
 
     const PHONES = 25e3, BONNE = 12e3;
     const extras = [];
@@ -329,9 +341,10 @@
       // ligne suivante du programme ; une bande-annonce qui ne tient plus (< 20 s) est sautée
       let item = null;
       for (let tries = 0; tries < queue.length * 2 && !item; tries++) {
+        if (qi >= queue.length && films.length && avail >= 20e3) queue.push(films.shift()); // encore du temps : un film pas encore montré
         if (qi >= queue.length) { if (!loop) break; qi = 0; }
         const x = queue[qi++];
-        if (x.yt && avail < 20e3) continue;
+        if (x.yt && (avail < 20e3 || broken.has(x.yt))) continue;
         if (x.media && x.media.type === "video" && avail < 5e3) continue;
         item = x;
       }
@@ -340,7 +353,7 @@
         lastKind = "trailer";
         show(`<div class="cs-pre cs-trailer"><iframe src="${esc(C.ytEmbed(item.yt, { autoplay: true, api: true }))}" title="${esc(item.title)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>
           <div class="cs-trailer-tag"><span>${esc(item.kicker)}</span>${item.title ? `<strong>${esc(item.title)}</strong>` : ""}</div>${corner()}</div>`, Math.min(ytMax, avail));
-        watchYt(stage.querySelector("iframe"));
+        watchYt(stage.querySelector("iframe"), item.yt);
         return;
       }
       if (item.quiz) {
@@ -355,19 +368,27 @@
       if (item.media) return mediaSlide(item.media, avail);
       return show(adSlide(item.ad), Math.min(10e3, avail));
     }
-    /** Fin de la bande-annonce : le lecteur YouTube l'annonce (API iframe) → ligne suivante tout de suite. */
-    function watchYt(frame) {
+    /** Le lecteur YouTube annonce la fin de la vidéo (API iframe) → ligne suivante tout de suite. De même si la vidéo est
+        supprimée, interdite hors de YouTube, ou si rien ne démarre : la salle ne reste pas devant un écran noir. */
+    function watchYt(frame, id) {
       if (!frame) return;
-      const hello = () => { try { frame.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch (e) { /* ignore */ } };
+      const post = (m) => { try { frame.contentWindow.postMessage(JSON.stringify({ id: 1, channel: "widget", ...m }), "*"); } catch (e) { /* ignore */ } };
+      const hello = () => { post({ event: "listening" }); ["onStateChange", "onError"].forEach((x) => post({ event: "command", func: "addEventListener", args: [x] })); };
+      let started = false;
+      const skip = (bad) => { if (bad) broken.add(id); ytOff(); clearTimeout(timer); next(); };
+      const dead = setTimeout(() => { if (!started) skip(true); }, 20e3);
       frame.addEventListener("load", () => { hello(); setTimeout(hello, 1500); });
       const onMsg = (ev) => {
         if (ev.source !== frame.contentWindow || !/youtube/.test(ev.origin)) return;
         let d = null; try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
-        const st = d && (d.event === "onStateChange" ? d.info : d.info && d.info.playerState);
-        if (st === 0) { window.removeEventListener("message", onMsg); clearTimeout(timer); next(); }
+        if (!d) return;
+        if (d.event === "onError") return skip(true);
+        const st = d.event === "onStateChange" ? d.info : d.info && d.info.playerState;
+        if (st === 1) started = true;
+        if (st === 0) skip(false);
       };
       window.addEventListener("message", onMsg);
-      ytOff = () => window.removeEventListener("message", onMsg);
+      ytOff = () => { clearTimeout(dead); window.removeEventListener("message", onMsg); };
     }
     let ytOff = () => {};
     setInterval(() => { const el = document.getElementById("csLeft"); if (el) el.textContent = countdown(start - Date.now()); }, 1000);
@@ -425,7 +446,7 @@
     else if (parts[0] === "intermission" && parts[1]) preshow(decodeURIComponent(parts[1]), parts[3] === "test", Number(parts[2]) || 1, parts[3] === "at" ? Number(parts[4]) : null);
     else if (parts[0] === "end" && parts[1]) endScreen(decodeURIComponent(parts[1]));
     else if (parts[0] === "paris" && parts[1]) paris(decodeURIComponent(parts[1]), parts[2] || "bets");
-    else lobby(); // #retour compris : c'est la régie qui rouvre l'épisode, une régie pas à jour montre cet écran
+    else { lobby(); LEONE_TRAILERS.load(); setInterval(LEONE_TRAILERS.load, 6 * 3600e3); } // liste des films prête avant la séance · #retour compris : c'est la régie qui rouvre l'épisode, une régie pas à jour montre cet écran
   }
   window.addEventListener("hashchange", () => location.reload());
   route();
