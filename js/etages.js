@@ -11,7 +11,42 @@
   const short = (n) => (n === 0 ? "RDC" : String(n));
   const byNo = (a, b) => String(a.no || "~").localeCompare(String(b.no || "~"), "fr", { numeric: true });
   const here = () => location.hash.startsWith("#/admin/etages");
+  const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const toData = (blob) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+
+  /* ---------- schéma dessiné d'après ce que l'organisateur écrit, un champ par côté du couloir ----------
+     « 201:5 » = appartement 201 de 5 chambres (2011 à 2015, comme sur les annonces de Colonies) ; « 903:1 » ou « 903 » = un seul logement ;
+     « Laverie » = une salle. Rien n'est deviné : seuls l'ordre, les numéros et le nombre de chambres sont écrits. Aucun numéro n'est dans l'image. */
+  function parseSide(s) {
+    return String(s || "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20).map((x) => {
+      const m = x.match(/^(\d{1,5})\s*(?::\s*(\d{1,2}))?$/);
+      return m ? { no: m[1], rooms: Math.min(9, Math.max(1, Number(m[2] || 1))) } : { text: x.slice(0, 30) };
+    });
+  }
+  function sketch(c, sides) {
+    const W = 1600, M = 30, B = 360, K = 120, H = 2 * (M + B) + K + 40, k = document.createElement("canvas"), g = k.getContext("2d"), pins = [];
+    k.width = W; k.height = H; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.textAlign = "center"; g.textBaseline = "middle"; g.strokeStyle = "#14123a";
+    const text = (s, x, y, w, px) => { g.fillStyle = "#14123a"; do g.font = `600 ${px}px system-ui, sans-serif`; while (g.measureText(s).width > w && --px > 12); g.fillText(s, x, y, w); };
+    sides.forEach((L, side) => {
+      const y = side ? M + B + K : M, unit = (W - 2 * M) / L.reduce((a, z) => a + (z.rooms || 2) + 0.6, 0); let x = M;
+      L.forEach((z) => {
+        const w = unit * ((z.rooms || 2) + 0.6), R = B * 0.68, ry = side ? y + B - R : y; // chambres côté façade, pièce commune côté couloir
+        g.fillStyle = z.text ? "#e3f4f1" : "#fff4d6"; g.fillRect(x, y, w, B);
+        if (z.text) text(z.text, x + w / 2, y + B / 2, w - 16, 34);
+        else if (z.rooms === 1) pins.push({ no: z.no, x: (x + w / 2) / W, y: (y + B / 2) / H });
+        else for (let i = 0; i < z.rooms; i++) {
+          const cw = w / z.rooms; g.fillStyle = "#fff"; g.fillRect(x + i * cw, ry, cw, R); g.lineWidth = 2; g.strokeRect(x + i * cw, ry, cw, R);
+          pins.push({ no: z.no + (i + 1), x: (x + (i + 0.5) * cw) / W, y: (ry + R * (i % 2 ? 0.7 : 0.3)) / H });
+        }
+        g.lineWidth = 6; g.strokeRect(x, y, w, B); x += w;
+      });
+    });
+    text(isFr(c) ? "Couloir" : "Corridor", W / 2, M + B + K / 2, W, 32);
+    text(isFr(c) ? "Schéma approximatif, pas à l'échelle" : "Approximate sketch, not to scale", W / 2, H - 28, W, 24);
+    return { img: k.toDataURL("image/jpeg", 0.85), pins };
+  }
+  /** « 3-8 » ou « 3, 5 » : étages visés */
+  const range = (s) => [...new Set(String(s).split(",").flatMap((p) => { const m = p.trim().match(/^(\d{1,2})(?:\s*-\s*(\d{1,2}))?$/); if (!m) return []; const a = Number(m[1]), b = Number(m[2] || m[1]); return Array.from({ length: Math.max(0, b - a + 1) }, (_, i) => a + i); }))].filter((n) => n <= TOP);
 
   let waiting = 0; // enregistrements pas encore confirmés par la base
   window.addEventListener("beforeunload", (e) => { if (waiting) e.preventDefault(); });
@@ -28,7 +63,7 @@
     if (id && !cur) { location.replace("#/admin/etages"); return; }
     const chip = (on, href, txt, label) => `<a class="chip ${on ? "is-active" : ""}" href="${href}" ${on ? 'aria-current="page"' : ""} ${label ? `aria-label="${e(label)}"` : ""}>${e(txt)}</a>`;
     const menu = floors.length ? `<nav class="k-tabs et-tabs" aria-label="${e(t("Étages", "Floors"))}">${chip(!cur, "#/admin/etages", t("Tous", "All"))}${floors.slice().reverse().map((f) => chip(f === cur, `#/admin/etages/${f.n}`, short(f.n), name(c, f.n))).join("")}</nav>` : "";
-    if (cur) return renderFloor(c, root, tabs, head + menu, cur);
+    if (cur) return renderFloor(c, root, tabs, head + menu, cur, floors);
 
     const free = []; for (let n = -3; n <= TOP; n++) if (!floors.some((f) => f.n === n)) free.push(n);
     const next = floors.length ? Math.min(TOP, floors[0].n + 1) : 0;
@@ -53,7 +88,7 @@
     };
   }
 
-  async function renderFloor(c, root, tabs, head, f) {
+  async function renderFloor(c, root, tabs, head, f, floors) {
     const e = c.esc, t = (a, b) => (isFr(c) ? a : b), flats = f.flats;
     let img = f.img ? await Store.floorImg(f.n) : "", moving = null, timer = 0, queue = Promise.resolve();
     if (!here()) return;
@@ -61,6 +96,12 @@
     root.innerHTML = `${tabs}<section class="panel">${head}
       <h3>${e(name(c, f.n))}</h3><p class="card-meta" id="etHint" role="status"></p><div id="etPlan"></div>
       <div class="btn-row"><label class="btn btn-sm et-file">🖼️ <span id="etImgT"></span><input type="file" accept="image/*" class="sr-only" id="etImg"></label><button type="button" class="btn btn-sm" id="etNoImg">${e(t("Retirer l'image", "Remove the picture"))}</button></div>
+      <details class="oa-row" id="etSk"><summary>✏️ ${e(t("Dessiner un schéma sans image", "Draw a sketch without a picture"))}</summary>
+        <p class="card-meta">${e(t("Écris les appartements dans l'ordre du couloir, séparés par des virgules, avec leur nombre de chambres après « : ». Une salle s'écrit par son nom.", "Write the flats in corridor order, separated by commas, with their number of bedrooms after “:”. A room is written by its name."))}</p>
+        <form id="etSkF"><label class="field"><span>${e(t("D'un côté du couloir", "One side of the corridor"))}</span><input type="text" name="a" maxlength="300" autocomplete="off" placeholder="${f.n > 0 ? f.n : ""}01:5, ${f.n > 0 ? f.n : ""}03:4"></label><label class="field"><span>${e(t("De l'autre côté", "The other side"))}</span><input type="text" name="b" maxlength="300" autocomplete="off" placeholder="${f.n > 0 ? f.n : ""}02:3, ${e(t("Laverie", "Laundry"))}"></label><button class="btn btn-primary" type="submit">${e(t("Dessiner", "Draw"))}</button></form></details>
+      <details class="oa-row"><summary>📑 ${e(t("Copier cet étage vers d'autres", "Copy this floor to others"))}</summary>
+        <p class="card-meta">${e(t("Le plan et les numéros sont copiés (201 devient 301), jamais les prénoms. Un étage déjà rempli n'est pas touché.", "The plan and numbers are copied (201 becomes 301), never the names. A floor already filled in is left alone."))}</p>
+        <form id="etCp" class="et-add"><label class="field"><span>${e(t("Étages (ex. 3-8)", "Floors (e.g. 3-8)"))}</span><input type="text" name="to" maxlength="40" autocomplete="off" placeholder="3-8"></label><button class="btn" type="submit">${e(t("Copier", "Copy"))}</button></form></details>
       <h3>${e(t("Logements", "Flats"))}</h3><div id="etList"></div>
       <div class="btn-row"><button type="button" class="btn btn-primary" id="etNew">＋ ${e(t("Ajouter un logement", "Add a flat"))}</button><button type="button" class="btn btn-sm btn-danger" id="etDel">${e(t("Supprimer l'étage", "Delete this floor"))}</button><span id="etSt" role="status"></span></div></section>`;
     const $ = c.$, st = (s) => { const x = $("#etSt"); if (x) x.textContent = s; };
@@ -87,7 +128,7 @@
     const focus = (id, k) => { const r = [...c.$$("#etList .et-row")].find((z) => z.dataset.id === id), i = r && r.querySelector(`[data-k=${k}]`); if (i) { i.focus(); i.scrollIntoView({ block: "center" }); } };
     const add = (x, y) => {
       if (flats.length >= MAX) { c.toast(t(`${MAX} logements au maximum par étage.`, `${MAX} flats at most per floor.`)); return; }
-      const n = { id: [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join(""), no: "", who: "", x, y };
+      const n = { id: newId(), no: "", who: "", x, y };
       flats.push(n); plan(); list(); push(); focus(n.id, "no");
     };
     const find = (el) => { const r = el.closest("[data-id]"); return r && flats.find((x) => x.id === r.dataset.id); };
@@ -110,6 +151,37 @@
     $("#etImg").onchange = async (ev) => {
       const file = ev.target.files[0]; ev.target.value = ""; if (!file) return;
       try { const d = await toData(await Store.compressImage(file, 1600, 0.8)); if (!IMG.test(d)) throw new Error("IMAGE"); await Store.saveFloorImg(f.n, d); img = d; f.img = true; plan(); list(); c.toast(t("Plan enregistré ✓", "Plan saved ✓")); } catch (x) { c.toast(c.errMsg(x)); }
+    };
+    $("#etSkF").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const sides = [parseSide(ev.target.a.value), parseSide(ev.target.b.value)];
+      if (!sides[0].length && !sides[1].length) { c.toast(t("Écris au moins un appartement ou une salle.", "Write at least one flat or room.")); return; }
+      if (img && !confirm(t("Remplacer l'image du plan par ce schéma ? Les prénoms notés sont gardés.", "Replace the plan picture with this sketch? Names are kept."))) return;
+      const s = sketch(c, sides), fresh = s.pins.filter((p) => !flats.some((x) => x.no === p.no));
+      if (flats.length + fresh.length > MAX) { c.toast(t(`${MAX} logements au maximum par étage.`, `${MAX} flats at most per floor.`)); return; }
+      const b = ev.target.querySelector("button"); b.disabled = true;
+      try {
+        await Store.saveFloorImg(f.n, s.img); img = s.img; f.img = true; moving = null;
+        flats.forEach((x) => { const p = s.pins.find((z) => z.no === x.no); x.x = p ? p.x : null; x.y = p ? p.y : null; }); // l'ancien emplacement n'a plus de sens
+        fresh.forEach((p) => flats.push({ id: newId(), no: p.no, who: "", x: p.x, y: p.y }));
+        plan(); list(); await push(); $("#etPlan").scrollIntoView({ block: "center" });
+      } catch (x) { c.toast(c.errMsg(x)); }
+      b.disabled = false;
+    };
+    $("#etCp").onsubmit = async (ev) => {
+      ev.preventDefault();
+      const want = range(ev.target.to.value).filter((n) => n !== f.n), ok = want.filter((n) => !floors.some((z) => z.n === n && (z.img || z.flats.length)));
+      if (!want.length) { c.toast(t("Écris par exemple 3-8.", "Write for example 3-8.")); return; }
+      if (!ok.length) { c.toast(t("Ces étages sont déjà remplis.", "These floors are already filled in.")); return; }
+      const from = String(f.n), b = ev.target.querySelector("button"); b.disabled = true;
+      try {
+        for (const n of ok) {
+          const copy = flats.map((x) => ({ id: newId(), no: x.no.length > 2 && x.no.startsWith(from) ? n + x.no.slice(from.length) : x.no, who: "", x: x.x, y: x.y }));
+          await Store.saveFloor(n, copy); if (img) await Store.saveFloorImg(n, img);
+          floors.push({ n, flats: copy, img: !!img });
+        }
+        c.toast(t(`Copié vers ${ok.length} étage(s) ✓`, `Copied to ${ok.length} floor(s) ✓`) + (ok.length < want.length ? t(" Les étages déjà remplis n'ont pas changé.", " Floors already filled in were left alone.") : "")); location.hash = "#/admin/etages";
+      } catch (x) { b.disabled = false; c.toast(c.errMsg(x)); }
     };
     $("#etNoImg").onclick = async () => {
       if (!confirm(t("Retirer l'image du plan ? Les logements restent notés.", "Remove the plan picture? The flats stay noted."))) return;
