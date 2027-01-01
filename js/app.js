@@ -491,6 +491,7 @@
     if (sub === "passation") return LEONE_PASSATION.renderAdmin(ctx, await adminTabs("passation"));
     if (sub === "hub") return LEONE_ORGA.renderHub(ctx, await adminTabs("hub"));
     if (sub === "reglages") return LEONE_ORGA.renderSite(ctx, await adminTabs("reglages"));
+    if (sub === "etages") return LEONE_ETAGES.render(ctx, await adminTabs("etages"), id);
     if (sub === "prive") return LEONE_ORGA.renderPrive(ctx, await adminTabs("prive"));
     if (sub === "liste") return LEONE_ORGA.renderList(ctx, adminTabs, id);
     if (sub === "stats" || sub === "notifs") return LEONE_COMM.renderDashboard(ctx, await adminTabs(sub), sub);

@@ -1708,6 +1708,23 @@
     },
     async saveMyLinks(rows) { if (!REMOTE) { local.write("leone.my_links", rows); return; } await rpc("my_links_set", { p_data: rows }, true); },
 
+    /* ----- 🏢 Voisins par étage (js/etages.js) : propriétaire seulement, jamais gardé dans le navigateur ----- */
+    /** [{ n, flats, img: booléen }] ; null si la base n'est pas à jour */
+    async floors() {
+      if (!REMOTE) return local.read("leone.floors", []).map((f) => ({ ...f, img: !!f.img }));
+      try { return await rpc("floors_get", {}, true); } catch (e) { if (e.code === "DB_OUTDATED") return null; throw e; }
+    },
+    async floorImg(n) { if (!REMOTE) return (local.read("leone.floors", []).find((f) => f.n === n) || {}).img || ""; return (await rpc("floor_img_get", { p_n: n }, true)) || ""; },
+    async saveFloor(n, flats) {
+      if (!REMOTE) { const a = local.read("leone.floors", []), f = a.find((x) => x.n === n); if (f) f.flats = flats; else a.push({ n, flats, img: null }); local.write("leone.floors", a); return; }
+      await rpc("floor_set", { p_n: n, p_flats: flats }, true);
+    },
+    async saveFloorImg(n, img) {
+      if (!REMOTE) { const a = local.read("leone.floors", []); a.find((x) => x.n === n).img = img; local.write("leone.floors", a); return; }
+      await rpc("floor_img_set", { p_n: n, p_img: img }, true);
+    },
+    async deleteFloor(n) { if (!REMOTE) { local.write("leone.floors", local.read("leone.floors", []).filter((f) => f.n !== n)); return; } await rpc("floor_del", { p_n: n }, true); },
+
     /* ----- Réglages du site (Organiser → Réglages du site) : remplacent ceux de js/config.js ----- */
     siteOk,
     async loadSite() { const d = await this.getSetting("site", null); if (d) { applySite(d); local.write(LS_SITE, d); } },
