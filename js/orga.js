@@ -12,6 +12,7 @@
      options : out = page du site qui contient des réglages (on y va, puis « ← Organiser » ramène ici) ; on = affichée seulement si vrai */
   const SECTIONS = [
     ["vie", "📅", ["Événements & infos", "Events & news"], [
+      ["planning", "🗓️", ["Planning", "Planner"], "#/admin/planning", "calendrier date creer poser deplacer evenement soiree proposition agenda"],
       ["events", "🎉", ["Événements", "Events"], "#/admin/events", "soiree creer modifier reponses inscrits"],
       ["proposals", "💡", ["Propositions", "Suggestions"], "#/admin/proposals", "idee residents"],
       ["infos", "📢", ["Infos", "News"], "#/admin/infos", "annonce message urgence alerte bandeau"],
@@ -140,7 +141,7 @@
     const root = c.$("#adminRoot"), e = c.esc, fr = isFr(c), t = (a, b) => (fr ? a : b), todo = d.todo.filter((x) => x[2]);
     root.innerHTML = `${tabs}
       <div class="oa-head"><div class="field"><label class="sr-only" for="oaQ">${e(t("Chercher un réglage", "Find a setting"))}</label><input type="text" id="oaQ" enterkeyhint="search" placeholder="🔍 ${e(t("Que veux-tu modifier ?", "What do you want to change?"))}" autocomplete="off"></div>
-        <a class="btn btn-primary" href="#/admin/new">${e(c.t("adm.new"))}</a><button type="button" class="btn" id="logout">${e(c.t("adm.logout"))}</button></div>
+        <a class="btn btn-primary" href="#/admin/planning">🗓️ ${e(t("Planifier un événement", "Plan an event"))}</a><button type="button" class="btn" id="logout">${e(c.t("adm.logout"))}</button></div>
       <p class="empty" id="oaNone" hidden>${e(t("Rien à ce nom. Essaie un autre mot.", "Nothing by that name. Try another word."))}</p>
       <div class="oa-now" id="oaNow">
         <section class="panel"><h2>✅ ${e(c.t("dash.todo"))}</h2>${todo.length ? `<ul class="todo-list">${todo.map(([i, l, x, h]) => `<li><a class="has-todo" href="${h}" ${h === "#/ecran" || h === "#/inventory" ? "data-orga-out" : ""}><span>${i} ${e(l)}</span><strong>${x}</strong></a></li>`).join("")}</ul>` : `<p>${e(t("Rien en attente, tout est à jour 👍", "Nothing waiting, all up to date 👍"))}</p>`}</section>
