@@ -25,6 +25,7 @@
       ["guide", "📖", ["Mode d'emploi", "User guide"], "#/admin/guide", "article consigne laverie poubelle"],
       ["inventory", "📦", ["Inventaire", "Inventory"], "#/inventory", "materiel objet stock", { out: true }],
       ["places", "🗺️", ["Salles et locaux", "Rooms"], "#/admin/liste/places", "ou est quoi plan local velo"],
+      ["etages", "🏢", ["Voisins par étage", "Neighbours by floor"], "#/admin/etages", "plan qui habite ou logement appartement chambre voisin", { on: owner }],
       ["contacts", "📞", ["Contacts", "Contacts"], "#/admin/liste/contacts", "urgence numero telephone gardien"],
       ["ville", "📍", ["Saint-Ouen", "Saint-Ouen"], "#/admin/liste/adresses", "bonnes adresses prix lieux liens etudiants a voir"],
       ["demarches", "📑", ["Démarches", "Paperwork"], "#/admin/liste/demarches", "bienvenue titre sejour caf visa banque papiers"],
@@ -72,7 +73,7 @@
       <div class="k-tabs oa-top">${chip(active === "dashboard", "#/admin", `🏠 ${fr ? "Accueil" : "Home"}`)}${SECTIONS.map((s) => chip(s === cur, pagesOf(s)[0][3], `${s[1]} ${e(nm(c, s[2]))}${badge(countOf(s, n))}`)).join("")}</div>
       ${cur ? `<div class="k-tabs oa-sub">${pagesOf(cur).map((p) => chip(p[0] === active, p[3], `${p[1]} ${e(nm(c, p[2]))}${badge(n[p[0]])}`, p[5] && p[5].out)).join("")}</div>` : ""}
     </nav>
-    <p class="card-meta oa-warn">🔓 ${e(c.t("adm.publicWarn"))}</p>`;
+    ${active === "etages" ? "" : `<p class="card-meta oa-warn">🔓 ${e(c.t("adm.publicWarn"))}</p>`}`; // « Voisins par étage » n'est pas publique
   }
   // garde l'onglet ouvert visible quand le menu défile (téléphone)
   function watchNav() {

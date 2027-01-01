@@ -5710,6 +5710,49 @@ revoke all on function public.my_links_set(jsonb) from public, anon;
 grant execute on function public.my_links_get() to authenticated;
 grant execute on function public.my_links_set(jsonb) to authenticated;
 
+-- 🏢 Voisins par étage (Organiser, propriétaire seulement) : plan de chaque étage et qui habite où.
+-- Une ligne par compte et par étage : personne d'autre ne peut la lire, pas même un autre organisateur.
+-- Aucun accès direct à la table ; absente du journal des actions et des deux sauvegardes.
+create table if not exists public.floor_plans (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  n smallint not null check (n between -5 and 60),
+  flats jsonb not null default '[]'::jsonb,
+  img text,
+  primary key (user_id, n)
+);
+alter table public.floor_plans enable row level security;
+revoke all on public.floor_plans from anon, authenticated;
+create or replace function public.floors_get() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('n', n, 'flats', flats, 'img', img is not null) order by n) from floor_plans where user_id = auth.uid()), '[]'::jsonb);
+end $$;
+create or replace function public.floor_img_get(p_n int) returns text language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  return (select img from floor_plans where user_id = auth.uid() and n = p_n);
+end $$;
+create or replace function public.floor_set(p_n int, p_flats jsonb) returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if p_n is null or p_n not between -5 and 60 or p_flats is null or jsonb_typeof(p_flats) <> 'array' or length(p_flats::text) > 40000 then raise exception 'INVALID'; end if;
+  insert into floor_plans (user_id, n, flats) values (auth.uid(), p_n, p_flats) on conflict (user_id, n) do update set flats = excluded.flats;
+end $$;
+create or replace function public.floor_img_set(p_n int, p_img text) returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  if p_img is not null and (length(p_img) > 3000000 or p_img !~ '^data:image/jpeg;base64,[A-Za-z0-9+/=]+$') then raise exception 'INVALID'; end if;
+  update floor_plans set img = p_img where user_id = auth.uid() and n = p_n;
+  if not found then raise exception 'NOT_FOUND'; end if;
+end $$;
+create or replace function public.floor_del(p_n int) returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.is_owner() then raise exception 'FORBIDDEN'; end if;
+  delete from floor_plans where user_id = auth.uid() and n = p_n;
+end $$;
+revoke all on function public.floors_get(), public.floor_img_get(int), public.floor_set(int, jsonb), public.floor_img_set(int, text), public.floor_del(int) from public, anon;
+grant execute on function public.floors_get(), public.floor_img_get(int), public.floor_set(int, jsonb), public.floor_img_set(int, text), public.floor_del(int) to authenticated;
+
 -- =============================================================
 -- CINÉMA C1 : Mes films, rappel à 18 h le jour de la séance
 -- =============================================================

@@ -23,7 +23,7 @@
   }
 
   const FR = (c) => `
-    <p class="legal-updated">Dernière mise à jour : 22 décembre 2026</p>
+    <p class="legal-updated">Dernière mise à jour : 1er janvier 2027</p>
     <div class="notice legal-aff"><strong>Site non affilié à Colonies.</strong> LEONE est une initiative personnelle et bénévole d'un résident pour organiser des événements entre voisins. Il n'est ni géré, ni validé, ni financé par Colonies, et Colonies ne reçoit rien de ce qui est envoyé ici. Pour toute demande liée à ton logement : <a href="#/report">contacter le support Colonies</a>.</div>
 
     <h2>1. Mentions légales</h2>
@@ -36,7 +36,7 @@
     <p>Mentions établies conformément à l'article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN).</p>
 
     <h2>2. Protection des données personnelles</h2>
-    <p>Ce site respecte le Règlement (UE) 2016/679 (RGPD) et la loi n° 78-17 du 6 janvier 1978 « Informatique et Libertés ». Il collecte le moins de données possible : <strong>pas de compte résident, pas de nom de famille, pas de numéro de chambre, pas de cookie publicitaire ni de mesure d'audience.</strong></p>
+    <p>Ce site respecte le Règlement (UE) 2016/679 (RGPD) et la loi n° 78-17 du 6 janvier 1978 « Informatique et Libertés ». Il collecte le moins de données possible : <strong>pas de compte résident, pas de nom de famille ni de numéro de chambre demandé aux visiteurs, pas de cookie publicitaire ni de mesure d'audience.</strong> Seule exception : le plan des étages de l'éditeur, décrit dans le tableau ci-dessous.</p>
 
     <h3>2.1 Responsable du traitement</h3>
     <p>L'éditeur du site (voir ci-dessus), joignable ${contactHTML(c, "fr")}. Aucun délégué à la protection des données n'est désigné (non obligatoire pour ce site).</p>
@@ -55,6 +55,7 @@
         <tr><td>Concours</td><td>Notes, goût deviné, identifiant technique anonyme de l'appareil</td><td>Calculer le classement. Seules les moyennes sont affichées.</td><td>Consentement (6.1.a)</td><td>Jusqu'à la suppression du concours par un organisateur.</td></tr>
         <tr><td>Dessins à l'écran</td><td>Dessin, pseudo facultatif</td><td>Les afficher sur la TV de la salle commune après validation.</td><td>Consentement (6.1.a)</td><td>60 jours au maximum.</td></tr>
         <tr><td>Photos d'événements</td><td>Photo, légende</td><td>Galerie des événements, après validation. Les métadonnées (dont la position GPS) sont supprimées avant l'envoi.</td><td>Consentement (6.1.a)</td><td>Jusqu'au retrait par un organisateur ou sur simple demande.</td></tr>
+        <tr><td>Plan des étages</td><td>Prénom et logement, notés par l'éditeur du site</td><td>Savoir quel voisin habite à quel étage. Lisible par le seul éditeur du site : ni les autres organisateurs, ni les résidents, ni les visiteurs.</td><td>Consentement (6.1.a)</td><td>Effacé au départ du résident ou sur simple demande.</td></tr>
         ${(window.LEONE_CONFIG || {}).secretSanta === true ? `<tr><td>Secret Santa</td><td>Prénom, idée de cadeau facultative, code secret (conservé sous forme d'empreinte)</td><td>Tirage au sort des cadeaux. Seule la personne qui t'offre un cadeau voit ton prénom et ton idée ; les organisateurs voient la liste des prénoms inscrits, jamais qui offre à qui.</td><td>Consentement (6.1.a) — tu peux te désinscrire avant le tirage.</td><td>Effacé 60 jours après le tirage.</td></tr>` : ""}
         <tr><td>Loup Garou (cartes)</td><td>Prénom, carte reçue</td><td>Distribuer les cartes d'une partie. Les joueurs de la partie voient les prénoms ; chacun ne voit que sa carte (le narrateur les voit toutes).</td><td>Consentement (6.1.a)</td><td>Effacé 2 jours après la création de la partie.</td></tr>
         <tr><td>Cinéma : réservation de place</td><td>Prénom, nombre de places, ce que tu apportes à la buvette</td><td>Connaître le nombre de spectateurs. Seuls les organisateurs voient les prénoms ; le public voit le nombre de places prises et la liste de la buvette, sans nom.</td><td>Consentement (6.1.a) — tu peux annuler ta réservation.</td><td>Effacée 30 jours après la séance.</td></tr>
@@ -108,7 +109,7 @@
     <p>Les photos restent la propriété de leurs auteurs, qui en autorisent l'affichage sur le site et peuvent en demander le retrait à tout moment. Les polices Audiowide, Space Grotesk et Space Mono sont utilisées sous licence SIL Open Font License 1.1.</p>`;
 
   const EN = (c) => `
-    <p class="legal-updated">Last updated: 22 December 2026 · The French version is the reference text.</p>
+    <p class="legal-updated">Last updated: 1 January 2027 · The French version is the reference text.</p>
     <div class="notice legal-aff"><strong>Not affiliated with Colonies.</strong> LEONE is a personal, volunteer initiative by a resident to organise events between neighbours. It is not run, approved or funded by Colonies, and Colonies receives nothing sent here. For anything about your accommodation: <a href="#/report">contact Colonies support</a>.</div>
 
     <h2>1. Legal notice</h2>
@@ -121,7 +122,7 @@
     <p>Notice provided under Article 6 of French law no. 2004-575 of 21 June 2004 (LCEN).</p>
 
     <h2>2. Personal data</h2>
-    <p>This site complies with the GDPR (Regulation (EU) 2016/679) and the French Data Protection Act. It collects as little as possible: <strong>no resident account, no surname, no room number, no advertising cookies and no analytics.</strong></p>
+    <p>This site complies with the GDPR (Regulation (EU) 2016/679) and the French Data Protection Act. It collects as little as possible: <strong>no resident account, no surname or room number asked of visitors, no advertising cookies and no analytics.</strong> The only exception is the publisher's floor plan, described in the table below.</p>
 
     <h3>2.1 Controller</h3>
     <p>The publisher (see above), reachable ${contactHTML(c, "en")}. No data protection officer has been appointed (not required for this site).</p>
@@ -140,6 +141,7 @@
         <tr><td>Contests</td><td>Scores, guessed flavour, anonymous technical device identifier</td><td>Work out the ranking. Only averages are shown.</td><td>Consent (6.1.a)</td><td>Until an organiser deletes the contest.</td></tr>
         <tr><td>Drawings on screen</td><td>Drawing, optional nickname</td><td>Show them on the common room TV once approved.</td><td>Consent (6.1.a)</td><td>60 days at most.</td></tr>
         <tr><td>Event photos</td><td>Photo, caption</td><td>Event gallery, after approval. Metadata (including GPS location) is removed before upload.</td><td>Consent (6.1.a)</td><td>Until removed by an organiser or on request.</td></tr>
+        <tr><td>Floor plan</td><td>First name and flat, noted by the site publisher</td><td>Knowing which neighbour lives on which floor. Readable by the site publisher only: not other organisers, residents or visitors.</td><td>Consent (6.1.a)</td><td>Erased when the resident moves out, or on request.</td></tr>
         ${(window.LEONE_CONFIG || {}).secretSanta === true ? `<tr><td>Secret Santa</td><td>First name, optional gift idea, secret code (stored as a hash)</td><td>Gift draw. Only the person giving you a gift sees your first name and idea; organisers see the list of first names, never who gives to whom.</td><td>Consent (6.1.a) — you can withdraw before the draw.</td><td>Erased 60 days after the draw.</td></tr>` : ""}
         <tr><td>Werewolf (cards)</td><td>First name, card received</td><td>Dealing the cards of a game. Players in the game see the names; each sees only their own card (the narrator sees them all).</td><td>Consent (6.1.a)</td><td>Erased 2 days after the game is created.</td></tr>
         <tr><td>Cinema: seat booking</td><td>First name, number of seats, what you bring to the snack bar</td><td>Knowing how many people are coming. Only organisers see first names; the public sees the number of seats taken and the snack list, without names.</td><td>Consent (6.1.a) — you can cancel your booking.</td><td>Deleted 30 days after the screening.</td></tr>

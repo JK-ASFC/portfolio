@@ -2342,6 +2342,27 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .home-links .chip { text-decoration: none; color: inherit; }
 .hub-group + .hub-group { margin-top: 26px; }
 .hub-group h2 { margin: 0 0 10px; font-size: 1.1rem; }
+/* 🏢 Organiser → Voisins par étage (js/etages.js) */
+.et-floor { padding: 10px 0; border-top: 2px solid var(--line); }
+.et-floor h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.et-floor ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.et-floor li a { display: block; padding: 8px 4px; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.et-floor li a:hover { text-decoration: underline; }
+.et-floor i { color: var(--muted); }
+.et-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 16px; }
+.et-add .field { margin: 0; }
+.et-plan { position: relative; cursor: crosshair; margin: 0 0 12px; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; touch-action: manipulation; }
+.et-plan img { display: block; width: 100%; height: auto; }
+.et-plan.is-moving { border-color: var(--orange); }
+.et-pin { position: absolute; transform: translate(-50%, -50%); display: grid; min-width: 30px; max-width: 90px; padding: 3px 6px; border: 2px solid #14123a; border-radius: 10px; background: #fffaf0; color: #14123a; font: 700 .72rem/1.2 var(--f-body); text-align: center; cursor: pointer; }
+.et-pin.is-on { background: #ffc93c; }
+.et-pin.is-cur { outline: 3px solid var(--orange); }
+.et-pin small { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.et-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.et-row [data-k=no] { flex: 0 0 76px; width: 76px; }
+.et-row [data-k=who] { flex: 1 1 0; min-width: 0; }
+.et-file:focus-within { outline: 3px solid var(--orange); outline-offset: 2px; }
+@media (max-width: 600px) { .et-pin { min-width: 24px; padding: 2px 4px; font-size: .62rem; } .et-pin small, .et-row [data-mv] span { display: none; } }
 .hub-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .hub-tile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-width: 0; background: var(--paper); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-sm); color: inherit; text-decoration: none; transition: transform .15s; }
 .hub-tile:hover, .hub-tile:focus-visible { transform: translateY(-2px); }
